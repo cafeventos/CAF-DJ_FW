@@ -50,7 +50,7 @@ mesmas informações já são faladas.
 
 O DJ avatar é um DJ negro de óculos escuros com armação rosa, operando o
 mixer. Ele balança a cabeça e mexe as mãos no ritmo da música que está
-tocando. Pode ser desligado em Config (F3), guia Aparência.
+tocando. Pode ser desligado em Config (F3), seção Aparência.
 
 Botões funcionam com Enter ou com a Barra de Espaço.
 
