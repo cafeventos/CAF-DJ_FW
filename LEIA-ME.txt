@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.4 - protótipo
+Versão 0.5 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -36,7 +36,8 @@ A TELA
 Três partes, nas cores do Brasil:
 - Deck A, à esquerda, em verde: forma de onda, botões Deck A (carregar faixa),
   Play A, Cue A e o controle de tempo.
-- Mixer, no meio, em azul e branco: Volume A, Volume B e o crossfader.
+- Mixer, no meio, em azul e branco: o DJ avatar, Volume A, Volume B e o
+  crossfader.
 - Deck B, à direita, em amarelo: forma de onda, botões Deck B, Play B, Cue B
   e tempo.
 Embaixo: Ajuda (F1), Áudio (F2) e Config (F3).
@@ -45,6 +46,10 @@ A forma de onda é para quem tem baixa visão: mostra a faixa inteira, a posiç�
 atual (linha mais grossa) e o ponto de cue (linha com triângulo). Clicar nela
 com o mouse muda a posição da faixa. O NVDA ignora a forma de onda, porque as
 mesmas informações já são faladas.
+
+O DJ avatar é um DJ negro de óculos escuros com armação rosa, operando o
+mixer. Ele balança a cabeça e mexe as mãos no ritmo da música que está
+tocando. Pode ser desligado em Config (F3), guia Aparência.
 
 Botões funcionam com Enter ou com a Barra de Espaço.
 
@@ -92,8 +97,10 @@ F1: ajuda com os atalhos
 F2: tela Áudio (placa de som, latência, Testar som e Default)
 F3: tela Config, com guias. Ctrl+Tab e Ctrl+Shift+Tab trocam de guia.
     Guia Biblioteca: pasta padrão das músicas (por exemplo, D:\).
-Nas caixas de escolha: setas para cima e para baixo trocam o item;
-    Alt+Seta para baixo fala o item atual e quantas opções existem.
+    Guia Aparência: ligar ou desligar o DJ avatar.
+Nas caixas de escolha: setas para cima e para baixo trocam o item, Home e
+    End vão para o primeiro e o último; Alt+Seta para baixo, F4 ou Enter
+    falam o item atual e quantas opções existem.
 Esc: fecha as janelas de ajuda e de configurações
 
 
@@ -113,12 +120,14 @@ O QUE TESTAR E CONTAR
 - O NVDA anuncia "Deck A, agrupamento" ao entrar no deck com Tab?
 - Os botões e os controles deslizantes são lidos com nome e valor?
 - Os atalhos respondem rápido e a fala é clara?
-- Ao abrir, o programa diz "CAF-DJ pronto"? Se disser também "ligação direta
-  com o NVDA não encontrada", a fala está indo pela voz do Windows.
+- Se ao abrir o programa disser "ligação direta com o NVDA não encontrada",
+  a fala está indo pela voz do Windows.
 - Na tela Áudio (F2), as setas nas caixas falam o item escolhido? Para menor
   atraso, experimente o tipo "Windows Audio (Exclusive Mode)".
 - Na Ajuda (F1), as setas leem um atalho por vez?
-- Ao abrir o programa, o Tab já anda pelos controles sem precisar de Ctrl+Tab?
+- Ao abrir o programa, o NVDA fala o botão Deck A e depois "Pista aberta!"?
+  O Tab já anda pelos controles sem precisar sair e voltar da janela?
+- Na tela Áudio (F2), as setas trocam o driver, a saída, a taxa e o buffer?
 - Na Config (F3), ao escolher D:\, o botão Deck A já abre a busca em D:\?
 
 

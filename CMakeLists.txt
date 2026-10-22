@@ -35,6 +35,8 @@ target_sources(CAFDJ PRIVATE
     Source/WaveformView.cpp
     Source/Dialogs.cpp
     Source/Settings.cpp
+    Source/Platform.cpp
+    Source/AvatarView.cpp
     Source/Speech.cpp)
 
 target_compile_definitions(CAFDJ PRIVATE

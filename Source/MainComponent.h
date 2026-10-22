@@ -31,6 +31,7 @@ namespace cafdj
         void showHelp();
         void showAudioSettings();
         void showConfig();
+        void activateWindowAndFocus (bool firstTime);
         static juce::File settingsFile();
 
         juce::AudioFormatManager formatManager;
@@ -40,6 +41,7 @@ namespace cafdj
         DeckEngine engineA { formatManager, readAheadThread };
         DeckEngine engineB { formatManager, readAheadThread };
 
+        AudioMeter meter;
         DeckPanel deckA, deckB;
         MixerPanel mixerPanel;
 

@@ -2,6 +2,7 @@
 
 #include "DeckEngine.h"
 #include "Theme.h"
+#include "AvatarView.h"
 
 namespace cafdj
 {
@@ -9,7 +10,7 @@ namespace cafdj
     class MixerPanel : public juce::Component
     {
     public:
-        MixerPanel (DeckEngine& engineA, DeckEngine& engineB);
+        MixerPanel (DeckEngine& engineA, DeckEngine& engineB, const AudioMeter& meter);
 
         void nudgeVolume (int deck, double delta);   // deck 0 = A, 1 = B
         void nudgeCrossfader (double delta);
@@ -31,6 +32,7 @@ namespace cafdj
 
         juce::Label titleLabel, volumeALabel, volumeBLabel, crossfaderLabel;
         juce::Slider volumeA, volumeB, crossfader;
+        AvatarView avatar;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MixerPanel)
     };

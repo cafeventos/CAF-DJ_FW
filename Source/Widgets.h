@@ -26,50 +26,164 @@ namespace cafdj
         }
     };
 
-    /** Caixa de combinacao que fala pelo NVDA.
-        - Setas para cima e para baixo trocam o item (quem usa a caixa anuncia a mudanca).
-        - Na primeira ou na ultima opcao, a seta repete o item atual, para o usuario saber que chegou ao fim.
-        - Alt+Seta e F4 nao abrem o menu (que o NVDA nao le): falam o item atual e quantas opcoes existem. */
-    class CafComboBox : public juce::ComboBox
+    /** Seletor de opcoes que fala pelo NVDA (substitui a caixa de combinacao do JUCE,
+        cujo menu e cuja troca por setas nao funcionavam bem com o NVDA).
+        - Setas para cima/baixo (ou esquerda/direita) trocam a opcao; Home e End vao para a primeira e a ultima.
+        - Na primeira ou na ultima opcao, a seta repete a opcao atual.
+        - Alt+Seta, F4 e Enter falam a opcao atual e quantas existem.
+        - Com o mouse, um clique abre a lista de opcoes.
+        Quem usa o seletor recebe onChange (na hora, sem atraso) e decide o que falar. */
+    class CafSelector : public juce::Component
     {
     public:
-        using juce::ComboBox::ComboBox;
-
-        juce::String describe()
+        explicit CafSelector (const juce::String& title = {})
         {
-            const int index = getSelectedItemIndex();
+            setTitle (title);
+            setWantsKeyboardFocus (true);
+            setMouseCursor (juce::MouseCursor::PointingHandCursor);
+        }
+
+        /** Troca a lista de opcoes sem chamar onChange. */
+        void setOptions (const juce::StringArray& newItems, int selectedIndex)
+        {
+            items = newItems;
+            index = items.isEmpty() ? -1 : juce::jlimit (0, items.size() - 1, selectedIndex);
+            repaint();
+            notifyValueChanged();
+        }
+
+        int getSelectedIndex() const        { return index; }
+        int getNumOptions() const           { return items.size(); }
+        juce::String getText() const        { return juce::isPositiveAndBelow (index, items.size()) ? items[index] : juce::String(); }
+
+        juce::String describe() const
+        {
             juce::String s;
-            s << getTitle() << ": " << (getText().isNotEmpty() ? getText() : T ("nenhum"));
+            s << getTitle() << ": " << (getText().isNotEmpty() ? getText() : T ("nenhuma opção"));
 
             if (index >= 0)
-                s << ", " << (index + 1) << T (" de ") << getNumItems();
+                s << ", " << (index + 1) << T (" de ") << items.size();
 
             return s;
         }
 
+        std::function<void()> onChange;
+
         bool keyPressed (const juce::KeyPress& key) override
         {
-            const bool up   = key.isKeyCode (juce::KeyPress::upKey);
-            const bool down = key.isKeyCode (juce::KeyPress::downKey);
+            const auto mods = key.getModifiers();
+            const int code = key.getKeyCode();
+            const bool up   = code == juce::KeyPress::upKey   || code == juce::KeyPress::leftKey;
+            const bool down = code == juce::KeyPress::downKey || code == juce::KeyPress::rightKey;
 
-            if ((key.getModifiers().isAltDown() && (up || down)) || key.isKeyCode (juce::KeyPress::F4Key))
+            if ((mods.isAltDown() && (up || down)) || code == juce::KeyPress::F4Key || code == juce::KeyPress::returnKey)
             {
                 announce (describe() + T (". Use as setas para cima e para baixo para escolher."));
                 return true;
             }
 
-            if (up || down)
+            if (mods.isCtrlDown() || mods.isAltDown() || mods.isCommandDown())
+                return false;
+
+            if (up)                                 return choose (index - 1);
+            if (down)                               return choose (index + 1);
+            if (code == juce::KeyPress::homeKey)    return choose (0);
+            if (code == juce::KeyPress::endKey)     return choose (items.size() - 1);
+
+            return false;
+        }
+
+        void mouseDown (const juce::MouseEvent&) override
+        {
+            if (items.isEmpty() || ! isEnabled())
+                return;
+
+            grabKeyboardFocus();
+            juce::PopupMenu menu;
+
+            for (int i = 0; i < items.size(); ++i)
+                menu.addItem (i + 1, items[i], true, i == index);
+
+            menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this).withMinimumWidth (getWidth()),
+                                [safe = juce::Component::SafePointer<CafSelector> (this)] (int result)
+                                {
+                                    if (safe != nullptr && result > 0)
+                                        safe->choose (result - 1);
+                                });
+        }
+
+        void paint (juce::Graphics& g) override
+        {
+            auto r = getLocalBounds().toFloat().reduced (1.0f);
+            const bool focused = hasKeyboardFocus (false);
+
+            g.setColour (isEnabled() ? juce::Colours::white : juce::Colour (0xffdddddd));
+            g.fillRoundedRectangle (r, 6.0f);
+            g.setColour (focused ? juce::Colour (0xff009c3b) : juce::Colour (0xff002776));
+            g.drawRoundedRectangle (r, 6.0f, focused ? 3.0f : 1.5f);
+
+            g.setColour (juce::Colours::black);
+            g.setFont (juce::FontOptions (17.0f));
+            g.drawText (getText(), getLocalBounds().reduced (12, 0).withTrimmedRight (24),
+                        juce::Justification::centredLeft, true);
+
+            // Setinha para baixo
+            juce::Path arrow;
+            const float x = r.getRight() - 22.0f, y = r.getCentreY();
+            arrow.addTriangle (x, y - 4.0f, x + 12.0f, y - 4.0f, x + 6.0f, y + 4.0f);
+            g.setColour (juce::Colour (0xff002776));
+            g.fillPath (arrow);
+        }
+
+        void focusGained (FocusChangeType) override     { repaint(); }
+        void focusLost (FocusChangeType) override       { repaint(); }
+        void enablementChanged() override               { repaint(); }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            struct Value : public juce::AccessibilityTextValueInterface
             {
-                const int before = getSelectedItemIndex();
-                const bool handled = juce::ComboBox::keyPressed (key);
+                explicit Value (CafSelector& s) : sel (s) {}
+                bool isReadOnly() const override                        { return true; }
+                juce::String getCurrentValueAsString() const override   { return sel.getText(); }
+                void setValueAsString (const juce::String&) override    {}
+                CafSelector& sel;
+            };
 
-                if (getSelectedItemIndex() == before)
-                    announce (describe());
+            return std::make_unique<juce::AccessibilityHandler> (*this, juce::AccessibilityRole::comboBox,
+                                                                 juce::AccessibilityActions(),
+                                                                 juce::AccessibilityHandler::Interfaces { std::make_unique<Value> (*this) });
+        }
 
-                return handled;
+    private:
+        bool choose (int newIndex)
+        {
+            if (items.isEmpty() || ! isEnabled())
+                return true;
+
+            if (! juce::isPositiveAndBelow (newIndex, items.size()) || newIndex == index)
+            {
+                announce (describe());   // chegou na ponta: repete a opcao atual
+                return true;
             }
 
-            return juce::ComboBox::keyPressed (key);
+            index = newIndex;
+            repaint();
+            notifyValueChanged();
+
+            if (onChange)
+                onChange();
+
+            return true;
         }
+
+        void notifyValueChanged()
+        {
+            if (auto* h = getAccessibilityHandler())
+                h->notifyAccessibilityEvent (juce::AccessibilityEvent::valueChanged);
+        }
+
+        juce::StringArray items;
+        int index = -1;
     };
 }

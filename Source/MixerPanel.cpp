@@ -3,9 +3,11 @@
 
 namespace cafdj
 {
-MixerPanel::MixerPanel (DeckEngine& engineA, DeckEngine& engineB)
-    : a (engineA), b (engineB)
+MixerPanel::MixerPanel (DeckEngine& engineA, DeckEngine& engineB, const AudioMeter& meter)
+    : a (engineA), b (engineB), avatar (meter)
 {
+    addAndMakeVisible (avatar);
+
     setTitle ("Mixer");
     setFocusContainerType (FocusContainerType::focusContainer);
 
@@ -122,7 +124,8 @@ void MixerPanel::resized()
 {
     auto area = getLocalBounds().reduced (20);
 
-    titleLabel.setBounds (area.removeFromTop (40));
+    titleLabel.setBounds (area.removeFromTop (36));
+    avatar.setBounds (area.removeFromTop (juce::jlimit (90, 160, area.getHeight() / 3)));
     area.removeFromTop (6);
 
     auto bottom = area.removeFromBottom (90);

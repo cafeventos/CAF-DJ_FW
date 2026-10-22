@@ -36,10 +36,11 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     setTitle (T ("Áudio"));
     setFocusContainerType (FocusContainerType::keyboardFocusContainer);
 
-    auto setupBox = [this] (juce::ComboBox& box, juce::Label& label, const juce::String& name)
+    auto setupBox = [this] (CafSelector& box, juce::Label& label, const juce::String& name)
     {
         label.setText (name, juce::dontSendNotification);
         label.attachToComponent (&box, true);
+        label.setColour (juce::Label::textColourId, juce::Colours::white);
         label.setJustificationType (juce::Justification::centredRight);
         addAndMakeVisible (label);
 
@@ -91,14 +92,12 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
         b->setColour (juce::TextButton::textColourOffId, Brasil::branco);
     }
 
-    dm.addChangeListener (this);
     refresh();
     setSize (640, 380);
 }
 
 AudioSettingsPanel::~AudioSettingsPanel()
 {
-    dm.removeChangeListener (this);
     save();
 }
 
@@ -122,40 +121,35 @@ void AudioSettingsPanel::refresh()
     const juce::ScopedValueSetter<bool> guard (updating, true);
 
     // Tipos de driver
-    typeBox.clear (juce::dontSendNotification);
+    juce::StringArray typeNames;
+    int typeIndex = 0;
     const auto& types = dm.getAvailableDeviceTypes();
 
     for (int i = 0; i < types.size(); ++i)
     {
-        typeBox.addItem (types[i]->getTypeName(), i + 1);
+        typeNames.add (types[i]->getTypeName());
 
         if (types[i]->getTypeName() == dm.getCurrentAudioDeviceType())
-            typeBox.setSelectedId (i + 1, juce::dontSendNotification);
+            typeIndex = i;
     }
+
+    typeBox.setOptions (typeNames, typeIndex);
 
     // Saidas
-    deviceBox.clear (juce::dontSendNotification);
     juce::AudioDeviceManager::AudioDeviceSetup setup;
     dm.getAudioDeviceSetup (setup);
+    juce::StringArray deviceNames;
 
     if (auto* type = dm.getCurrentDeviceTypeObject())
-    {
-        const auto names = type->getDeviceNames (false);
+        deviceNames = type->getDeviceNames (false);
 
-        for (int i = 0; i < names.size(); ++i)
-        {
-            deviceBox.addItem (names[i], i + 1);
-
-            if (names[i] == setup.outputDeviceName)
-                deviceBox.setSelectedId (i + 1, juce::dontSendNotification);
-        }
-    }
+    deviceBox.setOptions (deviceNames, juce::jmax (0, deviceNames.indexOf (setup.outputDeviceName)));
 
     // Taxa e buffer
-    rateBox.clear (juce::dontSendNotification);
-    bufferBox.clear (juce::dontSendNotification);
     rates.clear();
     buffers.clear();
+    juce::StringArray rateNames, bufferNames;
+    int rateIndex = 0, bufferIndex = 0;
 
     if (auto* device = dm.getCurrentAudioDevice())
     {
@@ -164,20 +158,20 @@ void AudioSettingsPanel::refresh()
 
         for (int i = 0; i < rates.size(); ++i)
         {
-            rateBox.addItem (juce::String (juce::roundToInt (rates[i])) + " Hz", i + 1);
+            rateNames.add (juce::String (juce::roundToInt (rates[i])) + " Hz");
 
             if (std::abs (rates[i] - currentRate) < 1.0)
-                rateBox.setSelectedId (i + 1, juce::dontSendNotification);
+                rateIndex = i;
         }
 
         buffers = device->getAvailableBufferSizes();
 
         for (int i = 0; i < buffers.size(); ++i)
         {
-            bufferBox.addItem (bufferText (buffers[i], currentRate), i + 1);
+            bufferNames.add (bufferText (buffers[i], currentRate));
 
             if (buffers[i] == device->getCurrentBufferSizeSamples())
-                bufferBox.setSelectedId (i + 1, juce::dontSendNotification);
+                bufferIndex = i;
         }
 
         const double latencyMs = (device->getOutputLatencyInSamples() + device->getCurrentBufferSizeSamples())
@@ -189,8 +183,10 @@ void AudioSettingsPanel::refresh()
         infoLabel.setText (T ("Nenhuma saída de áudio ativa"), juce::dontSendNotification);
     }
 
-    rateBox.setEnabled (rateBox.getNumItems() > 0);
-    bufferBox.setEnabled (bufferBox.getNumItems() > 0);
+    rateBox.setOptions (rateNames, rateIndex);
+    bufferBox.setOptions (bufferNames, bufferIndex);
+    rateBox.setEnabled (rateNames.size() > 0);
+    bufferBox.setEnabled (bufferNames.size() > 0);
 }
 
 juce::String AudioSettingsPanel::applySetup (juce::AudioDeviceManager::AudioDeviceSetup& setup)
@@ -215,7 +211,7 @@ void AudioSettingsPanel::typeChosen()
         dm.setCurrentAudioDeviceType (name, true);
     }
     refresh();
-    announce (T ("Tipo de driver: ") + name + ". " + describe (dm));
+    announce (typeBox.describe() + ". " + describe (dm));
 }
 
 void AudioSettingsPanel::deviceChosen()
@@ -229,13 +225,13 @@ void AudioSettingsPanel::deviceChosen()
     setup.useDefaultOutputChannels = true;
 
     const auto error = applySetup (setup);
-    announce (error.isEmpty() ? T ("Saída: ") + setup.outputDeviceName
+    announce (error.isEmpty() ? deviceBox.describe()
                               : T ("Não foi possível usar esta saída: ") + error);
 }
 
 void AudioSettingsPanel::rateChosen()
 {
-    const int index = rateBox.getSelectedId() - 1;
+    const int index = rateBox.getSelectedIndex();
 
     if (updating || ! juce::isPositiveAndBelow (index, rates.size()))
         return;
@@ -245,13 +241,12 @@ void AudioSettingsPanel::rateChosen()
     setup.sampleRate = rates[index];
 
     const auto error = applySetup (setup);
-    announce (error.isEmpty() ? juce::String (juce::roundToInt (rates[index])) + " Hz"
-                              : T ("Erro: ") + error);
+    announce (error.isEmpty() ? rateBox.describe() : T ("Erro: ") + error);
 }
 
 void AudioSettingsPanel::bufferChosen()
 {
-    const int index = bufferBox.getSelectedId() - 1;
+    const int index = bufferBox.getSelectedIndex();
 
     if (updating || ! juce::isPositiveAndBelow (index, buffers.size()))
         return;
@@ -261,13 +256,7 @@ void AudioSettingsPanel::bufferChosen()
     setup.bufferSize = buffers[index];
 
     const auto error = applySetup (setup);
-    double rate = 0;
-
-    if (auto* device = dm.getCurrentAudioDevice())
-        rate = device->getCurrentSampleRate();
-
-    announce (error.isEmpty() ? T ("Buffer ") + bufferText (buffers[index], rate)
-                              : T ("Erro: ") + error);
+    announce (error.isEmpty() ? bufferBox.describe() : T ("Erro: ") + error);
 }
 
 void AudioSettingsPanel::restoreDefaults()
@@ -487,15 +476,15 @@ void ConfigPanel::LibraryPage::refresh()
     const juce::ScopedValueSetter<bool> guard (updating, true);
 
     folders.clear();
-    folderBox.clear (juce::dontSendNotification);
+    juce::StringArray names;
 
-    auto add = [this] (const juce::File& f, const juce::String& text)
+    auto add = [this, &names] (const juce::File& f, const juce::String& text)
     {
         if (! f.isDirectory() || folders.contains (f))
             return;
 
         folders.add (f);
-        folderBox.addItem (text, folders.size());
+        names.add (text);
     };
 
     const auto current = Settings::musicFolder();
@@ -516,8 +505,7 @@ void ConfigPanel::LibraryPage::refresh()
     // Pasta escolhida pelo usuario que nao esta na lista
     add (current, current.getFullPathName());
 
-    const int index = folders.indexOf (current);
-    folderBox.setSelectedId (index >= 0 ? index + 1 : 1, juce::dontSendNotification);
+    folderBox.setOptions (names, juce::jmax (0, folders.indexOf (current)));
 
     infoLabel.setText (T ("O botão Deck A e o botão Deck B abrem a busca de faixas nesta pasta.\n")
                        + T ("Atual: ") + current.getFullPathName(), juce::dontSendNotification);
@@ -525,7 +513,7 @@ void ConfigPanel::LibraryPage::refresh()
 
 void ConfigPanel::LibraryPage::folderChosen()
 {
-    const int index = folderBox.getSelectedId() - 1;
+    const int index = folderBox.getSelectedIndex();
 
     if (updating || ! juce::isPositiveAndBelow (index, folders.size()))
         return;
@@ -572,12 +560,52 @@ void ConfigPanel::LibraryPage::resized()
 }
 
 //==============================================================================
+ConfigPanel::AppearancePage::AppearancePage()
+{
+    setTitle (T ("Aparência"));
+
+    avatarLabel.setText (T ("DJ avatar no mixer"), juce::dontSendNotification);
+    avatarLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    addAndMakeVisible (avatarLabel);
+
+    avatarBox.setTitle (T ("DJ avatar"));
+    avatarBox.setOptions ({ T ("DJ de óculos rosa"), T ("Desligado") }, Settings::avatarEnabled() ? 0 : 1);
+    avatarBox.onChange = [this]
+    {
+        Settings::setAvatarEnabled (avatarBox.getSelectedIndex() == 0);
+        announce (avatarBox.describe());
+    };
+    addAndMakeVisible (avatarBox);
+
+    infoLabel.setText (T ("O DJ avatar dança no ritmo da música, para quem tem baixa visão.\n")
+                       + T ("Em breve, outros avatares para escolher."), juce::dontSendNotification);
+    infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
+    infoLabel.setJustificationType (juce::Justification::topLeft);
+    addAndMakeVisible (infoLabel);
+}
+
+void ConfigPanel::AppearancePage::paint (juce::Graphics& g)
+{
+    g.fillAll (Brasil::branco);
+}
+
+void ConfigPanel::AppearancePage::resized()
+{
+    auto r = getLocalBounds().reduced (20);
+    avatarLabel.setBounds (r.removeFromTop (28));
+    avatarBox.setBounds (r.removeFromTop (38));
+    r.removeFromTop (16);
+    infoLabel.setBounds (r.removeFromTop (60));
+}
+
+//==============================================================================
 ConfigPanel::ConfigPanel()
 {
     setTitle ("Config");
     setFocusContainerType (FocusContainerType::keyboardFocusContainer);
 
     tabs.addTab (T ("Biblioteca"), Brasil::branco, new LibraryPage(), true);
+    tabs.addTab (T ("Aparência"), Brasil::branco, new AppearancePage(), true);
     tabs.setTabBarDepth (40);
     tabs.setColour (juce::TabbedComponent::outlineColourId, Brasil::azul);
     tabs.setColour (juce::TabbedComponent::backgroundColourId, Brasil::branco);
@@ -602,8 +630,12 @@ void ConfigPanel::focusFirst()
 
 void ConfigPanel::focusCurrentPage()
 {
-    if (auto* page = dynamic_cast<LibraryPage*> (tabs.getCurrentContentComponent()))
+    auto* content = tabs.getCurrentContentComponent();
+
+    if (auto* page = dynamic_cast<LibraryPage*> (content))
         page->focusFirst();
+    else if (auto* page2 = dynamic_cast<AppearancePage*> (content))
+        page2->focusFirst();
 }
 
 void ConfigPanel::showTab (int index, bool speak)

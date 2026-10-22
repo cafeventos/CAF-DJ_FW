@@ -13,5 +13,9 @@ namespace cafdj
         /** Pasta onde o "Carregar faixa" comeca. Padrao: a pasta Musicas do Windows. */
         juce::File musicFolder();
         void setMusicFolder (const juce::File& folder);
+
+        /** Mostrar o DJ avatar no mixer. Padrao: sim. */
+        bool avatarEnabled();
+        void setAvatarEnabled (bool shouldShow);
     }
 }

@@ -36,7 +36,7 @@ namespace cafdj
         bool updating = false;
 
         juce::Label typeLabel, deviceLabel, rateLabel, bufferLabel, infoLabel;
-        CafComboBox typeBox, deviceBox, rateBox, bufferBox;
+        CafSelector typeBox, deviceBox, rateBox, bufferBox;
         CafButton testButton, defaultButton, closeButton;
 
         juce::Array<double> rates;
@@ -110,11 +110,24 @@ namespace cafdj
             void browse();
 
             juce::Label folderLabel, infoLabel;
-            CafComboBox folderBox;
+            CafSelector folderBox;
             CafButton browseButton;
             juce::Array<juce::File> folders;
             std::unique_ptr<juce::FileChooser> chooser;
             bool updating = false;
+        };
+
+        /** Guia Aparencia: DJ avatar. */
+        class AppearancePage : public juce::Component
+        {
+        public:
+            AppearancePage();
+            void focusFirst()   { avatarBox.grabKeyboardFocus(); }
+            void resized() override;
+            void paint (juce::Graphics&) override;
+        private:
+            juce::Label avatarLabel, infoLabel;
+            CafSelector avatarBox;
         };
 
         void showTab (int index, bool speak);

@@ -1,6 +1,7 @@
 #include "MainComponent.h"
 #include "Speech.h"
 #include "Dialogs.h"
+#include "Platform.h"
 
 namespace cafdj
 {
@@ -46,7 +47,7 @@ namespace
 MainComponent::MainComponent()
     : deckA ("A", engineA, keysA, Palette::deckA()),
       deckB ("B", engineB, keysB, Palette::deckB()),
-      mixerPanel (engineA, engineB)
+      mixerPanel (engineA, engineB, meter)
 {
     formatManager.registerBasicFormats();
     readAheadThread.startThread (juce::Thread::Priority::high);
@@ -102,35 +103,51 @@ MainComponent::MainComponent()
 
     startTimerHz (16);
 
-    juce::Timer::callAfterDelay (800, [safe = juce::Component::SafePointer<MainComponent> (this)]
+    juce::Timer::callAfterDelay (600, [safe = juce::Component::SafePointer<MainComponent> (this)]
+    {
+        if (safe != nullptr)
+            safe->activateWindowAndFocus (true);
+    });
+}
+
+void MainComponent::activateWindowAndFocus (bool firstTime)
+{
+    // Ativa a janela de verdade (como sair e voltar com Alt+Tab) e poe o foco no botao Deck A.
+    if (auto* window = getTopLevelComponent())
+    {
+        window->toFront (true);
+
+        if (auto* peer = window->getPeer())
+            platform::forceForeground (peer->getNativeHandle());
+    }
+
+    deckA.focusFirstControl();
+
+    if (! firstTime)
+        return;
+
+    // Confere de novo um pouco depois; se o foco ainda nao chegou, tenta outra vez.
+    juce::Timer::callAfterDelay (500, [safe = juce::Component::SafePointer<MainComponent> (this)]
     {
         if (safe == nullptr)
             return;
 
-        // Traz a janela para a frente e coloca o foco no botao Deck A,
-        // para o Tab funcionar logo de cara, sem precisar sair e voltar.
-        if (auto* window = safe->getTopLevelComponent())
-            window->toFront (true);
+        if (! safe->hasKeyboardFocus (true) || ! juce::Process::isForegroundProcess())
+            safe->activateWindowAndFocus (false);
 
-        safe->deckA.focusFirstControl();
-
-        juce::Timer::callAfterDelay (400, [safe]
+        // Depois que o NVDA falou o botao em foco, a saudacao.
+        juce::Timer::callAfterDelay (700, [safe]
         {
-            if (safe != nullptr && ! safe->hasKeyboardFocus (true))
-            {
-                if (auto* window = safe->getTopLevelComponent())
-                    window->toFront (true);
+            if (safe == nullptr)
+                return;
 
-                safe->deckA.focusFirstControl();
-            }
+            juce::String welcome = T ("Pista aberta!");
+
+            if (! isNvdaConnected())
+                welcome << T (" Aviso: ligação direta com o NVDA não encontrada.");
+
+            announce (welcome, false);
         });
-
-        juce::String welcome = T ("CAF-DJ pronto. Pressione F1 para ouvir os atalhos.");
-
-        if (! isNvdaConnected())
-            welcome << T (" Aviso: ligação direta com o NVDA não encontrada.");
-
-        announce (welcome, false);
     });
 }
 
@@ -150,6 +167,14 @@ void MainComponent::prepareToPlay (int samplesPerBlockExpected, double sampleRat
 void MainComponent::getNextAudioBlock (const juce::AudioSourceChannelInfo& bufferToFill)
 {
     mixer.getNextAudioBlock (bufferToFill);
+
+    // Mede o volume que sai, para o DJ avatar dancar no ritmo.
+    float peak = 0.0f;
+
+    for (int ch = 0; ch < bufferToFill.buffer->getNumChannels(); ++ch)
+        peak = juce::jmax (peak, bufferToFill.buffer->getRMSLevel (ch, bufferToFill.startSample, bufferToFill.numSamples));
+
+    meter.level.store (peak);
 }
 
 void MainComponent::releaseResources()
@@ -231,7 +256,7 @@ juce::String MainComponent::helpText()
     return T (
         "CAF-DJ for Windows - atalhos de teclado\n"
         "\n"
-        "A tela tem três partes: Deck A à esquerda, Mixer no meio e Deck B à direita.\n"
+        "A tela tem três partes: Deck A à esquerda, Mixer no meio (com o DJ avatar) e Deck B à direita.\n"
         "Use as setas para cima e para baixo para ler esta lista linha por linha.\n"
         "Use Tab para andar entre os controles. Os atalhos funcionam de qualquer lugar da janela principal.\n"
         "\n"
@@ -269,8 +294,9 @@ juce::String MainComponent::helpText()
         "GERAL\n"
         "F1: esta ajuda\n"
         "F2: tela Áudio (placa de som, latência, botão Default)\n"
-        "F3: tela Config, com guias. Ctrl+Tab e Ctrl+Shift+Tab trocam de guia\n"
-        "Nas caixas de escolha: setas para cima e para baixo trocam o item. Alt+Seta para baixo fala as opções\n"
+        "F3: tela Config, com as guias Biblioteca e Aparência. Ctrl+Tab e Ctrl+Shift+Tab trocam de guia\n"
+        "Nas caixas de escolha: setas para cima e para baixo trocam o item, Home e End vão ao primeiro e ao último\n"
+        "Nas caixas de escolha: Alt+Seta para baixo, F4 ou Enter falam o item atual e quantas opções existem\n"
         "Enter ou Barra de Espaço: aciona o botão em foco\n"
         "Esc: fecha esta janela\n"
         "\n"

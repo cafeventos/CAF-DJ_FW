@@ -60,4 +60,15 @@ void setMusicFolder (const juce::File& folder)
     file()->setValue ("musicFolder", folder.getFullPathName());
     file()->saveIfNeeded();
 }
+
+bool avatarEnabled()
+{
+    return file()->getBoolValue ("avatar", true);
+}
+
+void setAvatarEnabled (bool shouldShow)
+{
+    file()->setValue ("avatar", shouldShow);
+    file()->saveIfNeeded();
+}
 }
