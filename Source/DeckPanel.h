@@ -37,6 +37,16 @@ namespace cafdj
         juce::String setFilterFromController (double value);
         juce::String toggleHeadphoneCue (bool hasHeadphoneOutput);
         void jumpToStart();
+        juce::String setTrimFromController (double value01);
+        /** Liga ou desliga um efeito sem falar (Beat FX da controladora). */
+        void setEffect (DeckEffects::Effect, bool on);
+
+        /** Hot cue (pad 0 a 7): vazio marca, marcado pula para ele. erase = apagar (Shift + pad). */
+        void hotCue (int index, bool erase);
+        /** Pula para frente ou para tras, em segundos (pads de Beat Jump). */
+        void jump (double seconds);
+        /** Carrega uma faixa escolhida na biblioteca (nao carrega se o deck estiver tocando). */
+        void loadFromLibrary (const juce::File& file);
 
         // Usados pelo Auto-CAF
         bool loadFile (const juce::File& file);

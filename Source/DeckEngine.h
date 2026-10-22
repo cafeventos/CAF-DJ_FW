@@ -2,6 +2,7 @@
 
 #include <JuceHeader.h>
 #include "DeckEffects.h"
+#include "HotCues.h"
 
 namespace cafdj
 {
@@ -61,6 +62,18 @@ namespace cafdj
         /** Backspin: o deck para e o que acabou de tocar volta girando ao contrario. */
         void backspin();
 
+        /** Trim (ganho do canal), knob de 0 a 1: esquerda mudo, meio 0 dB, direita +9 dB.
+            Devolve o texto em dB. */
+        juce::String setTrimKnob (double value01);
+        float getTrimGain() const                   { return trimGain.load(); }
+
+        /** Hot cues da faixa carregada (8 pontos, em segundos; -1 = vazio). Ficam guardados por faixa. */
+        bool hasHotCue (int index) const            { return juce::isPositiveAndBelow (index, HotCues::count) && hotCues[(size_t) index] >= 0.0; }
+        double getHotCue (int index) const          { return hasHotCue (index) ? hotCues[(size_t) index] : -1.0; }
+        void setHotCue (int index, double seconds);
+        void clearHotCue (int index);
+        juce::File getFile() const                  { return currentFile; }
+
         /** Chamado (na thread da interface) quando o deck comeca ou para de tocar. */
         std::function<void()> onPlayStateChanged;
 
@@ -78,6 +91,9 @@ namespace cafdj
         std::unique_ptr<juce::AudioFormatReaderSource> readerSource;
 
         juce::String trackName;
+        juce::File currentFile;
+        HotCues::Set hotCues {};
+        std::atomic<float> trimGain { 1.0f };
         double cuePoint = 0.0;
         float volume = 0.8f;
         float crossfadeGain = 1.0f;

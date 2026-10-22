@@ -41,6 +41,9 @@ target_sources(CAFDJ PRIVATE
     Source/AutoCaf.cpp
     Source/AutoCafPanel.cpp
     Source/Controller.cpp
+    Source/HotCues.cpp
+    Source/Sampler.cpp
+    Source/Library.cpp
     Source/Speech.cpp)
 
 target_compile_definitions(CAFDJ PRIVATE

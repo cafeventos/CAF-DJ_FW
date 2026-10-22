@@ -7,7 +7,6 @@ namespace
 {
     constexpr double filterCutoffHz  = 500.0;
     constexpr double filterQ         = 1.4;
-    constexpr double echoSeconds     = 0.375;   // 3/8 de segundo; com BPM, vira tempo de batida
     constexpr float  echoFeedback    = 0.45f;
     constexpr float  echoLevel       = 0.55f;
     constexpr float  reverbLevel     = 0.32f;   // mais suave que antes (era 0.6)
@@ -55,6 +54,20 @@ juce::String DeckEffects::nameOf (Band b)
     }
 
     return {};
+}
+
+const int DeckEffects::echoSteps[DeckEffects::numEchoSteps] = { 125, 250, 375, 500, 750, 1000 };
+
+juce::String DeckEffects::nudgeEchoTime (int direction)
+{
+    int nearest = 0;
+
+    for (int i = 1; i < numEchoSteps; ++i)
+        if (std::abs (echoSteps[i] - echoMs.load()) < std::abs (echoSteps[nearest] - echoMs.load()))
+            nearest = i;
+
+    echoMs.store (echoSteps[juce::jlimit (0, numEchoSteps - 1, nearest + direction)]);
+    return juce::String (echoMs.load()) + T (" milissegundos");
 }
 
 bool DeckEffects::toggle (Effect e)
@@ -190,8 +203,9 @@ void DeckEffects::prepareToPlay (int samplesPerBlockExpected, double newSampleRa
         alignHP[ch].set (hp4k);
     }
 
-    delaySamples = juce::jmax (1, (int) (echoSeconds * sampleRate));
-    delayBuffer.setSize (2, delaySamples + 1);
+    // Linha de atraso com espaco para ate 1 segundo; o tempo do Eco muda pelo Beat FX.
+    delayBuffer.setSize (2, (int) (1.05 * sampleRate) + 1);
+    delaySamples = juce::jmax (1, (int) (echoMs.load() / 1000.0 * sampleRate));
     delayBuffer.clear();
     delayWrite = 0;
 
@@ -381,7 +395,18 @@ void DeckEffects::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
         recordHistory (buffer, start, n, channels);
     }
 
-    filterMix.setTargetValue (isOn (filter) ? 1.0f : 0.0f);
+    filterMix.setTargetValue (isOn (filter) ? depth[filter].load() : 0.0f);
+
+    // Tempo do Eco mudou (Beat FX, BEAT esquerda/direita).
+    {
+        const int wanted = juce::jlimit (1, delayBuffer.getNumSamples() - 1, (int) (echoMs.load() / 1000.0 * sampleRate));
+
+        if (wanted != delaySamples)
+        {
+            delaySamples = wanted;
+            delayWrite = delayWrite % delaySamples;
+        }
+    }
     echoSend.setTargetValue (isOn (echo) ? 1.0f : 0.0f);
     reverbSend.setTargetValue (isOn (reverb) ? 1.0f : 0.0f);
 
@@ -451,7 +476,7 @@ void DeckEffects::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
                 auto* line = delayBuffer.getWritePointer (ch);
                 const float delayed = line[w];
                 line[w] = out[i] * send + delayed * echoFeedback;
-                out[i] += delayed * echoLevel;
+                out[i] += delayed * echoLevel * depth[echo].load (std::memory_order_relaxed);
             }
 
             if (++w >= delaySamples)
@@ -474,7 +499,7 @@ void DeckEffects::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
         reverbFx.processStereo (scratch.getWritePointer (0), scratch.getWritePointer (1), n);
 
         for (int ch = 0; ch < channels; ++ch)
-            buffer.addFrom (ch, start, scratch, ch, 0, n, reverbLevel);
+            buffer.addFrom (ch, start, scratch, ch, 0, n, reverbLevel * depth[reverb].load());
     }
 }
 }

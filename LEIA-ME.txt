@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.12.1 - protótipo
+Versão 0.13 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -41,10 +41,11 @@ Três partes, nas cores do Brasil:
 - Deck B, à direita, em amarelo: forma de onda, botões Deck B, Play B, Cue B,
   tempo e os efeitos Filtro B, Eco B e Reverb B.
 Embaixo: Ajuda (F1), Áudio (F2), Config (F3) e Auto-CAF (F4, e Shift+F4 para
-saber quanto falta).
+saber quanto falta). F5 abre a Biblioteca.
 
 A forma de onda é para quem tem baixa visão: mostra a faixa inteira, a posição
-atual (linha mais grossa) e o ponto de cue (linha com triângulo). Clicar nela
+atual (linha mais grossa), o ponto de cue (linha com triângulo) e os hot cues
+(marcas laranja numeradas). Clicar nela
 com o mouse muda a posição da faixa. O NVDA ignora a forma de onda, porque as
 mesmas informações já são faladas.
 
@@ -157,15 +158,59 @@ knobs da mesa, em silêncio. Depois disso, fala o que você mexe assim que o
 controle para (por exemplo "Volume A 70%", "Grave B corte",
 "Filtro A, esquerda 40%").
 - Play, Cue, Shift+Play (backspin) e Shift+Cue (início da faixa)
-- Load A e Load B (abrem a busca de faixas)
+- Load A e Load B: carregam a faixa escolhida com o knob BROWSE (se o
+  cursor estiver numa pasta, abrem o Explorer, como antes)
 - Faders de volume, crossfader e tempo (para baixo acelera, padrão Pioneer)
 - EQ de três bandas: centro = 0, esquerda até o corte, direita até +6 dB
 - Knob de filtro de cada canal: centro desligado, esquerda abafa, direita afina
 - Botão CUE do fone de cada canal e knob de mixagem do fone
 - Jog: tocando, empurra ou segura o andamento; parado, anda pela faixa.
   Shift+jog anda mais rápido.
-- As luzes de Play, Cue e CUE do fone acompanham o CAF-DJ.
-A fala da controladora pode ser desligada em Config, seção Controladora.
+- TRIM de cada canal: centro 0 dB, esquerda até o mudo, direita até +9 dB
+- As luzes de Play, Cue, CUE do fone, pads e Beat FX acompanham o CAF-DJ.
+A fala da controladora pode ser desligada em Config, seção Controladora
+(a fala da biblioteca, dos pads e do Beat FX continua, porque é essencial).
+
+BIBLIOTECA (KNOB BROWSE E F5)
+Começa na pasta padrão das músicas (Config, seção Biblioteca). Primeiro vêm as
+pastas, depois as faixas, em ordem alfabética.
+- Girar o BROWSE: anda pela lista e fala cada item ("Pasta: Forró" ou o nome
+  da faixa). Shift + girar anda de 10 em 10.
+- Apertar o BROWSE: entra na pasta. Shift + apertar: volta para a pasta de cima.
+- Load A e Load B carregam a faixa escolhida (nunca no deck que está tocando).
+- F5 abre a mesma lista pelo teclado: setas andam, Enter entra na pasta,
+  Backspace volta, Ctrl+L carrega no Deck A e Alt+L no Deck B. A janela fica
+  aberta e acompanha o BROWSE.
+
+PADS DA FLX4
+Os botões de modo acima dos pads escolhem o que eles fazem, e o CAF-DJ fala
+o modo ("Hot Cue, A", "Sampler, B, 5 sons").
+- HOT CUE: 8 pontos de memória por faixa. Pad vazio marca o ponto onde a
+  faixa está ("Hot cue 3 marcado em 1:23"); pad marcado pula para ele (tocando,
+  continua tocando; parado, continua parado e fala o tempo).
+  Shift + pad apaga ("Hot cue 3 apagado"). Os hot cues ficam guardados:
+  ao carregar a mesma faixa outro dia, eles voltam, e o aviso de carregar diz
+  quantos hot cues a faixa tem. Pads com hot cue ficam acesos.
+- SAMPLER: 8 sons curtos (vinhetas, buzinas, efeitos) para tocar por cima da
+  música. Crie uma pasta chamada Samples dentro da pasta padrão das músicas e
+  coloque nela até 8 arquivos de até 30 segundos; eles entram nos pads em ordem
+  alfabética (dica: comece os nomes com 01, 02, 03...). Apertar o botão
+  SAMPLER relê a pasta. Os pads de um deck e do outro tocam os mesmos 8 sons.
+  Pad toca do começo; Shift + pad para o som. Pads com som ficam acesos.
+- BEAT JUMP: pula para trás e para frente: 1, 2, 4 e 8 segundos (pads da
+  esquerda voltam, da direita avançam). Com Shift, 4 vezes mais. Por enquanto
+  em segundos, porque o CAF-DJ ainda não detecta o BPM.
+- BEAT LOOP e os botões LOOP IN, LOOP OUT e RELOOP: chegam na versão 0.14.
+
+BEAT FX DA FLX4
+Controla os efeitos do CAF-DJ: Filtro, Eco e Reverb.
+- SELECT escolhe o efeito ("Beat FX: Reverb, Off"); Shift + SELECT volta.
+- A chave CH SELECT escolhe o deck: 1 = Deck A, 2 = Deck B, MASTER = os dois.
+- ON/OFF liga e desliga o efeito escolhido ("Reverb, A, On").
+  Shift + ON/OFF desliga todos os efeitos dos dois decks.
+- LEVEL/DEPTH: intensidade do efeito escolhido ("Nível do Reverb 60%").
+- BEAT esquerda e direita: tempo do Eco (125 a 1000 milissegundos).
+Os atalhos de teclado 3 a 8 continuam ligando e desligando os mesmos efeitos.
 
 MIXER
 1 e 2: diminuir e aumentar o volume A
@@ -192,6 +237,7 @@ F3: tela Config. À esquerda há um menu de seções: setas para cima e para
     Seção Controladora: mostra se há controladora conectada e liga ou desliga
     a fala do que você mexe nela.
     Seção Aparência: ligar ou desligar o DJ avatar.
+F5: Biblioteca (veja acima)
 Nas caixas de escolha: setas para cima e para baixo trocam o item, Home e
     End vão para o primeiro e o último; Alt+Seta para baixo, F4 ou Enter
     falam o item atual e quantas opções existem.
@@ -207,17 +253,27 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 - Detecção de BPM e sincronia.
 - Trava de tom (key lock): por enquanto, mudar o tempo muda o tom, como num
   toca-discos.
-- EQ de 3 bandas.
-- Ajuste de intensidade dos efeitos e eco no tempo da batida (BPM).
+- Eco no tempo da batida (BPM).
 - Duração do backspin ajustável.
 - Auto-CAF: salvar e abrir listas, mudar a ordem das faixas.
 - Ler playlists de outros programas (M3U do VirtualDJ, iTunes, Serato, Rekordbox).
-- Biblioteca de músicas com busca.
+- Busca por nome na biblioteca.
 - Numark Mixtrack Pro e outras controladoras.
-- Hot cues e loops nos pads da FLX4; Trim e Beat FX.
+- Loops (versão 0.14).
+- Hot cues pelo teclado.
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.13:
+- O BROWSE fala cada pasta e faixa? Apertar entra na pasta, Shift + apertar
+  volta? Load A e Load B carregam a faixa escolhida?
+- F5: a lista fala e acompanha o BROWSE? Ctrl+L e Alt+L carregam?
+- Hot cues: marcar, pular e apagar (Shift + pad). Ao carregar a faixa de
+  novo, os hot cues voltam? Os pads acendem?
+- Sampler: com a pasta Samples, os pads tocam os sons? Shift + pad para?
+- Trim: o centro fica em 0 dB? Beat FX: SELECT, CH SELECT, ON/OFF, LEVEL e
+  BEAT fazem o certo?
 
 - A FLX4 é reconhecida ao conectar? Os faders, knobs e botões fazem o certo?
 - O fader de tempo está no sentido certo (para baixo acelera)?

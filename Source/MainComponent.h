@@ -5,6 +5,8 @@
 #include "Widgets.h"
 #include "AutoCaf.h"
 #include "Controller.h"
+#include "Sampler.h"
+#include "Library.h"
 
 namespace cafdj
 {
@@ -40,6 +42,8 @@ namespace cafdj
         void showAudioSettings();
         void showConfig();
         void showAutoCaf();
+        void showLibrary();
+        void loadFromLibrary (int deck);
         void activateWindowAndFocus (bool firstTime);
         static juce::File settingsFile();
 
@@ -47,6 +51,10 @@ namespace cafdj
         juce::TimeSliceThread readAheadThread { "CAF-DJ leitura de disco" };
         juce::AudioBuffer<float> deckBuffers[2];
         float lastGain[2] = { 0.8f, 0.8f };
+        float lastTrim[2] = { 1.0f, 1.0f };
+        double deviceRate = 44100.0;
+        Sampler sampler;
+        LibraryBrowser library;
         std::atomic<float> headMix { 0.0f };       // -1 = so pre-escuta no fone, +1 = so caixas
         std::atomic<int> outputChannels { 2 };
 

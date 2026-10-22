@@ -186,6 +186,9 @@ MainComponent::MainComponent()
 
     setSize (1180, 620);
 
+    // Sons do sampler (pasta Samples dentro da pasta das musicas).
+    sampler.reload();
+
     // Abre o audio com a configuracao salva da ultima vez (se houver).
     auto saved = juce::XmlDocument::parse (settingsFile());
     // Ate 4 saidas: caixas nos canais 1 e 2, fone nos canais 3 e 4 (quando a placa tem).
@@ -264,6 +267,9 @@ void MainComponent::prepareToPlay (int samplesPerBlockExpected, double sampleRat
 
     lastGain[0] = engineA.getMasterGain();
     lastGain[1] = engineB.getMasterGain();
+    lastTrim[0] = engineA.getTrimGain();
+    lastTrim[1] = engineB.getTrimGain();
+    deviceRate = sampleRate;
 }
 
 void MainComponent::getNextAudioBlock (const juce::AudioSourceChannelInfo& bufferToFill)
@@ -289,6 +295,11 @@ void MainComponent::getNextAudioBlock (const juce::AudioSourceChannelInfo& buffe
         buf.clear (0, n);
         juce::AudioSourceChannelInfo info (&buf, 0, n);
         engines[d]->output().getNextAudioBlock (info);
+
+        // Trim (ganho do canal): antes do volume, vale para as caixas e para o fone.
+        const float trim = engines[d]->getTrimGain();
+        buf.applyGainRamp (0, n, lastTrim[d], trim);
+        lastTrim[d] = trim;
     }
 
     // ...as caixas (canais 1 e 2) recebem cada deck com volume e crossfader, sem estalos...
@@ -301,6 +312,9 @@ void MainComponent::getNextAudioBlock (const juce::AudioSourceChannelInfo& buffe
 
         lastGain[d] = target;
     }
+
+    // Sampler: vinhetas e efeitos dos pads vao direto para as caixas.
+    sampler.mixInto (out, start, n, juce::jmin (2, outChannels), deviceRate);
 
     // ...e o fone (canais 3 e 4, quando a placa tem) recebe a pre-escuta, antes do volume,
     // misturada com as caixas pelo knob de mixagem do fone.
@@ -344,6 +358,7 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     if (key.getKeyCode() == juce::KeyPress::F1Key)  { showHelp();          return true; }
     if (key.getKeyCode() == juce::KeyPress::F2Key)  { showAudioSettings(); return true; }
     if (key.getKeyCode() == juce::KeyPress::F3Key)  { showConfig();        return true; }
+    if (key.getKeyCode() == juce::KeyPress::F5Key)  { showLibrary();       return true; }
     if (key.getKeyCode() == juce::KeyPress::F4Key)
     {
         if (mods.isShiftDown())
@@ -531,7 +546,16 @@ juce::String MainComponent::helpText()
         "\n"
         "CONTROLADORA DDJ-FLX4\n"
         "Funciona ao conectar o cabo, a qualquer momento. O CAF-DJ fala o que você mexe quando o controle para\n"
-        "Play, Cue, Shift+Play (backspin), Shift+Cue (início da faixa), Load A e Load B\n"
+        "Play, Cue, Shift+Play (backspin), Shift+Cue (início da faixa)\n"
+        "Load A e Load B: carregam a faixa escolhida com o BROWSE (numa pasta, abrem o Explorer)\n"
+        "BROWSE: girar anda pela biblioteca e fala cada item; Shift+girar anda de 10 em 10. Apertar entra na pasta; Shift+apertar volta\n"
+        "TRIM de cada canal: centro 0 dB, esquerda até o mudo, direita até +9 dB\n"
+        "Pads, modo HOT CUE: pad vazio marca, pad marcado pula, Shift+pad apaga. 8 por faixa, guardados para a próxima vez\n"
+        "Pads, modo SAMPLER: tocam os sons da pasta Samples (dentro da pasta das músicas), até 8 arquivos de até 30 segundos. Shift+pad para o som\n"
+        "Pads, modo BEAT JUMP: voltam e avançam 1, 2, 4 e 8 segundos; com Shift, 4 vezes mais\n"
+        "BEAT LOOP, LOOP IN, LOOP OUT e RELOOP: chegam na versão 0.14\n"
+        "BEAT FX: SELECT escolhe Filtro, Eco ou Reverb; CH SELECT escolhe o deck (MASTER = os dois); ON/OFF liga e desliga; Shift+ON/OFF desliga tudo\n"
+        "BEAT FX: LEVEL/DEPTH muda a intensidade; BEAT esquerda e direita mudam o tempo do Eco\n"
         "Faders de volume, crossfader, tempo, EQ de três bandas, knob de filtro de cada canal\n"
         "Botão CUE do fone de cada canal e knob de mixagem do fone\n"
         "Jog: tocando, empurra ou segura o andamento; parado, anda pela faixa. Shift+jog anda mais rápido\n"
@@ -548,6 +572,7 @@ juce::String MainComponent::helpText()
         "F1: esta ajuda\n"
         "F2: tela Áudio (placa de som, latência, botão Default)\n"
         "F3: tela Config. No menu, setas para cima e para baixo escolhem a seção (Biblioteca, Efeitos, Auto-CAF, Aparência) e Tab vai para os controles. Ctrl+Tab também troca de seção\n"
+        "F5: Biblioteca. Setas andam, Enter entra na pasta, Backspace volta, Ctrl+L carrega no Deck A, Alt+L no Deck B\n"
         "F4: Auto-CAF, a mixagem automática. O botão vira Auto-CAF On enquanto ela está ligada\n"
         "Shift+F4: fala a faixa do Auto-CAF e quanto falta para a lista acabar (ou Função Off)\n"
         "Ctrl+F4: desliga o Auto-CAF sem abrir a janela; a música continua\n"
@@ -597,7 +622,7 @@ void MainComponent::setupController()
     a.cue        = [deck] (int d) { deck (d).cue(); };
     a.backspin   = [deck] (int d) { deck (d).backspin(); };
     a.toStart    = [deck] (int d) { deck (d).jumpToStart(); };
-    a.load       = [deck] (int d) { deck (d).chooseFile(); };
+    a.load       = [this] (int d) { loadFromLibrary (d); };
 
     a.toggleHeadphoneCue = [this, deck] (int d) { return deck (d).toggleHeadphoneCue (outputChannels.load() >= 4); };
     a.setVolume  = [this] (int d, double v)     { return mixerPanel.setVolumeFromController (d, v * 100.0); };
@@ -619,6 +644,23 @@ void MainComponent::setupController()
         else
             e.setPosition (e.getPosition() + delta * 0.01);  // parado: anda pela faixa, para achar o cue
     };
+
+    a.setTrim  = [deck] (int d, double v)               { return deck (d).setTrimFromController (v); };
+    a.hotCue   = [deck] (int d, int pad, bool erase)     { deck (d).hotCue (pad, erase); };
+    a.beatJump = [deck] (int d, double seconds)          { deck (d).jump (seconds); };
+    a.sampler  = [this] (int slot, bool stop)            { if (stop) sampler.stop (slot); else sampler.trigger (slot); };
+    a.reloadSampler = [this]                             { return sampler.reload(); };
+    a.hasSample     = [this] (int slot)                  { return sampler.hasSound (slot); };
+    a.hasHotCue     = [eng] (int d, int pad)             { return eng (d).hasHotCue (pad); };
+
+    a.setEffect      = [deck] (int d, int fx, bool on)   { deck (d).setEffect ((DeckEffects::Effect) fx, on); };
+    a.isEffectOn     = [eng] (int d, int fx)             { return eng (d).getEffects().isOn ((DeckEffects::Effect) fx); };
+    a.setEffectDepth = [eng] (int d, int fx, float v)    { eng (d).getEffects().setDepth ((DeckEffects::Effect) fx, v); };
+    a.nudgeEchoTime  = [eng] (int d, int dir)            { return eng (d).getEffects().nudgeEchoTime (dir); };
+
+    a.browse      = [this] (int delta) { return library.move (delta); };
+    a.browseEnter = [this]             { return library.enter(); };
+    a.browseUp    = [this]             { return library.up(); };
 
     a.isPlaying      = [eng] (int d) { return eng (d).isPlaying(); };
     a.isLoaded       = [eng] (int d) { return eng (d).isLoaded(); };
@@ -650,6 +692,29 @@ void MainComponent::showAutoCaf()
         title << T (". Lista pronta com ") << autoCaf.playlist.size() << T (" faixas");
 
     openDialog (new AutoCafPanel (autoCaf, openExplorer), title, this);
+}
+
+void MainComponent::loadFromLibrary (int d)
+{
+    // Load A / Load B: carrega a faixa escolhida com o BROWSE. Se o cursor estiver numa pasta,
+    // abre o Explorer, como antes.
+    const auto track = library.selectedTrack();
+    auto& panel = d == 0 ? deckA : deckB;
+
+    if (track == juce::File())
+        panel.chooseFile();
+    else
+        panel.loadFromLibrary (track);
+}
+
+void MainComponent::showLibrary()
+{
+    auto* panel = new LibraryPanel (library, [this] (int d, const juce::File& f)
+    {
+        (d == 0 ? deckA : deckB).loadFromLibrary (f);
+    });
+
+    openDialog (panel, T ("Biblioteca. ") + library.folder().getFileName() + ". " + library.describeCurrent(), this);
 }
 
 void MainComponent::showConfig()

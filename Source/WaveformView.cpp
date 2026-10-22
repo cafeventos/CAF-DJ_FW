@@ -1,5 +1,6 @@
 #include "WaveformView.h"
 #include "Speech.h"
+#include "Theme.h"
 
 namespace cafdj
 {
@@ -66,6 +67,23 @@ void WaveformView::paint (juce::Graphics& g)
     tri.addTriangle ((float) cueX - 7.0f, (float) waveArea.getY(), (float) cueX + 7.0f, (float) waveArea.getY(),
                      (float) cueX, (float) waveArea.getY() + 10.0f);
     g.fillPath (tri);
+
+    // Hot cues: marcas numeradas na parte de baixo.
+    g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+
+    for (int i = 0; i < HotCues::count; ++i)
+    {
+        if (! engine.hasHotCue (i))
+            continue;
+
+        const int x = waveArea.getX() + (int) (waveArea.getWidth() * (engine.getHotCue (i) / length));
+        const juce::Rectangle<int> flag (x - 1, waveArea.getBottom() - 16, 14, 16);
+        g.setColour (juce::Colour (0xffff7a00));   // laranja: aparece bem no verde e no amarelo
+        g.fillRect (x - 1, waveArea.getY(), 2, waveArea.getHeight());
+        g.fillRect (flag);
+        g.setColour (juce::Colours::black);
+        g.drawText (juce::String (i + 1), flag, juce::Justification::centred);
+    }
 
     // Posicao atual
     g.setColour (colours.playhead);

@@ -16,8 +16,28 @@ namespace cafdj
         std::function<juce::String (int deck, double value)> setFilter;
         std::function<juce::String (double value)> setCrossfader, setHeadMix;
         std::function<void (int deck, int delta)> jog;
+        std::function<juce::String (int deck, double value01)> setTrim;
+
+        // Pads
+        std::function<void (int deck, int pad, bool erase)> hotCue;
+        std::function<void (int deck, double seconds)> beatJump;
+        std::function<void (int slot, bool stop)> sampler;
+        /** Rele a pasta Samples; devolve quantos sons carregou. */
+        std::function<int()> reloadSampler;
+
+        // Beat FX (efeito 0 = Filtro, 1 = Eco, 2 = Reverb)
+        std::function<void (int deck, int effect, bool on)> setEffect;
+        std::function<bool (int deck, int effect)> isEffectOn;
+        std::function<void (int deck, int effect, float depth)> setEffectDepth;
+        std::function<juce::String (int deck, int direction)> nudgeEchoTime;
+
+        // Biblioteca (knob BROWSE)
+        std::function<juce::String (int delta)> browse;
+        std::function<juce::String()> browseEnter, browseUp;
 
         std::function<bool (int deck)> isPlaying, isLoaded, isHeadphoneCue;
+        std::function<bool (int deck, int pad)> hasHotCue;
+        std::function<bool (int slot)> hasSample;
     };
 
     /** Liga a controladora ao CAF-DJ.
@@ -53,6 +73,12 @@ namespace cafdj
         void say (const juce::String& key, const juce::String& text);
         void flushSpeech();
         void updateLights (bool force);
+        void handlePad (int deck, int note, bool shifted);
+        void handlePadMode (int deck, int note);
+        void handleBeatFx (int status, int note, int value);
+        /** Decks que o Beat FX alcanca, conforme a chave CH SELECT. */
+        juce::Array<int> beatFxDecks() const;
+        juce::String beatFxTarget() const;
         void sendKeepAlive();
         void send (int status, int data1, int data2);
 
@@ -78,6 +104,13 @@ namespace cafdj
         int ticks = 0;
         bool silentConnect = false;
         int lastLights[6] = { -1, -1, -1, -1, -1, -1 };
+        int lastPadLights[2][16];
+        int lastFxLight = -1;
+
+        // Beat FX
+        int fxSelected = 1;                         // comeca no Eco
+        bool fxCh1 = false, fxCh2 = false;          // nenhum dos dois = Master (os dois decks)
+        bool samplerLoaded = false;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ControllerHub)
     };

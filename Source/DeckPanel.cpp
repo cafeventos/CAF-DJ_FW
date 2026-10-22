@@ -139,10 +139,103 @@ void DeckPanel::chooseFile()
             return;
         }
 
-        if (loadFile (file))
-            announce (name + T (" carregado: ") + engine.getTrackName()
-                      + T (". Duração ") + timeForSpeech (engine.getLength()));
+        loadFromLibrary (file);
     });
+}
+
+void DeckPanel::loadFromLibrary (const juce::File& file)
+{
+    if (engine.isPlaying())
+    {
+        announce (name + T (" está tocando. Pause antes de carregar outra faixa."));
+        return;
+    }
+
+    if (loadFile (file))
+    {
+        juce::String s = name + T (" carregado: ") + engine.getTrackName()
+                         + T (". Duração ") + timeForSpeech (engine.getLength());
+
+        int cues = 0;
+
+        for (int i = 0; i < HotCues::count; ++i)
+            if (engine.hasHotCue (i))
+                ++cues;
+
+        if (cues == 1)     s << T (". 1 hot cue");
+        else if (cues > 1) s << ". " << cues << T (" hot cues");
+
+        announce (s);
+    }
+}
+
+void DeckPanel::hotCue (int index, bool erase)
+{
+    if (! engine.isLoaded())
+    {
+        announce (name + T (" vazio."));
+        return;
+    }
+
+    const juce::String n = T ("Hot cue ") + juce::String (index + 1);
+
+    if (erase)
+    {
+        if (engine.hasHotCue (index))
+        {
+            engine.clearHotCue (index);
+            announce (n + T (" apagado, ") + letter);
+        }
+        else
+        {
+            announce (n + T (" vazio, ") + letter);
+        }
+    }
+    else if (! engine.hasHotCue (index))
+    {
+        engine.setHotCue (index, engine.getPosition());
+        announce (n + T (" marcado em ") + timeShort (engine.getHotCue (index)) + ", " + letter);
+    }
+    else
+    {
+        // Pula para o ponto; tocando continua tocando, parado continua parado.
+        engine.setPosition (engine.getHotCue (index));
+        warnedThirtySeconds = engine.getRemaining() <= 30.0;
+
+        if (! engine.isPlaying())
+            announce (n + ", " + timeShort (engine.getHotCue (index)));
+    }
+
+    refresh();
+}
+
+void DeckPanel::jump (double seconds)
+{
+    if (! engine.isLoaded())
+        return;
+
+    engine.setPosition (engine.getPosition() + seconds);
+
+    if (engine.getRemaining() > 31.0)
+        warnedThirtySeconds = false;
+
+    refresh();
+
+    if (! engine.isPlaying())
+        announce (timeShort (engine.getPosition()));
+}
+
+juce::String DeckPanel::setTrimFromController (double value01)
+{
+    return T ("Trim ") + letter + ", " + engine.setTrimKnob (value01);
+}
+
+void DeckPanel::setEffect (DeckEffects::Effect fx, bool on)
+{
+    if (engine.getEffects().isOn (fx) != on)
+        engine.getEffects().toggle (fx);
+
+    updateEffectButtons();
 }
 
 bool DeckPanel::loadFile (const juce::File& file)

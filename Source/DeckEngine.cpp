@@ -1,4 +1,5 @@
 #include "DeckEngine.h"
+#include "Speech.h"
 
 namespace cafdj
 {
@@ -6,6 +7,7 @@ DeckEngine::DeckEngine (juce::AudioFormatManager& formats, juce::TimeSliceThread
     : formatManager (formats), thread (readAheadThread)
 {
     transport.addChangeListener (this);
+    hotCues.fill (-1.0);
     updateGain();
 }
 
@@ -33,6 +35,8 @@ bool DeckEngine::load (const juce::File& file)
     transport.setSource (readerSource.get(), 32768, &thread, sourceRate, 2);
 
     trackName = file.getFileNameWithoutExtension();
+    currentFile = file;
+    hotCues = HotCues::load (file);
     cuePoint = 0.0;
     return true;
 }
@@ -43,7 +47,49 @@ void DeckEngine::unload()
     transport.setSource (nullptr);
     readerSource.reset();
     trackName.clear();
+    currentFile = juce::File();
+    hotCues.fill (-1.0);
     cuePoint = 0.0;
+}
+
+void DeckEngine::setHotCue (int index, double seconds)
+{
+    if (! isLoaded() || ! juce::isPositiveAndBelow (index, HotCues::count))
+        return;
+
+    hotCues[(size_t) index] = juce::jlimit (0.0, juce::jmax (0.0, getLength()), seconds);
+    HotCues::save (currentFile, hotCues);
+}
+
+void DeckEngine::clearHotCue (int index)
+{
+    if (! isLoaded() || ! juce::isPositiveAndBelow (index, HotCues::count))
+        return;
+
+    hotCues[(size_t) index] = -1.0;
+    HotCues::save (currentFile, hotCues);
+}
+
+juce::String DeckEngine::setTrimKnob (double v)
+{
+    v = juce::jlimit (0.0, 1.0, v);
+
+    // Meio do knob (com uma folguinha) = 0 dB; esquerda ate -24 dB e, no fim, mudo; direita ate +9 dB.
+    double db = 0.0;
+
+    if (v < 0.01)
+    {
+        trimGain.store (0.0f);
+        return T ("mudo");
+    }
+
+    if (v < 0.49)       db = -24.0 * (0.49 - v) / 0.48;
+    else if (v > 0.51)  db = 9.0 * (v - 0.51) / 0.49;
+
+    trimGain.store (juce::Decibels::decibelsToGain ((float) db));
+
+    const int rounded = juce::roundToInt (db);
+    return (rounded > 0 ? "+" : "") + juce::String (rounded) + " dB";
 }
 
 void DeckEngine::play()

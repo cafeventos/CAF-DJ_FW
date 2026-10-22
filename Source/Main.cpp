@@ -1,5 +1,6 @@
 #include <JuceHeader.h>
 #include "MainComponent.h"
+#include "HotCues.h"
 #include "Settings.h"
 
 namespace cafdj
@@ -55,6 +56,7 @@ namespace cafdj
         void shutdown() override
         {
             mainWindow = nullptr;
+            HotCues::shutdown();
             Settings::shutdown();
         }
 

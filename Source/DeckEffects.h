@@ -33,6 +33,13 @@ namespace cafdj
         void allEffectsOff();
         static juce::String nameOf (Effect);
 
+        /** Intensidade de cada efeito, de 0 a 1 (knob LEVEL/DEPTH do Beat FX). Padrao: 1. */
+        void setDepth (Effect e, float d)       { depth[e].store (juce::jlimit (0.0f, 1.0f, d)); }
+        float getDepth (Effect e) const         { return depth[e].load(); }
+
+        /** Tempo do Eco: 125, 250, 375, 500, 750 ou 1000 ms (BEAT esquerda e direita). */
+        juce::String nudgeEchoTime (int direction);
+
         // --- Equalizador ---
         /** Muda o EQ um passo para baixo (-1) ou para cima (+1); devolve o texto do novo valor. */
         juce::String nudgeEq (Band, int direction);
@@ -66,6 +73,10 @@ namespace cafdj
 
         juce::AudioSource& source;
         std::atomic<bool> enabled[numEffects] {};
+        std::atomic<float> depth[numEffects] { 1.0f, 1.0f, 1.0f };
+        std::atomic<int> echoMs { 375 };
+        static constexpr int numEchoSteps = 6;
+        static const int echoSteps[numEchoSteps];
 
         double sampleRate = 44100.0;
 
