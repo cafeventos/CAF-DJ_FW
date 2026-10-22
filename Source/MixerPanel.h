@@ -15,6 +15,9 @@ namespace cafdj
         void nudgeVolume (int deck, double delta);   // deck 0 = A, 1 = B
         void nudgeCrossfader (double delta);
         void centreCrossfader();
+        /** Move o crossfader sem falar nada (usado pelo Auto-CAF). -1 = lado A, +1 = lado B. */
+        void setCrossfaderSilently (double value);
+        double getCrossfader() const        { return crossfader.getValue(); }
 
         juce::String volumeText (int deck);
         juce::String crossfaderText();

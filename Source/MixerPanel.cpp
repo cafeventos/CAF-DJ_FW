@@ -47,7 +47,7 @@ MixerPanel::MixerPanel (DeckEngine& engineA, DeckEngine& engineB, const AudioMet
 
     crossfader.setSliderStyle (juce::Slider::LinearHorizontal);
     crossfader.setTextBoxStyle (juce::Slider::TextBoxBelow, true, 120, 26);
-    crossfader.setRange (-1.0, 1.0, 0.05);
+    crossfader.setRange (-1.0, 1.0, 0.01);   // passo fino, para a transicao do Auto-CAF ficar suave
     crossfader.setValue (0.0, juce::dontSendNotification);
     crossfader.setDoubleClickReturnValue (true, 0.0);
     crossfader.textFromValueFunction = [] (double v)
@@ -90,6 +90,11 @@ void MixerPanel::nudgeCrossfader (double delta)
 {
     crossfader.setValue (crossfader.getValue() + delta, juce::sendNotificationSync);
     announce (T ("Crossfader ") + crossfaderText());
+}
+
+void MixerPanel::setCrossfaderSilently (double value)
+{
+    crossfader.setValue (juce::jlimit (-1.0, 1.0, value), juce::sendNotificationSync);
 }
 
 void MixerPanel::centreCrossfader()

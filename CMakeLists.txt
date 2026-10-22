@@ -38,6 +38,8 @@ target_sources(CAFDJ PRIVATE
     Source/Settings.cpp
     Source/Platform.cpp
     Source/AvatarView.cpp
+    Source/AutoCaf.cpp
+    Source/AutoCafPanel.cpp
     Source/Speech.cpp)
 
 target_compile_definitions(CAFDJ PRIVATE

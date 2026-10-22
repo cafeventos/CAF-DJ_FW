@@ -138,10 +138,19 @@ void DeckPanel::chooseFile()
             return;
         }
 
+        if (loadFile (file))
+            announce (name + T (" carregado: ") + engine.getTrackName()
+                      + T (". Duração ") + timeForSpeech (engine.getLength()));
+    });
+}
+
+bool DeckPanel::loadFile (const juce::File& file)
+{
+    {
         if (! engine.load (file))
         {
             announce (T ("Não consegui abrir o arquivo ") + file.getFileName());
-            return;
+            return false;
         }
 
         trackLabel.setText (engine.getTrackName(), juce::dontSendNotification);
@@ -159,10 +168,22 @@ void DeckPanel::chooseFile()
         warnedThirtySeconds = false;
         updatePlayButton();
         refresh();
+        return true;
+    }
+}
 
-        announce (name + T (" carregado: ") + engine.getTrackName()
-                  + T (". Duração ") + timeForSpeech (engine.getLength()));
-    });
+void DeckPanel::autoPlay()
+{
+    userStopped = false;
+    engine.play();
+    updatePlayButton();
+}
+
+void DeckPanel::autoStop()
+{
+    userStopped = true;
+    engine.stop();
+    updatePlayButton();
 }
 
 void DeckPanel::togglePlay()
@@ -357,7 +378,7 @@ void DeckPanel::refresh (bool updateText)
                        juce::dontSendNotification);
 
     // Aviso falado quando faltam 30 segundos: hora de preparar a proxima faixa.
-    if (engine.isPlaying() && engine.getLength() > 60.0
+    if (engine.isPlaying() && engine.getLength() > 60.0 && ! automixing
         && engine.getRemaining() <= 30.0 && ! warnedThirtySeconds)
     {
         warnedThirtySeconds = true;
@@ -369,7 +390,7 @@ void DeckPanel::playStateChanged()
 {
     updatePlayButton();
 
-    if (! engine.isPlaying() && engine.hasFinished() && ! userStopped)
+    if (! engine.isPlaying() && engine.hasFinished() && ! userStopped && ! automixing)
         announce (name + T (": a faixa terminou"), false);
 }
 

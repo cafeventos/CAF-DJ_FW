@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.7.1 - protótipo
+Versão 0.8 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -40,7 +40,7 @@ Três partes, nas cores do Brasil:
   crossfader.
 - Deck B, à direita, em amarelo: forma de onda, botões Deck B, Play B, Cue B,
   tempo e os efeitos Filtro B, Eco B e Reverb B.
-Embaixo: Ajuda (F1), Áudio (F2) e Config (F3).
+Embaixo: Ajuda (F1), Áudio (F2), Config (F3) e Auto-CAF (F4).
 
 A forma de onda é para quem tem baixa visão: mostra a faixa inteira, a posição
 atual (linha mais grossa) e o ponto de cue (linha com triângulo). Clicar nela
@@ -110,8 +110,23 @@ Bandas: grave até 250 Hz, médio de 250 Hz a 4 kHz, agudo acima de 4 kHz.
 BACKSPIN
 Ctrl+E: backspin no Deck A
 Ctrl+I: backspin no Deck B
-O vinil "volta girando" ao contrário por 1,1 segundo e para sozinho, sem aviso
+O vinil "volta girando" ao contrário por 1 segundo e para sozinho, sem aviso
 falado. Depois, o deck fica parado no ponto onde o vinil parou.
+
+AUTO-CAF (F4): MIXAGEM AUTOMÁTICA
+1. Na primeira vez, o Explorer abre sozinho. Escolha várias faixas de uma vez
+   (Ctrl ou Shift com as setas e a Barra de Espaço) e confirme.
+2. Na janela do Auto-CAF, "Adicionar faixas" abre o Explorer de novo; as
+   faixas novas vão para o fim da lista. Na lista, as setas falam cada faixa
+   e Delete remove a faixa escolhida.
+3. "Criar" fecha a janela com a lista pronta.
+4. Abrindo o Auto-CAF de novo, o botão Play começa a mixagem.
+O Auto-CAF deixa a próxima faixa carregada no outro deck e, 8 segundos antes
+do fim, solta a próxima e leva o crossfader para o outro lado. A cada faixa
+nova ele fala, por exemplo, "Auto-CAF, faixa 2 de 10: nome da música".
+"Parar Auto-CAF" para só a automação: a música continua e os decks voltam a
+ser seus. Se um deck já estiver tocando quando você der Play, o Auto-CAF
+entra com uma transição a partir dele.
 
 MIXER
 1 e 2: diminuir e aumentar o volume A
@@ -143,6 +158,8 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 - EQ de 3 bandas.
 - Ajuste de intensidade dos efeitos e eco no tempo da batida (BPM).
 - Duração do backspin ajustável.
+- Auto-CAF: duração da transição ajustável, salvar e abrir listas, mudar a
+  ordem das faixas e transição no tempo da batida (BPM).
 - Biblioteca de músicas com busca.
 - Controladoras MIDI, inclusive os mapeamentos já existentes do Mixxx.
 
@@ -161,9 +178,9 @@ O QUE TESTAR E CONTAR
   O Tab já anda pelos controles sem precisar sair e voltar da janela?
 - Na tela Áudio (F2), as setas agora respondem rápido? A troca de verdade
   acontece quando você para numa opção por meio segundo ou sai da caixa com Tab.
-- O Reverb (5 e 8) está na medida agora, com a sala menor?
 - O equalizador (Shift e Alt com 3 a 8) soa bem? O corte tira mesmo a banda?
-- O backspin (Ctrl+E e Ctrl+I) parece um vinil voltando? 1,1 segundo está bom?
+- O backspin (Ctrl+E e Ctrl+I) está na velocidade certa com 1 segundo?
+- O Auto-CAF (F4): o Explorer abre sozinho na primeira vez? As transições soam bem?
 - Na Config (F3), ao escolher D:\, o botão Deck A já abre a busca em D:\?
 
 

@@ -3,6 +3,7 @@
 #include "DeckPanel.h"
 #include "MixerPanel.h"
 #include "Widgets.h"
+#include "AutoCaf.h"
 
 namespace cafdj
 {
@@ -31,6 +32,7 @@ namespace cafdj
         void showHelp();
         void showAudioSettings();
         void showConfig();
+        void showAutoCaf();
         void activateWindowAndFocus (bool firstTime);
         static juce::File settingsFile();
 
@@ -44,8 +46,9 @@ namespace cafdj
         AudioMeter meter;
         DeckPanel deckA, deckB;
         MixerPanel mixerPanel;
+        AutoCaf autoCaf { deckA, deckB, engineA, engineB, mixerPanel };
 
-        CafButton helpButton, settingsButton, configButton;
+        CafButton helpButton, settingsButton, configButton, autoCafButton;
         int timerTicks = 0;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainComponent)

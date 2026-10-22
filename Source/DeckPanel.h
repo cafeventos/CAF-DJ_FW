@@ -30,6 +30,12 @@ namespace cafdj
         void toggleEffect (DeckEffects::Effect);
         void nudgeEq (DeckEffects::Band, int direction);
         void backspin();
+
+        // Usados pelo Auto-CAF
+        bool loadFile (const juce::File& file);
+        void autoPlay();
+        void autoStop();
+        bool automixing = false;   // durante o Auto-CAF, sem avisos de 30 segundos e de fim de faixa
         void announceStatus();
 
         /** Chamado varias vezes por segundo. updateText = false so redesenha a forma de onda. */

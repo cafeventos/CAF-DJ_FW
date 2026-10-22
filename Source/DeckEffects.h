@@ -44,7 +44,7 @@ namespace cafdj
         static juce::String nameOf (Band);
 
         // --- Backspin ---
-        static constexpr double backspinSeconds = 1.1;   // era 1,5 s
+        static constexpr double backspinSeconds = 1.0;   // era 1,5 s, depois 1,1 s
         /** Comeca o backspin. Devolve quantos segundos da faixa ele "volta". */
         double startBackspin (double tempoRatio);
         bool isBackspinning() const             { return backspinActive.load(); }

@@ -7,6 +7,8 @@ Escrito em C++ com JUCE.
 
 ![DJ avatar dançando: DJ negro de óculos escuros com armação rosa](docs/avatar.png)
 
+![Janela do Auto-CAF, a mixagem automática](docs/autocaf.png)
+
 - Instruções de uso e atalhos: [LEIA-ME.txt](LEIA-ME.txt)
 - Programa compilado: aba **Actions**, compilação mais recente, arquivo **CAF-DJ-for-Windows**
 - Compilar no próprio computador: `compilar.bat`

@@ -2,6 +2,7 @@
 #include "Speech.h"
 #include "Dialogs.h"
 #include "Platform.h"
+#include "AutoCafPanel.h"
 
 namespace cafdj
 {
@@ -81,7 +82,12 @@ MainComponent::MainComponent()
     configButton.onClick = [this] { showConfig(); };
     addAndMakeVisible (configButton);
 
-    for (auto* b : { &helpButton, &settingsButton, &configButton })
+    autoCafButton.setButtonText ("Auto-CAF");
+    autoCafButton.setHelpText (T ("Mixagem automática de uma lista de faixas. Atalho: F4"));
+    autoCafButton.onClick = [this] { showAutoCaf(); };
+    addAndMakeVisible (autoCafButton);
+
+    for (auto* b : { &helpButton, &settingsButton, &configButton, &autoCafButton })
     {
         b->setColour (juce::TextButton::buttonColourId, Brasil::azul);
         b->setColour (juce::TextButton::textColourOffId, Brasil::branco);
@@ -94,6 +100,7 @@ MainComponent::MainComponent()
     helpButton.setExplicitFocusOrder (4);
     settingsButton.setExplicitFocusOrder (5);
     configButton.setExplicitFocusOrder (6);
+    autoCafButton.setExplicitFocusOrder (7);
 
     setSize (1180, 620);
 
@@ -189,6 +196,7 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     if (key.getKeyCode() == juce::KeyPress::F1Key)  { showHelp();          return true; }
     if (key.getKeyCode() == juce::KeyPress::F2Key)  { showAudioSettings(); return true; }
     if (key.getKeyCode() == juce::KeyPress::F3Key)  { showConfig();        return true; }
+    if (key.getKeyCode() == juce::KeyPress::F4Key)  { showAutoCaf();       return true; }
 
     const int code = key.getKeyCode();
 
@@ -275,6 +283,7 @@ void MainComponent::timerCallback()
     const bool updateText = (++timerTicks % 4) == 0;
     deckA.refresh (updateText);
     deckB.refresh (updateText);
+    autoCaf.update();
 }
 
 juce::String MainComponent::helpText()
@@ -342,6 +351,16 @@ juce::String MainComponent::helpText()
         "F1: esta ajuda\n"
         "F2: tela Áudio (placa de som, latência, botão Default)\n"
         "F3: tela Config, com as guias Biblioteca, Efeitos e Aparência. Ctrl+Tab e Ctrl+Shift+Tab trocam de guia\n"
+        "F4: Auto-CAF, a mixagem automática\n"
+        "\n"
+        "AUTO-CAF\n"
+        "Na primeira vez, o Explorer abre sozinho: escolha várias faixas com Ctrl ou Shift e confirme\n"
+        "Adicionar faixas: abre o Explorer de novo; as faixas vão para o fim da lista\n"
+        "Na lista, as setas falam cada faixa e Delete remove a faixa escolhida\n"
+        "Criar: fecha a janela com a lista pronta\n"
+        "Abrindo o Auto-CAF de novo, o botão Play começa a mixagem automática\n"
+        "O Auto-CAF deixa a próxima faixa no outro deck e faz a transição com o crossfader 8 segundos antes do fim\n"
+        "Parar Auto-CAF: para a automação, a música continua e os decks voltam a ser seus\n"
         "Nas caixas de escolha: setas para cima e para baixo trocam o item, Home e End vão ao primeiro e ao último\n"
         "Nas caixas de escolha: Alt+Seta para baixo, F4 ou Enter falam o item atual e quantas opções existem\n"
         "Enter ou Barra de Espaço: aciona o botão em foco\n"
@@ -353,6 +372,21 @@ juce::String MainComponent::helpText()
 void MainComponent::showHelp()
 {
     openDialog (new HelpViewer (helpText()), T ("Ajuda do CAF-DJ"), this);
+}
+
+void MainComponent::showAutoCaf()
+{
+    // Primeira vez (lista vazia): o Explorer abre sozinho para escolher as faixas.
+    const bool openExplorer = autoCaf.playlist.isEmpty() && ! autoCaf.created;
+
+    juce::String title = "Auto-CAF";
+
+    if (autoCaf.isRunning())
+        title << T (". Tocando a faixa ") << (autoCaf.currentTrack() + 1) << T (" de ") << autoCaf.playlist.size();
+    else if (autoCaf.created)
+        title << T (". Lista pronta com ") << autoCaf.playlist.size() << T (" faixas");
+
+    openDialog (new AutoCafPanel (autoCaf, openExplorer), title, this);
 }
 
 void MainComponent::showConfig()
@@ -381,10 +415,11 @@ void MainComponent::resized()
     auto area = getLocalBounds().reduced (10);
 
     auto bottom = area.removeFromBottom (50);
-    const int third = bottom.getWidth() / 3;
-    helpButton.setBounds (bottom.removeFromLeft (third).reduced (6));
-    settingsButton.setBounds (bottom.removeFromLeft (third).reduced (6));
-    configButton.setBounds (bottom.reduced (6));
+    const int quarter = bottom.getWidth() / 4;
+    helpButton.setBounds (bottom.removeFromLeft (quarter).reduced (6));
+    settingsButton.setBounds (bottom.removeFromLeft (quarter).reduced (6));
+    configButton.setBounds (bottom.removeFromLeft (quarter).reduced (6));
+    autoCafButton.setBounds (bottom.reduced (6));
 
     const int mixerWidth = juce::jlimit (240, 320, area.getWidth() / 4);
     const int deckWidth = (area.getWidth() - mixerWidth) / 2;
