@@ -27,7 +27,7 @@ namespace cafdj
         void setResetEqOnLoad (bool);
 
         // --- Auto-CAF ---
-        /** Segundos de transicao entre faixas. 0 = cada faixa toca inteira, sem sobrepor. Padrao: 8. */
+        /** Segundos de transicao entre faixas. 0 = cada faixa toca inteira, sem sobrepor. Padrao: 3. */
         int autoCafFadeSeconds();
         void setAutoCafFadeSeconds (int);
 

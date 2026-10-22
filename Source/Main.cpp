@@ -60,6 +60,10 @@ namespace cafdj
 
         void systemRequestedQuit() override
         {
+            // Fecha antes qualquer janela aberta (Ajuda, Audio, Config, Auto-CAF).
+            if (auto* mcm = juce::ModalComponentManager::getInstanceWithoutCreating())
+                mcm->cancelAllModalComponents();
+
             quit();
         }
 

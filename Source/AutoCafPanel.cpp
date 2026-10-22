@@ -43,7 +43,7 @@ AutoCafPanel::AutoCafPanel (AutoCaf& autoCaf, bool openExplorerNow)
     clearButton.setButtonText (T ("Limpar lista"));
     clearButton.onClick = [this] { clearList(); };
 
-    closeButton.setButtonText (T ("Fechar"));
+    closeButton.setButtonText (T ("Aplicar"));
     closeButton.onClick = [this] { closeParentDialog (*this); };
 
     int order = 1;

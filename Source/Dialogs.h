@@ -92,8 +92,10 @@ namespace cafdj
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (HelpViewer)
     };
 
-    /** Tela "Config", dividida em guias. Ctrl+Tab e Ctrl+Shift+Tab trocam de guia. */
-    class ConfigPanel : public juce::Component
+    /** Tela "Config": um menu de secoes a esquerda (setas para cima e para baixo escolhem)
+        e, a direita, os controles da secao (Tab chega neles). Ctrl+Tab tambem troca de secao. */
+    class ConfigPanel : public juce::Component,
+                        private juce::ListBoxModel
     {
     public:
         ConfigPanel();
@@ -165,10 +167,32 @@ namespace cafdj
             CafCheckBox shuffleBox, repeatBox, folderBox;
         };
 
-        void showTab (int index, bool speak);
-        void focusCurrentPage();
+        /** Menu de secoes que fala cada item pelo NVDA. */
+        class SectionMenu : public juce::ListBox
+        {
+        public:
+            explicit SectionMenu (ConfigPanel& o) : juce::ListBox ("Menu", &o), owner (o) {}
+            bool keyPressed (const juce::KeyPress&) override;
+            void focusGained (FocusChangeType) override;
+        private:
+            ConfigPanel& owner;
+        };
 
-        juce::TabbedComponent tabs { juce::TabbedButtonBar::TabsAtTop };
+        int getNumRows() override                       { return names.size(); }
+        juce::String getNameForRow (int row) override   { return names[row]; }
+        void paintListBoxItem (int row, juce::Graphics&, int width, int height, bool selected) override;
+        void selectedRowsChanged (int lastRowSelected) override;
+
+        void addSection (const juce::String& name, juce::Component* page);
+        void showSection (int index, bool speak, bool focusControls);
+        void focusCurrentPage();
+        juce::String describeSection (int index) const;
+
+        juce::StringArray names;
+        juce::OwnedArray<juce::Component> pages;
+        int current = 0;
+        bool quiet = false;
+        SectionMenu menu { *this };
         CafButton closeButton;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ConfigPanel)

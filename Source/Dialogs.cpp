@@ -77,7 +77,7 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     defaultButton.onClick = [this] { restoreDefaults(); };
     addAndMakeVisible (defaultButton);
 
-    closeButton.setButtonText (T ("Salvar e fechar"));
+    closeButton.setButtonText (T ("Aplicar"));
     closeButton.onClick = [this] { closeParentDialog (*this); };
     addAndMakeVisible (closeButton);
 
@@ -366,7 +366,7 @@ HelpViewer::HelpViewer (const juce::String& text)
     notepadButton.onClick = [this] { openInNotepad(); };
     addAndMakeVisible (notepadButton);
 
-    closeButton.setButtonText (T ("Fechar"));
+    closeButton.setButtonText (T ("Aplicar"));
     closeButton.onClick = [this] { closeParentDialog (*this); };
     addAndMakeVisible (closeButton);
 
@@ -698,7 +698,7 @@ ConfigPanel::AutoCafPage::AutoCafPage()
     folderBox.onClick = [this] { Settings::setAutoCafRememberFolder (folderBox.getToggleState()); };
     addAndMakeVisible (folderBox);
 
-    infoLabel.setText (T ("Tempo de transição: 8 segundos é o padrão. Com 0, cada faixa toca até o fim\n")
+    infoLabel.setText (T ("Tempo de transição: 3 segundos é o padrão. Com 0, cada faixa toca até o fim\n")
                        + T ("e a próxima começa logo em seguida, sem sobrepor."), juce::dontSendNotification);
     infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
     infoLabel.setJustificationType (juce::Justification::topLeft);
@@ -741,35 +741,84 @@ ConfigPanel::ConfigPanel()
     setTitle ("Config");
     setFocusContainerType (FocusContainerType::keyboardFocusContainer);
 
-    tabs.addTab (T ("Biblioteca"), Brasil::branco, new LibraryPage(), true);
-    tabs.addTab (T ("Efeitos"), Brasil::branco, new EffectsPage(), true);
-    tabs.addTab ("Auto-CAF", Brasil::branco, new AutoCafPage(), true);
-    tabs.addTab (T ("Aparência"), Brasil::branco, new AppearancePage(), true);
-    tabs.setTabBarDepth (40);
-    tabs.setColour (juce::TabbedComponent::outlineColourId, Brasil::azul);
-    tabs.setColour (juce::TabbedComponent::backgroundColourId, Brasil::branco);
-    addAndMakeVisible (tabs);
+    menu.setTitle (T ("Seções do Config"));
+    menu.setRowHeight (40);
+    menu.setColour (juce::ListBox::backgroundColourId, Brasil::azul);
+    menu.setExplicitFocusOrder (1);
+    addAndMakeVisible (menu);
 
-    closeButton.setButtonText (T ("Fechar"));
+    addSection (T ("Biblioteca"), new LibraryPage());
+    addSection (T ("Efeitos"),    new EffectsPage());
+    addSection ("Auto-CAF",       new AutoCafPage());
+    addSection (T ("Aparência"),  new AppearancePage());
+
+    menu.updateContent();
+
+    closeButton.setButtonText (T ("Aplicar"));
     closeButton.onClick = [this] { closeParentDialog (*this); };
     closeButton.setColour (juce::TextButton::buttonColourId, Brasil::azul);
     closeButton.setColour (juce::TextButton::textColourOffId, Brasil::branco);
+    closeButton.setExplicitFocusOrder (3);
     addAndMakeVisible (closeButton);
 
-    tabs.setExplicitFocusOrder (1);
-    closeButton.setExplicitFocusOrder (2);
+    {
+        const juce::ScopedValueSetter<bool> q (quiet, true);
+        menu.selectRow (0);
+    }
 
-    setSize (680, 420);
+    showSection (0, false, false);
+    setSize (760, 440);
+}
+
+void ConfigPanel::addSection (const juce::String& name, juce::Component* page)
+{
+    names.add (name);
+    pages.add (page);
+    page->setExplicitFocusOrder (2);   // depois do menu, antes do Aplicar
+    addChildComponent (page);
+}
+
+juce::String ConfigPanel::describeSection (int index) const
+{
+    return names[index] + ", " + juce::String (index + 1) + T (" de ") + juce::String (names.size());
+}
+
+void ConfigPanel::showSection (int index, bool speak, bool focusControls)
+{
+    if (names.isEmpty())
+        return;
+
+    index = (index % names.size() + names.size()) % names.size();
+    current = index;
+
+    for (int i = 0; i < pages.size(); ++i)
+        pages[i]->setVisible (i == index);
+
+    if (menu.getSelectedRow() != index)
+    {
+        const juce::ScopedValueSetter<bool> q (quiet, true);
+        menu.selectRow (index);
+    }
+
+    resized();
+
+    if (speak)
+        announce (describeSection (index));
+
+    if (focusControls)
+        focusCurrentPage();
 }
 
 void ConfigPanel::focusFirst()
 {
-    focusCurrentPage();
+    // Ao abrir, o foco fica no menu: setas escolhem a secao, Tab vai para os controles.
+    const juce::ScopedValueSetter<bool> q (quiet, true);
+    menu.grabKeyboardFocus();
 }
 
 void ConfigPanel::focusCurrentPage()
 {
-    auto* content = tabs.getCurrentContentComponent();
+    auto* content = pages[current];
 
     if (auto* page = dynamic_cast<LibraryPage*> (content))
         page->focusFirst();
@@ -781,26 +830,53 @@ void ConfigPanel::focusCurrentPage()
         page4->focusFirst();
 }
 
-void ConfigPanel::showTab (int index, bool speak)
+void ConfigPanel::selectedRowsChanged (int lastRowSelected)
 {
-    const int count = tabs.getNumTabs();
-
-    if (count == 0)
+    if (quiet || lastRowSelected < 0)
         return;
 
-    index = (index % count + count) % count;
-    tabs.setCurrentTabIndex (index);
-    focusCurrentPage();
+    showSection (lastRowSelected, true, false);
+}
 
-    if (speak)
-        announce (T ("Guia ") + tabs.getTabNames()[index] + ", " + juce::String (index + 1) + T (" de ") + juce::String (count));
+void ConfigPanel::paintListBoxItem (int row, juce::Graphics& g, int width, int height, bool selected)
+{
+    if (! juce::isPositiveAndBelow (row, names.size()))
+        return;
+
+    g.fillAll (selected ? Brasil::branco : Brasil::azul);
+    g.setColour (selected ? Brasil::azul : Brasil::branco);
+    g.setFont (juce::FontOptions (19.0f, selected ? juce::Font::bold : juce::Font::plain));
+    g.drawText (names[row], 14, 0, width - 20, height, juce::Justification::centredLeft, true);
+}
+
+bool ConfigPanel::SectionMenu::keyPressed (const juce::KeyPress& key)
+{
+    const int before = getSelectedRow();
+    const bool handled = juce::ListBox::keyPressed (key);
+
+    const bool nav = key.isKeyCode (juce::KeyPress::upKey) || key.isKeyCode (juce::KeyPress::downKey)
+                  || key.isKeyCode (juce::KeyPress::homeKey) || key.isKeyCode (juce::KeyPress::endKey);
+
+    // Na primeira ou na ultima secao, a seta repete a secao atual.
+    if (nav && getSelectedRow() == before)
+        announce (owner.describeSection (owner.current));
+
+    return handled;
+}
+
+void ConfigPanel::SectionMenu::focusGained (FocusChangeType cause)
+{
+    juce::ListBox::focusGained (cause);
+
+    if (! owner.quiet)
+        announce (T ("Menu: ") + owner.describeSection (owner.current));
 }
 
 bool ConfigPanel::keyPressed (const juce::KeyPress& key)
 {
     if (key.isKeyCode (juce::KeyPress::tabKey) && key.getModifiers().isCtrlDown())
     {
-        showTab (tabs.getCurrentTabIndex() + (key.getModifiers().isShiftDown() ? -1 : 1), true);
+        showSection (current + (key.getModifiers().isShiftDown() ? -1 : 1), true, true);
         return true;
     }
 
@@ -817,6 +893,11 @@ void ConfigPanel::resized()
     auto r = getLocalBounds().reduced (10);
     closeButton.setBounds (r.removeFromBottom (44).withSizeKeepingCentre (200, 44));
     r.removeFromBottom (10);
-    tabs.setBounds (r);
+
+    menu.setBounds (r.removeFromLeft (190));
+    r.removeFromLeft (10);
+
+    for (auto* p : pages)
+        p->setBounds (r);
 }
 }

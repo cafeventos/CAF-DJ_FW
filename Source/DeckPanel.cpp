@@ -103,7 +103,8 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
         b.setHelpText (hint (T ("Liga ou desliga o efeito"), effectKeys[i]));
         b.setToggleable (true);
         b.onClick = [this, fx] { toggleEffect (fx); };
-        b.setExplicitFocusOrder (5 + i);
+        // So mouse: fora do Tab (quem usa teclado tem os atalhos 3 a 8).
+        b.setWantsKeyboardFocus (false);
         addAndMakeVisible (b);
     }
 
@@ -200,6 +201,9 @@ void DeckPanel::togglePlay()
         userStopped = true;
         engine.stop();
         announce (name + T (" pausado em ") + timeShort (engine.getPosition()));
+
+        if (onUserStop)
+            onUserStop();
     }
     else
     {
@@ -226,6 +230,9 @@ void DeckPanel::cue()
         engine.stop();
         engine.setPosition (engine.getCuePoint());
         announce (T ("Cue ") + letter + T (": voltou para ") + timeShort (engine.getCuePoint()));
+
+        if (onUserStop)
+            onUserStop();
     }
     else
     {
@@ -312,6 +319,9 @@ void DeckPanel::backspin()
     userStopped = true;
     engine.backspin();
     updatePlayButton();
+
+    if (onUserStop)
+        onUserStop();
 }
 
 void DeckPanel::updateEffectButtons()

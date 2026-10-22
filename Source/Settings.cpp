@@ -78,7 +78,7 @@ void setResetEffectsOnLoad (bool on)    { file()->setValue ("resetEffectsOnLoad"
 bool resetEqOnLoad()                    { return file()->getBoolValue ("resetEqOnLoad", false); }
 void setResetEqOnLoad (bool on)         { file()->setValue ("resetEqOnLoad", on); file()->saveIfNeeded(); }
 
-int autoCafFadeSeconds()                    { return juce::jlimit (0, 60, file()->getIntValue ("autoCafFade", 8)); }
+int autoCafFadeSeconds()                    { return juce::jlimit (0, 60, file()->getIntValue ("autoCafFade", 3)); }
 void setAutoCafFadeSeconds (int s)          { file()->setValue ("autoCafFade", juce::jlimit (0, 60, s)); file()->saveIfNeeded(); }
 
 bool autoCafShuffle()                       { return file()->getBoolValue ("autoCafShuffle", false); }

@@ -35,7 +35,9 @@ namespace cafdj
         bool loadFile (const juce::File& file);
         void autoPlay();
         void autoStop();
-        bool automixing = false;   // durante o Auto-CAF, sem avisos de 30 segundos e de fim de faixa
+        bool automixing = false;
+        /** Chamado quando o usuario para o deck com Play, Cue ou backspin (o Auto-CAF se desliga). */
+        std::function<void()> onUserStop;   // durante o Auto-CAF, sem avisos de 30 segundos e de fim de faixa
         void announceStatus();
 
         /** Chamado varias vezes por segundo. updateText = false so redesenha a forma de onda. */

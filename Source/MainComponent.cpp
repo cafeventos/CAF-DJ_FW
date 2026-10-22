@@ -9,8 +9,8 @@ namespace cafdj
 {
 namespace
 {
-    const DeckKeys keysA { "Q", "W", "E", "A", "S", "D", "Z", "X", "1", "2" };
-    const DeckKeys keysB { "P", "O", "I", "J", "K", "L", "N", "M", "9", "0" };
+    const DeckKeys keysA { "Q", "W", "Ctrl+L", "A", "S", "D", "Z", "X", "1", "2" };
+    const DeckKeys keysB { "P", "O", "Alt+L", "J", "K", "L", "N", "M", "9", "0" };
 
     constexpr double seekStep    = 5.0;   // segundos
     constexpr double tempoStep   = 0.1;   // porcento
@@ -60,6 +60,18 @@ MainComponent::MainComponent()
     setTitle ("CAF-DJ");
     setFocusContainerType (FocusContainerType::keyboardFocusContainer);
     setWantsKeyboardFocus (true);
+
+    // Parar um deck pela janela principal (Play, Cue ou backspin) desliga o Auto-CAF:
+    // o DJ assumiu os decks.
+    for (auto* d : { &deckA, &deckB })
+        d->onUserStop = [this]
+        {
+            if (autoCaf.isRunning())
+            {
+                autoCaf.stop (false);
+                announce ("Auto-CAF Off", false);
+            }
+        };
 
     deckA.volumeTextProvider = [this] { return mixerPanel.volumeText (0); };
     deckB.volumeTextProvider = [this] { return mixerPanel.volumeText (1); };
@@ -197,6 +209,10 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
 {
     const auto mods = key.getModifiers();
 
+    // Teclas de funcao: com Alt, sao do Windows (Alt+F4 fecha o programa).
+    if (mods.isAltDown() && key.getKeyCode() >= juce::KeyPress::F1Key && key.getKeyCode() <= juce::KeyPress::F12Key)
+        return false;
+
     if (key.getKeyCode() == juce::KeyPress::F1Key)  { showHelp();          return true; }
     if (key.getKeyCode() == juce::KeyPress::F2Key)  { showAudioSettings(); return true; }
     if (key.getKeyCode() == juce::KeyPress::F3Key)  { showConfig();        return true; }
@@ -211,6 +227,13 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     }
 
     const int code = key.getKeyCode();
+
+    // Carregar faixa, como no MallMuzik: Ctrl+L no Deck A, Alt+L no Deck B.
+    if ((code == 'L' || code == 'l') && ! mods.isShiftDown())
+    {
+        if (mods.isCtrlDown() && ! mods.isAltDown())  { deckA.chooseFile(); return true; }
+        if (mods.isAltDown() && ! mods.isCtrlDown())  { deckB.chooseFile(); return true; }
+    }
 
     // Backspin: Ctrl+E (Deck A) e Ctrl+I (Deck B), sem aviso falado.
     if (mods.isCtrlDown() && ! mods.isAltDown() && ! mods.isShiftDown())
@@ -250,7 +273,6 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         // Deck A
         case 'q': deckA.togglePlay();                     return true;
         case 'w': deckA.cue();                            return true;
-        case 'e': deckA.chooseFile();                     return true;
         case 'a': deckA.seek (-seekStep);                 return true;
         case 's': deckA.seek (seekStep);                  return true;
         case 'd': deckA.announceStatus();                 return true;
@@ -268,7 +290,6 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         // Deck B
         case 'p': deckB.togglePlay();                     return true;
         case 'o': deckB.cue();                            return true;
-        case 'i': deckB.chooseFile();                     return true;
         case 'j': deckB.seek (-seekStep);                 return true;
         case 'k': deckB.seek (seekStep);                  return true;
         case 'l': deckB.announceStatus();                 return true;
@@ -315,7 +336,7 @@ juce::String MainComponent::helpText()
         "Use Tab para andar entre os controles. Os atalhos funcionam de qualquer lugar da janela principal.\n"
         "\n"
         "DECK A (mão esquerda)\n"
-        "E: carregar faixa (botão Deck A)\n"
+        "Ctrl+L: carregar faixa no Deck A (botão Deck A)\n"
         "Q: Play A, tocar ou pausar\n"
         "W: Cue A. Parado, marca o cue. Tocando, volta ao cue e pausa.\n"
         "A: voltar 5 segundos\n"
@@ -327,7 +348,7 @@ juce::String MainComponent::helpText()
         "Shift+Q: tirar o disco do Deck A (só com o deck parado)\n"
         "\n"
         "DECK B (mão direita)\n"
-        "I: carregar faixa (botão Deck B)\n"
+        "Alt+L: carregar faixa no Deck B (botão Deck B)\n"
         "P: Play B, tocar ou pausar\n"
         "O: Cue B\n"
         "J: voltar 5 segundos\n"
@@ -369,9 +390,10 @@ juce::String MainComponent::helpText()
         "GERAL\n"
         "F1: esta ajuda\n"
         "F2: tela Áudio (placa de som, latência, botão Default)\n"
-        "F3: tela Config, com as guias Biblioteca, Efeitos, Auto-CAF e Aparência. Ctrl+Tab e Ctrl+Shift+Tab trocam de guia\n"
+        "F3: tela Config. No menu, setas para cima e para baixo escolhem a seção (Biblioteca, Efeitos, Auto-CAF, Aparência) e Tab vai para os controles. Ctrl+Tab também troca de seção\n"
         "F4: Auto-CAF, a mixagem automática. O botão vira Auto-CAF On enquanto ela está ligada\n"
-        "Shift+F4: fala a faixa do Auto-CAF e quanto falta para a lista acabar\n"
+        "Shift+F4: fala a faixa do Auto-CAF e quanto falta para a lista acabar (ou Função Off)\n"
+        "Pausar ou dar cue no deck que está tocando desliga o Auto-CAF: o DJ assumiu\n"
         "\n"
         "AUTO-CAF\n"
         "Na primeira vez, o Explorer abre sozinho: escolha várias faixas com Ctrl ou Shift e confirme\n"
@@ -381,7 +403,7 @@ juce::String MainComponent::helpText()
         "Abrindo o Auto-CAF de novo, o botão Play começa a mixagem automática\n"
         "Aleatório: toca a lista em ordem embaralhada\n"
         "O Auto-CAF deixa a próxima faixa no outro deck. Na transição, a faixa nova entra já no volume cheio e a anterior vai abaixando\n"
-        "O tempo de transição (padrão 8 segundos; 0 toca cada faixa inteira) fica em Config, guia Auto-CAF\n"
+        "O tempo de transição (padrão 3 segundos; 0 toca cada faixa inteira) fica em Config, seção Auto-CAF\n"
         "Parar Auto-CAF: para a automação, a música continua e os decks voltam a ser seus\n"
         "Nas caixas de escolha: setas para cima e para baixo trocam o item, Home e End vão ao primeiro e ao último\n"
         "Nas caixas de escolha: Alt+Seta para baixo, F4 ou Enter falam o item atual e quantas opções existem\n"
@@ -417,7 +439,7 @@ void MainComponent::showAutoCaf()
 
 void MainComponent::showConfig()
 {
-    openDialog (new ConfigPanel(), T ("Config. Guia Biblioteca. Ctrl+Tab troca de guia"), this);
+    openDialog (new ConfigPanel(), T ("Config. Menu: Biblioteca, 1 de 4. Setas escolhem a seção, Tab vai para os controles"), this);
 }
 
 void MainComponent::showAudioSettings()

@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.9 - protótipo
+Versão 0.10 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -63,7 +63,7 @@ Use Tab para andar entre os controles. Os atalhos funcionam de qualquer lugar
 da janela. F1 abre esta lista dentro do programa.
 
 DECK A (mão esquerda)
-E: carregar faixa (botão Deck A)
+Ctrl+L: carregar faixa no Deck A (botão Deck A)
 Q: Play A, tocar ou pausar
 W: Cue A. Parado, marca o cue. Tocando, volta ao cue e pausa.
 A: voltar 5 segundos
@@ -75,7 +75,7 @@ Shift+X: tempo de volta ao original (pitch zero)
 Shift+Q: tirar o disco do Deck A (só com o deck parado)
 
 DECK B (mão direita)
-I: carregar faixa (botão Deck B)
+Alt+L: carregar faixa no Deck B (botão Deck B)
 P: Play B, tocar ou pausar
 O: Cue B
 J: voltar 5 segundos
@@ -94,8 +94,8 @@ EFEITOS (ligar e desligar)
 7: Eco B
 8: Reverb B
 O CAF-DJ confirma curto: "Eco, A, On" ou "Eco, A, Off".
-Os botões de efeito são de alternância: o NVDA diz "pressionado" quando o
-efeito está ligado. O status do deck (D ou L) também fala os efeitos ligados.
+Os botões de efeito na tela são para quem usa o mouse: eles ficam fora do Tab,
+porque pelo teclado os atalhos 3 a 8 são mais rápidos. O status do deck (D ou L) também fala os efeitos ligados.
 
 EQUALIZADOR (passos de 3 dB; no fim da escala, corte total)
 Shift+3: diminuir agudo A
@@ -123,7 +123,10 @@ AUTO-CAF (F4): MIXAGEM AUTOMÁTICA
 3. "Criar" fecha a janela com a lista pronta.
 4. Abrindo o Auto-CAF de novo, o botão Play começa a mixagem.
 Enquanto a mixagem automática estiver ligada, o botão se chama "Auto-CAF On".
-Shift+F4 fala a faixa que está tocando e quanto falta para a lista acabar.
+Shift+F4 fala a faixa que está tocando e quanto falta para a lista acabar;
+com o Auto-CAF desligado, fala apenas "Função Off".
+Pausar ou dar cue no deck que está tocando, pela janela principal, desliga o
+Auto-CAF sozinho (ele fala "Auto-CAF Off"): o DJ assumiu os decks.
 Na transição, a faixa nova entra já no volume cheio (sem fade-in) e a que está
 saindo vai abaixando até sumir. A cada faixa nova o Auto-CAF fala, por
 exemplo, "Auto-CAF, faixa 2 de 10: nome da música".
@@ -141,21 +144,25 @@ C: centralizar o crossfader
 GERAL
 F1: ajuda com os atalhos
 F2: tela Áudio (placa de som, latência, Testar som e Default)
-F3: tela Config, com guias. Ctrl+Tab e Ctrl+Shift+Tab trocam de guia.
-    Guia Biblioteca: pasta padrão das músicas (por exemplo, D:\).
-    Guia Efeitos: desligar os efeitos e/ou zerar o equalizador ao carregar
+F3: tela Config. À esquerda há um menu de seções: setas para cima e para
+    baixo escolhem a seção, e Tab vai para os controles dela.
+    Ctrl+Tab e Ctrl+Shift+Tab também trocam de seção.
+    Seção Biblioteca: pasta padrão das músicas (por exemplo, D:\).
+    Seção Efeitos: desligar os efeitos e/ou zerar o equalizador ao carregar
     uma faixa nova (caixas de seleção; Espaço marca e desmarca).
-    Guia Auto-CAF: tempo de transição (padrão 8 segundos; com 0, cada faixa
+    Seção Auto-CAF: tempo de transição (padrão 3 segundos; com 0, cada faixa
     toca inteira e a próxima começa logo em seguida), Aleatório marcado ao
     criar uma lista, recomeçar a lista quando ela terminar (embaralhada de
     novo) e lembrar a última pasta usada no Auto-CAF.
     No campo do tempo: setas mudam de 1 em 1, Page Up e Page Down de 5 em 5,
     ou digite o número.
-    Guia Aparência: ligar ou desligar o DJ avatar.
+    Seção Aparência: ligar ou desligar o DJ avatar.
 Nas caixas de escolha: setas para cima e para baixo trocam o item, Home e
     End vão para o primeiro e o último; Alt+Seta para baixo, F4 ou Enter
     falam o item atual e quantas opções existem.
 Esc: fecha as janelas de ajuda e de configurações
+Alt+F4: fecha o CAF-DJ
+O botão Aplicar fecha cada janela; tudo o que foi mudado já fica salvo.
 
 
 AINDA NÃO TEM (PRÓXIMAS ETAPAS)

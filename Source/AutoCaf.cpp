@@ -301,21 +301,7 @@ juce::String AutoCaf::describeRemaining()
     };
 
     if (! running)
-    {
-        if (playlist.isEmpty())
-            return T ("Auto-CAF desligado. A lista está vazia.");
-
-        for (int i = 0; i < playlist.size(); ++i)
-            total += lengthOf (i);
-
-        juce::String s = T ("Auto-CAF desligado. ") + juce::String (playlist.size())
-                         + (playlist.size() == 1 ? T (" faixa") : T (" faixas"));
-
-        if (unknown > 0)
-            return s + T (". Ainda calculando a duração, tente de novo em instantes.");
-
-        return s + T (", duração total ") + durationForSpeech (total) + ".";
-    }
+        return T ("Função Off");
 
     // Tocando: o que falta da faixa atual + as proximas, descontando as transicoes.
     const double fade = (double) Settings::autoCafFadeSeconds();
@@ -331,7 +317,7 @@ juce::String AutoCaf::describeRemaining()
     total -= fade * after;
 
     juce::String s;
-    s << T ("Auto-CAF ligado. Tocando: ") << nowPlaying;
+    s << T ("Tocando: ") << nowPlaying;
 
     if (current >= 0)
         s << T (", faixa ") << (current + 1) << T (" de ") << playlist.size();
