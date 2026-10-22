@@ -75,7 +75,12 @@ MainComponent::MainComponent()
     settingsButton.onClick = [this] { showAudioSettings(); };
     addAndMakeVisible (settingsButton);
 
-    for (auto* b : { &helpButton, &settingsButton })
+    configButton.setButtonText ("Config");
+    configButton.setHelpText (T ("Configurações e personalização. Atalho: F3"));
+    configButton.onClick = [this] { showConfig(); };
+    addAndMakeVisible (configButton);
+
+    for (auto* b : { &helpButton, &settingsButton, &configButton })
     {
         b->setColour (juce::TextButton::buttonColourId, Brasil::azul);
         b->setColour (juce::TextButton::textColourOffId, Brasil::branco);
@@ -87,6 +92,7 @@ MainComponent::MainComponent()
     deckB.setExplicitFocusOrder (3);
     helpButton.setExplicitFocusOrder (4);
     settingsButton.setExplicitFocusOrder (5);
+    configButton.setExplicitFocusOrder (6);
 
     setSize (1180, 620);
 
@@ -101,7 +107,23 @@ MainComponent::MainComponent()
         if (safe == nullptr)
             return;
 
+        // Traz a janela para a frente e coloca o foco no botao Deck A,
+        // para o Tab funcionar logo de cara, sem precisar sair e voltar.
+        if (auto* window = safe->getTopLevelComponent())
+            window->toFront (true);
+
         safe->deckA.focusFirstControl();
+
+        juce::Timer::callAfterDelay (400, [safe]
+        {
+            if (safe != nullptr && ! safe->hasKeyboardFocus (true))
+            {
+                if (auto* window = safe->getTopLevelComponent())
+                    window->toFront (true);
+
+                safe->deckA.focusFirstControl();
+            }
+        });
 
         juce::String welcome = T ("CAF-DJ pronto. Pressione F1 para ouvir os atalhos.");
 
@@ -141,6 +163,7 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
 
     if (key.getKeyCode() == juce::KeyPress::F1Key)  { showHelp();          return true; }
     if (key.getKeyCode() == juce::KeyPress::F2Key)  { showAudioSettings(); return true; }
+    if (key.getKeyCode() == juce::KeyPress::F3Key)  { showConfig();        return true; }
 
     // Letras e numeros sem Ctrl/Alt (assim nao brigamos com os atalhos do NVDA e do Windows).
     if (mods.isCtrlDown() || mods.isAltDown() || mods.isCommandDown())
@@ -153,6 +176,8 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     {
         if (c == 'x') { deckA.resetTempo(); return true; }
         if (c == 'n') { deckB.resetTempo(); return true; }
+        if (c == 'q') { deckA.unload();     return true; }   // tira o disco do Deck A
+        if (c == 'p') { deckB.unload();     return true; }   // tira o disco do Deck B
     }
 
     switch (c)
@@ -220,6 +245,7 @@ juce::String MainComponent::helpText()
         "Z: diminuir o tempo em 0,1%\n"
         "X: aumentar o tempo em 0,1%\n"
         "Shift+X: tempo de volta ao original (pitch zero)\n"
+        "Shift+Q: tirar o disco do Deck A (só com o deck parado)\n"
         "\n"
         "DECK B (mão direita)\n"
         "I: carregar faixa (botão Deck B)\n"
@@ -231,6 +257,7 @@ juce::String MainComponent::helpText()
         "N: diminuir o tempo em 0,1%\n"
         "M: aumentar o tempo em 0,1%\n"
         "Shift+N: tempo de volta ao original (pitch zero)\n"
+        "Shift+P: tirar o disco do Deck B (só com o deck parado)\n"
         "\n"
         "MIXER\n"
         "1 e 2: diminuir e aumentar o volume A\n"
@@ -242,6 +269,8 @@ juce::String MainComponent::helpText()
         "GERAL\n"
         "F1: esta ajuda\n"
         "F2: tela Áudio (placa de som, latência, botão Default)\n"
+        "F3: tela Config, com guias. Ctrl+Tab e Ctrl+Shift+Tab trocam de guia\n"
+        "Nas caixas de escolha: setas para cima e para baixo trocam o item. Alt+Seta para baixo fala as opções\n"
         "Enter ou Barra de Espaço: aciona o botão em foco\n"
         "Esc: fecha esta janela\n"
         "\n"
@@ -251,6 +280,11 @@ juce::String MainComponent::helpText()
 void MainComponent::showHelp()
 {
     openDialog (new HelpViewer (helpText()), T ("Ajuda do CAF-DJ"), this);
+}
+
+void MainComponent::showConfig()
+{
+    openDialog (new ConfigPanel(), T ("Config. Guia Biblioteca. Ctrl+Tab troca de guia"), this);
 }
 
 void MainComponent::showAudioSettings()
@@ -274,8 +308,10 @@ void MainComponent::resized()
     auto area = getLocalBounds().reduced (10);
 
     auto bottom = area.removeFromBottom (50);
-    helpButton.setBounds (bottom.removeFromLeft (bottom.getWidth() / 2).reduced (6));
-    settingsButton.setBounds (bottom.reduced (6));
+    const int third = bottom.getWidth() / 3;
+    helpButton.setBounds (bottom.removeFromLeft (third).reduced (6));
+    settingsButton.setBounds (bottom.removeFromLeft (third).reduced (6));
+    configButton.setBounds (bottom.reduced (6));
 
     const int mixerWidth = juce::jlimit (240, 320, area.getWidth() / 4);
     const int deckWidth = (area.getWidth() - mixerWidth) / 2;

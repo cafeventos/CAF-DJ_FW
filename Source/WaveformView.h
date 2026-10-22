@@ -21,6 +21,7 @@ namespace cafdj
         ~WaveformView() override;
 
         void setFile (const juce::File& file);
+        void clear()            { thumbnail.clear(); repaint(); }
 
         void paint (juce::Graphics&) override;
         void mouseDown (const juce::MouseEvent&) override;

@@ -18,6 +18,8 @@ namespace cafdj
         juce::AudioFormatManager& getFormatManager()  { return formatManager; }
 
         bool load (const juce::File& file);
+        /** Tira o disco: esvazia o deck. */
+        void unload();
         bool isLoaded() const                       { return readerSource != nullptr; }
         juce::String getTrackName() const           { return trackName; }
 

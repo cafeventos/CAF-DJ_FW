@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.3 - protótipo
+Versão 0.4 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -39,7 +39,7 @@ Três partes, nas cores do Brasil:
 - Mixer, no meio, em azul e branco: Volume A, Volume B e o crossfader.
 - Deck B, à direita, em amarelo: forma de onda, botões Deck B, Play B, Cue B
   e tempo.
-Embaixo: Ajuda (F1) e Áudio (F2).
+Embaixo: Ajuda (F1), Áudio (F2) e Config (F3).
 
 A forma de onda é para quem tem baixa visão: mostra a faixa inteira, a posição
 atual (linha mais grossa) e o ponto de cue (linha com triângulo). Clicar nela
@@ -66,6 +66,7 @@ D: falar o status do deck
 Z: diminuir o tempo em 0,1%
 X: aumentar o tempo em 0,1%
 Shift+X: tempo de volta ao original (pitch zero)
+Shift+Q: tirar o disco do Deck A (só com o deck parado)
 
 DECK B (mão direita)
 I: carregar faixa (botão Deck B)
@@ -77,6 +78,7 @@ L: falar o status do deck
 N: diminuir o tempo em 0,1%
 M: aumentar o tempo em 0,1%
 Shift+N: tempo de volta ao original (pitch zero)
+Shift+P: tirar o disco do Deck B (só com o deck parado)
 
 MIXER
 1 e 2: diminuir e aumentar o volume A
@@ -88,6 +90,10 @@ C: centralizar o crossfader
 GERAL
 F1: ajuda com os atalhos
 F2: tela Áudio (placa de som, latência, Testar som e Default)
+F3: tela Config, com guias. Ctrl+Tab e Ctrl+Shift+Tab trocam de guia.
+    Guia Biblioteca: pasta padrão das músicas (por exemplo, D:\).
+Nas caixas de escolha: setas para cima e para baixo trocam o item;
+    Alt+Seta para baixo fala o item atual e quantas opções existem.
 Esc: fecha as janelas de ajuda e de configurações
 
 
@@ -112,6 +118,8 @@ O QUE TESTAR E CONTAR
 - Na tela Áudio (F2), as setas nas caixas falam o item escolhido? Para menor
   atraso, experimente o tipo "Windows Audio (Exclusive Mode)".
 - Na Ajuda (F1), as setas leem um atalho por vez?
+- Ao abrir o programa, o Tab já anda pelos controles sem precisar de Ctrl+Tab?
+- Na Config (F3), ao escolher D:\, o botão Deck A já abre a busca em D:\?
 
 
 LICENÇA

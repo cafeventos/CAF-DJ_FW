@@ -36,7 +36,7 @@ namespace cafdj
         bool updating = false;
 
         juce::Label typeLabel, deviceLabel, rateLabel, bufferLabel, infoLabel;
-        juce::ComboBox typeBox, deviceBox, rateBox, bufferBox;
+        CafComboBox typeBox, deviceBox, rateBox, bufferBox;
         CafButton testButton, defaultButton, closeButton;
 
         juce::Array<double> rates;
@@ -57,17 +57,73 @@ namespace cafdj
         void resized() override;
 
     private:
+        /** Lista que fala a linha atual pelo NVDA a cada seta. */
+        class SpeakingList : public juce::ListBox
+        {
+        public:
+            SpeakingList (HelpViewer& o) : juce::ListBox ("Atalhos", &o), owner (o) {}
+            bool keyPressed (const juce::KeyPress&) override;
+            void focusGained (FocusChangeType) override;
+        private:
+            HelpViewer& owner;
+        };
+
         int getNumRows() override                       { return lines.size(); }
         juce::String getNameForRow (int row) override   { return lines[row]; }
         void paintListBoxItem (int row, juce::Graphics&, int width, int height, bool selected) override;
+        void selectedRowsChanged (int lastRowSelected) override;
+        void speakRow (int row);
         void openInNotepad();
 
         juce::String fullText;
         juce::StringArray lines;
-        juce::ListBox list;
+        bool quiet = false;
+        SpeakingList list { *this };
         CafButton notepadButton, closeButton;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (HelpViewer)
+    };
+
+    /** Tela "Config", dividida em guias. Ctrl+Tab e Ctrl+Shift+Tab trocam de guia. */
+    class ConfigPanel : public juce::Component
+    {
+    public:
+        ConfigPanel();
+
+        void focusFirst();
+        void resized() override;
+        void paint (juce::Graphics&) override;
+        bool keyPressed (const juce::KeyPress&) override;
+
+    private:
+        /** Guia Biblioteca: pasta padrao das musicas. */
+        class LibraryPage : public juce::Component
+        {
+        public:
+            LibraryPage();
+            void focusFirst()   { folderBox.grabKeyboardFocus(); }
+            void resized() override;
+            void paint (juce::Graphics&) override;
+        private:
+            void refresh();
+            void folderChosen();
+            void browse();
+
+            juce::Label folderLabel, infoLabel;
+            CafComboBox folderBox;
+            CafButton browseButton;
+            juce::Array<juce::File> folders;
+            std::unique_ptr<juce::FileChooser> chooser;
+            bool updating = false;
+        };
+
+        void showTab (int index, bool speak);
+        void focusCurrentPage();
+
+        juce::TabbedComponent tabs { juce::TabbedButtonBar::TabsAtTop };
+        CafButton closeButton;
+
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ConfigPanel)
     };
 
     /** Fecha a janela de dialogo que contem este componente. */

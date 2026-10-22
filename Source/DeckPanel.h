@@ -26,6 +26,7 @@ namespace cafdj
         void seek (double deltaSeconds);
         void nudgeTempo (double deltaPercent);
         void resetTempo();
+        void unload();
         void announceStatus();
 
         /** Chamado varias vezes por segundo. updateText = false so redesenha a forma de onda. */

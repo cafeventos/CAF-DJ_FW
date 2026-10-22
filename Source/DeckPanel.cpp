@@ -1,5 +1,6 @@
 #include "DeckPanel.h"
 #include "Speech.h"
+#include "Settings.h"
 
 namespace cafdj
 {
@@ -95,7 +96,7 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
 void DeckPanel::chooseFile()
 {
     chooser = std::make_unique<juce::FileChooser> (T ("Carregar faixa no ") + name,
-                                                   juce::File::getSpecialLocation (juce::File::userMusicDirectory),
+                                                   Settings::musicFolder(),
                                                    "*.mp3;*.wav;*.flac;*.ogg;*.aif;*.aiff;*.m4a;*.wma");
 
     chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
@@ -199,6 +200,28 @@ void DeckPanel::nudgeTempo (double deltaPercent)
 {
     tempoSlider.setValue (tempoSlider.getValue() + deltaPercent, juce::sendNotificationSync);
     announce (T ("Tempo ") + letter + " " + tempoText());
+}
+
+void DeckPanel::unload()
+{
+    // Nunca tira o disco que esta tocando.
+    if (engine.isPlaying())
+    {
+        announce (T ("Tocando, ") + letter);
+        return;
+    }
+
+    if (engine.isLoaded())
+    {
+        engine.unload();
+        waveform.clear();
+        trackLabel.setText (T ("Nenhuma faixa carregada"), juce::dontSendNotification);
+        timeLabel.setText ("0:00 / 0:00", juce::dontSendNotification);
+        warnedThirtySeconds = false;
+        updatePlayButton();
+    }
+
+    announce (T ("Vazio, ") + letter);
 }
 
 void DeckPanel::resetTempo()

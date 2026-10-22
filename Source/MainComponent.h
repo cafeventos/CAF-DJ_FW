@@ -30,6 +30,7 @@ namespace cafdj
         void timerCallback() override;
         void showHelp();
         void showAudioSettings();
+        void showConfig();
         static juce::File settingsFile();
 
         juce::AudioFormatManager formatManager;
@@ -42,7 +43,7 @@ namespace cafdj
         DeckPanel deckA, deckB;
         MixerPanel mixerPanel;
 
-        CafButton helpButton, settingsButton;
+        CafButton helpButton, settingsButton, configButton;
         int timerTicks = 0;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainComponent)

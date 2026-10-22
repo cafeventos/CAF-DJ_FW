@@ -1,5 +1,6 @@
 #include <JuceHeader.h>
 #include "MainComponent.h"
+#include "Settings.h"
 
 namespace cafdj
 {
@@ -18,6 +19,7 @@ namespace cafdj
             setResizable (true, true);
             centreWithSize (getWidth(), getHeight());
             setVisible (true);
+            toFront (true);
         }
 
         void closeButtonPressed() override
@@ -38,12 +40,14 @@ namespace cafdj
 
         void initialise (const juce::String&) override
         {
+            Settings::initialise();
             mainWindow = std::make_unique<MainWindow> (getApplicationName());
         }
 
         void shutdown() override
         {
             mainWindow = nullptr;
+            Settings::shutdown();
         }
 
         void systemRequestedQuit() override

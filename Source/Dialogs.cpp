@@ -1,6 +1,7 @@
 #include "Dialogs.h"
 #include "Speech.h"
 #include "Theme.h"
+#include "Settings.h"
 
 namespace cafdj
 {
@@ -327,7 +328,7 @@ void AudioSettingsPanel::resized()
 
 //==============================================================================
 HelpViewer::HelpViewer (const juce::String& text)
-    : fullText (text), list (T ("Atalhos"), this)
+    : fullText (text)
 {
     setFocusContainerType (FocusContainerType::keyboardFocusContainer);
 
@@ -335,6 +336,7 @@ HelpViewer::HelpViewer (const juce::String& text)
     lines.addLines (text);
     lines.removeEmptyStrings();
 
+    list.updateContent();
     list.setTitle (T ("Atalhos do CAF-DJ"));
     list.setRowHeight (30);
     list.setColour (juce::ListBox::backgroundColourId, Brasil::branco);
@@ -363,8 +365,47 @@ HelpViewer::HelpViewer (const juce::String& text)
 
 void HelpViewer::focusFirst()
 {
+    // Seleciona a primeira linha em silencio: a janela ja anuncia o proprio titulo.
+    const juce::ScopedValueSetter<bool> q (quiet, true);
     list.selectRow (0);
     list.grabKeyboardFocus();
+}
+
+void HelpViewer::speakRow (int row)
+{
+    if (juce::isPositiveAndBelow (row, lines.size()))
+        announce (lines[row]);
+}
+
+void HelpViewer::selectedRowsChanged (int lastRowSelected)
+{
+    if (! quiet)
+        speakRow (lastRowSelected);
+}
+
+bool HelpViewer::SpeakingList::keyPressed (const juce::KeyPress& key)
+{
+    const int before = getSelectedRow();
+    const bool handled = juce::ListBox::keyPressed (key);
+
+    // Na primeira ou na ultima linha, repete a linha para o usuario saber que chegou ao fim.
+    const bool nav = key.isKeyCode (juce::KeyPress::upKey) || key.isKeyCode (juce::KeyPress::downKey)
+                  || key.isKeyCode (juce::KeyPress::homeKey) || key.isKeyCode (juce::KeyPress::endKey)
+                  || key.isKeyCode (juce::KeyPress::pageUpKey) || key.isKeyCode (juce::KeyPress::pageDownKey);
+
+    if (nav && getSelectedRow() == before)
+        owner.speakRow (before);
+
+    return handled;
+}
+
+void HelpViewer::SpeakingList::focusGained (FocusChangeType cause)
+{
+    juce::ListBox::focusGained (cause);
+
+    // Voltando para a lista com Tab: fala a linha onde parou.
+    if (cause != focusChangedDirectly && ! owner.quiet)
+        owner.speakRow (getSelectedRow());
 }
 
 void HelpViewer::paintListBoxItem (int row, juce::Graphics& g, int width, int height, bool selected)
@@ -409,5 +450,198 @@ void HelpViewer::resized()
     closeButton.setBounds (buttons.reduced (4, 0));
     r.removeFromBottom (10);
     list.setBounds (r);
+}
+
+//==============================================================================
+ConfigPanel::LibraryPage::LibraryPage()
+{
+    setTitle (T ("Biblioteca"));
+
+    folderLabel.setText (T ("Pasta padrão das músicas"), juce::dontSendNotification);
+    addAndMakeVisible (folderLabel);
+
+    folderBox.setTitle (T ("Pasta padrão das músicas"));
+    folderBox.setHelpText (T ("É onde o carregar faixa começa a procurar"));
+    folderBox.onChange = [this] { folderChosen(); };
+    addAndMakeVisible (folderBox);
+
+    browseButton.setButtonText (T ("Escolher outra pasta"));
+    browseButton.onClick = [this] { browse(); };
+    browseButton.setColour (juce::TextButton::buttonColourId, Brasil::azul);
+    browseButton.setColour (juce::TextButton::textColourOffId, Brasil::branco);
+    addAndMakeVisible (browseButton);
+
+    folderLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
+    infoLabel.setJustificationType (juce::Justification::topLeft);
+    addAndMakeVisible (infoLabel);
+
+    folderBox.setExplicitFocusOrder (1);
+    browseButton.setExplicitFocusOrder (2);
+
+    refresh();
+}
+
+void ConfigPanel::LibraryPage::refresh()
+{
+    const juce::ScopedValueSetter<bool> guard (updating, true);
+
+    folders.clear();
+    folderBox.clear (juce::dontSendNotification);
+
+    auto add = [this] (const juce::File& f, const juce::String& text)
+    {
+        if (! f.isDirectory() || folders.contains (f))
+            return;
+
+        folders.add (f);
+        folderBox.addItem (text, folders.size());
+    };
+
+    const auto current = Settings::musicFolder();
+
+    add (juce::File::getSpecialLocation (juce::File::userMusicDirectory),
+         T ("Músicas do Windows (") + juce::File::getSpecialLocation (juce::File::userMusicDirectory).getFullPathName() + ")");
+
+    // Unidades de disco: C:\, D:\, pen drives...
+    juce::Array<juce::File> roots;
+    juce::File::findFileSystemRoots (roots);
+
+    for (auto& root : roots)
+    {
+        auto label = root.getVolumeLabel();
+        add (root, root.getFullPathName() + (label.isNotEmpty() ? "  (" + label + ")" : juce::String()));
+    }
+
+    // Pasta escolhida pelo usuario que nao esta na lista
+    add (current, current.getFullPathName());
+
+    const int index = folders.indexOf (current);
+    folderBox.setSelectedId (index >= 0 ? index + 1 : 1, juce::dontSendNotification);
+
+    infoLabel.setText (T ("O botão Deck A e o botão Deck B abrem a busca de faixas nesta pasta.\n")
+                       + T ("Atual: ") + current.getFullPathName(), juce::dontSendNotification);
+}
+
+void ConfigPanel::LibraryPage::folderChosen()
+{
+    const int index = folderBox.getSelectedId() - 1;
+
+    if (updating || ! juce::isPositiveAndBelow (index, folders.size()))
+        return;
+
+    Settings::setMusicFolder (folders[index]);
+    infoLabel.setText (T ("O botão Deck A e o botão Deck B abrem a busca de faixas nesta pasta.\n")
+                       + T ("Atual: ") + folders[index].getFullPathName(), juce::dontSendNotification);
+    announce (folderBox.describe());
+}
+
+void ConfigPanel::LibraryPage::browse()
+{
+    chooser = std::make_unique<juce::FileChooser> (T ("Escolha a pasta das músicas"), Settings::musicFolder());
+
+    chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories,
+                          [this] (const juce::FileChooser& fc)
+    {
+        auto folder = fc.getResult();
+
+        if (! folder.isDirectory())
+            return;
+
+        Settings::setMusicFolder (folder);
+        refresh();
+        folderBox.grabKeyboardFocus();
+        announce (T ("Pasta padrão: ") + folder.getFullPathName());
+    });
+}
+
+void ConfigPanel::LibraryPage::paint (juce::Graphics& g)
+{
+    g.fillAll (Brasil::branco);
+}
+
+void ConfigPanel::LibraryPage::resized()
+{
+    auto r = getLocalBounds().reduced (20);
+    folderLabel.setBounds (r.removeFromTop (28));
+    folderBox.setBounds (r.removeFromTop (38));
+    r.removeFromTop (12);
+    browseButton.setBounds (r.removeFromTop (40).withWidth (260));
+    r.removeFromTop (16);
+    infoLabel.setBounds (r.removeFromTop (60));
+}
+
+//==============================================================================
+ConfigPanel::ConfigPanel()
+{
+    setTitle ("Config");
+    setFocusContainerType (FocusContainerType::keyboardFocusContainer);
+
+    tabs.addTab (T ("Biblioteca"), Brasil::branco, new LibraryPage(), true);
+    tabs.setTabBarDepth (40);
+    tabs.setColour (juce::TabbedComponent::outlineColourId, Brasil::azul);
+    tabs.setColour (juce::TabbedComponent::backgroundColourId, Brasil::branco);
+    addAndMakeVisible (tabs);
+
+    closeButton.setButtonText (T ("Fechar"));
+    closeButton.onClick = [this] { closeParentDialog (*this); };
+    closeButton.setColour (juce::TextButton::buttonColourId, Brasil::azul);
+    closeButton.setColour (juce::TextButton::textColourOffId, Brasil::branco);
+    addAndMakeVisible (closeButton);
+
+    tabs.setExplicitFocusOrder (1);
+    closeButton.setExplicitFocusOrder (2);
+
+    setSize (680, 420);
+}
+
+void ConfigPanel::focusFirst()
+{
+    focusCurrentPage();
+}
+
+void ConfigPanel::focusCurrentPage()
+{
+    if (auto* page = dynamic_cast<LibraryPage*> (tabs.getCurrentContentComponent()))
+        page->focusFirst();
+}
+
+void ConfigPanel::showTab (int index, bool speak)
+{
+    const int count = tabs.getNumTabs();
+
+    if (count == 0)
+        return;
+
+    index = (index % count + count) % count;
+    tabs.setCurrentTabIndex (index);
+    focusCurrentPage();
+
+    if (speak)
+        announce (T ("Guia ") + tabs.getTabNames()[index] + ", " + juce::String (index + 1) + T (" de ") + juce::String (count));
+}
+
+bool ConfigPanel::keyPressed (const juce::KeyPress& key)
+{
+    if (key.isKeyCode (juce::KeyPress::tabKey) && key.getModifiers().isCtrlDown())
+    {
+        showTab (tabs.getCurrentTabIndex() + (key.getModifiers().isShiftDown() ? -1 : 1), true);
+        return true;
+    }
+
+    return false;
+}
+
+void ConfigPanel::paint (juce::Graphics& g)
+{
+    g.fillAll (Brasil::branco);
+}
+
+void ConfigPanel::resized()
+{
+    auto r = getLocalBounds().reduced (10);
+    closeButton.setBounds (r.removeFromBottom (44).withSizeKeepingCentre (200, 44));
+    r.removeFromBottom (10);
+    tabs.setBounds (r);
 }
 }

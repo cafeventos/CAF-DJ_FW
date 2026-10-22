@@ -37,6 +37,15 @@ bool DeckEngine::load (const juce::File& file)
     return true;
 }
 
+void DeckEngine::unload()
+{
+    transport.stop();
+    transport.setSource (nullptr);
+    readerSource.reset();
+    trackName.clear();
+    cuePoint = 0.0;
+}
+
 void DeckEngine::play()
 {
     if (! isLoaded())

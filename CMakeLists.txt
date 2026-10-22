@@ -34,6 +34,7 @@ target_sources(CAFDJ PRIVATE
     Source/MixerPanel.cpp
     Source/WaveformView.cpp
     Source/Dialogs.cpp
+    Source/Settings.cpp
     Source/Speech.cpp)
 
 target_compile_definitions(CAFDJ PRIVATE
