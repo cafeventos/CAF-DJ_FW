@@ -96,6 +96,25 @@ juce::String timeForSpeech (double seconds)
     return juce::String (m) + (m == 1 ? T (" minuto e ") : T (" minutos e ")) + secs;
 }
 
+juce::String durationForSpeech (double seconds)
+{
+    const int total = juce::jmax (0, juce::roundToInt (seconds));
+
+    if (total < 600)
+        return timeForSpeech (total);
+
+    const int h = total / 3600;
+    const int m = (total % 3600) / 60;
+
+    juce::String mins = juce::String (m) + (m == 1 ? T (" minuto") : T (" minutos"));
+
+    if (h == 0)
+        return mins;
+
+    juce::String hours = juce::String (h) + (h == 1 ? T (" hora") : T (" horas"));
+    return m == 0 ? hours : hours + T (" e ") + mins;
+}
+
 juce::String timeShort (double seconds)
 {
     const int total = juce::jmax (0, (int) seconds);

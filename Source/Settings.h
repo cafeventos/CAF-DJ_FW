@@ -25,5 +25,24 @@ namespace cafdj
         /** Ao carregar uma faixa nova, zerar o equalizador do deck. Padrao: nao. */
         bool resetEqOnLoad();
         void setResetEqOnLoad (bool);
+
+        // --- Auto-CAF ---
+        /** Segundos de transicao entre faixas. 0 = cada faixa toca inteira, sem sobrepor. Padrao: 8. */
+        int autoCafFadeSeconds();
+        void setAutoCafFadeSeconds (int);
+
+        /** Ordem aleatoria marcada por padrao na tela de criacao da lista. Padrao: nao. */
+        bool autoCafShuffle();
+        void setAutoCafShuffle (bool);
+
+        /** Recomecar a lista (embaralhada de novo) quando ela terminar. Padrao: nao. */
+        bool autoCafRepeat();
+        void setAutoCafRepeat (bool);
+
+        /** Abrir o Explorer do Auto-CAF na ultima pasta usada. Padrao: sim. */
+        bool autoCafRememberFolder();
+        void setAutoCafRememberFolder (bool);
+        juce::File autoCafLastFolder();
+        void setAutoCafLastFolder (const juce::File&);
     }
 }

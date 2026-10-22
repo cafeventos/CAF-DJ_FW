@@ -674,6 +674,68 @@ void ConfigPanel::EffectsPage::resized()
 }
 
 //==============================================================================
+ConfigPanel::AutoCafPage::AutoCafPage()
+{
+    setTitle ("Auto-CAF");
+
+    fadeField.setValue (Settings::autoCafFadeSeconds());
+    fadeField.setHelpText (T ("Setas mudam de 1 em 1, ou digite o número. Com 0, cada faixa toca inteira."));
+    fadeField.onChange = [this] { Settings::setAutoCafFadeSeconds (fadeField.getValue()); };
+    addAndMakeVisible (fadeField);
+
+    shuffleBox.setButtonText (T ("Aleatório marcado ao criar uma lista"));
+    shuffleBox.setToggleState (Settings::autoCafShuffle(), juce::dontSendNotification);
+    shuffleBox.onClick = [this] { Settings::setAutoCafShuffle (shuffleBox.getToggleState()); };
+    addAndMakeVisible (shuffleBox);
+
+    repeatBox.setButtonText (T ("Recomeçar a lista quando ela terminar"));
+    repeatBox.setToggleState (Settings::autoCafRepeat(), juce::dontSendNotification);
+    repeatBox.onClick = [this] { Settings::setAutoCafRepeat (repeatBox.getToggleState()); };
+    addAndMakeVisible (repeatBox);
+
+    folderBox.setButtonText (T ("Lembrar a última pasta usada no Auto-CAF"));
+    folderBox.setToggleState (Settings::autoCafRememberFolder(), juce::dontSendNotification);
+    folderBox.onClick = [this] { Settings::setAutoCafRememberFolder (folderBox.getToggleState()); };
+    addAndMakeVisible (folderBox);
+
+    infoLabel.setText (T ("Tempo de transição: 8 segundos é o padrão. Com 0, cada faixa toca até o fim\n")
+                       + T ("e a próxima começa logo em seguida, sem sobrepor."), juce::dontSendNotification);
+    infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
+    infoLabel.setJustificationType (juce::Justification::topLeft);
+    addAndMakeVisible (infoLabel);
+
+    fadeField.setExplicitFocusOrder (1);
+    shuffleBox.setExplicitFocusOrder (2);
+    repeatBox.setExplicitFocusOrder (3);
+    folderBox.setExplicitFocusOrder (4);
+}
+
+void ConfigPanel::AutoCafPage::paint (juce::Graphics& g)
+{
+    g.fillAll (Brasil::branco);
+    g.setColour (Brasil::azul);
+    g.setFont (juce::FontOptions (16.0f));
+    g.drawText (T ("Tempo de transição"), 20, 14, 300, 22, juce::Justification::centredLeft);
+}
+
+void ConfigPanel::AutoCafPage::resized()
+{
+    auto r = getLocalBounds().reduced (20);
+    r.removeFromTop (24);
+    fadeField.setBounds (r.removeFromTop (38).withWidth (220));
+    r.removeFromTop (12);
+
+    for (auto* c : { &shuffleBox, &repeatBox, &folderBox })
+    {
+        c->setBounds (r.removeFromTop (34));
+        r.removeFromTop (4);
+    }
+
+    r.removeFromTop (10);
+    infoLabel.setBounds (r.removeFromTop (50));
+}
+
+//==============================================================================
 ConfigPanel::ConfigPanel()
 {
     setTitle ("Config");
@@ -681,6 +743,7 @@ ConfigPanel::ConfigPanel()
 
     tabs.addTab (T ("Biblioteca"), Brasil::branco, new LibraryPage(), true);
     tabs.addTab (T ("Efeitos"), Brasil::branco, new EffectsPage(), true);
+    tabs.addTab ("Auto-CAF", Brasil::branco, new AutoCafPage(), true);
     tabs.addTab (T ("Aparência"), Brasil::branco, new AppearancePage(), true);
     tabs.setTabBarDepth (40);
     tabs.setColour (juce::TabbedComponent::outlineColourId, Brasil::azul);
@@ -714,6 +777,8 @@ void ConfigPanel::focusCurrentPage()
         page2->focusFirst();
     else if (auto* page3 = dynamic_cast<EffectsPage*> (content))
         page3->focusFirst();
+    else if (auto* page4 = dynamic_cast<AutoCafPage*> (content))
+        page4->focusFirst();
 }
 
 void ConfigPanel::showTab (int index, bool speak)

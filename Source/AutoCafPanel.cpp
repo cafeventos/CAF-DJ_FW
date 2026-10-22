@@ -34,6 +34,12 @@ AutoCafPanel::AutoCafPanel (AutoCaf& autoCaf, bool openExplorerNow)
 
     mainButton.onClick = [this] { mainAction(); };
 
+    // Aleatorio: comeca como esta na guia Auto-CAF do Config, e vale para esta lista.
+    shuffleBox.setButtonText (T ("Aleatório"));
+    shuffleBox.setToggleState (ac.shuffle, juce::dontSendNotification);
+    shuffleBox.onClick = [this] { ac.shuffle = shuffleBox.getToggleState(); };
+    addAndMakeVisible (shuffleBox);
+
     clearButton.setButtonText (T ("Limpar lista"));
     clearButton.onClick = [this] { clearList(); };
 
@@ -42,6 +48,7 @@ AutoCafPanel::AutoCafPanel (AutoCaf& autoCaf, bool openExplorerNow)
 
     int order = 1;
     list.setExplicitFocusOrder (order++);
+    shuffleBox.setExplicitFocusOrder (order++);
 
     for (auto* b : { &mainButton, &addButton, &removeButton, &clearButton, &closeButton })
     {
@@ -86,8 +93,7 @@ void AutoCafPanel::updateUi()
     const int count = ac.playlist.size();
 
     if (ac.isRunning())
-        statusLabel.setText (T ("Tocando a faixa ") + juce::String (ac.currentTrack() + 1) + T (" de ") + juce::String (count),
-                             juce::dontSendNotification);
+        statusLabel.setText (T ("Tocando: ") + ac.currentName(), juce::dontSendNotification);
     else
         statusLabel.setText (count == 0 ? T ("Lista vazia")
                                         : juce::String (count) + (count == 1 ? T (" faixa na lista") : T (" faixas na lista")),
@@ -188,7 +194,10 @@ void AutoCafPanel::TrackList::focusGained (FocusChangeType cause)
 //==============================================================================
 void AutoCafPanel::addTracks()
 {
-    chooser = std::make_unique<juce::FileChooser> (T ("Auto-CAF: escolha as faixas"), Settings::musicFolder(),
+    // Abre na ultima pasta usada (opcao da guia Auto-CAF) ou na pasta padrao das musicas.
+    const auto startFolder = Settings::autoCafRememberFolder() ? Settings::autoCafLastFolder() : Settings::musicFolder();
+
+    chooser = std::make_unique<juce::FileChooser> (T ("Auto-CAF: escolha as faixas"), startFolder,
                                                    "*.mp3;*.wav;*.flac;*.ogg;*.aif;*.aiff;*.m4a;*.wma");
 
     chooser->launchAsync (juce::FileBrowserComponent::openMode
@@ -208,6 +217,12 @@ void AutoCafPanel::addTracks()
                 safe->ac.playlist.add (f);
                 ++added;
             }
+        }
+
+        if (added > 0)
+        {
+            Settings::setAutoCafLastFolder (fc.getResults().getFirst().getParentDirectory());
+            safe->ac.listChanged();
         }
 
         safe->updateUi();
@@ -245,6 +260,7 @@ void AutoCafPanel::removeSelected()
 
     const auto name = ac.playlist[row].getFileNameWithoutExtension();
     ac.playlist.remove (row);
+    ac.listChanged();
     updateUi();
 
     {
@@ -310,7 +326,9 @@ void AutoCafPanel::paint (juce::Graphics& g)
 void AutoCafPanel::resized()
 {
     auto r = getLocalBounds().reduced (12);
-    statusLabel.setBounds (r.removeFromTop (32));
+    auto head = r.removeFromTop (32);
+    shuffleBox.setBounds (head.removeFromRight (180));
+    statusLabel.setBounds (head);
     r.removeFromTop (6);
 
     auto bottom = r.removeFromBottom (44);

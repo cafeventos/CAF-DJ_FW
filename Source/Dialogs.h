@@ -151,6 +151,20 @@ namespace cafdj
             CafCheckBox resetEffects, resetEq;
         };
 
+        /** Guia Auto-CAF: tempo de transicao, aleatorio, repetir e ultima pasta. */
+        class AutoCafPage : public juce::Component
+        {
+        public:
+            AutoCafPage();
+            void focusFirst()   { fadeField.grabKeyboardFocus(); }
+            void resized() override;
+            void paint (juce::Graphics&) override;
+        private:
+            juce::Label infoLabel;
+            CafNumberField fadeField { T ("Tempo de transição"), 0, 60, T ("segundo"), T ("segundos") };
+            CafCheckBox shuffleBox, repeatBox, folderBox;
+        };
+
         void showTab (int index, bool speak);
         void focusCurrentPage();
 

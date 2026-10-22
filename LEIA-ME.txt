@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.8 - protótipo
+Versão 0.9 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -40,7 +40,8 @@ Três partes, nas cores do Brasil:
   crossfader.
 - Deck B, à direita, em amarelo: forma de onda, botões Deck B, Play B, Cue B,
   tempo e os efeitos Filtro B, Eco B e Reverb B.
-Embaixo: Ajuda (F1), Áudio (F2), Config (F3) e Auto-CAF (F4).
+Embaixo: Ajuda (F1), Áudio (F2), Config (F3) e Auto-CAF (F4, e Shift+F4 para
+saber quanto falta).
 
 A forma de onda é para quem tem baixa visão: mostra a faixa inteira, a posição
 atual (linha mais grossa) e o ponto de cue (linha com triângulo). Clicar nela
@@ -118,12 +119,14 @@ AUTO-CAF (F4): MIXAGEM AUTOMÁTICA
    (Ctrl ou Shift com as setas e a Barra de Espaço) e confirme.
 2. Na janela do Auto-CAF, "Adicionar faixas" abre o Explorer de novo; as
    faixas novas vão para o fim da lista. Na lista, as setas falam cada faixa
-   e Delete remove a faixa escolhida.
+   e Delete remove a faixa escolhida. A caixa "Aleatório" embaralha a ordem.
 3. "Criar" fecha a janela com a lista pronta.
 4. Abrindo o Auto-CAF de novo, o botão Play começa a mixagem.
-O Auto-CAF deixa a próxima faixa carregada no outro deck e, 8 segundos antes
-do fim, solta a próxima e leva o crossfader para o outro lado. A cada faixa
-nova ele fala, por exemplo, "Auto-CAF, faixa 2 de 10: nome da música".
+Enquanto a mixagem automática estiver ligada, o botão se chama "Auto-CAF On".
+Shift+F4 fala a faixa que está tocando e quanto falta para a lista acabar.
+Na transição, a faixa nova entra já no volume cheio (sem fade-in) e a que está
+saindo vai abaixando até sumir. A cada faixa nova o Auto-CAF fala, por
+exemplo, "Auto-CAF, faixa 2 de 10: nome da música".
 "Parar Auto-CAF" para só a automação: a música continua e os decks voltam a
 ser seus. Se um deck já estiver tocando quando você der Play, o Auto-CAF
 entra com uma transição a partir dele.
@@ -142,6 +145,12 @@ F3: tela Config, com guias. Ctrl+Tab e Ctrl+Shift+Tab trocam de guia.
     Guia Biblioteca: pasta padrão das músicas (por exemplo, D:\).
     Guia Efeitos: desligar os efeitos e/ou zerar o equalizador ao carregar
     uma faixa nova (caixas de seleção; Espaço marca e desmarca).
+    Guia Auto-CAF: tempo de transição (padrão 8 segundos; com 0, cada faixa
+    toca inteira e a próxima começa logo em seguida), Aleatório marcado ao
+    criar uma lista, recomeçar a lista quando ela terminar (embaralhada de
+    novo) e lembrar a última pasta usada no Auto-CAF.
+    No campo do tempo: setas mudam de 1 em 1, Page Up e Page Down de 5 em 5,
+    ou digite o número.
     Guia Aparência: ligar ou desligar o DJ avatar.
 Nas caixas de escolha: setas para cima e para baixo trocam o item, Home e
     End vão para o primeiro e o último; Alt+Seta para baixo, F4 ou Enter
@@ -158,8 +167,8 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 - EQ de 3 bandas.
 - Ajuste de intensidade dos efeitos e eco no tempo da batida (BPM).
 - Duração do backspin ajustável.
-- Auto-CAF: duração da transição ajustável, salvar e abrir listas, mudar a
-  ordem das faixas e transição no tempo da batida (BPM).
+- Auto-CAF: salvar e abrir listas, mudar a ordem das faixas.
+- Ler playlists de outros programas (M3U do VirtualDJ, iTunes, Serato, Rekordbox).
 - Biblioteca de músicas com busca.
 - Controladoras MIDI, inclusive os mapeamentos já existentes do Mixxx.
 
@@ -180,7 +189,8 @@ O QUE TESTAR E CONTAR
   acontece quando você para numa opção por meio segundo ou sai da caixa com Tab.
 - O equalizador (Shift e Alt com 3 a 8) soa bem? O corte tira mesmo a banda?
 - O backspin (Ctrl+E e Ctrl+I) está na velocidade certa com 1 segundo?
-- O Auto-CAF (F4): o Explorer abre sozinho na primeira vez? As transições soam bem?
+- Auto-CAF: a faixa nova entra sem fade-in? O tempo de transição 0 toca cada
+  faixa inteira? O Shift+F4 fala bem o tempo restante?
 - Na Config (F3), ao escolher D:\, o botão Deck A já abre a busca em D:\?
 
 

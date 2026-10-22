@@ -219,4 +219,123 @@ namespace cafdj
             announce (getToggleState() ? T ("Marcado") : T ("Desmarcado"));
         }
     };
+
+    /** Campo numerico que fala pelo NVDA.
+        Setas para cima e para baixo mudam de 1 em 1; Page Up e Page Down de 5 em 5;
+        Home e End vao ao minimo e ao maximo; digitar numeros troca o valor direto.
+        Fala, por exemplo, "Tempo de transição: 8 segundos". */
+    class CafNumberField : public juce::Component,
+                           private juce::Timer
+    {
+    public:
+        CafNumberField (const juce::String& title, int minValue, int maxValue, const juce::String& unitSingular, const juce::String& unitPlural)
+            : minV (minValue), maxV (maxValue), unit1 (unitSingular), unitN (unitPlural)
+        {
+            setTitle (title);
+            setWantsKeyboardFocus (true);
+        }
+
+        void setValue (int v)               { value = juce::jlimit (minV, maxV, v); repaint(); notify (false); }
+        int getValue() const                { return value; }
+        std::function<void()> onChange;
+
+        juce::String valueText() const      { return juce::String (value) + " " + (value == 1 ? unit1 : unitN); }
+        juce::String describe() const       { return getTitle() + ": " + valueText(); }
+
+        bool keyPressed (const juce::KeyPress& key) override
+        {
+            const int code = key.getKeyCode();
+            const auto mods = key.getModifiers();
+
+            if (mods.isCtrlDown() || mods.isAltDown() || mods.isCommandDown())
+                return false;
+
+            if (code == juce::KeyPress::upKey)        return change (value + 1);
+            if (code == juce::KeyPress::downKey)      return change (value - 1);
+            if (code == juce::KeyPress::pageUpKey)    return change (value + 5);
+            if (code == juce::KeyPress::pageDownKey)  return change (value - 5);
+            if (code == juce::KeyPress::homeKey)      return change (minV);
+            if (code == juce::KeyPress::endKey)       return change (maxV);
+
+            if (code == juce::KeyPress::returnKey)
+            {
+                announce (describe());
+                return true;
+            }
+
+            const auto ch = key.getTextCharacter();
+
+            if (ch >= '0' && ch <= '9')
+            {
+                // Digitacao: "1" e "2" seguidos viram 12 (o numero e montado por 1,5 segundo).
+                typed << juce::String::charToString (ch);
+                startTimer (1500);
+                return change (typed.getIntValue());
+            }
+
+            return false;
+        }
+
+        void paint (juce::Graphics& g) override
+        {
+            auto r = getLocalBounds().toFloat().reduced (1.0f);
+            const bool focused = hasKeyboardFocus (false);
+            g.setColour (juce::Colours::white);
+            g.fillRoundedRectangle (r, 6.0f);
+            g.setColour (focused ? juce::Colour (0xff009c3b) : juce::Colour (0xff002776));
+            g.drawRoundedRectangle (r, 6.0f, focused ? 3.0f : 1.5f);
+            g.setColour (juce::Colours::black);
+            g.setFont (juce::FontOptions (17.0f));
+            g.drawText (valueText(), getLocalBounds().reduced (12, 0), juce::Justification::centredLeft, true);
+        }
+
+        void focusGained (FocusChangeType) override     { repaint(); }
+        void focusLost (FocusChangeType) override       { typed.clear(); repaint(); }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            struct Value : public juce::AccessibilityTextValueInterface
+            {
+                explicit Value (CafNumberField& f) : field (f) {}
+                bool isReadOnly() const override                        { return true; }
+                juce::String getCurrentValueAsString() const override   { return field.valueText(); }
+                void setValueAsString (const juce::String&) override    {}
+                CafNumberField& field;
+            };
+
+            return std::make_unique<juce::AccessibilityHandler> (*this, juce::AccessibilityRole::slider,
+                                                                 juce::AccessibilityActions(),
+                                                                 juce::AccessibilityHandler::Interfaces { std::make_unique<Value> (*this) });
+        }
+
+    private:
+        void timerCallback() override               { stopTimer(); typed.clear(); }
+
+        bool change (int v)
+        {
+            v = juce::jlimit (minV, maxV, v);
+
+            if (v != value)
+            {
+                value = v;
+                repaint();
+                notify (true);
+            }
+
+            announce (describe());
+            return true;
+        }
+
+        void notify (bool callOnChange)
+        {
+            if (auto* h = getAccessibilityHandler())
+                h->notifyAccessibilityEvent (juce::AccessibilityEvent::valueChanged);
+
+            if (callOnChange && onChange)
+                onChange();
+        }
+
+        int value = 0, minV, maxV;
+        juce::String unit1, unitN, typed;
+    };
 }

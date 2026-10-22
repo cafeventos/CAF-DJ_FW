@@ -20,6 +20,9 @@ namespace cafdj
     /** "4 minutos e 10 segundos" */
     juce::String timeForSpeech (double seconds);
 
+    /** Duracao longa: "1 hora e 35 minutos", "42 minutos", "3 minutos e 10 segundos". */
+    juce::String durationForSpeech (double seconds);
+
     /** "4:10" */
     juce::String timeShort (double seconds);
 }

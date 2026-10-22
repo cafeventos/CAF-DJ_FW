@@ -5,9 +5,33 @@
 
 namespace cafdj
 {
+    /** Calcula, em segundo plano, a duracao de cada faixa da lista (para o Shift+F4). */
+    class TrackDurations : private juce::Thread
+    {
+    public:
+        TrackDurations();
+        ~TrackDurations() override;
+
+        /** Pede o calculo das faixas que ainda nao tem duracao conhecida. */
+        void request (const juce::Array<juce::File>& files);
+
+        /** Duracao em segundos; devolve false se ainda nao foi calculada. */
+        bool get (const juce::File& file, double& seconds) const;
+
+    private:
+        void run() override;
+
+        juce::AudioFormatManager formats;
+        juce::CriticalSection lock;
+        std::map<juce::String, double> known;
+        juce::Array<juce::File> pending;
+    };
+
     /** Auto-CAF: mixagem automatica de uma lista de faixas.
-        Toca uma faixa num deck, ja deixa a proxima carregada no outro, e alguns segundos
-        antes do fim faz a transicao com o crossfader. Depois troca de deck e segue a lista. */
+        Toca uma faixa num deck e ja deixa a proxima carregada no outro.
+        Na hora da transicao, a proxima entra JA no volume cheio (sem fade-in) e a que esta
+        saindo vai abaixando ate sumir. Com transicao de 0 segundos, cada faixa toca inteira
+        e a proxima comeca assim que a anterior acaba. */
     class AutoCaf
     {
     public:
@@ -16,11 +40,11 @@ namespace cafdj
         // Lista temporaria
         juce::Array<juce::File> playlist;
         bool created = false;              // o usuario apertou "Criar"
-
-        static constexpr double fadeSeconds = 8.0;
+        bool shuffle = false;              // ordem aleatoria desta lista
 
         bool isRunning() const              { return running; }
         int currentTrack() const            { return current; }   // indice na lista (0 = primeira)
+        juce::String currentName() const    { return nowPlaying; }
 
         void start();
         void stop (bool speak = true);
@@ -28,26 +52,37 @@ namespace cafdj
         /** Chamado varias vezes por segundo pela janela principal. */
         void update();
 
+        /** Texto do Shift+F4: em que faixa esta e quanto falta para a lista acabar. */
+        juce::String describeRemaining();
+
+        /** Pede o calculo das duracoes (chamado quando a lista muda). */
+        void listChanged()                  { durations.request (playlist); }
+
     private:
         DeckPanel& panel (int d)            { return d == 0 ? a : b; }
         DeckEngine& engine (int d)          { return d == 0 ? ea : eb; }
         static double sideOf (int d)        { return d == 0 ? -1.0 : 1.0; }
 
         bool prepareNext();
+        void beginTransition (double now);
         void finishFade();
         void announceTrack (int index);
+        void shufflePlaylist (const juce::File& avoidFirst);
 
         DeckPanel& a;
         DeckPanel& b;
         DeckEngine& ea;
         DeckEngine& eb;
         MixerPanel& mixer;
+        TrackDurations durations;
+        juce::Random random;
 
         bool running = false;
         bool fading = false;
         int active = 0;                     // deck que esta no ar (0 = A, 1 = B)
         int current = 0;                    // faixa no ar
         int preloaded = -1;                 // faixa ja carregada no outro deck
-        double fadeStartMs = 0.0, fadeFrom = 0.0;
+        double fadeStartMs = 0.0, fadeSeconds = 8.0;
+        juce::String nowPlaying;
     };
 }

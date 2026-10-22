@@ -77,4 +77,28 @@ void setResetEffectsOnLoad (bool on)    { file()->setValue ("resetEffectsOnLoad"
 
 bool resetEqOnLoad()                    { return file()->getBoolValue ("resetEqOnLoad", false); }
 void setResetEqOnLoad (bool on)         { file()->setValue ("resetEqOnLoad", on); file()->saveIfNeeded(); }
+
+int autoCafFadeSeconds()                    { return juce::jlimit (0, 60, file()->getIntValue ("autoCafFade", 8)); }
+void setAutoCafFadeSeconds (int s)          { file()->setValue ("autoCafFade", juce::jlimit (0, 60, s)); file()->saveIfNeeded(); }
+
+bool autoCafShuffle()                       { return file()->getBoolValue ("autoCafShuffle", false); }
+void setAutoCafShuffle (bool on)            { file()->setValue ("autoCafShuffle", on); file()->saveIfNeeded(); }
+
+bool autoCafRepeat()                        { return file()->getBoolValue ("autoCafRepeat", false); }
+void setAutoCafRepeat (bool on)             { file()->setValue ("autoCafRepeat", on); file()->saveIfNeeded(); }
+
+bool autoCafRememberFolder()                { return file()->getBoolValue ("autoCafRememberFolder", true); }
+void setAutoCafRememberFolder (bool on)     { file()->setValue ("autoCafRememberFolder", on); file()->saveIfNeeded(); }
+
+juce::File autoCafLastFolder()
+{
+    juce::File f (file()->getValue ("autoCafLastFolder"));
+    return f.isDirectory() ? f : musicFolder();
+}
+
+void setAutoCafLastFolder (const juce::File& f)
+{
+    file()->setValue ("autoCafLastFolder", f.getFullPathName());
+    file()->saveIfNeeded();
+}
 }

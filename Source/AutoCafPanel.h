@@ -51,6 +51,7 @@ namespace cafdj
         juce::Label statusLabel;
         TrackList list { *this };
         CafButton addButton, removeButton, mainButton, clearButton, closeButton;
+        CafCheckBox shuffleBox;
         std::unique_ptr<juce::FileChooser> chooser;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AutoCafPanel)
