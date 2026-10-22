@@ -1,0 +1,13 @@
+CAF-DJ for Windows
+Copyright (C) 2026 Projeto CAF-DJ e colaboradores
+
+Este programa e software livre: voce pode redistribui-lo e/ou modifica-lo
+sob os termos da GNU Affero General Public License, versao 3, publicada
+pela Free Software Foundation.
+
+Texto completo da licenca: https://www.gnu.org/licenses/agpl-3.0.html
+
+Componentes de terceiros:
+- JUCE (https://juce.com) - usado sob a licenca AGPLv3.
+- NVDA Controller Client, da NV Access - LGPL 2.1. Baixado automaticamente
+  pelo compilar.bat e distribuido sem modificacoes.

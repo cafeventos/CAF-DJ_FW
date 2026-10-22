@@ -1,0 +1,59 @@
+cmake_minimum_required(VERSION 3.22)
+
+project(CAFDJ VERSION 0.1.0 LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# ---------------------------------------------------------------------------
+# JUCE: baixado automaticamente na primeira compilacao (versao fixa).
+# ---------------------------------------------------------------------------
+include(FetchContent)
+set(CAFDJ_JUCE_VERSION "8.0.14")
+
+FetchContent_Declare(JUCE
+    URL https://github.com/juce-framework/JUCE/archive/refs/tags/${CAFDJ_JUCE_VERSION}.zip
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+FetchContent_MakeAvailable(JUCE)
+
+# ---------------------------------------------------------------------------
+# O programa
+# ---------------------------------------------------------------------------
+juce_add_gui_app(CAFDJ
+    PRODUCT_NAME "CAF-DJ"
+    COMPANY_NAME "CAF-DJ"
+    VERSION ${PROJECT_VERSION})
+
+juce_generate_juce_header(CAFDJ)
+
+target_sources(CAFDJ PRIVATE
+    Source/Main.cpp
+    Source/MainComponent.cpp
+    Source/DeckPanel.cpp
+    Source/DeckEngine.cpp
+    Source/Speech.cpp)
+
+target_compile_definitions(CAFDJ PRIVATE
+    JUCE_DISPLAY_SPLASH_SCREEN=0
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_USE_MP3AUDIOFORMAT=1
+    JUCE_USE_WINDOWS_MEDIA_FORMAT=1
+    JUCE_APPLICATION_NAME_STRING="$<TARGET_PROPERTY:CAFDJ,JUCE_PRODUCT_NAME>"
+    JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:CAFDJ,JUCE_VERSION>")
+
+if(MSVC)
+    # Os textos falados tem acentos: o codigo-fonte e lido como UTF-8.
+    target_compile_options(CAFDJ PRIVATE /utf-8)
+endif()
+
+target_link_libraries(CAFDJ
+    PRIVATE
+        juce::juce_audio_utils
+        juce::juce_audio_devices
+        juce::juce_audio_formats
+        juce::juce_audio_basics
+        juce::juce_gui_basics
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_warning_flags)

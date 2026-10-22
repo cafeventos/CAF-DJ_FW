@@ -1,0 +1,62 @@
+name: Compilar CAF-DJ for Windows
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Baixar o codigo
+        uses: actions/checkout@v4
+
+      - name: Reaproveitar o JUCE baixado antes
+        uses: actions/cache@v4
+        with:
+          path: build/_deps
+          key: juce-${{ hashFiles('CMakeLists.txt') }}
+
+      - name: Configurar
+        run: cmake -S . -B build -A x64
+
+      - name: Compilar
+        run: cmake --build build --config Release --parallel
+
+      - name: Montar a pasta do programa
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = 'CAF-DJ_pronto'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Copy-Item 'build/CAFDJ_artefacts/Release/CAF-DJ.exe' $out
+          Copy-Item 'LEIA-ME.txt', 'LICENCA.txt' $out
+
+          # Ligacao direta com o NVDA (NV Access, LGPL 2.1)
+          Invoke-WebRequest -Uri 'https://download.nvaccess.org/releases/2024.4/nvda_2024.4_controllerClient.zip' -OutFile 'nvda_client.zip'
+          Expand-Archive -Force 'nvda_client.zip' 'nvda_client'
+          $dll = Get-ChildItem 'nvda_client' -Recurse -Filter 'nvdaControllerClient*.dll' |
+                 Where-Object { $_.FullName -match 'x64|64\.dll' } | Select-Object -First 1
+          if (-not $dll) { throw 'DLL do NVDA nao encontrada no pacote' }
+          Copy-Item $dll.FullName "$out/nvdaControllerClient.dll"
+
+          Compress-Archive -Force "$out/*" 'CAF-DJ-for-Windows.zip'
+
+      - name: Guardar o programa compilado
+        uses: actions/upload-artifact@v4
+        with:
+          name: CAF-DJ-for-Windows
+          path: CAF-DJ_pronto/
+
+      - name: Publicar versao (quando houver tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: CAF-DJ-for-Windows.zip

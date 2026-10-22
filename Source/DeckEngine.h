@@ -1,0 +1,63 @@
+#pragma once
+
+#include <JuceHeader.h>
+
+namespace cafdj
+{
+    /** A parte de audio de um deck: le a faixa, toca, pausa, cue, volume e tempo.
+        Nao tem nada de interface; a interface fica em DeckPanel. */
+    class DeckEngine : private juce::ChangeListener
+    {
+    public:
+        DeckEngine (juce::AudioFormatManager& formats, juce::TimeSliceThread& readAheadThread);
+        ~DeckEngine() override;
+
+        /** O som deste deck, ja com tempo aplicado, para entrar no mixer. */
+        juce::AudioSource& output()                 { return resampler; }
+
+        bool load (const juce::File& file);
+        bool isLoaded() const                       { return readerSource != nullptr; }
+        juce::String getTrackName() const           { return trackName; }
+
+        void play();
+        void stop();
+        bool isPlaying() const                      { return transport.isPlaying(); }
+        bool hasFinished() const                    { return transport.hasStreamFinished(); }
+
+        double getPosition() const                  { return transport.getCurrentPosition(); }
+        double getLength() const                    { return transport.getLengthInSeconds(); }
+        double getRemaining() const                 { return juce::jmax (0.0, getLength() - getPosition()); }
+        void setPosition (double seconds);
+
+        double getCuePoint() const                  { return cuePoint; }
+        void setCuePoint (double seconds)           { cuePoint = juce::jlimit (0.0, juce::jmax (0.0, getLength()), seconds); }
+
+        /** 0.0 a 1.0 */
+        void setVolume (float newVolume);
+        /** Ganho vindo do crossfader, 0.0 a 1.0 */
+        void setCrossfadeGain (float gain);
+        /** Ajuste de tempo em porcentagem, por exemplo -8 a +8 */
+        void setTempoPercent (double percent);
+
+        /** Chamado (na thread da interface) quando o deck comeca ou para de tocar. */
+        std::function<void()> onPlayStateChanged;
+
+    private:
+        void changeListenerCallback (juce::ChangeBroadcaster*) override;
+        void updateGain();
+
+        juce::AudioFormatManager& formatManager;
+        juce::TimeSliceThread& thread;
+
+        juce::AudioTransportSource transport;
+        juce::ResamplingAudioSource resampler { &transport, false, 2 };
+        std::unique_ptr<juce::AudioFormatReaderSource> readerSource;
+
+        juce::String trackName;
+        double cuePoint = 0.0;
+        float volume = 0.8f;
+        float crossfadeGain = 1.0f;
+
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DeckEngine)
+    };
+}

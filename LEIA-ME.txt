@@ -1,0 +1,97 @@
+CAF-DJ for Windows
+Versão 0.1 - primeiro protótipo
+Software de DJ feito para ser usado com leitor de tela desde o início.
+
+
+COMO GERAR O PROGRAMA
+
+1. Extraia este arquivo zip numa pasta, por exemplo na Área de Trabalho.
+2. Entre na pasta CAF-DJ e abra o arquivo compilar.bat (Enter ou dois cliques).
+3. Pressione qualquer tecla para começar e aguarde. O Windows pode pedir
+   permissão de administrador: responda Sim.
+4. Na primeira vez leva de 20 a 60 minutos, porque instala o compilador da
+   Microsoft e baixa o JUCE. Nas próximas vezes é bem mais rápido.
+5. No final, o programa fica na pasta CAF-DJ_pronto. A partir daí, basta abrir
+   o CAF-DJ.exe que está lá.
+
+Se algo der errado, a janela avisa. Envie o arquivo compilar_log.txt, que fica
+na mesma pasta, para o Claude, e ele corrige o problema.
+
+
+O QUE ESTA VERSÃO FAZ
+
+- Dois decks com áudio real: MP3, WAV, FLAC, OGG, AIFF, M4A e WMA.
+- Tocar, pausar, cue, avançar e voltar 5 segundos.
+- Volume e tempo (de -8% a +8%) por deck.
+- Crossfader.
+- Fala pelo próprio NVDA (voz e linha braille), sem depender da voz do Windows.
+- Aviso falado quando faltam 30 segundos para a faixa acabar.
+- Escolha da placa de som (F2). A escolha fica salva para a próxima vez.
+
+
+ATALHOS DE TECLADO
+
+Use Tab para andar entre os controles. Os atalhos funcionam de qualquer lugar
+da janela. F1 abre esta lista dentro do programa.
+
+DECK A (mão esquerda)
+Q: tocar ou pausar
+W: cue. Parado, marca o cue. Tocando, volta ao cue e pausa.
+E: carregar faixa
+A: voltar 5 segundos
+S: avançar 5 segundos
+D: falar o status do deck
+Z: diminuir o tempo em 0,1%
+X: aumentar o tempo em 0,1%
+1: diminuir o volume
+2: aumentar o volume
+
+DECK B (mão direita)
+P: tocar ou pausar
+O: cue
+I: carregar faixa
+J: voltar 5 segundos
+K: avançar 5 segundos
+L: falar o status do deck
+N: diminuir o tempo em 0,1%
+M: aumentar o tempo em 0,1%
+9: diminuir o volume
+0: aumentar o volume
+
+CROSSFADER
+G: mover para o lado A
+H: mover para o lado B
+C: centralizar
+
+GERAL
+F1: ajuda com os atalhos
+F2: configurações de áudio
+Esc: fecha as janelas de ajuda e de configurações
+
+
+AINDA NÃO TEM (PRÓXIMAS ETAPAS)
+
+- Pré-escuta no fone, com a fala do NVDA indo só para o fone.
+- Detecção de BPM e sincronia.
+- Trava de tom (key lock): por enquanto, mudar o tempo muda o tom, como num
+  toca-discos.
+- EQ de 3 bandas.
+- Biblioteca de músicas com busca.
+- Controladoras MIDI, inclusive os mapeamentos já existentes do Mixxx.
+
+
+O QUE TESTAR E CONTAR
+
+- O NVDA anuncia "Deck A, agrupamento" ao entrar no deck com Tab?
+- Os botões e os controles deslizantes são lidos com nome e valor?
+- Os atalhos respondem rápido e a fala é clara?
+- Ao abrir, o programa diz "CAF-DJ pronto"? Se disser também "ligação direta
+  com o NVDA não encontrada", a fala está indo pela voz do Windows.
+- Na janela de configurações (F2), dá para escolher a placa de som? Para menor
+  atraso, experimente o tipo "Windows Audio (Exclusive Mode)".
+
+
+LICENÇA
+
+CAF-DJ é software livre, sob a licença GNU AGPL versão 3.
+Usa o JUCE (AGPLv3) e o NVDA Controller Client, da NV Access (LGPL 2.1).
