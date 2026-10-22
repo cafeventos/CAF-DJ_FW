@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.7 - protótipo
+Versão 0.7.1 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -110,7 +110,7 @@ Bandas: grave até 250 Hz, médio de 250 Hz a 4 kHz, agudo acima de 4 kHz.
 BACKSPIN
 Ctrl+E: backspin no Deck A
 Ctrl+I: backspin no Deck B
-O vinil "volta girando" ao contrário por 1,5 segundo e para sozinho, sem aviso
+O vinil "volta girando" ao contrário por 1,1 segundo e para sozinho, sem aviso
 falado. Depois, o deck fica parado no ponto onde o vinil parou.
 
 MIXER
@@ -161,9 +161,9 @@ O QUE TESTAR E CONTAR
   O Tab já anda pelos controles sem precisar sair e voltar da janela?
 - Na tela Áudio (F2), as setas agora respondem rápido? A troca de verdade
   acontece quando você para numa opção por meio segundo ou sai da caixa com Tab.
-- O Reverb (5 e 8) está na medida agora?
+- O Reverb (5 e 8) está na medida agora, com a sala menor?
 - O equalizador (Shift e Alt com 3 a 8) soa bem? O corte tira mesmo a banda?
-- O backspin (Ctrl+E e Ctrl+I) parece um vinil voltando? 1,5 segundo está bom?
+- O backspin (Ctrl+E e Ctrl+I) parece um vinil voltando? 1,1 segundo está bom?
 - Na Config (F3), ao escolher D:\, o botão Deck A já abre a busca em D:\?
 
 

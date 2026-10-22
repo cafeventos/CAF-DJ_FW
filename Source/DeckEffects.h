@@ -44,7 +44,7 @@ namespace cafdj
         static juce::String nameOf (Band);
 
         // --- Backspin ---
-        static constexpr double backspinSeconds = 1.5;
+        static constexpr double backspinSeconds = 1.1;   // era 1,5 s
         /** Comeca o backspin. Devolve quantos segundos da faixa ele "volta". */
         double startBackspin (double tempoRatio);
         bool isBackspinning() const             { return backspinActive.load(); }
@@ -98,7 +98,7 @@ namespace cafdj
         std::atomic<bool> backspinRequested { false }, backspinActive { false };
         double spinReadPos = 0.0;
         int spinSample = 0, spinLength = 0;
-        float spinPeakSpeed = 3.0f;
+        float spinPeakSpeed = 3.6f;   // giro inicial mais forte (era 3,0)
 
         juce::AudioBuffer<float> scratch, bands;
 

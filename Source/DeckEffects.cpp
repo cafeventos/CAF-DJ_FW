@@ -160,8 +160,8 @@ void DeckEffects::prepareToPlay (int samplesPerBlockExpected, double newSampleRa
     delayWrite = 0;
 
     juce::Reverb::Parameters p;
-    p.roomSize = 0.70f;
-    p.damping = 0.5f;
+    p.roomSize = 0.42f;   // sala menor (era 0.78, depois 0.70)
+    p.damping = 0.6f;     // cauda mais curta e menos brilhante
     p.wetLevel = 1.0f;
     p.dryLevel = 0.0f;
     p.width = 1.0f;
