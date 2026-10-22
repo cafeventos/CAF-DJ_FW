@@ -3,6 +3,8 @@
 Software de DJ acessível, feito para uso com leitor de tela (NVDA) desde o início.
 Escrito em C++ com JUCE.
 
+![Tela do CAF-DJ: Deck A verde à esquerda, mixer azul e branco no meio, Deck B amarelo à direita](docs/tela.png)
+
 - Instruções de uso e atalhos: [LEIA-ME.txt](LEIA-ME.txt)
 - Programa compilado: aba **Actions**, compilação mais recente, arquivo **CAF-DJ-for-Windows**
 - Compilar no próprio computador: `compilar.bat`

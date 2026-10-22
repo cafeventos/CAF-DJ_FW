@@ -1,10 +1,11 @@
 #pragma once
 
 #include "DeckPanel.h"
+#include "MixerPanel.h"
 
 namespace cafdj
 {
-    /** A janela principal: dois decks, crossfader e os atalhos de teclado. */
+    /** A janela principal: Deck A (verde), Mixer (azul e branco), Deck B (amarelo). */
     class MainComponent : public juce::AudioAppComponent,
                           private juce::Timer
     {
@@ -26,9 +27,6 @@ namespace cafdj
 
     private:
         void timerCallback() override;
-        void applyCrossfader();
-        void nudgeCrossfader (double delta);
-        juce::String crossfaderText();
         void showHelp();
         void showAudioSettings();
         static juce::File settingsFile();
@@ -41,9 +39,8 @@ namespace cafdj
         DeckEngine engineB { formatManager, readAheadThread };
 
         DeckPanel deckA, deckB;
+        MixerPanel mixerPanel;
 
-        juce::Label crossfaderLabel;
-        juce::Slider crossfader;
         juce::TextButton helpButton, settingsButton;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainComponent)

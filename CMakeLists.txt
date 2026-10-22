@@ -31,6 +31,7 @@ target_sources(CAFDJ PRIVATE
     Source/MainComponent.cpp
     Source/DeckPanel.cpp
     Source/DeckEngine.cpp
+    Source/MixerPanel.cpp
     Source/Speech.cpp)
 
 target_compile_definitions(CAFDJ PRIVATE

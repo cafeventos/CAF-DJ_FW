@@ -13,12 +13,21 @@ namespace
     constexpr double volumeStep  = 5.0;   // porcento
     constexpr double xfaderStep  = 0.1;
 
+    /** Fecha a janela de dialogo que contem este componente. */
+    void closeParentDialog (juce::Component& c)
+    {
+        if (auto* dw = c.findParentComponentOfClass<juce::DialogWindow>())
+            dw->exitModalState (0);
+    }
+
     /** Mostra um texto longo numa janela propria, que o NVDA le linha por linha. */
     class TextViewer : public juce::Component
     {
     public:
         explicit TextViewer (const juce::String& text)
         {
+            setFocusContainerType (FocusContainerType::keyboardFocusContainer);
+
             editor.setMultiLine (true);
             editor.setReadOnly (true);
             editor.setCaretVisible (true);
@@ -27,25 +36,31 @@ namespace
             editor.setText (text, false);
             editor.setTitle (T ("Atalhos do CAF-DJ"));
             addAndMakeVisible (editor);
-            setSize (620, 520);
+
+            closeButton.setButtonText (T ("Fechar"));
+            closeButton.onClick = [this] { closeParentDialog (*this); };
+            addAndMakeVisible (closeButton);
+
+            setSize (640, 560);
         }
 
-        void resized() override         { editor.setBounds (getLocalBounds().reduced (8)); }
-        void visibilityChanged() override
+        void resized() override
         {
-            if (isShowing())
-                juce::Timer::callAfterDelay (200, [safe = juce::Component::SafePointer<juce::TextEditor> (&editor)]
-                {
-                    if (safe != nullptr)
-                    {
-                        safe->grabKeyboardFocus();
-                        safe->moveCaretToTop (false);
-                    }
-                });
+            auto r = getLocalBounds().reduced (8);
+            closeButton.setBounds (r.removeFromBottom (40).withSizeKeepingCentre (160, 40));
+            r.removeFromBottom (8);
+            editor.setBounds (r);
+        }
+
+        void focusFirst()
+        {
+            editor.grabKeyboardFocus();
+            editor.moveCaretToTop (false);
         }
 
     private:
         juce::TextEditor editor;
+        juce::TextButton closeButton;
     };
 
     /** Configuracoes de audio. Ao fechar a janela, salva a escolha para a proxima vez. */
@@ -56,8 +71,14 @@ namespace
             : manager (dm), file (std::move (fileToSave)),
               selector (dm, 0, 0, 2, 4, false, false, true, false)
         {
+            setFocusContainerType (FocusContainerType::keyboardFocusContainer);
             addAndMakeVisible (selector);
-            setSize (560, 420);
+
+            closeButton.setButtonText (T ("Salvar e fechar"));
+            closeButton.onClick = [this] { closeParentDialog (*this); };
+            addAndMakeVisible (closeButton);
+
+            setSize (600, 480);
         }
 
         ~AudioSettings() override
@@ -69,16 +90,39 @@ namespace
             }
         }
 
-        void resized() override { selector.setBounds (getLocalBounds()); }
+        void resized() override
+        {
+            auto r = getLocalBounds().reduced (8);
+            closeButton.setBounds (r.removeFromBottom (40).withSizeKeepingCentre (200, 40));
+            selector.setBounds (r);
+        }
+
+        void focusFirst()
+        {
+            // Entrega o foco para o primeiro controle (tipo de dispositivo de audio).
+            if (auto traverser = selector.createFocusTraverser())
+                if (auto* first = traverser->getDefaultComponent (&selector))
+                {
+                    first->grabKeyboardFocus();
+                    return;
+                }
+
+            closeButton.grabKeyboardFocus();
+        }
 
     private:
         juce::AudioDeviceManager& manager;
         juce::File file;
         juce::AudioDeviceSelectorComponent selector;
+        juce::TextButton closeButton;
     };
 
-    void openDialog (juce::Component* content, const juce::String& title, juce::Component* parent)
+    /** Abre uma janela, avisa pelo NVDA e coloca o foco dentro dela. */
+    template <typename ContentType>
+    void openDialog (ContentType* content, const juce::String& title, juce::Component* parent)
     {
+        juce::Component::SafePointer<ContentType> safe (content);
+
         juce::DialogWindow::LaunchOptions options;
         options.content.setOwned (content);
         options.dialogTitle = title;
@@ -87,12 +131,25 @@ namespace
         options.useNativeTitleBar = true;
         options.resizable = true;
         options.launchAsync();
+
+        juce::Timer::callAfterDelay (300, [safe, title]
+        {
+            if (safe == nullptr)
+                return;
+
+            if (auto* window = safe->getTopLevelComponent())
+                window->toFront (true);
+
+            safe->focusFirst();
+            announce (title, false);
+        });
     }
 }
 
 MainComponent::MainComponent()
-    : deckA (T ("Deck A"), engineA, keysA),
-      deckB (T ("Deck B"), engineB, keysB)
+    : deckA ("A", engineA, keysA, Palette::deckA()),
+      deckB ("B", engineB, keysB, Palette::deckB()),
+      mixerPanel (engineA, engineB)
 {
     formatManager.registerBasicFormats();
     readAheadThread.startThread (juce::Thread::Priority::high);
@@ -104,29 +161,12 @@ MainComponent::MainComponent()
     setFocusContainerType (FocusContainerType::keyboardFocusContainer);
     setWantsKeyboardFocus (true);
 
+    deckA.volumeTextProvider = [this] { return mixerPanel.volumeText (0); };
+    deckB.volumeTextProvider = [this] { return mixerPanel.volumeText (1); };
+
     addAndMakeVisible (deckA);
+    addAndMakeVisible (mixerPanel);
     addAndMakeVisible (deckB);
-
-    crossfaderLabel.setText ("Crossfader", juce::dontSendNotification);
-    crossfaderLabel.setJustificationType (juce::Justification::centred);
-    addAndMakeVisible (crossfaderLabel);
-
-    crossfader.setSliderStyle (juce::Slider::LinearHorizontal);
-    crossfader.setTextBoxStyle (juce::Slider::TextBoxBelow, true, 120, 24);
-    crossfader.setRange (-1.0, 1.0, 0.05);
-    crossfader.setValue (0.0, juce::dontSendNotification);
-    crossfader.setDoubleClickReturnValue (true, 0.0);
-    crossfader.textFromValueFunction = [] (double v)
-    {
-        if (std::abs (v) < 0.001)
-            return T ("Centro");
-
-        return (v < 0 ? T ("Lado A ") : T ("Lado B ")) + juce::String (juce::roundToInt (std::abs (v) * 100.0)) + "%";
-    };
-    crossfader.setTitle ("Crossfader");
-    crossfader.setHelpText (T ("Atalho: G para o lado A, H para o lado B, C centraliza"));
-    crossfader.onValueChange = [this] { applyCrossfader(); };
-    addAndMakeVisible (crossfader);
 
     helpButton.setButtonText (T ("Ajuda (F1)"));
     helpButton.onClick = [this] { showHelp(); };
@@ -136,15 +176,20 @@ MainComponent::MainComponent()
     settingsButton.onClick = [this] { showAudioSettings(); };
     addAndMakeVisible (settingsButton);
 
-    // Ordem do Tab: Deck A, crossfader, Deck B, ajuda, configuracoes.
+    for (auto* b : { &helpButton, &settingsButton })
+    {
+        b->setColour (juce::TextButton::buttonColourId, Brasil::azul);
+        b->setColour (juce::TextButton::textColourOffId, Brasil::branco);
+    }
+
+    // Ordem do Tab: Deck A, Mixer, Deck B, Ajuda, Configuracoes.
     deckA.setExplicitFocusOrder (1);
-    crossfader.setExplicitFocusOrder (2);
+    mixerPanel.setExplicitFocusOrder (2);
     deckB.setExplicitFocusOrder (3);
     helpButton.setExplicitFocusOrder (4);
     settingsButton.setExplicitFocusOrder (5);
 
-    applyCrossfader();
-    setSize (1000, 520);
+    setSize (1180, 620);
 
     // Abre o audio com a configuracao salva da ultima vez (se houver).
     auto saved = juce::XmlDocument::parse (settingsFile());
@@ -191,31 +236,12 @@ void MainComponent::releaseResources()
     mixer.releaseResources();
 }
 
-void MainComponent::applyCrossfader()
-{
-    // Curva de corte rapido, comum em DJ: no centro os dois decks ficam no volume cheio.
-    const double x = crossfader.getValue();
-    engineA.setCrossfadeGain ((float) juce::jmin (1.0, 1.0 - x));
-    engineB.setCrossfadeGain ((float) juce::jmin (1.0, 1.0 + x));
-}
-
-void MainComponent::nudgeCrossfader (double delta)
-{
-    crossfader.setValue (crossfader.getValue() + delta, juce::sendNotificationSync);
-    announce (T ("Crossfader ") + crossfaderText());
-}
-
-juce::String MainComponent::crossfaderText()
-{
-    return crossfader.getTextFromValue (crossfader.getValue());
-}
-
 bool MainComponent::keyPressed (const juce::KeyPress& key)
 {
     const auto mods = key.getModifiers();
 
-    if (key == juce::KeyPress::F1Key)  { showHelp();          return true; }
-    if (key == juce::KeyPress::F2Key)  { showAudioSettings(); return true; }
+    if (key.getKeyCode() == juce::KeyPress::F1Key)  { showHelp();          return true; }
+    if (key.getKeyCode() == juce::KeyPress::F2Key)  { showAudioSettings(); return true; }
 
     // Letras e numeros sem Ctrl/Alt (assim nao brigamos com os atalhos do NVDA e do Windows).
     if (mods.isCtrlDown() || mods.isAltDown() || mods.isCommandDown())
@@ -226,36 +252,33 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     switch (c)
     {
         // Deck A
-        case 'q': deckA.togglePlay();                return true;
-        case 'w': deckA.cue();                       return true;
-        case 'e': deckA.chooseFile();                return true;
-        case 'a': deckA.seek (-seekStep);            return true;
-        case 's': deckA.seek (seekStep);             return true;
-        case 'd': deckA.announceStatus();            return true;
-        case 'z': deckA.nudgeTempo (-tempoStep);     return true;
-        case 'x': deckA.nudgeTempo (tempoStep);      return true;
-        case '1': deckA.nudgeVolume (-volumeStep);   return true;
-        case '2': deckA.nudgeVolume (volumeStep);    return true;
+        case 'q': deckA.togglePlay();                     return true;
+        case 'w': deckA.cue();                            return true;
+        case 'e': deckA.chooseFile();                     return true;
+        case 'a': deckA.seek (-seekStep);                 return true;
+        case 's': deckA.seek (seekStep);                  return true;
+        case 'd': deckA.announceStatus();                 return true;
+        case 'z': deckA.nudgeTempo (-tempoStep);          return true;
+        case 'x': deckA.nudgeTempo (tempoStep);           return true;
+        case '1': mixerPanel.nudgeVolume (0, -volumeStep); return true;
+        case '2': mixerPanel.nudgeVolume (0, volumeStep);  return true;
 
         // Deck B
-        case 'p': deckB.togglePlay();                return true;
-        case 'o': deckB.cue();                       return true;
-        case 'i': deckB.chooseFile();                return true;
-        case 'j': deckB.seek (-seekStep);            return true;
-        case 'k': deckB.seek (seekStep);             return true;
-        case 'l': deckB.announceStatus();            return true;
-        case 'n': deckB.nudgeTempo (-tempoStep);     return true;
-        case 'm': deckB.nudgeTempo (tempoStep);      return true;
-        case '9': deckB.nudgeVolume (-volumeStep);   return true;
-        case '0': deckB.nudgeVolume (volumeStep);    return true;
+        case 'p': deckB.togglePlay();                     return true;
+        case 'o': deckB.cue();                            return true;
+        case 'i': deckB.chooseFile();                     return true;
+        case 'j': deckB.seek (-seekStep);                 return true;
+        case 'k': deckB.seek (seekStep);                  return true;
+        case 'l': deckB.announceStatus();                 return true;
+        case 'n': deckB.nudgeTempo (-tempoStep);          return true;
+        case 'm': deckB.nudgeTempo (tempoStep);           return true;
+        case '9': mixerPanel.nudgeVolume (1, -volumeStep); return true;
+        case '0': mixerPanel.nudgeVolume (1, volumeStep);  return true;
 
         // Crossfader
-        case 'g': nudgeCrossfader (-xfaderStep);     return true;
-        case 'h': nudgeCrossfader (xfaderStep);      return true;
-        case 'c':
-            crossfader.setValue (0.0, juce::sendNotificationSync);
-            announce (T ("Crossfader no centro"));
-            return true;
+        case 'g': mixerPanel.nudgeCrossfader (-xfaderStep); return true;
+        case 'h': mixerPanel.nudgeCrossfader (xfaderStep);  return true;
+        case 'c': mixerPanel.centreCrossfader();            return true;
 
         default:
             break;
@@ -275,36 +298,35 @@ juce::String MainComponent::helpText()
     return T (
         "CAF-DJ for Windows - atalhos de teclado\n"
         "\n"
+        "A tela tem três partes: Deck A à esquerda, Mixer no meio e Deck B à direita.\n"
         "Use Tab para andar entre os controles. Os atalhos abaixo funcionam de qualquer lugar da janela.\n"
         "\n"
         "DECK A (mão esquerda)\n"
-        "Q: tocar ou pausar\n"
-        "W: cue. Parado, marca o cue. Tocando, volta ao cue e pausa.\n"
-        "E: carregar faixa\n"
+        "E: carregar faixa (botão Deck A)\n"
+        "Q: Play A, tocar ou pausar\n"
+        "W: Cue A. Parado, marca o cue. Tocando, volta ao cue e pausa.\n"
         "A: voltar 5 segundos\n"
         "S: avançar 5 segundos\n"
         "D: falar o status do deck\n"
         "Z: diminuir o tempo em 0,1%\n"
         "X: aumentar o tempo em 0,1%\n"
-        "1: diminuir o volume\n"
-        "2: aumentar o volume\n"
         "\n"
         "DECK B (mão direita)\n"
-        "P: tocar ou pausar\n"
-        "O: cue\n"
-        "I: carregar faixa\n"
+        "I: carregar faixa (botão Deck B)\n"
+        "P: Play B, tocar ou pausar\n"
+        "O: Cue B\n"
         "J: voltar 5 segundos\n"
         "K: avançar 5 segundos\n"
         "L: falar o status do deck\n"
         "N: diminuir o tempo em 0,1%\n"
         "M: aumentar o tempo em 0,1%\n"
-        "9: diminuir o volume\n"
-        "0: aumentar o volume\n"
         "\n"
-        "CROSSFADER\n"
-        "G: mover para o lado A\n"
-        "H: mover para o lado B\n"
-        "C: centralizar\n"
+        "MIXER\n"
+        "1 e 2: diminuir e aumentar o volume A\n"
+        "9 e 0: diminuir e aumentar o volume B\n"
+        "G: crossfader para o lado A\n"
+        "H: crossfader para o lado B\n"
+        "C: centralizar o crossfader\n"
         "\n"
         "GERAL\n"
         "F1: esta ajuda\n"
@@ -316,12 +338,12 @@ juce::String MainComponent::helpText()
 
 void MainComponent::showHelp()
 {
-    openDialog (new TextViewer (helpText()), T ("Ajuda - CAF-DJ"), this);
+    openDialog (new TextViewer (helpText()), T ("Ajuda do CAF-DJ"), this);
 }
 
 void MainComponent::showAudioSettings()
 {
-    openDialog (new AudioSettings (deviceManager, settingsFile()), T ("Configurações de áudio - CAF-DJ"), this);
+    openDialog (new AudioSettings (deviceManager, settingsFile()), T ("Configurações de áudio"), this);
 }
 
 juce::File MainComponent::settingsFile()
@@ -332,23 +354,22 @@ juce::File MainComponent::settingsFile()
 
 void MainComponent::paint (juce::Graphics& g)
 {
-    g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
+    g.fillAll (Brasil::branco);
 }
 
 void MainComponent::resized()
 {
-    auto area = getLocalBounds().reduced (8);
+    auto area = getLocalBounds().reduced (10);
 
-    auto bottom = area.removeFromBottom (44);
-    helpButton.setBounds (bottom.removeFromLeft (bottom.getWidth() / 2).reduced (4));
-    settingsButton.setBounds (bottom.reduced (4));
+    auto bottom = area.removeFromBottom (50);
+    helpButton.setBounds (bottom.removeFromLeft (bottom.getWidth() / 2).reduced (6));
+    settingsButton.setBounds (bottom.reduced (6));
 
-    const int deckWidth = (area.getWidth() - 220) / 2;
+    const int mixerWidth = juce::jlimit (240, 320, area.getWidth() / 4);
+    const int deckWidth = (area.getWidth() - mixerWidth) / 2;
+
     deckA.setBounds (area.removeFromLeft (deckWidth));
     deckB.setBounds (area.removeFromRight (deckWidth));
-
-    auto centre = area.reduced (12).withSizeKeepingCentre (area.getWidth() - 24, 110);
-    crossfaderLabel.setBounds (centre.removeFromTop (28));
-    crossfader.setBounds (centre);
+    mixerPanel.setBounds (area);
 }
 }

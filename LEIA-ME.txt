@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.1 - primeiro protótipo
+Versão 0.2 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -29,43 +29,53 @@ O QUE ESTA VERSÃO FAZ
 - Escolha da placa de som (F2). A escolha fica salva para a próxima vez.
 
 
+A TELA
+
+Três partes, nas cores do Brasil:
+- Deck A, à esquerda, em verde: botões Deck A (carregar faixa), Play A, Cue A
+  e o controle de tempo.
+- Mixer, no meio, em azul e branco: Volume A, Volume B e o crossfader.
+- Deck B, à direita, em amarelo: botões Deck B, Play B, Cue B e tempo.
+Embaixo: Ajuda (F1) e Configurações de áudio (F2).
+
+O botão Play é de alternância: o NVDA diz "pressionado" enquanto o deck toca.
+
+
 ATALHOS DE TECLADO
 
 Use Tab para andar entre os controles. Os atalhos funcionam de qualquer lugar
 da janela. F1 abre esta lista dentro do programa.
 
 DECK A (mão esquerda)
-Q: tocar ou pausar
-W: cue. Parado, marca o cue. Tocando, volta ao cue e pausa.
-E: carregar faixa
+E: carregar faixa (botão Deck A)
+Q: Play A, tocar ou pausar
+W: Cue A. Parado, marca o cue. Tocando, volta ao cue e pausa.
 A: voltar 5 segundos
 S: avançar 5 segundos
 D: falar o status do deck
 Z: diminuir o tempo em 0,1%
 X: aumentar o tempo em 0,1%
-1: diminuir o volume
-2: aumentar o volume
 
 DECK B (mão direita)
-P: tocar ou pausar
-O: cue
-I: carregar faixa
+I: carregar faixa (botão Deck B)
+P: Play B, tocar ou pausar
+O: Cue B
 J: voltar 5 segundos
 K: avançar 5 segundos
 L: falar o status do deck
 N: diminuir o tempo em 0,1%
 M: aumentar o tempo em 0,1%
-9: diminuir o volume
-0: aumentar o volume
 
-CROSSFADER
-G: mover para o lado A
-H: mover para o lado B
-C: centralizar
+MIXER
+1 e 2: diminuir e aumentar o volume A
+9 e 0: diminuir e aumentar o volume B
+G: crossfader para o lado A
+H: crossfader para o lado B
+C: centralizar o crossfader
 
 GERAL
 F1: ajuda com os atalhos
-F2: configurações de áudio
+F2: configurações de áudio (escolher a placa de som)
 Esc: fecha as janelas de ajuda e de configurações
 
 
