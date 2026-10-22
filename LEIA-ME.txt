@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.11 - protótipo
+Versão 0.11.1 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -124,7 +124,9 @@ AUTO-CAF (F4): MIXAGEM AUTOMÁTICA
 4. Abrindo o Auto-CAF de novo, o botão Play começa a mixagem.
 Enquanto a mixagem automática estiver ligada, o botão se chama "Auto-CAF On".
 Shift+F4 fala a faixa que está tocando e quanto falta para a lista acabar;
-com o Auto-CAF desligado, fala apenas "Função Off".
+com o Auto-CAF desligado, fala apenas "Função Off". Com a repetição ligada,
+ele avisa "Lista em Loop".
+Ctrl+F4 desliga o Auto-CAF sem abrir a janela (a música continua).
 Pausar ou dar cue no deck que está tocando, pela janela principal, desliga o
 Auto-CAF sozinho (ele fala "Auto-CAF Off"): o DJ assumiu os decks.
 Se preferir que o Cue não pare a música por engano durante o Auto-CAF,

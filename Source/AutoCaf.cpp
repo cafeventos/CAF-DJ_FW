@@ -330,7 +330,7 @@ juce::String AutoCaf::describeRemaining()
         s << T ("Faltam ") << durationForSpeech (juce::jmax (0.0, total)) << T (" para o fim da lista.");
 
     if (Settings::autoCafRepeat())
-        s << T (" Depois, a lista recomeça.");
+        s << T (" Lista em Loop.");
 
     return s;
 }

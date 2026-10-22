@@ -288,6 +288,17 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     {
         if (mods.isShiftDown())
             announce (autoCaf.describeRemaining());   // Shift+F4: onde esta e quanto falta
+        else if (mods.isCtrlDown())
+        {
+            // Ctrl+F4: desliga o Auto-CAF sem abrir a janela; a musica continua.
+            if (autoCaf.isRunning())
+            {
+                autoCaf.stop (false);
+                announce ("Auto-CAF Off");
+            }
+            else
+                announce (T ("Função Off"));
+        }
         else
             showAutoCaf();
 
@@ -461,6 +472,7 @@ juce::String MainComponent::helpText()
         "F3: tela Config. No menu, setas para cima e para baixo escolhem a seção (Biblioteca, Efeitos, Auto-CAF, Aparência) e Tab vai para os controles. Ctrl+Tab também troca de seção\n"
         "F4: Auto-CAF, a mixagem automática. O botão vira Auto-CAF On enquanto ela está ligada\n"
         "Shift+F4: fala a faixa do Auto-CAF e quanto falta para a lista acabar (ou Função Off)\n"
+        "Ctrl+F4: desliga o Auto-CAF sem abrir a janela; a música continua\n"
         "Pausar ou dar cue no deck que está tocando desliga o Auto-CAF: o DJ assumiu. Em Config, seção Auto-CAF, dá para bloquear o Cue durante a mixagem\n"
         "\n"
         "AUTO-CAF\n"
