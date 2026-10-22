@@ -337,6 +337,47 @@ void DeckPanel::updateEffectButtons()
         effectButtons[i].setToggleState (engine.getEffects().isOn ((DeckEffects::Effect) i), juce::dontSendNotification);
 }
 
+juce::String DeckPanel::setTempoFromController (double percent)
+{
+    tempoSlider.setValue (percent, juce::sendNotificationSync);
+    return T ("Tempo ") + letter + " " + tempoText();
+}
+
+juce::String DeckPanel::setEqFromController (DeckEffects::Band band, double value01)
+{
+    const auto value = engine.getEffects().setEqKnob (band, value01);
+    updateEqLabel();
+    return DeckEffects::nameOf (band) + ", " + letter + ", " + value;
+}
+
+juce::String DeckPanel::setFilterFromController (double value)
+{
+    return T ("Filtro ") + letter + ", " + engine.getEffects().setFilterKnob (value);
+}
+
+juce::String DeckPanel::toggleHeadphoneCue (bool hasHeadphoneOutput)
+{
+    const bool on = ! engine.isHeadphoneCue();
+    engine.setHeadphoneCue (on);
+
+    juce::String s = T ("Fone ") + letter + (on ? ", On" : ", Off");
+
+    if (on && ! hasHeadphoneOutput)
+        s << T (". Atenção: a placa de som escolhida não tem saída separada para o fone.");
+
+    return s;
+}
+
+void DeckPanel::jumpToStart()
+{
+    if (! engine.isLoaded())
+        return;
+
+    engine.setPosition (0.0);
+    refresh();
+    announce (T ("Início ") + letter);
+}
+
 void DeckPanel::resetTempo()
 {
     tempoSlider.setValue (0.0, juce::sendNotificationSync);

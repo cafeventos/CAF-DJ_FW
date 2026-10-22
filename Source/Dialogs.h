@@ -167,6 +167,20 @@ namespace cafdj
             CafCheckBox shuffleBox, repeatBox, folderBox, cueBox;
         };
 
+        /** Secao Controladora: estado e fala dos controles. */
+        class ControllerPage : public juce::Component, private juce::Timer
+        {
+        public:
+            ControllerPage();
+            void focusFirst()   { speechBox.grabKeyboardFocus(); }
+            void resized() override;
+            void paint (juce::Graphics&) override;
+        private:
+            void timerCallback() override;
+            juce::Label statusLabel, infoLabel;
+            CafCheckBox speechBox;
+        };
+
         /** Menu de secoes que fala cada item pelo NVDA. */
         class SectionMenu : public juce::ListBox
         {

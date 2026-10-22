@@ -92,6 +92,19 @@ void MixerPanel::nudgeCrossfader (double delta)
     announce (T ("Crossfader ") + crossfaderText());
 }
 
+juce::String MixerPanel::setVolumeFromController (int deck, double percent)
+{
+    auto& s = volume (deck);
+    s.setValue (percent, juce::sendNotificationSync);
+    return T ("Volume ") + (deck == 0 ? "A " : "B ") + volumeText (deck);
+}
+
+juce::String MixerPanel::setCrossfaderFromController (double value)
+{
+    setCrossfaderSilently (value);
+    return T ("Crossfader ") + crossfaderText();
+}
+
 void MixerPanel::setCrossfaderSilently (double value)
 {
     crossfader.setValue (juce::jlimit (-1.0, 1.0, value), juce::sendNotificationSync);

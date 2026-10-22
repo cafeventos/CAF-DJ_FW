@@ -104,4 +104,7 @@ void setAutoCafLastFolder (const juce::File& f)
 
 bool autoCafCueStops()                      { return file()->getBoolValue ("autoCafCueStops", true); }
 void setAutoCafCueStops (bool on)           { file()->setValue ("autoCafCueStops", on); file()->saveIfNeeded(); }
+
+bool controllerSpeech()                     { return file()->getBoolValue ("controllerSpeech", true); }
+void setControllerSpeech (bool on)          { file()->setValue ("controllerSpeech", on); file()->saveIfNeeded(); }
 }

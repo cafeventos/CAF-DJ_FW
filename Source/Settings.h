@@ -47,6 +47,10 @@ namespace cafdj
         bool autoCafCueStops();
         void setAutoCafCueStops (bool);
 
+        /** Falar o que for mexido na controladora. Padrao: sim. */
+        bool controllerSpeech();
+        void setControllerSpeech (bool);
+
         juce::File autoCafLastFolder();
         void setAutoCafLastFolder (const juce::File&);
     }

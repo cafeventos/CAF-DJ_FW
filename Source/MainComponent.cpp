@@ -122,8 +122,6 @@ MainComponent::MainComponent()
     formatManager.registerBasicFormats();
     readAheadThread.startThread (juce::Thread::Priority::high);
 
-    mixer.addInputSource (&engineA.output(), false);
-    mixer.addInputSource (&engineB.output(), false);
 
     setTitle ("CAF-DJ");
     setFocusContainerType (FocusContainerType::keyboardFocusContainer);
@@ -190,9 +188,11 @@ MainComponent::MainComponent()
 
     // Abre o audio com a configuracao salva da ultima vez (se houver).
     auto saved = juce::XmlDocument::parse (settingsFile());
-    setAudioChannels (0, 2, saved.get());
+    // Ate 4 saidas: caixas nos canais 1 e 2, fone nos canais 3 e 4 (quando a placa tem).
+    setAudioChannels (0, 4, saved.get());
 
     startTimerHz (16);
+    setupController();
 
     juce::Timer::callAfterDelay (600, [safe = juce::Component::SafePointer<MainComponent> (this)]
     {
@@ -244,33 +244,89 @@ void MainComponent::activateWindowAndFocus (bool firstTime)
 
 MainComponent::~MainComponent()
 {
+    controller.reset();
     stopTimer();
     shutdownAudio();
-    mixer.removeAllInputs();
     readAheadThread.stopThread (2000);
 }
 
 void MainComponent::prepareToPlay (int samplesPerBlockExpected, double sampleRate)
 {
-    mixer.prepareToPlay (samplesPerBlockExpected, sampleRate);
+    engineA.output().prepareToPlay (samplesPerBlockExpected, sampleRate);
+    engineB.output().prepareToPlay (samplesPerBlockExpected, sampleRate);
+
+    for (auto& b : deckBuffers)
+        b.setSize (2, juce::jmax (512, samplesPerBlockExpected * 2));
+
+    lastGain[0] = engineA.getMasterGain();
+    lastGain[1] = engineB.getMasterGain();
 }
 
 void MainComponent::getNextAudioBlock (const juce::AudioSourceChannelInfo& bufferToFill)
 {
-    mixer.getNextAudioBlock (bufferToFill);
+    auto& out = *bufferToFill.buffer;
+    const int start = bufferToFill.startSample;
+    const int n = bufferToFill.numSamples;
+    const int outChannels = out.getNumChannels();
+    outputChannels.store (outChannels);
+
+    out.clear (start, n);
+
+    DeckEngine* engines[2] = { &engineA, &engineB };
+
+    // Cada deck toca no seu proprio buffer (ja com EQ e efeitos)...
+    for (int d = 0; d < 2; ++d)
+    {
+        auto& buf = deckBuffers[d];
+
+        if (buf.getNumSamples() < n)
+            buf.setSize (2, n, false, false, true);
+
+        buf.clear (0, n);
+        juce::AudioSourceChannelInfo info (&buf, 0, n);
+        engines[d]->output().getNextAudioBlock (info);
+    }
+
+    // ...as caixas (canais 1 e 2) recebem cada deck com volume e crossfader, sem estalos...
+    for (int d = 0; d < 2; ++d)
+    {
+        const float target = engines[d]->getMasterGain();
+
+        for (int ch = 0; ch < juce::jmin (2, outChannels); ++ch)
+            out.addFromWithRamp (ch, start, deckBuffers[d].getReadPointer (ch), n, lastGain[d], target);
+
+        lastGain[d] = target;
+    }
+
+    // ...e o fone (canais 3 e 4, quando a placa tem) recebe a pre-escuta, antes do volume,
+    // misturada com as caixas pelo knob de mixagem do fone.
+    if (outChannels >= 4)
+    {
+        const float mix = (headMix.load() + 1.0f) * 0.5f;   // 0 = so pre-escuta, 1 = so caixas
+
+        for (int ch = 0; ch < 2; ++ch)
+        {
+            out.addFrom (ch + 2, start, out, ch, start, n, mix);
+
+            for (int d = 0; d < 2; ++d)
+                if (engines[d]->isHeadphoneCue())
+                    out.addFrom (ch + 2, start, deckBuffers[d], ch, 0, n, 1.0f - mix);
+        }
+    }
 
     // Mede o volume que sai, para o DJ avatar dancar no ritmo.
     float peak = 0.0f;
 
-    for (int ch = 0; ch < bufferToFill.buffer->getNumChannels(); ++ch)
-        peak = juce::jmax (peak, bufferToFill.buffer->getRMSLevel (ch, bufferToFill.startSample, bufferToFill.numSamples));
+    for (int ch = 0; ch < juce::jmin (2, outChannels); ++ch)
+        peak = juce::jmax (peak, out.getRMSLevel (ch, start, n));
 
     meter.level.store (peak);
 }
 
 void MainComponent::releaseResources()
 {
-    mixer.releaseResources();
+    engineA.output().releaseResources();
+    engineB.output().releaseResources();
 }
 
 bool MainComponent::keyPressed (const juce::KeyPress& key)
@@ -342,6 +398,8 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     if (mods.isShiftDown())
     {
         if (c == 'x') { deckA.resetTempo(); return true; }
+        if (c == 'd') { announce (deckA.toggleHeadphoneCue (outputChannels.load() >= 4)); return true; }   // fone A
+        if (c == 'l') { announce (deckB.toggleHeadphoneCue (outputChannels.load() >= 4)); return true; }   // fone B
         if (c == 'n') { deckB.resetTempo(); return true; }
         if (c == 'q') { deckA.unload();     return true; }   // tira o disco do Deck A
         if (c == 'p') { deckB.unload();     return true; }   // tira o disco do Deck B
@@ -396,6 +454,8 @@ void MainComponent::timerCallback()
     deckA.refresh (updateText);
     deckB.refresh (updateText);
     autoCaf.update();
+    engineA.decayNudge();
+    engineB.decayNudge();
 
     // O botao mostra "Auto-CAF On" enquanto a mixagem automatica estiver ligada.
     if (autoCaf.isRunning() != autoCafButton.getToggleState())
@@ -421,6 +481,7 @@ juce::String MainComponent::helpText()
         "A: voltar 5 segundos\n"
         "S: avançar 5 segundos\n"
         "D: falar o status do deck\n"
+        "Shift+D: pré-escuta do Deck A no fone (On / Off)\n"
         "Z: diminuir o tempo em 0,1%\n"
         "X: aumentar o tempo em 0,1%\n"
         "Shift+X: tempo de volta ao original (pitch zero)\n"
@@ -433,6 +494,7 @@ juce::String MainComponent::helpText()
         "J: voltar 5 segundos\n"
         "K: avançar 5 segundos\n"
         "L: falar o status do deck\n"
+        "Shift+L: pré-escuta do Deck B no fone (On / Off)\n"
         "N: diminuir o tempo em 0,1%\n"
         "M: aumentar o tempo em 0,1%\n"
         "Shift+N: tempo de volta ao original (pitch zero)\n"
@@ -458,6 +520,18 @@ juce::String MainComponent::helpText()
         "BACKSPIN (o vinil volta girando ao contrário e para)\n"
         "Ctrl+E: backspin no Deck A\n"
         "Ctrl+I: backspin no Deck B\n"
+        "\n"
+        "PRÉ-ESCUTA (FONE)\n"
+        "Com uma placa de 4 saídas (como a da DDJ-FLX4): caixas nos canais 1 e 2, fone nos canais 3 e 4\n"
+        "O fone recebe o deck com pré-escuta ligada antes do volume e do crossfader, para ouvir a próxima faixa com o fader baixo\n"
+        "\n"
+        "CONTROLADORA DDJ-FLX4\n"
+        "Funciona ao conectar o cabo, a qualquer momento. O CAF-DJ fala o que você mexe quando o controle para\n"
+        "Play, Cue, Shift+Play (backspin), Shift+Cue (início da faixa), Load A e Load B\n"
+        "Faders de volume, crossfader, tempo, EQ de três bandas, knob de filtro de cada canal\n"
+        "Botão CUE do fone de cada canal e knob de mixagem do fone\n"
+        "Jog: tocando, empurra ou segura o andamento; parado, anda pela faixa. Shift+jog anda mais rápido\n"
+        "A fala da controladora pode ser desligada em Config, seção Controladora\n"
         "\n"
         "MIXER\n"
         "1 e 2: diminuir e aumentar o volume A\n"
@@ -497,6 +571,56 @@ juce::String MainComponent::helpText()
 void MainComponent::showHelp()
 {
     openDialog (new HelpViewer (helpText()), T ("Ajuda do CAF-DJ"), this);
+}
+
+juce::String MainComponent::headMixText (double value) const
+{
+    const int caixas = juce::roundToInt ((value + 1.0) * 50.0);
+
+    if (caixas <= 2)  return T ("Mix do fone: só pré-escuta");
+    if (caixas >= 98) return T ("Mix do fone: só caixas");
+
+    return T ("Mix do fone: pré-escuta ") + juce::String (100 - caixas) + T ("%, caixas ") + juce::String (caixas) + "%";
+}
+
+void MainComponent::setupController()
+{
+    ControllerActions a;
+    auto deck = [this] (int d) -> DeckPanel& { return d == 0 ? deckA : deckB; };
+    auto eng  = [this] (int d) -> DeckEngine& { return d == 0 ? engineA : engineB; };
+
+    a.togglePlay = [deck] (int d) { deck (d).togglePlay(); };
+    a.cue        = [deck] (int d) { deck (d).cue(); };
+    a.backspin   = [deck] (int d) { deck (d).backspin(); };
+    a.toStart    = [deck] (int d) { deck (d).jumpToStart(); };
+    a.load       = [deck] (int d) { deck (d).chooseFile(); };
+
+    a.toggleHeadphoneCue = [this, deck] (int d) { return deck (d).toggleHeadphoneCue (outputChannels.load() >= 4); };
+    a.setVolume  = [this] (int d, double v)     { return mixerPanel.setVolumeFromController (d, v * 100.0); };
+    a.setTempo   = [deck] (int d, double pct)   { return deck (d).setTempoFromController (pct); };
+    a.setEq      = [deck] (int d, int band, double v) { return deck (d).setEqFromController ((DeckEffects::Band) band, v); };
+    a.setFilter  = [deck] (int d, double v)     { return deck (d).setFilterFromController (v); };
+    a.setCrossfader = [this] (double v)         { return mixerPanel.setCrossfaderFromController (v); };
+    a.setHeadMix = [this] (double v)            { headMix.store ((float) v); return headMixText (v); };
+
+    a.jog = [eng] (int d, int delta)
+    {
+        auto& e = eng (d);
+
+        if (! e.isLoaded())
+            return;
+
+        if (e.isPlaying())
+            e.nudge (delta * 0.15);                         // empurra ou segura o "prato"
+        else
+            e.setPosition (e.getPosition() + delta * 0.01);  // parado: anda pela faixa, para achar o cue
+    };
+
+    a.isPlaying      = [eng] (int d) { return eng (d).isPlaying(); };
+    a.isLoaded       = [eng] (int d) { return eng (d).isLoaded(); };
+    a.isHeadphoneCue = [eng] (int d) { return eng (d).isHeadphoneCue(); };
+
+    controller = std::make_unique<ControllerHub> (std::move (a));
 }
 
 void MainComponent::askToQuit (std::function<void (bool)> answer)

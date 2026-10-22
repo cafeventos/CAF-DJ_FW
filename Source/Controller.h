@@ -1,0 +1,81 @@
+#pragma once
+
+#include <JuceHeader.h>
+
+namespace cafdj
+{
+    /** O que a controladora pode pedir ao CAF-DJ. Quem cria o ControllerHub preenche estas funcoes.
+        As que devolvem texto devolvem o que deve ser falado quando o controle parar de se mexer. */
+    struct ControllerActions
+    {
+        std::function<void (int deck)> togglePlay, cue, backspin, toStart, load;
+        std::function<juce::String (int deck)> toggleHeadphoneCue;
+        std::function<juce::String (int deck, double value01)> setVolume;
+        std::function<juce::String (int deck, double percent)> setTempo;
+        std::function<juce::String (int deck, int band, double value01)> setEq;
+        std::function<juce::String (int deck, double value)> setFilter;
+        std::function<juce::String (double value)> setCrossfader, setHeadMix;
+        std::function<void (int deck, int delta)> jog;
+
+        std::function<bool (int deck)> isPlaying, isLoaded, isHeadphoneCue;
+    };
+
+    /** Liga a controladora ao CAF-DJ.
+        Por enquanto: Pioneer DDJ-FLX4 (codigos MIDI vindos do mapeamento do Mixxx, licenca GPL).
+        - Procura a controladora a cada 2 segundos (pode ligar e desligar o cabo a vontade).
+        - Manda o sinal de "estou aqui" a cada 200 ms, que a FLX4 exige, e que tambem faz ela
+          informar a posicao de todos os faders e knobs ao conectar.
+        - Fala o que foi mexido so quando o controle para (sem metralhadora de falas).
+        - Acende as luzes de Play, Cue e pre-escuta (fone) de cada deck. */
+    class ControllerHub : private juce::MidiInputCallback,
+                          private juce::Timer
+    {
+    public:
+        explicit ControllerHub (ControllerActions actions);
+        ~ControllerHub() override;
+
+        /** Nome da controladora conectada, ou vazio. */
+        juce::String connectedName() const      { return connectedDevice; }
+
+        /** O ControllerHub em uso (para a tela Config mostrar o estado). */
+        static ControllerHub* current();
+
+    private:
+        void handleIncomingMidiMessage (juce::MidiInput*, const juce::MidiMessage&) override;
+        void timerCallback() override;
+
+        void scanDevices();
+        void disconnect (bool speak);
+        void handle (const juce::MidiMessage&);
+        void handleFlx4 (const juce::MidiMessage&);
+        void say (const juce::String& key, const juce::String& text);
+        void flushSpeech();
+        void updateLights (bool force);
+        void sendKeepAlive();
+        void send (int status, int data1, int data2);
+
+        /** Valores de 14 bits (MSB + LSB), como os faders da FLX4 mandam. */
+        int combine14 (int status, int cc, int value, bool isLsb);
+
+        ControllerActions act;
+
+        std::unique_ptr<juce::MidiInput> input;
+        std::unique_ptr<juce::MidiOutput> output;
+        juce::String connectedDevice;
+
+        juce::CriticalSection queueLock;
+        std::vector<juce::MidiMessage> queue;
+
+        std::map<int, int> msbValues;               // (status << 8 | cc) -> ultimo MSB
+        bool shift[2] = { false, false };
+
+        struct Pending { juce::String text; double changedAt = 0.0; };
+        std::map<juce::String, Pending> pendingSpeech;
+        double quietUntil = 0.0;                    // sem falas logo ao conectar (a mesa manda tudo de uma vez)
+
+        int ticks = 0;
+        int lastLights[6] = { -1, -1, -1, -1, -1, -1 };
+
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ControllerHub)
+    };
+}

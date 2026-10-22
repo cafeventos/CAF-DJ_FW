@@ -4,6 +4,7 @@
 #include "MixerPanel.h"
 #include "Widgets.h"
 #include "AutoCaf.h"
+#include "Controller.h"
 
 namespace cafdj
 {
@@ -44,7 +45,10 @@ namespace cafdj
 
         juce::AudioFormatManager formatManager;
         juce::TimeSliceThread readAheadThread { "CAF-DJ leitura de disco" };
-        juce::MixerAudioSource mixer;
+        juce::AudioBuffer<float> deckBuffers[2];
+        float lastGain[2] = { 0.8f, 0.8f };
+        std::atomic<float> headMix { 0.0f };       // -1 = so pre-escuta no fone, +1 = so caixas
+        std::atomic<int> outputChannels { 2 };
 
         DeckEngine engineA { formatManager, readAheadThread };
         DeckEngine engineB { formatManager, readAheadThread };
@@ -55,6 +59,9 @@ namespace cafdj
         AutoCaf autoCaf { deckA, deckB, engineA, engineB, mixerPanel };
 
         CafButton helpButton, settingsButton, configButton, autoCafButton;
+        std::unique_ptr<ControllerHub> controller;
+        void setupController();
+        juce::String headMixText (double value) const;
         int timerTicks = 0;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainComponent)

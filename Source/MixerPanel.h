@@ -18,6 +18,9 @@ namespace cafdj
         /** Move o crossfader sem falar nada (usado pelo Auto-CAF). -1 = lado A, +1 = lado B. */
         void setCrossfaderSilently (double value);
         double getCrossfader() const        { return crossfader.getValue(); }
+        /** Controladora: muda o volume (0 a 100) sem falar; devolve o texto para falar depois. */
+        juce::String setVolumeFromController (int deck, double percent);
+        juce::String setCrossfaderFromController (double value);
 
         juce::String volumeText (int deck);
         juce::String crossfaderText();

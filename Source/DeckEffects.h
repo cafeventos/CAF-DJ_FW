@@ -34,10 +34,12 @@ namespace cafdj
         static juce::String nameOf (Effect);
 
         // --- Equalizador ---
-        /** Passos do EQ, em dB. O ultimo passo e o corte total. */
-        static constexpr int eqStepsCount = 10;
         /** Muda o EQ um passo para baixo (-1) ou para cima (+1); devolve o texto do novo valor. */
         juce::String nudgeEq (Band, int direction);
+        /** Knob da controladora, de 0 (corte) a 1 (+6 dB); 0,5 = 0 dB. Devolve o texto falado. */
+        juce::String setEqKnob (Band, double value01);
+        /** Knob de filtro da controladora, de -1 (abafa) a +1 (afina); 0 = desligado. */
+        juce::String setFilterKnob (double value);
         juce::String eqText (Band) const;
         bool isEqFlat() const;
         void resetEq();
@@ -57,7 +59,10 @@ namespace cafdj
         void processEq (juce::AudioBuffer<float>&, int start, int n, int channels);
         void processBackspin (juce::AudioBuffer<float>&, int start, int n, int channels);
         void recordHistory (const juce::AudioBuffer<float>&, int start, int n, int channels);
-        static float gainForStep (int step);
+        static float gainForDb (float db);
+        static constexpr float killDb = -100.0f;
+        static constexpr int numSteps = 10;
+        static constexpr float steps[numSteps] = { 6.0f, 3.0f, 0.0f, -3.0f, -6.0f, -9.0f, -12.0f, -18.0f, -24.0f, killDb };
 
         juce::AudioSource& source;
         std::atomic<bool> enabled[numEffects] {};
@@ -66,7 +71,12 @@ namespace cafdj
 
         // Equalizador com crossover Linkwitz-Riley de 4a ordem (como em mixers profissionais):
         // grave ate 250 Hz, medio de 250 Hz a 4 kHz, agudo acima de 4 kHz.
-        std::atomic<int> eqStep[numBands] {};   // 0 = sem mudanca; negativos cortam; positivos realcam
+        std::atomic<float> eqDb[numBands] {};   // dB de cada banda; killDb = corte total
+
+        // Knob de filtro da controladora
+        std::atomic<float> sweep { 0.0f };
+        juce::IIRFilter sweepFilter[2];
+        bool sweepActive = false, sweepWasLowPass = true;
 
         /** Dois filtros de 2a ordem em sequencia = filtro Linkwitz-Riley de 4a ordem. */
         struct LR4

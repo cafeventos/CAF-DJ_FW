@@ -95,12 +95,43 @@ void DeckEngine::setTempoPercent (double percent)
     // Acima de 1.0 toca mais rapido. Neste prototipo o tom acompanha o tempo,
     // como num toca-discos; trava de tom (key lock) vem numa proxima etapa.
     tempoRatio = 1.0 + percent / 100.0;
-    resampler.setResamplingRatio (tempoRatio);
+    applyRatio();
 }
 
 void DeckEngine::updateGain()
 {
-    transport.setGain (volume * crossfadeGain);
+    // O volume e o crossfader sao aplicados na mixagem (caixas). O fone recebe o som antes
+    // deles, como num mixer de verdade: assim da para ouvir a proxima faixa com o fader baixo.
+    masterGain.store (volume * crossfadeGain);
+}
+
+void DeckEngine::nudge (double percent)
+{
+    // Jog da controladora: acelera ou freia um pouquinho, como empurrar o prato do vinil.
+    pitchBend = juce::jlimit (-10.0, 10.0, pitchBend + percent);
+    applyRatio();
+}
+
+void DeckEngine::decayNudge()
+{
+    if (std::abs (pitchBend) < 0.01)
+    {
+        if (std::abs (pitchBend) > 0.0)
+        {
+            pitchBend = 0.0;
+            applyRatio();
+        }
+
+        return;
+    }
+
+    pitchBend *= 0.55;
+    applyRatio();
+}
+
+void DeckEngine::applyRatio()
+{
+    resampler.setResamplingRatio (juce::jmax (0.05, tempoRatio * (1.0 + pitchBend / 100.0)));
 }
 
 void DeckEngine::changeListenerCallback (juce::ChangeBroadcaster*)

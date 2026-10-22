@@ -2,6 +2,7 @@
 #include "Speech.h"
 #include "Theme.h"
 #include "Settings.h"
+#include "Controller.h"
 
 namespace cafdj
 {
@@ -16,6 +17,14 @@ namespace
     juce::String decimal (double v, int places)
     {
         return juce::String (v, places).replaceCharacter ('.', ',');
+    }
+
+    juce::String channelsText (int outs)
+    {
+        if (outs >= 4)
+            return juce::String (outs) + T (" saídas: caixas nos canais 1 e 2, fone nos canais 3 e 4.");
+
+        return juce::String (outs) + T (" saídas: só caixas (sem saída separada para o fone).");
     }
 
     juce::String bufferText (int samples, double rate)
@@ -202,7 +211,9 @@ void AudioSettingsPanel::refresh()
 
         const double latencyMs = (device->getOutputLatencyInSamples() + device->getCurrentBufferSizeSamples())
                                      * 1000.0 / juce::jmax (1.0, currentRate);
-        infoLabel.setText (T ("Latência aproximada: ") + decimal (latencyMs, 1) + " ms", juce::dontSendNotification);
+        const int outs = device->getActiveOutputChannels().countNumberOfSetBits();
+        infoLabel.setText (T ("Latência aproximada: ") + decimal (latencyMs, 1) + " ms.  " + channelsText (outs),
+                           juce::dontSendNotification);
     }
     else
     {
@@ -316,7 +327,8 @@ juce::String AudioSettingsPanel::describe (juce::AudioDeviceManager& manager)
     juce::String s;
     s << manager.getCurrentAudioDeviceType() << ", " << device->getName() << ", "
       << juce::roundToInt (device->getCurrentSampleRate()) << " Hz, "
-      << T ("buffer ") << bufferText (device->getCurrentBufferSizeSamples(), device->getCurrentSampleRate()) << ".";
+      << T ("buffer ") << bufferText (device->getCurrentBufferSizeSamples(), device->getCurrentSampleRate()) << ". "
+      << channelsText (device->getActiveOutputChannels().countNumberOfSetBits());
     return s;
 }
 
@@ -743,6 +755,54 @@ void ConfigPanel::AutoCafPage::resized()
 }
 
 //==============================================================================
+ConfigPanel::ControllerPage::ControllerPage()
+{
+    setTitle ("Controladora");
+
+    statusLabel.setFont (juce::FontOptions (18.0f, juce::Font::bold));
+    statusLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    addAndMakeVisible (statusLabel);
+
+    speechBox.setButtonText (T ("Falar o que eu mexo na controladora"));
+    speechBox.setToggleState (Settings::controllerSpeech(), juce::dontSendNotification);
+    speechBox.onClick = [this] { Settings::setControllerSpeech (speechBox.getToggleState()); };
+    addAndMakeVisible (speechBox);
+
+    infoLabel.setText (T ("Controladora suportada: Pioneer DDJ-FLX4. Basta conectar o cabo.\n")
+                       + T ("A fala acontece quando o controle para de se mexer.\n")
+                       + T ("Em breve: Numark Mixtrack Pro."), juce::dontSendNotification);
+    infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
+    infoLabel.setJustificationType (juce::Justification::topLeft);
+    addAndMakeVisible (infoLabel);
+
+    timerCallback();
+    startTimer (1000);
+}
+
+void ConfigPanel::ControllerPage::timerCallback()
+{
+    const auto name = ControllerHub::current() != nullptr ? ControllerHub::current()->connectedName() : juce::String();
+    statusLabel.setText (name.isNotEmpty() ? T ("Conectada: ") + name : T ("Nenhuma controladora conectada"),
+                         juce::dontSendNotification);
+    speechBox.setHelpText (statusLabel.getText());
+}
+
+void ConfigPanel::ControllerPage::paint (juce::Graphics& g)
+{
+    g.fillAll (Brasil::branco);
+}
+
+void ConfigPanel::ControllerPage::resized()
+{
+    auto r = getLocalBounds().reduced (20);
+    statusLabel.setBounds (r.removeFromTop (30));
+    r.removeFromTop (8);
+    speechBox.setBounds (r.removeFromTop (34));
+    r.removeFromTop (16);
+    infoLabel.setBounds (r.removeFromTop (80));
+}
+
+//==============================================================================
 ConfigPanel::ConfigPanel()
 {
     setTitle ("Config");
@@ -757,6 +817,7 @@ ConfigPanel::ConfigPanel()
     addSection (T ("Biblioteca"), new LibraryPage());
     addSection (T ("Efeitos"),    new EffectsPage());
     addSection ("Auto-CAF",       new AutoCafPage());
+    addSection ("Controladora",   new ControllerPage());
     addSection (T ("Aparência"),  new AppearancePage());
 
     menu.updateContent();
@@ -835,6 +896,8 @@ void ConfigPanel::focusCurrentPage()
         page3->focusFirst();
     else if (auto* page4 = dynamic_cast<AutoCafPage*> (content))
         page4->focusFirst();
+    else if (auto* page5 = dynamic_cast<ControllerPage*> (content))
+        page5->focusFirst();
 }
 
 void ConfigPanel::selectedRowsChanged (int lastRowSelected)

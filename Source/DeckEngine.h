@@ -47,6 +47,17 @@ namespace cafdj
         /** Ajuste de tempo em porcentagem, por exemplo -8 a +8 */
         void setTempoPercent (double percent);
 
+        /** Ganho para as caixas (volume x crossfader). */
+        float getMasterGain() const                 { return masterGain.load(); }
+
+        /** Pre-escuta: este deck vai para o fone (antes do volume e do crossfader). */
+        bool isHeadphoneCue() const                 { return headphoneCue.load(); }
+        void setHeadphoneCue (bool on)              { headphoneCue.store (on); }
+
+        /** Jog: empurrao temporario no andamento (em %), que volta sozinho. */
+        void nudge (double percent);
+        void decayNudge();
+
         /** Backspin: o deck para e o que acabou de tocar volta girando ao contrario. */
         void backspin();
 
@@ -56,6 +67,7 @@ namespace cafdj
     private:
         void changeListenerCallback (juce::ChangeBroadcaster*) override;
         void updateGain();
+        void applyRatio();
 
         juce::AudioFormatManager& formatManager;
         juce::TimeSliceThread& thread;
@@ -69,6 +81,9 @@ namespace cafdj
         double cuePoint = 0.0;
         float volume = 0.8f;
         float crossfadeGain = 1.0f;
+        std::atomic<float> masterGain { 0.8f };
+        std::atomic<bool> headphoneCue { false };
+        double pitchBend = 0.0;
         double tempoRatio = 1.0;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DeckEngine)

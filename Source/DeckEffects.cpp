@@ -16,9 +16,6 @@ namespace
     constexpr double highSplitHz     = 4000.0;
 
     // Passos do EQ: +6, +3, 0, -3, -6, -9, -12, -18, -24 e corte total.
-    constexpr int maxBoostStep = 2;             // ate +6 dB
-    constexpr int killStep     = -7;            // ultimo passo para baixo = corte
-    const float stepDb[] = { 0.0f, -3.0f, -6.0f, -9.0f, -12.0f, -18.0f, -24.0f };
 
     constexpr double historySeconds  = 8.0;
 }
@@ -29,8 +26,8 @@ DeckEffects::DeckEffects (juce::AudioSource& input)
     for (auto& e : enabled)
         e.store (false);
 
-    for (auto& s : eqStep)
-        s.store (0);
+    for (auto& d : eqDb)
+        d.store (0.0f);
 }
 
 //==============================================================================
@@ -74,42 +71,65 @@ void DeckEffects::allEffectsOff()
 }
 
 //==============================================================================
-float DeckEffects::gainForStep (int step)
+float DeckEffects::gainForDb (float db)
 {
-    if (step <= killStep)
-        return 0.0f;
-
-    if (step > 0)
-        return juce::Decibels::decibelsToGain (3.0f * (float) step);
-
-    return juce::Decibels::decibelsToGain (stepDb[-step]);
+    return db <= killDb + 1.0f ? 0.0f : juce::Decibels::decibelsToGain (db);
 }
 
 juce::String DeckEffects::nudgeEq (Band b, int direction)
 {
-    const int now = juce::jlimit (killStep, maxBoostStep, eqStep[b].load() + direction);
-    eqStep[b].store (now);
+    // Teclado: anda pelos passos +6, +3, 0, -3, -6, -9, -12, -18, -24, corte,
+    // partindo do passo mais perto do valor atual (que pode ter vindo do knob da controladora).
+    const float now = eqDb[b].load();
+    int nearest = 0;
+
+    for (int i = 1; i < numSteps; ++i)
+        if (std::abs (steps[i] - now) < std::abs (steps[nearest] - now))
+            nearest = i;
+
+    const int next = juce::jlimit (0, numSteps - 1, nearest - direction);   // direcao -1 = para baixo
+    eqDb[b].store (steps[next]);
+    return eqText (b);
+}
+
+juce::String DeckEffects::setEqKnob (Band b, double value01)
+{
+    // Knob da controladora: centro = 0 dB; para a esquerda vai ate o corte; para a direita, ate +6 dB.
+    const double v = juce::jlimit (0.0, 1.0, value01);
+    float db;
+
+    if (std::abs (v - 0.5) < 0.02)
+        db = 0.0f;
+    else if (v > 0.5)
+        db = (float) (6.0 * (v - 0.52) / 0.48);
+    else if (v < 0.03)
+        db = killDb;
+    else
+        db = (float) (-26.0 * (0.48 - v) / 0.45);
+
+    eqDb[b].store (juce::jmax (killDb, db));
     return eqText (b);
 }
 
 juce::String DeckEffects::eqText (Band b) const
 {
-    const int step = eqStep[b].load();
+    const float db = eqDb[b].load();
 
-    if (step <= killStep)
+    if (db <= killDb + 1.0f)
         return T ("corte");
 
-    if (step == 0)
+    const int rounded = juce::roundToInt (db);
+
+    if (rounded == 0)
         return "0";
 
-    const float db = step > 0 ? 3.0f * (float) step : stepDb[-step];
-    return (db > 0 ? "+" : "") + juce::String (juce::roundToInt (db));
+    return (rounded > 0 ? "+" : "") + juce::String (rounded);
 }
 
 bool DeckEffects::isEqFlat() const
 {
-    for (auto& s : eqStep)
-        if (s.load() != 0)
+    for (auto& d : eqDb)
+        if (std::abs (d.load()) >= 0.5f)
             return false;
 
     return true;
@@ -117,8 +137,24 @@ bool DeckEffects::isEqFlat() const
 
 void DeckEffects::resetEq()
 {
-    for (auto& s : eqStep)
-        s.store (0);
+    for (auto& d : eqDb)
+        d.store (0.0f);
+}
+
+juce::String DeckEffects::setFilterKnob (double value)
+{
+    // Knob de filtro da controladora: centro desligado; esquerda abafa (passa-baixa), direita afina (passa-alta).
+    float v = (float) juce::jlimit (-1.0, 1.0, value);
+
+    if (std::abs (v) < 0.04f)
+        v = 0.0f;
+
+    sweep.store (v);
+
+    if (std::abs (v) < 1.0e-6f)
+        return T ("centro");
+
+    return (v < 0 ? T ("esquerda ") : T ("direita ")) + juce::String (juce::roundToInt (std::abs (v) * 100.0f)) + "%";
 }
 
 //==============================================================================
@@ -180,7 +216,7 @@ void DeckEffects::prepareToPlay (int samplesPerBlockExpected, double newSampleRa
     for (int b = 0; b < numBands; ++b)
     {
         eqGain[b].reset (sampleRate, 0.04);
-        eqGain[b].setCurrentAndTargetValue (gainForStep (eqStep[b].load()));
+        eqGain[b].setCurrentAndTargetValue (gainForDb (eqDb[b].load()));
     }
 
     history.setSize (2, (int) (historySeconds * sampleRate));
@@ -202,7 +238,7 @@ void DeckEffects::releaseResources()
 void DeckEffects::processEq (juce::AudioBuffer<float>& buffer, int start, int n, int channels)
 {
     for (int b = 0; b < numBands; ++b)
-        eqGain[b].setTargetValue (gainForStep (eqStep[b].load()));
+        eqGain[b].setTargetValue (gainForDb (eqDb[b].load()));
 
     // O som passa sempre pelo crossover, mesmo com o EQ em 0: assim nao ha estalo
     // quando o DJ comeca a mexer. Com tudo em 0, a soma das bandas mantem o volume igual.
@@ -348,6 +384,37 @@ void DeckEffects::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
     filterMix.setTargetValue (isOn (filter) ? 1.0f : 0.0f);
     echoSend.setTargetValue (isOn (echo) ? 1.0f : 0.0f);
     reverbSend.setTargetValue (isOn (reverb) ? 1.0f : 0.0f);
+
+    // --- Knob de filtro da controladora (passa-baixa ou passa-alta que varre) ---
+    {
+        const float v = sweep.load();
+
+        if (std::abs (v) > 1.0e-6f)
+        {
+            const auto coeffs = v < 0.0f
+                ? juce::IIRCoefficients::makeLowPass  (sampleRate, 20000.0 * std::pow (200.0 / 20000.0, (double) -v), 0.9)
+                : juce::IIRCoefficients::makeHighPass (sampleRate, 20.0 * std::pow (5000.0 / 20.0, (double) v), 0.9);
+
+            const bool typeChanged = (v < 0.0f) != sweepWasLowPass;
+            sweepWasLowPass = v < 0.0f;
+
+            for (int ch = 0; ch < channels; ++ch)
+            {
+                sweepFilter[ch].setCoefficients (coeffs);
+
+                if (typeChanged || ! sweepActive)
+                    sweepFilter[ch].reset();
+
+                sweepFilter[ch].processSamples (buffer.getWritePointer (ch, start), n);
+            }
+
+            sweepActive = true;
+        }
+        else
+        {
+            sweepActive = false;
+        }
+    }
 
     // --- Filtro (mistura o som filtrado com o original, com rampa) ---
     if (filterMix.isSmoothing() || filterMix.getTargetValue() > 0.0f)

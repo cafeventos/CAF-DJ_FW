@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.11.1 - protótipo
+Versão 0.12 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -69,6 +69,7 @@ W: Cue A. Parado, marca o cue. Tocando, volta ao cue e pausa.
 A: voltar 5 segundos
 S: avançar 5 segundos
 D: falar o status do deck
+Shift+D: pré-escuta do Deck A no fone (On / Off)
 Z: diminuir o tempo em 0,1%
 X: aumentar o tempo em 0,1%
 Shift+X: tempo de volta ao original (pitch zero)
@@ -81,6 +82,7 @@ O: Cue B
 J: voltar 5 segundos
 K: avançar 5 segundos
 L: falar o status do deck
+Shift+L: pré-escuta do Deck B no fone (On / Off)
 N: diminuir o tempo em 0,1%
 M: aumentar o tempo em 0,1%
 Shift+N: tempo de volta ao original (pitch zero)
@@ -139,6 +141,30 @@ exemplo, "Auto-CAF, faixa 2 de 10: nome da música".
 ser seus. Se um deck já estiver tocando quando você der Play, o Auto-CAF
 entra com uma transição a partir dele.
 
+PRÉ-ESCUTA (FONE)
+Com uma placa de som de 4 saídas, como a da DDJ-FLX4, as caixas ficam nos
+canais 1 e 2 e o fone nos canais 3 e 4. O fone recebe o deck com pré-escuta
+ligada antes do volume e do crossfader: dá para ouvir a próxima faixa com o
+fader baixo, sem o público ouvir. A tela Áudio (F2) diz quantas saídas a placa
+escolhida tem.
+
+CONTROLADORA PIONEER DDJ-FLX4
+Basta conectar o cabo, a qualquer momento; o CAF-DJ avisa "Controladora
+DDJ-FLX4 conectada". Ao conectar, ele se ajusta à posição de todos os faders e
+knobs da mesa, em silêncio. Depois disso, fala o que você mexe assim que o
+controle para (por exemplo "Volume A 70%", "Grave B corte",
+"Filtro A, esquerda 40%").
+- Play, Cue, Shift+Play (backspin) e Shift+Cue (início da faixa)
+- Load A e Load B (abrem a busca de faixas)
+- Faders de volume, crossfader e tempo (para baixo acelera, padrão Pioneer)
+- EQ de três bandas: centro = 0, esquerda até o corte, direita até +6 dB
+- Knob de filtro de cada canal: centro desligado, esquerda abafa, direita afina
+- Botão CUE do fone de cada canal e knob de mixagem do fone
+- Jog: tocando, empurra ou segura o andamento; parado, anda pela faixa.
+  Shift+jog anda mais rápido.
+- As luzes de Play, Cue e CUE do fone acompanham o CAF-DJ.
+A fala da controladora pode ser desligada em Config, seção Controladora.
+
 MIXER
 1 e 2: diminuir e aumentar o volume A
 9 e 0: diminuir e aumentar o volume B
@@ -161,6 +187,8 @@ F3: tela Config. À esquerda há um menu de seções: setas para cima e para
     novo), Cue desliga Auto-CAF e lembrar a última pasta usada no Auto-CAF.
     No campo do tempo: setas mudam de 1 em 1, Page Up e Page Down de 5 em 5,
     ou digite o número.
+    Seção Controladora: mostra se há controladora conectada e liga ou desliga
+    a fala do que você mexe nela.
     Seção Aparência: ligar ou desligar o DJ avatar.
 Nas caixas de escolha: setas para cima e para baixo trocam o item, Home e
     End vão para o primeiro e o último; Alt+Seta para baixo, F4 ou Enter
@@ -174,7 +202,6 @@ O botão Aplicar fecha cada janela; tudo o que foi mudado já fica salvo.
 
 AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
-- Pré-escuta no fone, com a fala do NVDA indo só para o fone.
 - Detecção de BPM e sincronia.
 - Trava de tom (key lock): por enquanto, mudar o tempo muda o tom, como num
   toca-discos.
@@ -184,10 +211,16 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 - Auto-CAF: salvar e abrir listas, mudar a ordem das faixas.
 - Ler playlists de outros programas (M3U do VirtualDJ, iTunes, Serato, Rekordbox).
 - Biblioteca de músicas com busca.
-- Controladoras MIDI, inclusive os mapeamentos já existentes do Mixxx.
+- Numark Mixtrack Pro e outras controladoras.
+- Hot cues e loops nos pads da FLX4; Trim e Beat FX.
 
 
 O QUE TESTAR E CONTAR
+
+- Na tela Áudio (F2), com a DDJ-FLX4 escolhida como saída, quantas saídas aparecem?
+- A FLX4 é reconhecida ao conectar? Os faders, knobs e botões fazem o certo?
+- O fader de tempo está no sentido certo (para baixo acelera)?
+- A pré-escuta (CUE do fone) aparece só no fone?
 
 - O NVDA anuncia "Deck A, agrupamento" ao entrar no deck com Tab?
 - Os botões e os controles deslizantes são lidos com nome e valor?

@@ -31,6 +31,13 @@ namespace cafdj
         void nudgeEq (DeckEffects::Band, int direction);
         void backspin();
 
+        // Usados pela controladora: mudam sem falar e devolvem o texto para falar depois.
+        juce::String setTempoFromController (double percent);
+        juce::String setEqFromController (DeckEffects::Band band, double value01);
+        juce::String setFilterFromController (double value);
+        juce::String toggleHeadphoneCue (bool hasHeadphoneOutput);
+        void jumpToStart();
+
         // Usados pelo Auto-CAF
         bool loadFile (const juce::File& file);
         void autoPlay();
