@@ -1,5 +1,6 @@
 #include "MainComponent.h"
 #include "Speech.h"
+#include "Dialogs.h"
 
 namespace cafdj
 {
@@ -12,110 +13,6 @@ namespace
     constexpr double tempoStep   = 0.1;   // porcento
     constexpr double volumeStep  = 5.0;   // porcento
     constexpr double xfaderStep  = 0.1;
-
-    /** Fecha a janela de dialogo que contem este componente. */
-    void closeParentDialog (juce::Component& c)
-    {
-        if (auto* dw = c.findParentComponentOfClass<juce::DialogWindow>())
-            dw->exitModalState (0);
-    }
-
-    /** Mostra um texto longo numa janela propria, que o NVDA le linha por linha. */
-    class TextViewer : public juce::Component
-    {
-    public:
-        explicit TextViewer (const juce::String& text)
-        {
-            setFocusContainerType (FocusContainerType::keyboardFocusContainer);
-
-            editor.setMultiLine (true);
-            editor.setReadOnly (true);
-            editor.setCaretVisible (true);
-            editor.setScrollbarsShown (true);
-            editor.setFont (juce::FontOptions (18.0f));
-            editor.setText (text, false);
-            editor.setTitle (T ("Atalhos do CAF-DJ"));
-            addAndMakeVisible (editor);
-
-            closeButton.setButtonText (T ("Fechar"));
-            closeButton.onClick = [this] { closeParentDialog (*this); };
-            addAndMakeVisible (closeButton);
-
-            setSize (640, 560);
-        }
-
-        void resized() override
-        {
-            auto r = getLocalBounds().reduced (8);
-            closeButton.setBounds (r.removeFromBottom (40).withSizeKeepingCentre (160, 40));
-            r.removeFromBottom (8);
-            editor.setBounds (r);
-        }
-
-        void focusFirst()
-        {
-            editor.grabKeyboardFocus();
-            editor.moveCaretToTop (false);
-        }
-
-    private:
-        juce::TextEditor editor;
-        juce::TextButton closeButton;
-    };
-
-    /** Configuracoes de audio. Ao fechar a janela, salva a escolha para a proxima vez. */
-    class AudioSettings : public juce::Component
-    {
-    public:
-        AudioSettings (juce::AudioDeviceManager& dm, juce::File fileToSave)
-            : manager (dm), file (std::move (fileToSave)),
-              selector (dm, 0, 0, 2, 4, false, false, true, false)
-        {
-            setFocusContainerType (FocusContainerType::keyboardFocusContainer);
-            addAndMakeVisible (selector);
-
-            closeButton.setButtonText (T ("Salvar e fechar"));
-            closeButton.onClick = [this] { closeParentDialog (*this); };
-            addAndMakeVisible (closeButton);
-
-            setSize (600, 480);
-        }
-
-        ~AudioSettings() override
-        {
-            if (auto xml = manager.createStateXml())
-            {
-                file.getParentDirectory().createDirectory();
-                xml->writeTo (file);
-            }
-        }
-
-        void resized() override
-        {
-            auto r = getLocalBounds().reduced (8);
-            closeButton.setBounds (r.removeFromBottom (40).withSizeKeepingCentre (200, 40));
-            selector.setBounds (r);
-        }
-
-        void focusFirst()
-        {
-            // Entrega o foco para o primeiro controle (tipo de dispositivo de audio).
-            if (auto traverser = selector.createFocusTraverser())
-                if (auto* first = traverser->getDefaultComponent (&selector))
-                {
-                    first->grabKeyboardFocus();
-                    return;
-                }
-
-            closeButton.grabKeyboardFocus();
-        }
-
-    private:
-        juce::AudioDeviceManager& manager;
-        juce::File file;
-        juce::AudioDeviceSelectorComponent selector;
-        juce::TextButton closeButton;
-    };
 
     /** Abre uma janela, avisa pelo NVDA e coloca o foco dentro dela. */
     template <typename ContentType>
@@ -168,11 +65,13 @@ MainComponent::MainComponent()
     addAndMakeVisible (mixerPanel);
     addAndMakeVisible (deckB);
 
-    helpButton.setButtonText (T ("Ajuda (F1)"));
+    helpButton.setButtonText (T ("Ajuda"));
+    helpButton.setHelpText (T ("Atalho: F1"));
     helpButton.onClick = [this] { showHelp(); };
     addAndMakeVisible (helpButton);
 
-    settingsButton.setButtonText (T ("Configurações de áudio (F2)"));
+    settingsButton.setButtonText (T ("Áudio"));
+    settingsButton.setHelpText (T ("Placa de som e latência. Atalho: F2"));
     settingsButton.onClick = [this] { showAudioSettings(); };
     addAndMakeVisible (settingsButton);
 
@@ -195,7 +94,7 @@ MainComponent::MainComponent()
     auto saved = juce::XmlDocument::parse (settingsFile());
     setAudioChannels (0, 2, saved.get());
 
-    startTimerHz (4);
+    startTimerHz (16);
 
     juce::Timer::callAfterDelay (800, [safe = juce::Component::SafePointer<MainComponent> (this)]
     {
@@ -249,6 +148,13 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
 
     const auto c = juce::CharacterFunctions::toLowerCase (key.getTextCharacter());
 
+    // Shift+X e Shift+N: tempo de volta ao original (pitch zero).
+    if (mods.isShiftDown())
+    {
+        if (c == 'x') { deckA.resetTempo(); return true; }
+        if (c == 'n') { deckB.resetTempo(); return true; }
+    }
+
     switch (c)
     {
         // Deck A
@@ -289,8 +195,10 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
 
 void MainComponent::timerCallback()
 {
-    deckA.refresh();
-    deckB.refresh();
+    // A forma de onda anda 16 vezes por segundo; os textos so 4 vezes, para nao pesar.
+    const bool updateText = (++timerTicks % 4) == 0;
+    deckA.refresh (updateText);
+    deckB.refresh (updateText);
 }
 
 juce::String MainComponent::helpText()
@@ -299,7 +207,8 @@ juce::String MainComponent::helpText()
         "CAF-DJ for Windows - atalhos de teclado\n"
         "\n"
         "A tela tem três partes: Deck A à esquerda, Mixer no meio e Deck B à direita.\n"
-        "Use Tab para andar entre os controles. Os atalhos abaixo funcionam de qualquer lugar da janela.\n"
+        "Use as setas para cima e para baixo para ler esta lista linha por linha.\n"
+        "Use Tab para andar entre os controles. Os atalhos funcionam de qualquer lugar da janela principal.\n"
         "\n"
         "DECK A (mão esquerda)\n"
         "E: carregar faixa (botão Deck A)\n"
@@ -310,6 +219,7 @@ juce::String MainComponent::helpText()
         "D: falar o status do deck\n"
         "Z: diminuir o tempo em 0,1%\n"
         "X: aumentar o tempo em 0,1%\n"
+        "Shift+X: tempo de volta ao original (pitch zero)\n"
         "\n"
         "DECK B (mão direita)\n"
         "I: carregar faixa (botão Deck B)\n"
@@ -320,6 +230,7 @@ juce::String MainComponent::helpText()
         "L: falar o status do deck\n"
         "N: diminuir o tempo em 0,1%\n"
         "M: aumentar o tempo em 0,1%\n"
+        "Shift+N: tempo de volta ao original (pitch zero)\n"
         "\n"
         "MIXER\n"
         "1 e 2: diminuir e aumentar o volume A\n"
@@ -330,7 +241,8 @@ juce::String MainComponent::helpText()
         "\n"
         "GERAL\n"
         "F1: esta ajuda\n"
-        "F2: configurações de áudio (placa de som, latência)\n"
+        "F2: tela Áudio (placa de som, latência, botão Default)\n"
+        "Enter ou Barra de Espaço: aciona o botão em foco\n"
         "Esc: fecha esta janela\n"
         "\n"
         "O CAF-DJ avisa sozinho quando faltam 30 segundos para a faixa acabar.\n");
@@ -338,12 +250,12 @@ juce::String MainComponent::helpText()
 
 void MainComponent::showHelp()
 {
-    openDialog (new TextViewer (helpText()), T ("Ajuda do CAF-DJ"), this);
+    openDialog (new HelpViewer (helpText()), T ("Ajuda do CAF-DJ"), this);
 }
 
 void MainComponent::showAudioSettings()
 {
-    openDialog (new AudioSettings (deviceManager, settingsFile()), T ("Configurações de áudio"), this);
+    openDialog (new AudioSettingsPanel (deviceManager, settingsFile()), T ("Áudio"), this);
 }
 
 juce::File MainComponent::settingsFile()

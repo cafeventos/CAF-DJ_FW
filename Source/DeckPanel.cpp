@@ -17,7 +17,9 @@ namespace
 }
 
 DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, const DeckKeys& keys, const Palette& p)
-    : letter (deckLetter), name (T ("Deck ") + deckLetter), engine (deckEngine), palette (p)
+    : letter (deckLetter), name (T ("Deck ") + deckLetter), engine (deckEngine), palette (p),
+      waveform (deckEngine, { p.button, p.text, p.thumb,
+                             deckLetter == "A" ? Brasil::azul : juce::Colour (0xffc8102e) })
 {
     // O painel inteiro e um grupo: o NVDA anuncia "Deck A, agrupamento" ao entrar nele.
     setTitle (name);
@@ -37,6 +39,8 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
     timeLabel.setFont (juce::FontOptions (18.0f));
     timeLabel.setJustificationType (juce::Justification::centred);
     addAndMakeVisible (timeLabel);
+
+    addAndMakeVisible (waveform);
 
     // Nomes curtos e objetivos: "Deck A", "Play A", "Cue A".
     loadButton.setButtonText (name);
@@ -115,6 +119,7 @@ void DeckPanel::chooseFile()
         }
 
         trackLabel.setText (engine.getTrackName(), juce::dontSendNotification);
+        waveform.setFile (file);
         warnedThirtySeconds = false;
         updatePlayButton();
         refresh();
@@ -196,6 +201,12 @@ void DeckPanel::nudgeTempo (double deltaPercent)
     announce (T ("Tempo ") + letter + " " + tempoText());
 }
 
+void DeckPanel::resetTempo()
+{
+    tempoSlider.setValue (0.0, juce::sendNotificationSync);
+    announce (T ("Tempo ") + letter + T (" no original"));
+}
+
 void DeckPanel::announceStatus()
 {
     if (! engine.isLoaded())
@@ -217,9 +228,14 @@ void DeckPanel::announceStatus()
     announce (s);
 }
 
-void DeckPanel::refresh()
+void DeckPanel::refresh (bool updateText)
 {
     if (! engine.isLoaded())
+        return;
+
+    waveform.repaint();
+
+    if (! updateText)
         return;
 
     timeLabel.setText (timeShort (engine.getPosition()) + " / " + timeShort (engine.getLength())
@@ -266,12 +282,14 @@ void DeckPanel::resized()
     titleLabel.setBounds (area.removeFromTop (40));
     trackLabel.setBounds (area.removeFromTop (30));
     timeLabel.setBounds (area.removeFromTop (30));
-    area.removeFromTop (16);
-
-    loadButton.setBounds (area.removeFromTop (60));
+    area.removeFromTop (8);
+    waveform.setBounds (area.removeFromTop (90));
     area.removeFromTop (14);
 
-    auto row = area.removeFromTop (110);
+    loadButton.setBounds (area.removeFromTop (56));
+    area.removeFromTop (12);
+
+    auto row = area.removeFromTop (90);
     playButton.setBounds (row.removeFromLeft (row.getWidth() / 2).withTrimmedRight (6));
     cueButton.setBounds (row.withTrimmedLeft (6));
     area.removeFromTop (20);

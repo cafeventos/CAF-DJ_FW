@@ -15,6 +15,8 @@ namespace cafdj
         /** O som deste deck, ja com tempo aplicado, para entrar no mixer. */
         juce::AudioSource& output()                 { return resampler; }
 
+        juce::AudioFormatManager& getFormatManager()  { return formatManager; }
+
         bool load (const juce::File& file);
         bool isLoaded() const                       { return readerSource != nullptr; }
         juce::String getTrackName() const           { return trackName; }

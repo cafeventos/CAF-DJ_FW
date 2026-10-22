@@ -2,6 +2,7 @@
 
 #include "DeckPanel.h"
 #include "MixerPanel.h"
+#include "Widgets.h"
 
 namespace cafdj
 {
@@ -41,7 +42,8 @@ namespace cafdj
         DeckPanel deckA, deckB;
         MixerPanel mixerPanel;
 
-        juce::TextButton helpButton, settingsButton;
+        CafButton helpButton, settingsButton;
+        int timerTicks = 0;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainComponent)
     };

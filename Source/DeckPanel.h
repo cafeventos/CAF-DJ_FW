@@ -2,6 +2,8 @@
 
 #include "DeckEngine.h"
 #include "Theme.h"
+#include "Widgets.h"
+#include "WaveformView.h"
 
 namespace cafdj
 {
@@ -23,10 +25,11 @@ namespace cafdj
         void cue();
         void seek (double deltaSeconds);
         void nudgeTempo (double deltaPercent);
+        void resetTempo();
         void announceStatus();
 
-        /** Chamado algumas vezes por segundo para atualizar o tempo e o aviso de fim de faixa. */
-        void refresh();
+        /** Chamado varias vezes por segundo. updateText = false so redesenha a forma de onda. */
+        void refresh (bool updateText = true);
 
         void focusFirstControl()                    { loadButton.grabKeyboardFocus(); }
 
@@ -46,8 +49,9 @@ namespace cafdj
         Palette palette;
 
         juce::Label titleLabel, trackLabel, timeLabel, tempoLabel;
-        juce::TextButton loadButton, playButton, cueButton;
+        CafButton loadButton, playButton, cueButton;
         juce::Slider tempoSlider;
+        WaveformView waveform;
 
         std::unique_ptr<juce::FileChooser> chooser;
         bool warnedThirtySeconds = false;
