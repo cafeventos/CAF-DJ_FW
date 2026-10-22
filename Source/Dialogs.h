@@ -7,7 +7,8 @@ namespace cafdj
     /** Tela "Audio": tipo de driver, saida, taxa de amostragem e buffer.
         Cada mudanca e falada pelo NVDA. Tem botoes Testar som, Default e Salvar e fechar. */
     class AudioSettingsPanel : public juce::Component,
-                               private juce::ChangeListener
+                               private juce::ChangeListener,
+                               private juce::Timer
     {
     public:
         AudioSettingsPanel (juce::AudioDeviceManager& manager, juce::File settingsFile);
@@ -30,6 +31,13 @@ namespace cafdj
         void restoreDefaults();
         void save();
         juce::String applySetup (juce::AudioDeviceManager::AudioDeviceSetup&);
+
+        // Navegar pelas opcoes e rapido (so fala); a placa de som so e reaberta
+        // quando o usuario para numa opcao por um instante ou sai da caixa.
+        void schedule (std::function<void()> apply);
+        void applyPending();
+        void timerCallback() override       { applyPending(); }
+        std::function<void()> pendingApply;
 
         juce::AudioDeviceManager& dm;
         juce::File file;

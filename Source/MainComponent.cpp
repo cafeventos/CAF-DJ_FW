@@ -216,6 +216,12 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         case 'd': deckA.announceStatus();                 return true;
         case 'z': deckA.nudgeTempo (-tempoStep);          return true;
         case 'x': deckA.nudgeTempo (tempoStep);           return true;
+        case '3': deckA.toggleEffect (DeckEffects::filter); return true;
+        case '4': deckA.toggleEffect (DeckEffects::echo);   return true;
+        case '5': deckA.toggleEffect (DeckEffects::reverb); return true;
+        case '6': deckB.toggleEffect (DeckEffects::filter); return true;
+        case '7': deckB.toggleEffect (DeckEffects::echo);   return true;
+        case '8': deckB.toggleEffect (DeckEffects::reverb); return true;
         case '1': mixerPanel.nudgeVolume (0, -volumeStep); return true;
         case '2': mixerPanel.nudgeVolume (0, volumeStep);  return true;
 
@@ -283,6 +289,14 @@ juce::String MainComponent::helpText()
         "M: aumentar o tempo em 0,1%\n"
         "Shift+N: tempo de volta ao original (pitch zero)\n"
         "Shift+P: tirar o disco do Deck B (só com o deck parado)\n"
+        "\n"
+        "EFEITOS (ligar e desligar)\n"
+        "3: Filtro A (abafa a música)\n"
+        "4: Eco A (ao desligar, as repetições somem aos poucos)\n"
+        "5: Reverb A (ambiência de salão)\n"
+        "6: Filtro B\n"
+        "7: Eco B\n"
+        "8: Reverb B\n"
         "\n"
         "MIXER\n"
         "1 e 2: diminuir e aumentar o volume A\n"

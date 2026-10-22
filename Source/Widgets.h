@@ -68,6 +68,8 @@ namespace cafdj
         }
 
         std::function<void()> onChange;
+        /** Chamado quando o foco sai do seletor (por exemplo, com Tab). */
+        std::function<void()> onFocusLost;
 
         bool keyPressed (const juce::KeyPress& key) override
         {
@@ -136,7 +138,7 @@ namespace cafdj
         }
 
         void focusGained (FocusChangeType) override     { repaint(); }
-        void focusLost (FocusChangeType) override       { repaint(); }
+        void focusLost (FocusChangeType) override       { repaint(); if (onFocusLost) onFocusLost(); }
         void enablementChanged() override               { repaint(); }
 
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override

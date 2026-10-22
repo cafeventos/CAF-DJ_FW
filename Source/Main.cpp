@@ -41,7 +41,15 @@ namespace cafdj
         void initialise (const juce::String&) override
         {
             Settings::initialise();
-            mainWindow = std::make_unique<MainWindow> (getApplicationName());
+
+            // A janela so e criada DEPOIS que a inicializacao termina.
+            // Durante a inicializacao, o JUCE nao responde as perguntas do NVDA sobre a janela;
+            // se a janela aparecesse nesse momento, o NVDA as vezes ficava sem enxerga-la
+            // e o Tab so funcionava depois de sair e voltar para a janela.
+            juce::MessageManager::callAsync ([this]
+            {
+                mainWindow = std::make_unique<MainWindow> (getApplicationName());
+            });
         }
 
         void shutdown() override

@@ -27,6 +27,7 @@ namespace cafdj
         void nudgeTempo (double deltaPercent);
         void resetTempo();
         void unload();
+        void toggleEffect (DeckEffects::Effect);
         void announceStatus();
 
         /** Chamado varias vezes por segundo. updateText = false so redesenha a forma de onda. */
@@ -44,6 +45,7 @@ namespace cafdj
         void playStateChanged();
         void updatePlayButton();
         juce::String tempoText();
+        void updateEffectButtons();
 
         juce::String letter, name;
         DeckEngine& engine;
@@ -53,6 +55,8 @@ namespace cafdj
         CafButton loadButton, playButton, cueButton;
         juce::Slider tempoSlider;
         WaveformView waveform;
+        juce::Label effectsLabel;
+        CafButton effectButtons[DeckEffects::numEffects];
 
         std::unique_ptr<juce::FileChooser> chooser;
         bool warnedThirtySeconds = false;

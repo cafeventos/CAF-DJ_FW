@@ -31,6 +31,7 @@ target_sources(CAFDJ PRIVATE
     Source/MainComponent.cpp
     Source/DeckPanel.cpp
     Source/DeckEngine.cpp
+    Source/DeckEffects.cpp
     Source/MixerPanel.cpp
     Source/WaveformView.cpp
     Source/Dialogs.cpp

@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.5 - protótipo
+Versão 0.6 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -35,11 +35,11 @@ A TELA
 
 Três partes, nas cores do Brasil:
 - Deck A, à esquerda, em verde: forma de onda, botões Deck A (carregar faixa),
-  Play A, Cue A e o controle de tempo.
+  Play A, Cue A, o controle de tempo e os efeitos Filtro A, Eco A e Reverb A.
 - Mixer, no meio, em azul e branco: o DJ avatar, Volume A, Volume B e o
   crossfader.
-- Deck B, à direita, em amarelo: forma de onda, botões Deck B, Play B, Cue B
-  e tempo.
+- Deck B, à direita, em amarelo: forma de onda, botões Deck B, Play B, Cue B,
+  tempo e os efeitos Filtro B, Eco B e Reverb B.
 Embaixo: Ajuda (F1), Áudio (F2) e Config (F3).
 
 A forma de onda é para quem tem baixa visão: mostra a faixa inteira, a posição
@@ -85,6 +85,16 @@ M: aumentar o tempo em 0,1%
 Shift+N: tempo de volta ao original (pitch zero)
 Shift+P: tirar o disco do Deck B (só com o deck parado)
 
+EFEITOS (ligar e desligar)
+3: Filtro A (abafa a música)
+4: Eco A (ao desligar, as repetições somem aos poucos)
+5: Reverb A (ambiência de salão; a cauda também some aos poucos)
+6: Filtro B
+7: Eco B
+8: Reverb B
+Os botões de efeito são de alternância: o NVDA diz "pressionado" quando o
+efeito está ligado. O status do deck (D ou L) também fala os efeitos ligados.
+
 MIXER
 1 e 2: diminuir e aumentar o volume A
 9 e 0: diminuir e aumentar o volume B
@@ -111,6 +121,7 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 - Trava de tom (key lock): por enquanto, mudar o tempo muda o tom, como num
   toca-discos.
 - EQ de 3 bandas.
+- Ajuste de intensidade dos efeitos e eco no tempo da batida (BPM).
 - Biblioteca de músicas com busca.
 - Controladoras MIDI, inclusive os mapeamentos já existentes do Mixxx.
 
@@ -127,7 +138,9 @@ O QUE TESTAR E CONTAR
 - Na Ajuda (F1), as setas leem um atalho por vez?
 - Ao abrir o programa, o NVDA fala o botão Deck A e depois "Pista aberta!"?
   O Tab já anda pelos controles sem precisar sair e voltar da janela?
-- Na tela Áudio (F2), as setas trocam o driver, a saída, a taxa e o buffer?
+- Na tela Áudio (F2), as setas agora respondem rápido? A troca de verdade
+  acontece quando você para numa opção por meio segundo ou sai da caixa com Tab.
+- Os efeitos (3 a 8) soam bem? O eco e o reverb somem aos poucos ao desligar?
 - Na Config (F3), ao escolher D:\, o botão Deck A já abre a busca em D:\?
 
 

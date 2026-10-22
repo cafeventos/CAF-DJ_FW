@@ -53,10 +53,13 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     setupBox (rateBox,   rateLabel,   T ("Taxa de amostragem"));
     setupBox (bufferBox, bufferLabel, T ("Buffer (latência)"));
 
-    typeBox.onChange   = [this] { typeChosen(); };
-    deviceBox.onChange = [this] { deviceChosen(); };
-    rateBox.onChange   = [this] { rateChosen(); };
-    bufferBox.onChange = [this] { bufferChosen(); };
+    typeBox.onChange   = [this] { announce (typeBox.describe());   schedule ([this] { typeChosen(); }); };
+    deviceBox.onChange = [this] { announce (deviceBox.describe()); schedule ([this] { deviceChosen(); }); };
+    rateBox.onChange   = [this] { announce (rateBox.describe());   schedule ([this] { rateChosen(); }); };
+    bufferBox.onChange = [this] { announce (bufferBox.describe()); schedule ([this] { bufferChosen(); }); };
+
+    for (auto* box : { &typeBox, &deviceBox, &rateBox, &bufferBox })
+        box->onFocusLost = [this] { applyPending(); };
 
     infoLabel.setJustificationType (juce::Justification::centred);
     addAndMakeVisible (infoLabel);
@@ -98,7 +101,30 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
 
 AudioSettingsPanel::~AudioSettingsPanel()
 {
+    applyPending();
     save();
+}
+
+void AudioSettingsPanel::schedule (std::function<void()> apply)
+{
+    pendingApply = std::move (apply);
+    startTimer (600);
+}
+
+void AudioSettingsPanel::applyPending()
+{
+    stopTimer();
+
+    if (pendingApply == nullptr)
+        return;
+
+    auto apply = std::move (pendingApply);
+    pendingApply = nullptr;
+
+    // Reabrir a placa de som pode levar um instante: mostra a ampulheta.
+    juce::MouseCursor::showWaitCursor();
+    apply();
+    juce::MouseCursor::hideWaitCursor();
 }
 
 void AudioSettingsPanel::save()
@@ -211,7 +237,7 @@ void AudioSettingsPanel::typeChosen()
         dm.setCurrentAudioDeviceType (name, true);
     }
     refresh();
-    announce (typeBox.describe() + ". " + describe (dm));
+    announce (T ("Ativo: ") + describe (dm), false);
 }
 
 void AudioSettingsPanel::deviceChosen()
@@ -225,8 +251,8 @@ void AudioSettingsPanel::deviceChosen()
     setup.useDefaultOutputChannels = true;
 
     const auto error = applySetup (setup);
-    announce (error.isEmpty() ? deviceBox.describe()
-                              : T ("Não foi possível usar esta saída: ") + error);
+    if (error.isNotEmpty())
+        announce (T ("Não foi possível usar esta saída: ") + error);
 }
 
 void AudioSettingsPanel::rateChosen()
@@ -241,7 +267,8 @@ void AudioSettingsPanel::rateChosen()
     setup.sampleRate = rates[index];
 
     const auto error = applySetup (setup);
-    announce (error.isEmpty() ? rateBox.describe() : T ("Erro: ") + error);
+    if (error.isNotEmpty())
+        announce (T ("Erro: ") + error);
 }
 
 void AudioSettingsPanel::bufferChosen()
@@ -256,11 +283,15 @@ void AudioSettingsPanel::bufferChosen()
     setup.bufferSize = buffers[index];
 
     const auto error = applySetup (setup);
-    announce (error.isEmpty() ? bufferBox.describe() : T ("Erro: ") + error);
+    if (error.isNotEmpty())
+        announce (T ("Erro: ") + error);
 }
 
 void AudioSettingsPanel::restoreDefaults()
 {
+    stopTimer();
+    pendingApply = nullptr;
+
     {
         const juce::ScopedValueSetter<bool> guard (updating, true);
 

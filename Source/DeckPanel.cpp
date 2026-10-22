@@ -82,6 +82,27 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
     tempoSlider.updateText();
     addAndMakeVisible (tempoSlider);
 
+    // Efeitos: Filtro, Eco e Reverb (botoes de alternancia: o NVDA diz "pressionado" quando ligado).
+    effectsLabel.setText (T ("Efeitos"), juce::dontSendNotification);
+    effectsLabel.setJustificationType (juce::Justification::centred);
+    addAndMakeVisible (effectsLabel);
+
+    const juce::String effectKeys[] = { keys.volumeDown == "1" ? "3" : "6",
+                                        keys.volumeDown == "1" ? "4" : "7",
+                                        keys.volumeDown == "1" ? "5" : "8" };
+
+    for (int i = 0; i < DeckEffects::numEffects; ++i)
+    {
+        auto fx = (DeckEffects::Effect) i;
+        auto& b = effectButtons[i];
+        b.setButtonText (DeckEffects::nameOf (fx) + " " + letter);
+        b.setHelpText (hint (T ("Liga ou desliga o efeito"), effectKeys[i]));
+        b.setToggleable (true);
+        b.onClick = [this, fx] { toggleEffect (fx); };
+        b.setExplicitFocusOrder (5 + i);
+        addAndMakeVisible (b);
+    }
+
     // Ordem do Tab dentro do deck.
     loadButton.setExplicitFocusOrder (1);
     playButton.setExplicitFocusOrder (2);
@@ -224,6 +245,19 @@ void DeckPanel::unload()
     announce (T ("Vazio, ") + letter);
 }
 
+void DeckPanel::toggleEffect (DeckEffects::Effect fx)
+{
+    const bool on = engine.getEffects().toggle (fx);
+    updateEffectButtons();
+    announce (DeckEffects::nameOf (fx) + " " + letter + (on ? T (" ligado") : T (" desligado")));
+}
+
+void DeckPanel::updateEffectButtons()
+{
+    for (int i = 0; i < DeckEffects::numEffects; ++i)
+        effectButtons[i].setToggleState (engine.getEffects().isOn ((DeckEffects::Effect) i), juce::dontSendNotification);
+}
+
 void DeckPanel::resetTempo()
 {
     tempoSlider.setValue (0.0, juce::sendNotificationSync);
@@ -247,6 +281,15 @@ void DeckPanel::announceStatus()
         s << T ("Volume ") << volumeTextProvider() << ". ";
 
     s << T ("Tempo ") << tempoText() << ".";
+
+    juce::StringArray fxOn;
+
+    for (int i = 0; i < DeckEffects::numEffects; ++i)
+        if (engine.getEffects().isOn ((DeckEffects::Effect) i))
+            fxOn.add (DeckEffects::nameOf ((DeckEffects::Effect) i));
+
+    if (! fxOn.isEmpty())
+        s << T (" Efeitos ligados: ") << fxOn.joinIntoString (", ") << ".";
 
     announce (s);
 }
@@ -312,13 +355,21 @@ void DeckPanel::resized()
     loadButton.setBounds (area.removeFromTop (56));
     area.removeFromTop (12);
 
-    auto row = area.removeFromTop (90);
+    auto row = area.removeFromTop (74);
     playButton.setBounds (row.removeFromLeft (row.getWidth() / 2).withTrimmedRight (6));
     cueButton.setBounds (row.withTrimmedLeft (6));
     area.removeFromTop (20);
 
-    area.removeFromTop (10);
-    tempoLabel.setBounds (area.removeFromTop (28));
-    tempoSlider.setBounds (area.removeFromTop (44));
+    area.removeFromTop (6);
+    tempoLabel.setBounds (area.removeFromTop (24));
+    tempoSlider.setBounds (area.removeFromTop (40));
+
+    area.removeFromTop (8);
+    effectsLabel.setBounds (area.removeFromTop (24));
+    auto fxRow = area.removeFromTop (44);
+    const int w = fxRow.getWidth() / DeckEffects::numEffects;
+
+    for (auto& b : effectButtons)
+        b.setBounds (fxRow.removeFromLeft (w).reduced (4, 0));
 }
 }

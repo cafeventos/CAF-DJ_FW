@@ -1,6 +1,7 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include "DeckEffects.h"
 
 namespace cafdj
 {
@@ -13,7 +14,10 @@ namespace cafdj
         ~DeckEngine() override;
 
         /** O som deste deck, ja com tempo aplicado, para entrar no mixer. */
-        juce::AudioSource& output()                 { return resampler; }
+        juce::AudioSource& output()                 { return effects; }
+
+        /** Filtro, Eco e Reverb deste deck. */
+        DeckEffects& getEffects()                   { return effects; }
 
         juce::AudioFormatManager& getFormatManager()  { return formatManager; }
 
@@ -55,6 +59,7 @@ namespace cafdj
 
         juce::AudioTransportSource transport;
         juce::ResamplingAudioSource resampler { &transport, false, 2 };
+        DeckEffects effects { resampler };
         std::unique_ptr<juce::AudioFormatReaderSource> readerSource;
 
         juce::String trackName;
