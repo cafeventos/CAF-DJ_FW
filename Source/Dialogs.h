@@ -28,6 +28,8 @@ namespace cafdj
         void deviceChosen();
         void rateChosen();
         void bufferChosen();
+        void routingChosen();
+        static int outputCount (juce::AudioDeviceManager&);
         void restoreDefaults();
         void save();
         juce::String applySetup (juce::AudioDeviceManager::AudioDeviceSetup&);
@@ -43,8 +45,8 @@ namespace cafdj
         juce::File file;
         bool updating = false;
 
-        juce::Label typeLabel, deviceLabel, rateLabel, bufferLabel, infoLabel;
-        CafSelector typeBox, deviceBox, rateBox, bufferBox;
+        juce::Label typeLabel, deviceLabel, masterLabel, phonesLabel, rateLabel, bufferLabel, infoLabel;
+        CafSelector typeBox, deviceBox, masterBox, phonesBox, rateBox, bufferBox;
         CafButton testButton, defaultButton, closeButton;
 
         juce::Array<double> rates;

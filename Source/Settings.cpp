@@ -5,6 +5,7 @@ namespace cafdj::Settings
 namespace
 {
     std::unique_ptr<juce::ApplicationProperties> props;
+    std::atomic<int> masterLive { 0 }, phonesLive { 1 };
 
     juce::PropertiesFile* file()
     {
@@ -30,6 +31,8 @@ void initialise()
 
     props = std::make_unique<juce::ApplicationProperties>();
     props->setStorageParameters (options);
+    masterLive.store (masterPair());
+    phonesLive.store (phonesPair());
 }
 
 void shutdown()
@@ -107,4 +110,11 @@ void setAutoCafCueStops (bool on)           { file()->setValue ("autoCafCueStops
 
 bool controllerSpeech()                     { return file()->getBoolValue ("controllerSpeech", true); }
 void setControllerSpeech (bool on)          { file()->setValue ("controllerSpeech", on); file()->saveIfNeeded(); }
+
+int masterPair()            { return juce::jlimit (0, 15, file()->getIntValue ("masterPair", 0)); }
+int phonesPair()            { return juce::jlimit (0, 15, file()->getIntValue ("phonesPair", 1)); }
+void setMasterPair (int p)  { file()->setValue ("masterPair", p); masterLive.store (p); }
+void setPhonesPair (int p)  { file()->setValue ("phonesPair", p); phonesLive.store (p); }
+int masterPairNow()         { return masterLive.load(); }
+int phonesPairNow()         { return phonesLive.load(); }
 }

@@ -152,7 +152,7 @@ MainComponent::MainComponent()
     addAndMakeVisible (helpButton);
 
     settingsButton.setButtonText (T ("Áudio"));
-    settingsButton.setHelpText (T ("Placa de som e latência. Atalho: F2"));
+    settingsButton.setHelpText (T ("Placa de som, saídas do master e dos fones, e latência. Atalho: F2"));
     settingsButton.onClick = [this] { showAudioSettings(); };
     addAndMakeVisible (settingsButton);
 
@@ -191,8 +191,9 @@ MainComponent::MainComponent()
 
     // Abre o audio com a configuracao salva da ultima vez (se houver).
     auto saved = juce::XmlDocument::parse (settingsFile());
-    // Ate 4 saidas: caixas nos canais 1 e 2, fone nos canais 3 e 4 (quando a placa tem).
-    setAudioChannels (0, 4, saved.get());
+    // Ate 8 saidas: o master e os fones vao para os pares escolhidos na tela Audio
+    // (padrao: master nos canais 1 e 2, fones nos canais 3 e 4, quando a placa tem).
+    setAudioChannels (0, 8, saved.get());
 
     startTimerHz (16);
     setupController();
@@ -265,6 +266,8 @@ void MainComponent::prepareToPlay (int samplesPerBlockExpected, double sampleRat
     for (auto& b : deckBuffers)
         b.setSize (2, juce::jmax (512, samplesPerBlockExpected * 2));
 
+    masterBuffer.setSize (2, juce::jmax (512, samplesPerBlockExpected * 2));
+
     lastGain[0] = engineA.getMasterGain();
     lastGain[1] = engineB.getMasterGain();
     lastTrim[0] = engineA.getTrimGain();
@@ -302,41 +305,56 @@ void MainComponent::getNextAudioBlock (const juce::AudioSourceChannelInfo& buffe
         lastTrim[d] = trim;
     }
 
-    // ...as caixas (canais 1 e 2) recebem cada deck com volume e crossfader, sem estalos...
+    // ...o master recebe cada deck com volume e crossfader, sem estalos, mais o sampler...
+    if (masterBuffer.getNumSamples() < n)
+        masterBuffer.setSize (2, n, false, false, true);
+
+    masterBuffer.clear (0, n);
+
     for (int d = 0; d < 2; ++d)
     {
         const float target = engines[d]->getMasterGain();
 
-        for (int ch = 0; ch < juce::jmin (2, outChannels); ++ch)
-            out.addFromWithRamp (ch, start, deckBuffers[d].getReadPointer (ch), n, lastGain[d], target);
+        for (int ch = 0; ch < 2; ++ch)
+            masterBuffer.addFromWithRamp (ch, 0, deckBuffers[d].getReadPointer (ch), n, lastGain[d], target);
 
         lastGain[d] = target;
     }
 
-    // Sampler: vinhetas e efeitos dos pads vao direto para as caixas.
-    sampler.mixInto (out, start, n, juce::jmin (2, outChannels), deviceRate);
+    sampler.mixInto (masterBuffer, 0, n, 2, deviceRate);
 
-    // ...e o fone (canais 3 e 4, quando a placa tem) recebe a pre-escuta, antes do volume,
-    // misturada com as caixas pelo knob de mixagem do fone.
-    if (outChannels >= 4)
+    // Par de saidas escolhido na tela Audio (Master e Fones). Se a placa nao tiver
+    // o par do master, ele volta para os canais 1 e 2.
+    int m = Settings::masterPairNow() * 2;
+    const int h = Settings::phonesPairNow() * 2;
+
+    if (m + 1 >= outChannels)
+        m = 0;
+
+    for (int ch = 0; ch < juce::jmin (2, outChannels - m); ++ch)
+        out.copyFrom (m + ch, start, masterBuffer, ch, 0, n);
+
+    // ...e os fones recebem a pre-escuta, antes do volume, misturada com o master
+    // pelo knob de mixagem do fone.
+    if (h != m && h + 1 < outChannels)
     {
         const float mix = (headMix.load() + 1.0f) * 0.5f;   // 0 = so pre-escuta, 1 = so caixas
 
         for (int ch = 0; ch < 2; ++ch)
         {
-            out.addFrom (ch + 2, start, out, ch, start, n, mix);
+            out.copyFromWithRamp (h + ch, start, masterBuffer.getReadPointer (ch), n, mix, mix);
 
             for (int d = 0; d < 2; ++d)
                 if (engines[d]->isHeadphoneCue())
-                    out.addFrom (ch + 2, start, deckBuffers[d], ch, 0, n, 1.0f - mix);
+                    out.addFrom (h + ch, start, deckBuffers[d], ch, 0, n, 1.0f - mix);
         }
     }
 
     // Mede o volume que sai, para o DJ avatar dancar no ritmo.
     float peak = 0.0f;
 
-    for (int ch = 0; ch < juce::jmin (2, outChannels); ++ch)
-        peak = juce::jmax (peak, out.getRMSLevel (ch, start, n));
+    for (int ch = 0; ch < 2; ++ch)
+        peak = juce::jmax (peak, masterBuffer.getRMSLevel (ch, 0, n));
 
     meter.level.store (peak);
 }
@@ -417,8 +435,8 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     if (mods.isShiftDown())
     {
         if (c == 'x') { deckA.resetTempo(); return true; }
-        if (c == 'd') { announce (deckA.toggleHeadphoneCue (outputChannels.load() >= 4)); return true; }   // fone A
-        if (c == 'l') { announce (deckB.toggleHeadphoneCue (outputChannels.load() >= 4)); return true; }   // fone B
+        if (c == 'd') { announce (deckA.toggleHeadphoneCue (hasPhonesOutput())); return true; }   // fone A
+        if (c == 'l') { announce (deckB.toggleHeadphoneCue (hasPhonesOutput())); return true; }   // fone B
         if (c == 'n') { deckB.resetTempo(); return true; }
         if (c == 'q') { deckA.unload();     return true; }   // tira o disco do Deck A
         if (c == 'p') { deckB.unload();     return true; }   // tira o disco do Deck B
@@ -541,7 +559,7 @@ juce::String MainComponent::helpText()
         "Ctrl+I: backspin no Deck B\n"
         "\n"
         "PRÉ-ESCUTA (FONE)\n"
-        "Com uma placa de 4 saídas (como a da DDJ-FLX4): caixas nos canais 1 e 2, fone nos canais 3 e 4\n"
+        "Com uma placa de 4 saídas ou mais (como a da DDJ-FLX4), o master e os fones saem pelos pares escolhidos na tela Áudio (padrão: master 1 e 2, fones 3 e 4)\n"
         "O fone recebe o deck com pré-escuta ligada antes do volume e do crossfader, para ouvir a próxima faixa com o fader baixo\n"
         "\n"
         "CONTROLADORA DDJ-FLX4\n"
@@ -550,7 +568,7 @@ juce::String MainComponent::helpText()
         "Load A e Load B: carregam a faixa escolhida com o BROWSE (numa pasta, abrem o Explorer)\n"
         "BROWSE: girar anda pela biblioteca e fala cada item; Shift+girar anda de 10 em 10. Apertar entra na pasta; Shift+apertar volta\n"
         "TRIM de cada canal: centro 0 dB, esquerda até o mudo, direita até +9 dB\n"
-        "Pads, modo HOT CUE: pad vazio marca, pad marcado pula, Shift+pad apaga. 8 por faixa, guardados para a próxima vez\n"
+        "Pads, modo HOT CUE: pad vazio marca em silêncio, pad marcado pula, Shift+pad apaga (\"Pad A3 vazio\"). 8 por faixa, guardados para a próxima vez\n"
         "Pads, modo SAMPLER: tocam os sons da pasta Samples (dentro da pasta das músicas), até 8 arquivos de até 30 segundos. Shift+pad para o som\n"
         "Pads, modo BEAT JUMP: voltam e avançam 1, 2, 4 e 8 segundos; com Shift, 4 vezes mais\n"
         "BEAT LOOP, LOOP IN, LOOP OUT e RELOOP: chegam na versão 0.14\n"
@@ -570,7 +588,7 @@ juce::String MainComponent::helpText()
         "\n"
         "GERAL\n"
         "F1: esta ajuda\n"
-        "F2: tela Áudio (placa de som, latência, botão Default)\n"
+        "F2: tela Áudio: tipo de driver, Placa, Master e Fones (par de canais de cada um: 1 e 2, 3 e 4...), taxa, buffer e botão Default\n"
         "F3: tela Config. No menu, setas para cima e para baixo escolhem a seção (Biblioteca, Efeitos, Auto-CAF, Aparência) e Tab vai para os controles. Ctrl+Tab também troca de seção\n"
         "F5: Biblioteca. Setas andam, Enter entra na pasta, Backspace volta, Ctrl+L carrega no Deck A, Alt+L no Deck B\n"
         "F4: Auto-CAF, a mixagem automática. O botão vira Auto-CAF On enquanto ela está ligada\n"
@@ -602,6 +620,18 @@ void MainComponent::showHelp()
     openDialog (new HelpViewer (helpText()), T ("Ajuda do CAF-DJ"), this);
 }
 
+bool MainComponent::hasPhonesOutput() const
+{
+    const int outs = outputChannels.load();
+    int m = Settings::masterPairNow() * 2;
+    const int h = Settings::phonesPairNow() * 2;
+
+    if (m + 1 >= outs)
+        m = 0;
+
+    return h != m && h + 1 < outs;
+}
+
 juce::String MainComponent::headMixText (double value) const
 {
     const int caixas = juce::roundToInt ((value + 1.0) * 50.0);
@@ -624,7 +654,7 @@ void MainComponent::setupController()
     a.toStart    = [deck] (int d) { deck (d).jumpToStart(); };
     a.load       = [this] (int d) { loadFromLibrary (d); };
 
-    a.toggleHeadphoneCue = [this, deck] (int d) { return deck (d).toggleHeadphoneCue (outputChannels.load() >= 4); };
+    a.toggleHeadphoneCue = [this, deck] (int d) { return deck (d).toggleHeadphoneCue (hasPhonesOutput()); };
     a.setVolume  = [this] (int d, double v)     { return mixerPanel.setVolumeFromController (d, v * 100.0); };
     a.setTempo   = [deck] (int d, double pct)   { return deck (d).setTempoFromController (pct); };
     a.setEq      = [deck] (int d, int band, double v) { return deck (d).setEqFromController ((DeckEffects::Band) band, v); };

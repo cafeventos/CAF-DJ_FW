@@ -19,12 +19,29 @@ namespace
         return juce::String (v, places).replaceCharacter ('.', ',');
     }
 
+    juce::String pairText (int pair)
+    {
+        return juce::String (pair * 2 + 1) + " e " + juce::String (pair * 2 + 2);
+    }
+
     juce::String channelsText (int outs)
     {
-        if (outs >= 4)
-            return juce::String (outs) + T (" saídas: caixas nos canais 1 e 2, fone nos canais 3 e 4.");
+        int m = Settings::masterPair();
+        const int h = Settings::phonesPair();
 
-        return juce::String (outs) + T (" saídas: só caixas (sem saída separada para o fone).");
+        if (m * 2 + 1 >= outs)
+            m = 0;
+
+        juce::String s = juce::String (outs) + T (" saídas. Master nos canais ") + pairText (m);
+
+        if (h != m && h * 2 + 1 < outs)
+            s << T (", fones nos canais ") << pairText (h) << ".";
+        else if (outs < 4)
+            s << T (". Sem saída separada para os fones.");
+        else
+            s << T (". Fones desligados: escolha um par diferente do master.");
+
+        return s;
     }
 
     juce::String bufferText (int samples, double rate)
@@ -58,13 +75,18 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     };
 
     setupBox (typeBox,   typeLabel,   T ("Tipo de driver"));
-    setupBox (deviceBox, deviceLabel, T ("Saída de áudio"));
+    setupBox (deviceBox, deviceLabel, T ("Placa"));
+    setupBox (masterBox, masterLabel, T ("Master"));
+    setupBox (phonesBox, phonesLabel, T ("Fones"));
     setupBox (rateBox,   rateLabel,   T ("Taxa de amostragem"));
     setupBox (bufferBox, bufferLabel, T ("Buffer (latência)"));
 
     typeBox.onChange   = [this] { announce (typeBox.describe());   schedule ([this] { typeChosen(); }); };
     deviceBox.onChange = [this] { announce (deviceBox.describe()); schedule ([this] { deviceChosen(); }); };
     rateBox.onChange   = [this] { announce (rateBox.describe());   schedule ([this] { rateChosen(); }); };
+    // Master e Fones so mudam o caminho do som: valem na hora, sem reabrir a placa.
+    masterBox.onChange = [this] { routingChosen(); announce (masterBox.describe()); };
+    phonesBox.onChange = [this] { routingChosen(); announce (phonesBox.describe()); };
     bufferBox.onChange = [this] { announce (bufferBox.describe()); schedule ([this] { bufferChosen(); }); };
 
     for (auto* box : { &typeBox, &deviceBox, &rateBox, &bufferBox })
@@ -90,13 +112,11 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     closeButton.onClick = [this] { closeParentDialog (*this); };
     addAndMakeVisible (closeButton);
 
-    typeBox.setExplicitFocusOrder (1);
-    deviceBox.setExplicitFocusOrder (2);
-    rateBox.setExplicitFocusOrder (3);
-    bufferBox.setExplicitFocusOrder (4);
-    testButton.setExplicitFocusOrder (5);
-    defaultButton.setExplicitFocusOrder (6);
-    closeButton.setExplicitFocusOrder (7);
+    int order = 1;
+
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &typeBox, &deviceBox, &masterBox, &phonesBox, &rateBox,
+                                                                        &bufferBox, &testButton, &defaultButton, &closeButton })
+        c->setExplicitFocusOrder (order++);
 
     for (auto* b : { &testButton, &defaultButton, &closeButton })
     {
@@ -105,7 +125,7 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     }
 
     refresh();
-    setSize (640, 380);
+    setSize (640, 480);
 }
 
 AudioSettingsPanel::~AudioSettingsPanel()
@@ -179,6 +199,16 @@ void AudioSettingsPanel::refresh()
         deviceNames = type->getDeviceNames (false);
 
     deviceBox.setOptions (deviceNames, juce::jmax (0, deviceNames.indexOf (setup.outputDeviceName)));
+
+    // Pares de saidas da placa: "1 e 2", "3 e 4"...
+    juce::StringArray pairs;
+    const int numPairs = juce::jmax (1, outputCount (dm) / 2);
+
+    for (int i = 0; i < numPairs; ++i)
+        pairs.add (pairText (i));
+
+    masterBox.setOptions (pairs, juce::jlimit (0, numPairs - 1, Settings::masterPair()));
+    phonesBox.setOptions (pairs, juce::jlimit (0, numPairs - 1, Settings::phonesPair()));
 
     // Taxa e buffer
     rates.clear();
@@ -298,6 +328,29 @@ void AudioSettingsPanel::bufferChosen()
         announce (T ("Erro: ") + error);
 }
 
+int AudioSettingsPanel::outputCount (juce::AudioDeviceManager& manager)
+{
+    auto* device = manager.getCurrentAudioDevice();
+    return device != nullptr ? device->getActiveOutputChannels().countNumberOfSetBits() : 0;
+}
+
+void AudioSettingsPanel::routingChosen()
+{
+    if (updating)
+        return;
+
+    Settings::setMasterPair (masterBox.getSelectedIndex());
+    Settings::setPhonesPair (phonesBox.getSelectedIndex());
+
+    if (auto* device = dm.getCurrentAudioDevice())
+    {
+        const double rate = juce::jmax (1.0, device->getCurrentSampleRate());
+        const double latencyMs = (device->getOutputLatencyInSamples() + device->getCurrentBufferSizeSamples()) * 1000.0 / rate;
+        infoLabel.setText (T ("Latência aproximada: ") + decimal (latencyMs, 1) + " ms.  " + channelsText (outputCount (dm)),
+                           juce::dontSendNotification);
+    }
+}
+
 void AudioSettingsPanel::restoreDefaults()
 {
     stopTimer();
@@ -309,8 +362,11 @@ void AudioSettingsPanel::restoreDefaults()
         if (dm.getAvailableDeviceTypes().size() > 0)
             dm.setCurrentAudioDeviceType (dm.getAvailableDeviceTypes()[0]->getTypeName(), true);
 
-        dm.initialiseWithDefaultDevices (0, 2);
+        dm.initialiseWithDefaultDevices (0, 8);
     }
+
+    Settings::setMasterPair (0);
+    Settings::setPhonesPair (1);
 
     file.deleteFile();
     refresh();
@@ -342,7 +398,7 @@ void AudioSettingsPanel::resized()
     auto r = getLocalBounds().reduced (16);
     r.removeFromLeft (190);   // espaco para os rotulos a esquerda
 
-    for (auto* box : { &typeBox, &deviceBox, &rateBox, &bufferBox })
+    for (auto* box : { &typeBox, &deviceBox, &masterBox, &phonesBox, &rateBox, &bufferBox })
     {
         box->setBounds (r.removeFromTop (36));
         r.removeFromTop (12);

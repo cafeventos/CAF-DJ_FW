@@ -181,20 +181,14 @@ void DeckPanel::hotCue (int index, bool erase)
 
     if (erase)
     {
-        if (engine.hasHotCue (index))
-        {
-            engine.clearHotCue (index);
-            announce (n + T (" apagado, ") + letter);
-        }
-        else
-        {
-            announce (n + T (" vazio, ") + letter);
-        }
+        // So confirma que o pad ficou vazio: "Pad B3 vazio".
+        engine.clearHotCue (index);
+        announce (T ("Pad ") + letter + juce::String (index + 1) + T (" vazio"));
     }
     else if (! engine.hasHotCue (index))
     {
+        // Marcar e silencioso: o pad acende e a marca aparece na forma de onda.
         engine.setHotCue (index, engine.getPosition());
-        announce (n + T (" marcado em ") + timeShort (engine.getHotCue (index)) + ", " + letter);
     }
     else
     {

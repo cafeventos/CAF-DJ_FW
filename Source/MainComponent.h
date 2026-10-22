@@ -49,7 +49,7 @@ namespace cafdj
 
         juce::AudioFormatManager formatManager;
         juce::TimeSliceThread readAheadThread { "CAF-DJ leitura de disco" };
-        juce::AudioBuffer<float> deckBuffers[2];
+        juce::AudioBuffer<float> deckBuffers[2], masterBuffer;
         float lastGain[2] = { 0.8f, 0.8f };
         float lastTrim[2] = { 1.0f, 1.0f };
         double deviceRate = 44100.0;
@@ -70,6 +70,7 @@ namespace cafdj
         std::unique_ptr<ControllerHub> controller;
         void setupController();
         juce::String headMixText (double value) const;
+        bool hasPhonesOutput() const;
         int timerTicks = 0;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainComponent)

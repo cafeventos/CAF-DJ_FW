@@ -55,7 +55,8 @@ juce::String LibraryBrowser::nameOf (int i) const
         return {};
 
     const auto& f = entries.getReference (i);
-    return f.isDirectory() ? T ("Pasta: ") + f.getFileName() : f.getFileNameWithoutExtension();
+    // Sem a palavra "Pasta": a fala fica curta. Na tela, as pastas aparecem em negrito.
+    return f.isDirectory() ? f.getFileName() : f.getFileNameWithoutExtension();
 }
 
 juce::String LibraryBrowser::describeCurrent()

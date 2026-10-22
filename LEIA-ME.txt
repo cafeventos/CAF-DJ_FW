@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.13 - protótipo
+Versão 0.13.1 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -26,8 +26,8 @@ O QUE ESTA VERSÃO FAZ
 - Crossfader.
 - Fala pelo próprio NVDA (voz e linha braille), sem depender da voz do Windows.
 - Aviso falado quando faltam 30 segundos para a faixa acabar.
-- Tela Áudio (F2): tipo de driver, saída, taxa e buffer, com cada mudança
-  falada pelo NVDA. O botão Default volta tudo ao padrão do Windows.
+- Tela Áudio (F2): tipo de driver, placa, Master, Fones, taxa e buffer, com
+  cada mudança falada pelo NVDA. O botão Default volta tudo ao padrão do Windows.
   A escolha fica salva para a próxima vez.
 
 
@@ -143,8 +143,12 @@ ser seus. Se um deck já estiver tocando quando você der Play, o Auto-CAF
 entra com uma transição a partir dele.
 
 PRÉ-ESCUTA (FONE)
-Com uma placa de som de 4 saídas, como a da DDJ-FLX4, as caixas ficam nos
-canais 1 e 2 e o fone nos canais 3 e 4. O fone recebe o deck com pré-escuta
+Com uma placa de som de 4 saídas ou mais, como a da DDJ-FLX4, o master e o
+fone saem por pares de canais diferentes. Na tela Áudio (F2), depois da caixa
+Placa, a caixa Master e a caixa Fones escolhem o par de cada um ("1 e 2",
+"3 e 4"...). O padrão é master nos canais 1 e 2 e fones nos canais 3 e 4. A
+troca vale na hora, sem reabrir a placa. Se os dois estiverem no mesmo par,
+o fone fica desligado. O fone recebe o deck com pré-escuta
 ligada antes do volume e do crossfader: dá para ouvir a próxima faixa com o
 fader baixo, sem o público ouvir. A tela Áudio (F2) diz quantas saídas a placa
 escolhida tem, e fala esse resumo assim que é aberta.
@@ -174,8 +178,8 @@ A fala da controladora pode ser desligada em Config, seção Controladora
 BIBLIOTECA (KNOB BROWSE E F5)
 Começa na pasta padrão das músicas (Config, seção Biblioteca). Primeiro vêm as
 pastas, depois as faixas, em ordem alfabética.
-- Girar o BROWSE: anda pela lista e fala cada item ("Pasta: Forró" ou o nome
-  da faixa). Shift + girar anda de 10 em 10.
+- Girar o BROWSE: anda pela lista e fala cada item (o nome da pasta ou da
+  faixa; na tela, as pastas aparecem em negrito). Shift + girar anda de 10 em 10.
 - Apertar o BROWSE: entra na pasta. Shift + apertar: volta para a pasta de cima.
 - Load A e Load B carregam a faixa escolhida (nunca no deck que está tocando).
 - F5 abre a mesma lista pelo teclado: setas andam, Enter entra na pasta,
@@ -186,9 +190,9 @@ PADS DA FLX4
 Os botões de modo acima dos pads escolhem o que eles fazem, e o CAF-DJ fala
 o modo ("Hot Cue, A", "Sampler, B, 5 sons").
 - HOT CUE: 8 pontos de memória por faixa. Pad vazio marca o ponto onde a
-  faixa está ("Hot cue 3 marcado em 1:23"); pad marcado pula para ele (tocando,
+  faixa está, em silêncio (o pad acende); pad marcado pula para ele (tocando,
   continua tocando; parado, continua parado e fala o tempo).
-  Shift + pad apaga ("Hot cue 3 apagado"). Os hot cues ficam guardados:
+  Shift + pad apaga e confirma: "Pad A3 vazio". Os hot cues ficam guardados:
   ao carregar a mesma faixa outro dia, eles voltam, e o aviso de carregar diz
   quantos hot cues a faixa tem. Pads com hot cue ficam acesos.
 - SAMPLER: 8 sons curtos (vinhetas, buzinas, efeitos) para tocar por cima da
@@ -221,7 +225,7 @@ C: centralizar o crossfader
 
 GERAL
 F1: ajuda com os atalhos
-F2: tela Áudio (placa de som, latência, Testar som e Default)
+F2: tela Áudio (placa, Master, Fones, latência, Testar som e Default)
 F3: tela Config. À esquerda há um menu de seções: setas para cima e para
     baixo escolhem a seção, e Tab vai para os controles dela.
     Ctrl+Tab e Ctrl+Shift+Tab também trocam de seção.
@@ -264,6 +268,12 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.13.1:
+- Na tela Áudio (F2), as caixas Placa, Master e Fones: o som vai para os
+  canais certos? Trocar o par muda na hora?
+- O BROWSE fala só o nome da pasta, sem a palavra "Pasta"?
+- Marcar hot cue fica em silêncio, e Shift + pad fala "Pad A3 vazio"?
 
 Novidades da 0.13:
 - O BROWSE fala cada pasta e faixa? Apertar entra na pasta, Shift + apertar
