@@ -47,6 +47,9 @@ namespace cafdj
         /** Ajuste de tempo em porcentagem, por exemplo -8 a +8 */
         void setTempoPercent (double percent);
 
+        /** Backspin: o deck para e o que acabou de tocar volta girando ao contrario. */
+        void backspin();
+
         /** Chamado (na thread da interface) quando o deck comeca ou para de tocar. */
         std::function<void()> onPlayStateChanged;
 
@@ -66,6 +69,7 @@ namespace cafdj
         double cuePoint = 0.0;
         float volume = 0.8f;
         float crossfadeGain = 1.0f;
+        double tempoRatio = 1.0;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DeckEngine)
     };

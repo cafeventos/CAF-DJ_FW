@@ -87,6 +87,10 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
     effectsLabel.setJustificationType (juce::Justification::centred);
     addAndMakeVisible (effectsLabel);
 
+    eqLabel.setJustificationType (juce::Justification::centred);
+    addAndMakeVisible (eqLabel);
+    updateEqLabel();
+
     const juce::String effectKeys[] = { keys.volumeDown == "1" ? "3" : "6",
                                         keys.volumeDown == "1" ? "4" : "7",
                                         keys.volumeDown == "1" ? "5" : "8" };
@@ -142,6 +146,16 @@ void DeckPanel::chooseFile()
 
         trackLabel.setText (engine.getTrackName(), juce::dontSendNotification);
         waveform.setFile (file);
+
+        // Opcoes da guia Efeitos, em Config.
+        if (Settings::resetEffectsOnLoad())
+            engine.getEffects().allEffectsOff();
+
+        if (Settings::resetEqOnLoad())
+            engine.getEffects().resetEq();
+
+        updateEffectButtons();
+        updateEqLabel();
         warnedThirtySeconds = false;
         updatePlayButton();
         refresh();
@@ -249,7 +263,34 @@ void DeckPanel::toggleEffect (DeckEffects::Effect fx)
 {
     const bool on = engine.getEffects().toggle (fx);
     updateEffectButtons();
-    announce (DeckEffects::nameOf (fx) + " " + letter + (on ? T (" ligado") : T (" desligado")));
+    announce (DeckEffects::nameOf (fx) + ", " + letter + (on ? ", On" : ", Off"));
+}
+
+void DeckPanel::nudgeEq (DeckEffects::Band band, int direction)
+{
+    const auto value = engine.getEffects().nudgeEq (band, direction);
+    updateEqLabel();
+    announce (DeckEffects::nameOf (band) + ", " + letter + ", " + value);
+}
+
+void DeckPanel::updateEqLabel()
+{
+    auto& fx = engine.getEffects();
+    eqLabel.setText ("EQ:  " + T ("Agudo ") + fx.eqText (DeckEffects::high)
+                       + T ("   Médio ") + fx.eqText (DeckEffects::mid)
+                       + T ("   Grave ") + fx.eqText (DeckEffects::low),
+                     juce::dontSendNotification);
+}
+
+void DeckPanel::backspin()
+{
+    // Sem aviso falado: o proprio som do vinil voltando ja diz tudo.
+    if (! engine.isPlaying())
+        return;
+
+    userStopped = true;
+    engine.backspin();
+    updatePlayButton();
 }
 
 void DeckPanel::updateEffectButtons()
@@ -290,6 +331,13 @@ void DeckPanel::announceStatus()
 
     if (! fxOn.isEmpty())
         s << T (" Efeitos ligados: ") << fxOn.joinIntoString (", ") << ".";
+
+    auto& fx = engine.getEffects();
+
+    if (! fx.isEqFlat())
+        s << T (" Equalizador: agudo ") << fx.eqText (DeckEffects::high)
+          << T (", médio ") << fx.eqText (DeckEffects::mid)
+          << T (", grave ") << fx.eqText (DeckEffects::low) << ".";
 
     announce (s);
 }
@@ -349,13 +397,13 @@ void DeckPanel::resized()
     trackLabel.setBounds (area.removeFromTop (30));
     timeLabel.setBounds (area.removeFromTop (30));
     area.removeFromTop (8);
-    waveform.setBounds (area.removeFromTop (90));
+    waveform.setBounds (area.removeFromTop (80));
     area.removeFromTop (14);
 
     loadButton.setBounds (area.removeFromTop (56));
     area.removeFromTop (12);
 
-    auto row = area.removeFromTop (74);
+    auto row = area.removeFromTop (62);
     playButton.setBounds (row.removeFromLeft (row.getWidth() / 2).withTrimmedRight (6));
     cueButton.setBounds (row.withTrimmedLeft (6));
     area.removeFromTop (20);
@@ -371,5 +419,8 @@ void DeckPanel::resized()
 
     for (auto& b : effectButtons)
         b.setBounds (fxRow.removeFromLeft (w).reduced (4, 0));
+
+    area.removeFromTop (6);
+    eqLabel.setBounds (area.removeFromTop (24));
 }
 }

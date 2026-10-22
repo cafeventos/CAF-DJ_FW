@@ -57,6 +57,17 @@ void DeckEngine::play()
     transport.start();
 }
 
+void DeckEngine::backspin()
+{
+    if (! isPlaying() || effects.isBackspinning())
+        return;
+
+    const double distance = effects.startBackspin (tempoRatio);
+    transport.stop();
+    // Depois do backspin, a faixa fica parada onde o "vinil" parou de girar.
+    setPosition (getPosition() - distance);
+}
+
 void DeckEngine::stop()
 {
     transport.stop();
@@ -83,7 +94,8 @@ void DeckEngine::setTempoPercent (double percent)
 {
     // Acima de 1.0 toca mais rapido. Neste prototipo o tom acompanha o tempo,
     // como num toca-discos; trava de tom (key lock) vem numa proxima etapa.
-    resampler.setResamplingRatio (1.0 + percent / 100.0);
+    tempoRatio = 1.0 + percent / 100.0;
+    resampler.setResamplingRatio (tempoRatio);
 }
 
 void DeckEngine::updateGain()

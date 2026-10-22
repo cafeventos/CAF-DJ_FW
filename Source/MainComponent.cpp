@@ -190,6 +190,26 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     if (key.getKeyCode() == juce::KeyPress::F2Key)  { showAudioSettings(); return true; }
     if (key.getKeyCode() == juce::KeyPress::F3Key)  { showConfig();        return true; }
 
+    const int code = key.getKeyCode();
+
+    // Backspin: Ctrl+E (Deck A) e Ctrl+I (Deck B), sem aviso falado.
+    if (mods.isCtrlDown() && ! mods.isAltDown() && ! mods.isShiftDown())
+    {
+        if (code == 'E' || code == 'e') { deckA.backspin(); return true; }
+        if (code == 'I' || code == 'i') { deckB.backspin(); return true; }
+    }
+
+    // Equalizador: Shift+3, 4, 5 diminuem agudo, medio e grave do Deck A; Shift+6, 7, 8 do Deck B.
+    // Alt com os mesmos numeros aumenta de volta.
+    if ((mods.isShiftDown() || mods.isAltDown()) && ! mods.isCtrlDown() && code >= '3' && code <= '8')
+    {
+        const int direction = mods.isShiftDown() ? -1 : 1;
+        const int index = code - '3';
+        const auto band = (DeckEffects::Band) (index % 3);
+        (index < 3 ? deckA : deckB).nudgeEq (band, direction);
+        return true;
+    }
+
     // Letras e numeros sem Ctrl/Alt (assim nao brigamos com os atalhos do NVDA e do Windows).
     if (mods.isCtrlDown() || mods.isAltDown() || mods.isCommandDown())
         return false;
@@ -298,6 +318,19 @@ juce::String MainComponent::helpText()
         "7: Eco B\n"
         "8: Reverb B\n"
         "\n"
+        "EQUALIZADOR (passos de 3 dB; no fim da escala, corte total)\n"
+        "Shift+3: diminuir agudo A\n"
+        "Shift+4: diminuir médio A\n"
+        "Shift+5: diminuir grave A\n"
+        "Shift+6: diminuir agudo B\n"
+        "Shift+7: diminuir médio B\n"
+        "Shift+8: diminuir grave B\n"
+        "Alt com os mesmos números: aumentar de volta (até +6 dB)\n"
+        "\n"
+        "BACKSPIN (o vinil volta girando ao contrário e para)\n"
+        "Ctrl+E: backspin no Deck A\n"
+        "Ctrl+I: backspin no Deck B\n"
+        "\n"
         "MIXER\n"
         "1 e 2: diminuir e aumentar o volume A\n"
         "9 e 0: diminuir e aumentar o volume B\n"
@@ -308,7 +341,7 @@ juce::String MainComponent::helpText()
         "GERAL\n"
         "F1: esta ajuda\n"
         "F2: tela Áudio (placa de som, latência, botão Default)\n"
-        "F3: tela Config, com as guias Biblioteca e Aparência. Ctrl+Tab e Ctrl+Shift+Tab trocam de guia\n"
+        "F3: tela Config, com as guias Biblioteca, Efeitos e Aparência. Ctrl+Tab e Ctrl+Shift+Tab trocam de guia\n"
         "Nas caixas de escolha: setas para cima e para baixo trocam o item, Home e End vão ao primeiro e ao último\n"
         "Nas caixas de escolha: Alt+Seta para baixo, F4 ou Enter falam o item atual e quantas opções existem\n"
         "Enter ou Barra de Espaço: aciona o botão em foco\n"

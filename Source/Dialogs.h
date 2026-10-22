@@ -138,6 +138,19 @@ namespace cafdj
             CafSelector avatarBox;
         };
 
+        /** Guia Efeitos: o que zerar ao carregar uma faixa nova. */
+        class EffectsPage : public juce::Component
+        {
+        public:
+            EffectsPage();
+            void focusFirst()   { resetEffects.grabKeyboardFocus(); }
+            void resized() override;
+            void paint (juce::Graphics&) override;
+        private:
+            juce::Label titleLabel, infoLabel;
+            CafCheckBox resetEffects, resetEq;
+        };
+
         void showTab (int index, bool speak);
         void focusCurrentPage();
 

@@ -188,4 +188,35 @@ namespace cafdj
         juce::StringArray items;
         int index = -1;
     };
+
+    /** Caixa de selecao que responde ao Espaco e ao Enter e fala "marcado" ou "desmarcado". */
+    class CafCheckBox : public juce::ToggleButton
+    {
+    public:
+        explicit CafCheckBox (const juce::String& buttonText = {}) : juce::ToggleButton (buttonText)
+        {
+            setColour (juce::ToggleButton::textColourId, juce::Colours::black);
+            setColour (juce::ToggleButton::tickColourId, juce::Colour (0xff002776));
+            setColour (juce::ToggleButton::tickDisabledColourId, juce::Colour (0xff002776));
+        }
+
+        bool keyPressed (const juce::KeyPress& key) override
+        {
+            if (key.isKeyCode (juce::KeyPress::spaceKey) && ! key.getModifiers().isAnyModifierKeyDown())
+            {
+                if (isEnabled())
+                    triggerClick();
+
+                return true;
+            }
+
+            return juce::ToggleButton::keyPressed (key);
+        }
+
+        void clicked() override
+        {
+            juce::ToggleButton::clicked();
+            announce (getToggleState() ? T ("Marcado") : T ("Desmarcado"));
+        }
+    };
 }

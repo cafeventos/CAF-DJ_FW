@@ -17,5 +17,13 @@ namespace cafdj
         /** Mostrar o DJ avatar no mixer. Padrao: sim. */
         bool avatarEnabled();
         void setAvatarEnabled (bool shouldShow);
+
+        /** Ao carregar uma faixa nova, desligar os efeitos do deck. Padrao: nao. */
+        bool resetEffectsOnLoad();
+        void setResetEffectsOnLoad (bool);
+
+        /** Ao carregar uma faixa nova, zerar o equalizador do deck. Padrao: nao. */
+        bool resetEqOnLoad();
+        void setResetEqOnLoad (bool);
     }
 }

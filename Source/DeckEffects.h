@@ -4,34 +4,80 @@
 
 namespace cafdj
 {
-    /** Efeitos de um deck, no estilo das unidades de efeito do Mixxx:
+    /** Processamento de som de um deck, no estilo do Mixxx:
+
+        Equalizador de 3 bandas (grave, medio, agudo), com corte total no fim da escala.
+
+        Efeitos:
         - Filtro: abafa a musica (passa-baixa), como um "filtro de DJ".
-        - Eco: repete o som; ao desligar, as repeticoes continuam sumindo aos poucos (bom para saidas de faixa).
+        - Eco: repete o som; ao desligar, as repeticoes continuam sumindo aos poucos.
         - Reverb: ambiencia de salao; ao desligar, a cauda tambem some aos poucos.
-        Ligar e desligar e suave, sem estalos. */
+
+        Backspin: toca para tras o que acabou de tocar, como quando o DJ gira o vinil
+        ao contrario com a mao, e para sozinho.
+
+        Ligar, desligar e mudar o EQ e suave, sem estalos. */
     class DeckEffects : public juce::AudioSource
     {
     public:
         enum Effect { filter = 0, echo, reverb, numEffects };
+        enum Band   { high = 0, mid, low, numBands };
 
         explicit DeckEffects (juce::AudioSource& input);
 
-        /** Liga ou desliga o efeito e devolve o novo estado. Pode ser chamado da interface. */
+        // --- Efeitos ---
+        /** Liga ou desliga o efeito e devolve o novo estado. */
         bool toggle (Effect);
         bool isOn (Effect e) const              { return enabled[e].load(); }
         void setOn (Effect e, bool on)          { enabled[e].store (on); }
-
+        void allEffectsOff();
         static juce::String nameOf (Effect);
+
+        // --- Equalizador ---
+        /** Passos do EQ, em dB. O ultimo passo e o corte total. */
+        static constexpr int eqStepsCount = 10;
+        /** Muda o EQ um passo para baixo (-1) ou para cima (+1); devolve o texto do novo valor. */
+        juce::String nudgeEq (Band, int direction);
+        juce::String eqText (Band) const;
+        bool isEqFlat() const;
+        void resetEq();
+        static juce::String nameOf (Band);
+
+        // --- Backspin ---
+        static constexpr double backspinSeconds = 1.5;
+        /** Comeca o backspin. Devolve quantos segundos da faixa ele "volta". */
+        double startBackspin (double tempoRatio);
+        bool isBackspinning() const             { return backspinActive.load(); }
 
         void prepareToPlay (int samplesPerBlockExpected, double sampleRate) override;
         void releaseResources() override;
         void getNextAudioBlock (const juce::AudioSourceChannelInfo&) override;
 
     private:
+        void processEq (juce::AudioBuffer<float>&, int start, int n, int channels);
+        void processBackspin (juce::AudioBuffer<float>&, int start, int n, int channels);
+        void recordHistory (const juce::AudioBuffer<float>&, int start, int n, int channels);
+        static float gainForStep (int step);
+
         juce::AudioSource& source;
         std::atomic<bool> enabled[numEffects] {};
 
         double sampleRate = 44100.0;
+
+        // Equalizador com crossover Linkwitz-Riley de 4a ordem (como em mixers profissionais):
+        // grave ate 250 Hz, medio de 250 Hz a 4 kHz, agudo acima de 4 kHz.
+        std::atomic<int> eqStep[numBands] {};   // 0 = sem mudanca; negativos cortam; positivos realcam
+
+        /** Dois filtros de 2a ordem em sequencia = filtro Linkwitz-Riley de 4a ordem. */
+        struct LR4
+        {
+            juce::IIRFilter a, b;
+            void set (const juce::IIRCoefficients& c)   { a.setCoefficients (c); b.setCoefficients (c); a.reset(); b.reset(); }
+            float process (float x)                     { return b.processSingleSampleRaw (a.processSingleSampleRaw (x)); }
+        };
+
+        LR4 lowLP[2], lowHP[2], highLP[2], highHP[2], alignLP[2], alignHP[2];
+        juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> eqGain[numBands];
 
         // Filtro
         juce::IIRFilter lowPass[2];
@@ -46,7 +92,15 @@ namespace cafdj
         juce::Reverb reverbFx;
         juce::SmoothedValue<float> reverbSend;
 
-        juce::AudioBuffer<float> scratch;
+        // Backspin: guarda os ultimos segundos tocados para poder toca-los ao contrario.
+        juce::AudioBuffer<float> history;
+        int historyWrite = 0;
+        std::atomic<bool> backspinRequested { false }, backspinActive { false };
+        double spinReadPos = 0.0;
+        int spinSample = 0, spinLength = 0;
+        float spinPeakSpeed = 3.0f;
+
+        juce::AudioBuffer<float> scratch, bands;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DeckEffects)
     };

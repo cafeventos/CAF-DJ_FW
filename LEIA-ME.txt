@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.6 - protótipo
+Versão 0.7 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -88,12 +88,30 @@ Shift+P: tirar o disco do Deck B (só com o deck parado)
 EFEITOS (ligar e desligar)
 3: Filtro A (abafa a música)
 4: Eco A (ao desligar, as repetições somem aos poucos)
-5: Reverb A (ambiência de salão; a cauda também some aos poucos)
+5: Reverb A (ambiência de salão, mais suave; a cauda também some aos poucos)
 6: Filtro B
 7: Eco B
 8: Reverb B
+O CAF-DJ confirma curto: "Eco, A, On" ou "Eco, A, Off".
 Os botões de efeito são de alternância: o NVDA diz "pressionado" quando o
 efeito está ligado. O status do deck (D ou L) também fala os efeitos ligados.
+
+EQUALIZADOR (passos de 3 dB; no fim da escala, corte total)
+Shift+3: diminuir agudo A
+Shift+4: diminuir médio A
+Shift+5: diminuir grave A
+Shift+6: diminuir agudo B
+Shift+7: diminuir médio B
+Shift+8: diminuir grave B
+Alt com os mesmos números: aumentar de volta (até +6 dB).
+O CAF-DJ fala, por exemplo, "Grave, A, -6" ou "Grave, A, corte".
+Bandas: grave até 250 Hz, médio de 250 Hz a 4 kHz, agudo acima de 4 kHz.
+
+BACKSPIN
+Ctrl+E: backspin no Deck A
+Ctrl+I: backspin no Deck B
+O vinil "volta girando" ao contrário por 1,5 segundo e para sozinho, sem aviso
+falado. Depois, o deck fica parado no ponto onde o vinil parou.
 
 MIXER
 1 e 2: diminuir e aumentar o volume A
@@ -107,6 +125,8 @@ F1: ajuda com os atalhos
 F2: tela Áudio (placa de som, latência, Testar som e Default)
 F3: tela Config, com guias. Ctrl+Tab e Ctrl+Shift+Tab trocam de guia.
     Guia Biblioteca: pasta padrão das músicas (por exemplo, D:\).
+    Guia Efeitos: desligar os efeitos e/ou zerar o equalizador ao carregar
+    uma faixa nova (caixas de seleção; Espaço marca e desmarca).
     Guia Aparência: ligar ou desligar o DJ avatar.
 Nas caixas de escolha: setas para cima e para baixo trocam o item, Home e
     End vão para o primeiro e o último; Alt+Seta para baixo, F4 ou Enter
@@ -122,6 +142,7 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
   toca-discos.
 - EQ de 3 bandas.
 - Ajuste de intensidade dos efeitos e eco no tempo da batida (BPM).
+- Duração do backspin ajustável.
 - Biblioteca de músicas com busca.
 - Controladoras MIDI, inclusive os mapeamentos já existentes do Mixxx.
 
@@ -140,7 +161,9 @@ O QUE TESTAR E CONTAR
   O Tab já anda pelos controles sem precisar sair e voltar da janela?
 - Na tela Áudio (F2), as setas agora respondem rápido? A troca de verdade
   acontece quando você para numa opção por meio segundo ou sai da caixa com Tab.
-- Os efeitos (3 a 8) soam bem? O eco e o reverb somem aos poucos ao desligar?
+- O Reverb (5 e 8) está na medida agora?
+- O equalizador (Shift e Alt com 3 a 8) soa bem? O corte tira mesmo a banda?
+- O backspin (Ctrl+E e Ctrl+I) parece um vinil voltando? 1,5 segundo está bom?
 - Na Config (F3), ao escolher D:\, o botão Deck A já abre a busca em D:\?
 
 

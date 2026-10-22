@@ -630,12 +630,57 @@ void ConfigPanel::AppearancePage::resized()
 }
 
 //==============================================================================
+ConfigPanel::EffectsPage::EffectsPage()
+{
+    setTitle (T ("Efeitos"));
+
+    titleLabel.setText (T ("Ao carregar uma faixa nova no deck"), juce::dontSendNotification);
+    titleLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    addAndMakeVisible (titleLabel);
+
+    resetEffects.setButtonText (T ("Desligar os efeitos (Filtro, Eco e Reverb)"));
+    resetEffects.setToggleState (Settings::resetEffectsOnLoad(), juce::dontSendNotification);
+    resetEffects.onClick = [this] { Settings::setResetEffectsOnLoad (resetEffects.getToggleState()); };
+    addAndMakeVisible (resetEffects);
+
+    resetEq.setButtonText (T ("Zerar o equalizador (agudo, médio e grave)"));
+    resetEq.setToggleState (Settings::resetEqOnLoad(), juce::dontSendNotification);
+    resetEq.onClick = [this] { Settings::setResetEqOnLoad (resetEq.getToggleState()); };
+    addAndMakeVisible (resetEq);
+
+    infoLabel.setText (T ("Vale para o Deck A e para o Deck B. Espaço marca e desmarca."), juce::dontSendNotification);
+    infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
+    infoLabel.setJustificationType (juce::Justification::topLeft);
+    addAndMakeVisible (infoLabel);
+
+    resetEffects.setExplicitFocusOrder (1);
+    resetEq.setExplicitFocusOrder (2);
+}
+
+void ConfigPanel::EffectsPage::paint (juce::Graphics& g)
+{
+    g.fillAll (Brasil::branco);
+}
+
+void ConfigPanel::EffectsPage::resized()
+{
+    auto r = getLocalBounds().reduced (20);
+    titleLabel.setBounds (r.removeFromTop (28));
+    resetEffects.setBounds (r.removeFromTop (36));
+    r.removeFromTop (6);
+    resetEq.setBounds (r.removeFromTop (36));
+    r.removeFromTop (16);
+    infoLabel.setBounds (r.removeFromTop (40));
+}
+
+//==============================================================================
 ConfigPanel::ConfigPanel()
 {
     setTitle ("Config");
     setFocusContainerType (FocusContainerType::keyboardFocusContainer);
 
     tabs.addTab (T ("Biblioteca"), Brasil::branco, new LibraryPage(), true);
+    tabs.addTab (T ("Efeitos"), Brasil::branco, new EffectsPage(), true);
     tabs.addTab (T ("Aparência"), Brasil::branco, new AppearancePage(), true);
     tabs.setTabBarDepth (40);
     tabs.setColour (juce::TabbedComponent::outlineColourId, Brasil::azul);
@@ -667,6 +712,8 @@ void ConfigPanel::focusCurrentPage()
         page->focusFirst();
     else if (auto* page2 = dynamic_cast<AppearancePage*> (content))
         page2->focusFirst();
+    else if (auto* page3 = dynamic_cast<EffectsPage*> (content))
+        page3->focusFirst();
 }
 
 void ConfigPanel::showTab (int index, bool speak)

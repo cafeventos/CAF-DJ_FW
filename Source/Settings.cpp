@@ -71,4 +71,10 @@ void setAvatarEnabled (bool shouldShow)
     file()->setValue ("avatar", shouldShow);
     file()->saveIfNeeded();
 }
+
+bool resetEffectsOnLoad()               { return file()->getBoolValue ("resetEffectsOnLoad", false); }
+void setResetEffectsOnLoad (bool on)    { file()->setValue ("resetEffectsOnLoad", on); file()->saveIfNeeded(); }
+
+bool resetEqOnLoad()                    { return file()->getBoolValue ("resetEqOnLoad", false); }
+void setResetEqOnLoad (bool on)         { file()->setValue ("resetEqOnLoad", on); file()->saveIfNeeded(); }
 }
