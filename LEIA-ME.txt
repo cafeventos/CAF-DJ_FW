@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.12 - protótipo
+Versão 0.12.1 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -146,11 +146,13 @@ Com uma placa de som de 4 saídas, como a da DDJ-FLX4, as caixas ficam nos
 canais 1 e 2 e o fone nos canais 3 e 4. O fone recebe o deck com pré-escuta
 ligada antes do volume e do crossfader: dá para ouvir a próxima faixa com o
 fader baixo, sem o público ouvir. A tela Áudio (F2) diz quantas saídas a placa
-escolhida tem.
+escolhida tem, e fala esse resumo assim que é aberta.
 
 CONTROLADORA PIONEER DDJ-FLX4
 Basta conectar o cabo, a qualquer momento; o CAF-DJ avisa "Controladora
-DDJ-FLX4 conectada". Ao conectar, ele se ajusta à posição de todos os faders e
+DDJ-FLX4 conectada". Se ela já estiver ligada ao abrir o programa, o aviso vem
+junto com a saudação: "Pista aberta! DDJ-FLX4 conectada".
+Os knobs de volume do master e do fone agem direto na placa de som da FLX4. Ao conectar, ele se ajusta à posição de todos os faders e
 knobs da mesa, em silêncio. Depois disso, fala o que você mexe assim que o
 controle para (por exemplo "Volume A 70%", "Grave B corte",
 "Filtro A, esquerda 40%").
@@ -217,7 +219,6 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 O QUE TESTAR E CONTAR
 
-- Na tela Áudio (F2), com a DDJ-FLX4 escolhida como saída, quantas saídas aparecem?
 - A FLX4 é reconhecida ao conectar? Os faders, knobs e botões fazem o certo?
 - O fader de tempo está no sentido certo (para baixo acelera)?
 - A pré-escuta (CUE do fone) aparece só no fone?

@@ -234,6 +234,10 @@ void MainComponent::activateWindowAndFocus (bool firstTime)
 
             juce::String welcome = T ("Pista aberta!");
 
+            // Controladora ja ligada ao abrir: o aviso vem junto com a saudacao.
+            if (safe->controller != nullptr && safe->controller->connectedName().isNotEmpty())
+                welcome << T (" DDJ-FLX4 conectada.");
+
             if (! isNvdaConnected())
                 welcome << T (" Aviso: ligação direta com o NVDA não encontrada.");
 
@@ -655,7 +659,9 @@ void MainComponent::showConfig()
 
 void MainComponent::showAudioSettings()
 {
-    openDialog (new AudioSettingsPanel (deviceManager, settingsFile()), T ("Áudio"), this);
+    // Ao abrir, fala o resumo: driver, saída, taxa, buffer e quantas saídas a placa tem.
+    openDialog (new AudioSettingsPanel (deviceManager, settingsFile()),
+                T ("Áudio. ") + AudioSettingsPanel::describe (deviceManager), this);
 }
 
 juce::File MainComponent::settingsFile()

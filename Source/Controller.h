@@ -31,7 +31,9 @@ namespace cafdj
                           private juce::Timer
     {
     public:
-        explicit ControllerHub (ControllerActions actions);
+        /** silentStart = true: se a controladora ja estiver ligada ao abrir, nao fala nada
+            (quem criou o ControllerHub inclui o aviso na saudacao). */
+        explicit ControllerHub (ControllerActions actions, bool silentStart = true);
         ~ControllerHub() override;
 
         /** Nome da controladora conectada, ou vazio. */
@@ -74,6 +76,7 @@ namespace cafdj
         double quietUntil = 0.0;                    // sem falas logo ao conectar (a mesa manda tudo de uma vez)
 
         int ticks = 0;
+        bool silentConnect = false;
         int lastLights[6] = { -1, -1, -1, -1, -1, -1 };
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ControllerHub)

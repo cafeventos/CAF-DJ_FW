@@ -18,11 +18,13 @@ namespace
 
 ControllerHub* ControllerHub::current()     { return currentHub; }
 
-ControllerHub::ControllerHub (ControllerActions actions)
+ControllerHub::ControllerHub (ControllerActions actions, bool silentStart)
     : act (std::move (actions))
 {
     currentHub = this;
+    silentConnect = silentStart;
     scanDevices();
+    silentConnect = false;
     startTimer (timerMs);
 }
 
@@ -78,7 +80,8 @@ void ControllerHub::scanDevices()
         std::fill (std::begin (lastLights), std::end (lastLights), -1);
         sendKeepAlive();
 
-        announce (T ("Controladora DDJ-FLX4 conectada"), false);
+        if (! silentConnect)
+            announce (T ("Controladora DDJ-FLX4 conectada"), false);
         return;
     }
 }
