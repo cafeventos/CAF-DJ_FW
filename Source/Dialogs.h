@@ -164,7 +164,7 @@ namespace cafdj
         private:
             juce::Label infoLabel;
             CafNumberField fadeField { T ("Tempo de transição"), 0, 60, T ("segundo"), T ("segundos") };
-            CafCheckBox shuffleBox, repeatBox, folderBox;
+            CafCheckBox shuffleBox, repeatBox, folderBox, cueBox;
         };
 
         /** Menu de secoes que fala cada item pelo NVDA. */

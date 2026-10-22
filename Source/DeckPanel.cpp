@@ -223,6 +223,13 @@ void DeckPanel::cue()
         return;
     }
 
+    if (engine.isPlaying() && automixing && ! Settings::autoCafCueStops())
+    {
+        // Opcao da secao Auto-CAF: o Cue nao para a musica durante a mixagem automatica.
+        announce (T ("Cue ") + letter + T (" bloqueado pelo Auto-CAF"));
+        return;
+    }
+
     if (engine.isPlaying())
     {
         // Tocando: volta para o ponto de cue e pausa.

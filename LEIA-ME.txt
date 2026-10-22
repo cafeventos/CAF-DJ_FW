@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.10 - protótipo
+Versão 0.11 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -127,6 +127,9 @@ Shift+F4 fala a faixa que está tocando e quanto falta para a lista acabar;
 com o Auto-CAF desligado, fala apenas "Função Off".
 Pausar ou dar cue no deck que está tocando, pela janela principal, desliga o
 Auto-CAF sozinho (ele fala "Auto-CAF Off"): o DJ assumiu os decks.
+Se preferir que o Cue não pare a música por engano durante o Auto-CAF,
+desmarque "Cue desliga Auto-CAF" em Config, seção Auto-CAF: o Cue fica
+bloqueado enquanto a mixagem automática estiver ligada.
 Na transição, a faixa nova entra já no volume cheio (sem fade-in) e a que está
 saindo vai abaixando até sumir. A cada faixa nova o Auto-CAF fala, por
 exemplo, "Auto-CAF, faixa 2 de 10: nome da música".
@@ -153,7 +156,7 @@ F3: tela Config. À esquerda há um menu de seções: setas para cima e para
     Seção Auto-CAF: tempo de transição (padrão 3 segundos; com 0, cada faixa
     toca inteira e a próxima começa logo em seguida), Aleatório marcado ao
     criar uma lista, recomeçar a lista quando ela terminar (embaralhada de
-    novo) e lembrar a última pasta usada no Auto-CAF.
+    novo), Cue desliga Auto-CAF e lembrar a última pasta usada no Auto-CAF.
     No campo do tempo: setas mudam de 1 em 1, Page Up e Page Down de 5 em 5,
     ou digite o número.
     Seção Aparência: ligar ou desligar o DJ avatar.
@@ -161,7 +164,9 @@ Nas caixas de escolha: setas para cima e para baixo trocam o item, Home e
     End vão para o primeiro e o último; Alt+Seta para baixo, F4 ou Enter
     falam o item atual e quantas opções existem.
 Esc: fecha as janelas de ajuda e de configurações
-Alt+F4: fecha o CAF-DJ
+Alt+F4: fecha o CAF-DJ. Com música tocando, ele pergunta antes: "Há música
+    tocando. Deseja parar o baile?" O foco começa no Não, e a música continua
+    até você responder.
 O botão Aplicar fecha cada janela; tudo o que foi mudado já fica salvo.
 
 

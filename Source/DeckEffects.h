@@ -99,6 +99,7 @@ namespace cafdj
         double spinReadPos = 0.0;
         int spinSample = 0, spinLength = 0;
         float spinPeakSpeed = 3.6f;   // giro inicial mais forte (era 3,0)
+        float spinSmooth[2] = { 0.0f, 0.0f };
 
         juce::AudioBuffer<float> scratch, bands;
 

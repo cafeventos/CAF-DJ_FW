@@ -693,6 +693,12 @@ ConfigPanel::AutoCafPage::AutoCafPage()
     repeatBox.onClick = [this] { Settings::setAutoCafRepeat (repeatBox.getToggleState()); };
     addAndMakeVisible (repeatBox);
 
+    cueBox.setButtonText (T ("Cue desliga Auto-CAF"));
+    cueBox.setHelpText (T ("Desmarcado: durante o Auto-CAF o Cue fica bloqueado, para não parar a música por engano"));
+    cueBox.setToggleState (Settings::autoCafCueStops(), juce::dontSendNotification);
+    cueBox.onClick = [this] { Settings::setAutoCafCueStops (cueBox.getToggleState()); };
+    addAndMakeVisible (cueBox);
+
     folderBox.setButtonText (T ("Lembrar a última pasta usada no Auto-CAF"));
     folderBox.setToggleState (Settings::autoCafRememberFolder(), juce::dontSendNotification);
     folderBox.onClick = [this] { Settings::setAutoCafRememberFolder (folderBox.getToggleState()); };
@@ -707,7 +713,8 @@ ConfigPanel::AutoCafPage::AutoCafPage()
     fadeField.setExplicitFocusOrder (1);
     shuffleBox.setExplicitFocusOrder (2);
     repeatBox.setExplicitFocusOrder (3);
-    folderBox.setExplicitFocusOrder (4);
+    cueBox.setExplicitFocusOrder (4);
+    folderBox.setExplicitFocusOrder (5);
 }
 
 void ConfigPanel::AutoCafPage::paint (juce::Graphics& g)
@@ -725,7 +732,7 @@ void ConfigPanel::AutoCafPage::resized()
     fadeField.setBounds (r.removeFromTop (38).withWidth (220));
     r.removeFromTop (12);
 
-    for (auto* c : { &shuffleBox, &repeatBox, &folderBox })
+    for (auto* c : { &shuffleBox, &repeatBox, &cueBox, &folderBox })
     {
         c->setBounds (r.removeFromTop (34));
         r.removeFromTop (4);

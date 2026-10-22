@@ -17,6 +17,74 @@ namespace
     constexpr double volumeStep  = 5.0;   // porcento
     constexpr double xfaderStep  = 0.1;
 
+    /** Pergunta "Sim" ou "Nao". O foco comeca no "Nao", para um Enter sem querer nao parar o baile.
+        Esc e Alt+F4 nesta janela tambem contam como "Nao". */
+    class ConfirmPanel : public juce::Component
+    {
+    public:
+        ConfirmPanel (const juce::String& question, std::function<void (bool)> answerCallback)
+            : callback (std::move (answerCallback))
+        {
+            setFocusContainerType (FocusContainerType::keyboardFocusContainer);
+
+            message.setText (question, juce::dontSendNotification);
+            message.setFont (juce::FontOptions (20.0f, juce::Font::bold));
+            message.setJustificationType (juce::Justification::centred);
+            message.setColour (juce::Label::textColourId, Brasil::azul);
+            addAndMakeVisible (message);
+
+            yesButton.setButtonText ("Sim");
+            noButton.setButtonText (T ("Não"));
+            yesButton.onClick = [this] { answer (true); };
+            noButton.onClick  = [this] { answer (false); };
+
+            for (auto* b : { &yesButton, &noButton })
+            {
+                b->setColour (juce::TextButton::buttonColourId, Brasil::azul);
+                b->setColour (juce::TextButton::textColourOffId, Brasil::branco);
+                addAndMakeVisible (b);
+            }
+
+            yesButton.setExplicitFocusOrder (1);
+            noButton.setExplicitFocusOrder (2);
+            setSize (460, 170);
+        }
+
+        ~ConfirmPanel() override
+        {
+            if (! answered && callback)
+                callback (false);
+        }
+
+        void focusFirst()                   { noButton.grabKeyboardFocus(); }
+        void paint (juce::Graphics& g) override { g.fillAll (Brasil::branco); }
+
+        void resized() override
+        {
+            auto r = getLocalBounds().reduced (16);
+            auto buttons = r.removeFromBottom (48);
+            message.setBounds (r);
+            yesButton.setBounds (buttons.removeFromLeft (buttons.getWidth() / 2).reduced (8, 0));
+            noButton.setBounds (buttons.reduced (8, 0));
+        }
+
+    private:
+        void answer (bool yes)
+        {
+            answered = true;
+            auto cb = callback;
+            closeParentDialog (*this);   // apaga este painel
+
+            if (cb)
+                cb (yes);
+        }
+
+        juce::Label message;
+        CafButton yesButton, noButton;
+        std::function<void (bool)> callback;
+        bool answered = false;
+    };
+
     /** Abre uma janela, avisa pelo NVDA e coloca o foco dentro dela. */
     template <typename ContentType>
     void openDialog (ContentType* content, const juce::String& title, juce::Component* parent)
@@ -393,7 +461,7 @@ juce::String MainComponent::helpText()
         "F3: tela Config. No menu, setas para cima e para baixo escolhem a seção (Biblioteca, Efeitos, Auto-CAF, Aparência) e Tab vai para os controles. Ctrl+Tab também troca de seção\n"
         "F4: Auto-CAF, a mixagem automática. O botão vira Auto-CAF On enquanto ela está ligada\n"
         "Shift+F4: fala a faixa do Auto-CAF e quanto falta para a lista acabar (ou Função Off)\n"
-        "Pausar ou dar cue no deck que está tocando desliga o Auto-CAF: o DJ assumiu\n"
+        "Pausar ou dar cue no deck que está tocando desliga o Auto-CAF: o DJ assumiu. Em Config, seção Auto-CAF, dá para bloquear o Cue durante a mixagem\n"
         "\n"
         "AUTO-CAF\n"
         "Na primeira vez, o Explorer abre sozinho: escolha várias faixas com Ctrl ou Shift e confirme\n"
@@ -409,6 +477,7 @@ juce::String MainComponent::helpText()
         "Nas caixas de escolha: Alt+Seta para baixo, F4 ou Enter falam o item atual e quantas opções existem\n"
         "Enter ou Barra de Espaço: aciona o botão em foco\n"
         "Esc: fecha esta janela\n"
+        "Alt+F4: fecha o CAF-DJ; com música tocando, ele pergunta antes se deseja parar o baile\n"
         "\n"
         "O CAF-DJ avisa sozinho quando faltam 30 segundos para a faixa acabar.\n");
 }
@@ -416,6 +485,12 @@ juce::String MainComponent::helpText()
 void MainComponent::showHelp()
 {
     openDialog (new HelpViewer (helpText()), T ("Ajuda do CAF-DJ"), this);
+}
+
+void MainComponent::askToQuit (std::function<void (bool)> answer)
+{
+    openDialog (new ConfirmPanel (T ("Há música tocando. Deseja parar o baile?"), std::move (answer)),
+                T ("Há música tocando. Deseja parar o baile? Sim ou Não"), this);
 }
 
 void MainComponent::showAutoCaf()

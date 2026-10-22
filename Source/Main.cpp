@@ -60,6 +60,30 @@ namespace cafdj
 
         void systemRequestedQuit() override
         {
+            // Com musica tocando, pergunta antes. O som continua ate a resposta.
+            auto* mc = mainWindow != nullptr ? dynamic_cast<MainComponent*> (mainWindow->getContentComponent()) : nullptr;
+
+            if (mc != nullptr && mc->isAnythingPlaying())
+            {
+                if (askingToQuit)
+                    return;
+
+                askingToQuit = true;
+                mc->askToQuit ([this] (bool yes)
+                {
+                    askingToQuit = false;
+
+                    if (yes)
+                        quitNow();
+                });
+                return;
+            }
+
+            quitNow();
+        }
+
+        void quitNow()
+        {
             // Fecha antes qualquer janela aberta (Ajuda, Audio, Config, Auto-CAF).
             if (auto* mcm = juce::ModalComponentManager::getInstanceWithoutCreating())
                 mcm->cancelAllModalComponents();
@@ -69,6 +93,7 @@ namespace cafdj
 
     private:
         std::unique_ptr<MainWindow> mainWindow;
+        bool askingToQuit = false;
     };
 }
 

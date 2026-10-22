@@ -101,4 +101,7 @@ void setAutoCafLastFolder (const juce::File& f)
     file()->setValue ("autoCafLastFolder", f.getFullPathName());
     file()->saveIfNeeded();
 }
+
+bool autoCafCueStops()                      { return file()->getBoolValue ("autoCafCueStops", true); }
+void setAutoCafCueStops (bool on)           { file()->setValue ("autoCafCueStops", on); file()->saveIfNeeded(); }
 }

@@ -27,6 +27,12 @@ namespace cafdj
 
         static juce::String helpText();
 
+        /** Tem algum deck tocando? */
+        bool isAnythingPlaying() const      { return engineA.isPlaying() || engineB.isPlaying(); }
+
+        /** Pergunta se quer parar o baile. A musica continua ate o usuario responder. */
+        void askToQuit (std::function<void (bool)> answer);
+
     private:
         void timerCallback() override;
         void showHelp();

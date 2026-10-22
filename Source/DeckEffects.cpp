@@ -272,11 +272,18 @@ void DeckEffects::processBackspin (juce::AudioBuffer<float>& buffer, int start, 
             const int i1 = (i0 + 1) % size;
             const float frac = (float) (spinReadPos - std::floor (spinReadPos));
 
-            // Some aos poucos no final, para nao estalar.
-            const float fade = juce::jmin (1.0f, fall * 6.0f);
+            // Some aos poucos no ultimo quarto do giro, numa curva suave, para nao estalar.
+            const float fade = fall < 0.25f ? std::sin (fall / 0.25f * juce::MathConstants<float>::halfPi) : 1.0f;
+
+            // Na velocidade alta, suaviza o som (como o vinil "embolando"), sem chiado.
+            const float smooth = 1.0f / juce::jmax (1.0f, speed);
 
             for (int ch = 0; ch < 2; ++ch)
-                out[ch] = (history.getSample (ch, i0) * (1.0f - frac) + history.getSample (ch, i1) * frac) * fade;
+            {
+                const float raw = history.getSample (ch, i0) * (1.0f - frac) + history.getSample (ch, i1) * frac;
+                spinSmooth[ch] += smooth * (raw - spinSmooth[ch]);
+                out[ch] = spinSmooth[ch] * fade;
+            }
 
             ++spinSample;
         }
@@ -313,6 +320,10 @@ void DeckEffects::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
     {
         spinReadPos = (double) historyWrite - 1.0;
         spinSample = 0;
+
+        const int last = (historyWrite - 1 + history.getNumSamples()) % juce::jmax (1, history.getNumSamples());
+        for (int ch = 0; ch < 2; ++ch)
+            spinSmooth[ch] = history.getNumSamples() > 0 ? history.getSample (ch, last) : 0.0f;
         spinLength = juce::jmax (1, (int) (backspinSeconds * sampleRate));
         backspinActive.store (true);
     }
@@ -322,6 +333,10 @@ void DeckEffects::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
         // Durante o backspin, o deck fica parado e o som vem do que acabou de tocar, ao contrario.
         source.getNextAudioBlock (info);
         processBackspin (buffer, start, n, channels);
+
+        // O equalizador continua trabalhando durante o backspin. Antes ele ficava parado e,
+        // ao terminar o giro, soltava de uma vez o resto de som guardado: era a "picotada".
+        processEq (buffer, start, n, channels);
     }
     else
     {

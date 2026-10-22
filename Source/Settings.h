@@ -42,6 +42,11 @@ namespace cafdj
         /** Abrir o Explorer do Auto-CAF na ultima pasta usada. Padrao: sim. */
         bool autoCafRememberFolder();
         void setAutoCafRememberFolder (bool);
+        /** Cue no deck que esta tocando desliga o Auto-CAF. Desmarcado: o Cue fica bloqueado
+            durante o Auto-CAF, para nao parar a musica por engano. Padrao: sim. */
+        bool autoCafCueStops();
+        void setAutoCafCueStops (bool);
+
         juce::File autoCafLastFolder();
         void setAutoCafLastFolder (const juce::File&);
     }
