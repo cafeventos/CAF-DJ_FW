@@ -296,6 +296,7 @@ void MainComponent::prepareToPlay (int samplesPerBlockExpected, double sampleRat
         b.setSize (2, juce::jmax (512, samplesPerBlockExpected * 2));
 
     masterBuffer.setSize (2, juce::jmax (512, samplesPerBlockExpected * 2));
+    clickBuffer.setSize (2, juce::jmax (512, samplesPerBlockExpected * 2));
     sampler.prepareToPlay (samplesPerBlockExpected, sampleRate);
 
     lastGain[0] = engineA.getMasterGain();
@@ -326,6 +327,62 @@ void MainComponent::getNextAudioBlock (const juce::AudioSourceChannelInfo& buffe
 
     if (budget > 0.0 && tookMs > budget * 0.8)
         slowBlocks.fetch_add (1);
+}
+
+void MainComponent::renderClicks (int d, double pos0, double pos1, int n)
+{
+    auto& e = d == 0 ? engineA : engineB;
+    auto& c = clicks[d];
+    const double rate = deviceRate > 0.0 ? deviceRate : 44100.0;
+
+    // Uma batida nova dentro deste bloco?
+    if (e.isMetronomeOn() && e.isPlaying() && pos1 > pos0 && pos1 - pos0 < 1.0)
+    {
+        const auto b = e.getBeats();
+        const double period = b.period();
+
+        if (period > 0.0)
+        {
+            const double k = std::ceil ((pos0 - b.anchor) / period);
+            const double beatTime = b.anchor + k * period;
+
+            if (beatTime >= pos0 && beatTime < pos1)
+            {
+                const int offset = juce::jlimit (0, n - 1, (int) ((beatTime - pos0) / (pos1 - pos0) * n));
+                const auto beatNumber = (juce::int64) k;
+                const bool downbeat = ((beatNumber % 4) + 4) % 4 == 0;
+
+                c.length = (int) (0.025 * rate);
+                c.remaining = c.length;
+                c.phase = 0.0;
+                c.freq = downbeat ? 1600.0 : 1000.0;
+
+                // Comeca do ponto exato da batida dentro do bloco.
+                for (int i = offset; i < n && c.remaining > 0; ++i)
+                {
+                    const float env = (float) c.remaining / (float) c.length;
+                    const float v = 0.45f * env * env * (float) std::sin (c.phase);
+                    clickBuffer.addSample (0, i, v);
+                    clickBuffer.addSample (1, i, v);
+                    c.phase += juce::MathConstants<double>::twoPi * c.freq / rate;
+                    --c.remaining;
+                }
+
+                return;
+            }
+        }
+    }
+
+    // Termina um "tic" que comecou no bloco anterior.
+    for (int i = 0; i < n && c.remaining > 0; ++i)
+    {
+        const float env = (float) c.remaining / (float) juce::jmax (1, c.length);
+        const float v = 0.45f * env * env * (float) std::sin (c.phase);
+        clickBuffer.addSample (0, i, v);
+        clickBuffer.addSample (1, i, v);
+        c.phase += juce::MathConstants<double>::twoPi * c.freq / rate;
+        --c.remaining;
+    }
 }
 
 juce::String MainComponent::audioDiagnosis (bool reset)
@@ -433,7 +490,19 @@ void MainComponent::renderAudio (const juce::AudioSourceChannelInfo& bufferToFil
 
         buf.clear (0, n);
         juce::AudioSourceChannelInfo info (&buf, 0, n);
+        const double pos0 = engines[d]->getPosition();
         engines[d]->output().getNextAudioBlock (info);
+
+        // Metronomo: as batidas do grid que cairam dentro deste bloco.
+        if (d == 0)
+        {
+            if (clickBuffer.getNumSamples() < n)
+                clickBuffer.setSize (2, n, false, false, true);
+
+            clickBuffer.clear (0, n);
+        }
+
+        renderClicks (d, pos0, engines[d]->getPosition(), n);
 
         // Diagnostico: o som que sai da faixa (ja com EQ e efeitos)...
         deckPeak[d].store (juce::jmax (deckPeak[d].load(), buf.getMagnitude (0, n)));
@@ -542,7 +611,16 @@ void MainComponent::renderAudio (const juce::AudioSourceChannelInfo& bufferToFil
         lastPhonesVolume = pv;
 
         for (int ch = 0; ch < 2; ++ch)
+        {
+            out.addFrom (h + ch, start, clickBuffer, ch, 0, n);
             juce::FloatVectorOperations::clip (out.getWritePointer (h + ch, start), out.getReadPointer (h + ch, start), -1.0f, 1.0f, n);
+        }
+    }
+    else
+    {
+        // Sem saida de fone: o metronomo vai para as caixas (o DJ foi avisado ao ligar).
+        for (int ch = 0; ch < juce::jmin (2, outChannels - m); ++ch)
+            out.addFrom (m + ch, start, clickBuffer, ch, 0, n);
     }
 
     // Mede o volume que sai, para o DJ avatar dancar no ritmo.
@@ -686,6 +764,21 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         return true;
     }
 
+    // BPM em dobro: Alt+F (Deck A) e Alt+B (Deck B).
+    // Ajuste fino do grid, 5 ms por toque: Alt+Z e Alt+X (Deck A), Alt+N e Alt+M (Deck B),
+    // as mesmas teclas do tempo: a da esquerda adianta as batidas, a da direita atrasa.
+    if (mods.isAltDown() && ! mods.isCtrlDown() && ! mods.isShiftDown())
+    {
+        const auto lower = juce::CharacterFunctions::toLowerCase ((juce::juce_wchar) code);
+
+        if (lower == 'f') { deckA.scaleBpm (2.0); return true; }
+        if (lower == 'b') { deckB.scaleBpm (2.0); return true; }
+        if (lower == 'z') { deckA.nudgeGrid (-5.0); return true; }
+        if (lower == 'x') { deckA.nudgeGrid (5.0);  return true; }
+        if (lower == 'n') { deckB.nudgeGrid (-5.0); return true; }
+        if (lower == 'm') { deckB.nudgeGrid (5.0);  return true; }
+    }
+
     // Letras e numeros sem Ctrl/Alt (assim nao brigamos com os atalhos do NVDA e do Windows).
     if (mods.isCtrlDown() || mods.isAltDown() || mods.isCommandDown())
         return false;
@@ -699,6 +792,10 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         if (c == 'd') { announce (deckA.toggleHeadphoneCue (hasPhonesOutput())); return true; }   // fone A
         if (c == 'l') { announce (deckB.toggleHeadphoneCue (hasPhonesOutput())); return true; }   // fone B
         if (c == 'n') { deckB.resetTempo(); return true; }
+        if (c == 'f') { deckA.scaleBpm (0.5); return true; }                          // BPM A pela metade
+        if (c == 'b') { deckB.scaleBpm (0.5); return true; }                          // BPM B pela metade
+        if (c == 't') { deckA.toggleMetronome (hasPhonesOutput()); return true; }     // metronomo A
+        if (c == 'y') { deckB.toggleMetronome (hasPhonesOutput()); return true; }     // metronomo B
         if (c == 'q') { deckA.unload();     return true; }   // tira o disco do Deck A
         if (c == 'p') { deckB.unload();     return true; }   // tira o disco do Deck B
     }
@@ -732,6 +829,14 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         case 'm': deckB.nudgeTempo (tempoStep);           return true;
         case '9': mixerPanel.nudgeVolume (1, -volumeStep); return true;
         case '0': mixerPanel.nudgeVolume (1, volumeStep);  return true;
+
+        // BPM, tap e sync
+        case 'f': deckA.speakBpm();                       return true;
+        case 'b': deckB.speakBpm();                       return true;
+        case 't': deckA.tap();                            return true;
+        case 'y': deckB.tap();                            return true;
+        case 'r': deckA.syncTo (engineB, "B");            return true;
+        case 'u': deckB.syncTo (engineA, "A");            return true;
 
         // Crossfader
         case 'g': mixerPanel.nudgeCrossfader (-xfaderStep); return true;
@@ -767,6 +872,12 @@ void MainComponent::changeListenerCallback (juce::ChangeBroadcaster*)
 
 void MainComponent::timerCallback()
 {
+    // Atraso da placa, para o tap cair na batida que o DJ ouviu.
+    if (auto* device = deviceManager.getCurrentAudioDevice())
+        if (device->getCurrentSampleRate() > 0.0)
+            DeckPanel::outputLatencySeconds = (device->getOutputLatencyInSamples() + device->getCurrentBufferSizeSamples())
+                                              / device->getCurrentSampleRate();
+
     // A forma de onda anda 16 vezes por segundo; os textos so 4 vezes, para nao pesar.
     const bool updateText = (++timerTicks % 4) == 0;
     deckA.refresh (updateText);
@@ -838,6 +949,17 @@ juce::String MainComponent::helpText()
         "BACKSPIN (o vinil volta girando ao contrário e para)\n"
         "Ctrl+E: backspin no Deck A\n"
         "Ctrl+I: backspin no Deck B\n"
+        "\n"
+        "BPM, TAP, METRÔNOMO E SYNC\n"
+        "Ao carregar, o CAF-DJ descobre o BPM e o grid (onde caem as batidas) da faixa, sem travar nada, e fala o BPM\n"
+        "F: fala o BPM do Deck A. B: fala o BPM do Deck B (o atual e o original, se o tempo foi mudado)\n"
+        "T: tap no Deck A; Y: tap no Deck B. Bata no ritmo da música, pelo menos 4 vezes: o CAF-DJ acerta o BPM e o grid e liga o metrônomo\n"
+        "Shift+T e Shift+Y: metrônomo do Deck A e do Deck B (On / Off). Toca no fone, no grid da faixa; mais agudo no primeiro tempo do compasso\n"
+        "Shift+F e Shift+B: BPM pela metade. Alt+F e Alt+B: BPM em dobro\n"
+        "Alt+Z e Alt+X: grid do Deck A 5 milissegundos mais cedo ou mais tarde. Alt+N e Alt+M: o mesmo no Deck B. Use ouvindo o metrônomo contra o bumbo\n"
+        "R: Sync A (o Deck A acompanha o BPM do B). U: Sync B (o B acompanha o A). Por enquanto iguala o andamento, ainda não alinha a batida\n"
+        "Na FLX4: BEAT SYNC faz o Sync; Shift+BEAT SYNC é o tap. Na Numark e na Hercules: o botão Sync\n"
+        "O BPM, o grid e as suas correções ficam guardados por faixa\n"
         "\n"
         "PRÉ-ESCUTA (FONE)\n"
         "Com uma placa de 4 saídas ou mais (como a da DDJ-FLX4), o master e os fones saem pelos pares escolhidos na tela Áudio (padrão: master 1 e 2, fones 3 e 4)\n"
@@ -1028,6 +1150,12 @@ void MainComponent::setupController()
         phonesVolume.store ((float) (v * v));
         return T ("Volume do fone ") + juce::String (juce::roundToInt (v * 100.0)) + "%";
     };
+
+    a.tap       = [deck] (int d)                       { deck (d).tap(); };
+    a.sync      = [this, deck] (int d)                 { deck (d).syncTo (d == 0 ? engineB : engineA, d == 0 ? "B" : "A"); };
+    a.metronome = [this, deck] (int d)                 { deck (d).toggleMetronome (hasPhonesOutput()); };
+    a.scaleBpm  = [deck] (int d, double f)             { deck (d).scaleBpm (f); };
+    a.nudgeGrid = [deck] (int d, double ms)            { deck (d).nudgeGrid (ms); };
 
     a.browse      = [this] (int delta) { return library.move (delta); };
     a.browseEnter = [this]             { return library.enter(); };

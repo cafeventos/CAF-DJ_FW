@@ -4,6 +4,7 @@
 #include "DeckEffects.h"
 #include "HotCues.h"
 #include "DeckLoop.h"
+#include "Beats.h"
 
 namespace cafdj
 {
@@ -75,6 +76,19 @@ namespace cafdj
         void clearHotCue (int index);
         juce::File getFile() const                  { return currentFile; }
 
+        // --- BPM e grid ---
+        /** Andamento e grid da faixa (BPM original, sem o ajuste de tempo). */
+        TrackBeats getBeats() const                 { return { beatBpm.load(), beatAnchor.load(), beatFromTap.load() }; }
+        void setBeats (const TrackBeats& b);
+        /** BPM que esta saindo agora (com o tempo e o empurrao do jog). */
+        double currentBpm() const                   { return beatBpm.load() * playRatio.load(); }
+        /** Velocidade atual (1 = original). */
+        double getPlayRatio() const                 { return playRatio.load(); }
+
+        /** Metronomo deste deck (toca no fone, no grid da faixa). */
+        bool isMetronomeOn() const                  { return metronome.load(); }
+        void setMetronome (bool on)                 { metronome.store (on); }
+
         /** Loops (LOOP IN, LOOP OUT, RELOOP/EXIT, pads de loop, CUE/LOOP CALL). */
         DeckLoop& getLoop()                         { return loop; }
 
@@ -106,6 +120,9 @@ namespace cafdj
         std::atomic<bool> headphoneCue { false };
         double pitchBend = 0.0;
         double tempoRatio = 1.0;
+        std::atomic<double> playRatio { 1.0 };
+        std::atomic<double> beatBpm { 0.0 }, beatAnchor { 0.0 };
+        std::atomic<bool> beatFromTap { false }, metronome { false };
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DeckEngine)
     };

@@ -1,6 +1,7 @@
 #include <JuceHeader.h>
 #include "MainComponent.h"
 #include "HotCues.h"
+#include "Beats.h"
 #include "Settings.h"
 
 namespace cafdj
@@ -57,6 +58,7 @@ namespace cafdj
         {
             mainWindow = nullptr;
             HotCues::shutdown();
+            Beats::shutdown();
             Settings::shutdown();
         }
 

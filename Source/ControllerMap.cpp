@@ -48,6 +48,13 @@ namespace
             button ("seekback" + s,   T ("Voltar 5 segundos") + n,   Act::seekBack, d);
             button ("seekfwd" + s,    T ("Avançar 5 segundos") + n,  Act::seekForward, d);
             button ("benddown" + s,   T ("Frear um pouco") + n,      Act::bendDown, d);
+            button ("tap" + s,        "Tap" + n,                     Act::tap, d);
+            button ("sync" + s,       "Sync" + n,                    Act::sync, d);
+            button ("metronome" + s,  T ("Metrônomo") + n,           Act::metronome, d);
+            button ("bpmhalf" + s,    T ("BPM pela metade") + n,     Act::bpmHalf, d);
+            button ("bpmdouble" + s,  T ("BPM em dobro") + n,        Act::bpmDouble, d);
+            button ("gridearly" + s,  T ("Grid mais cedo") + n,      Act::gridNudge, d, -1);
+            button ("gridlate" + s,   T ("Grid mais tarde") + n,     Act::gridNudge, d, 1);
             button ("bendup" + s,     T ("Acelerar um pouco") + n,   Act::bendUp, d);
 
             fader ("volume" + s,      "Volume" + n,                  Act::volume, d);
@@ -109,7 +116,7 @@ namespace
             m.push_back (e (N, c.play, Act::play, d));
             m.push_back (e (N, c.cue, Act::cue, d));
             m.push_back (e (N, c.stutter, Act::cuePlay, d));
-            m.push_back (e (N, c.sync, Act::notAvailable, d, 0));
+            m.push_back (e (N, c.sync, Act::sync, d));
             m.push_back (e (N, c.pfl, Act::pfl, d));
             m.push_back (e (N, c.hc1, Act::hotCue, d, 0));
             m.push_back (e (N, c.hc2, Act::hotCue, d, 1));
@@ -166,7 +173,7 @@ namespace
             const auto& c = codes[d];
             m.push_back (e (N, c.play, Act::play, d));
             m.push_back (e (N, c.cue, Act::cue, d));
-            m.push_back (e (N, c.sync, Act::notAvailable, d, 0));
+            m.push_back (e (N, c.sync, Act::sync, d));
             m.push_back (e (N, c.pfl, Act::pfl, d));
             m.push_back (e (N, c.load, Act::load, d));
             m.push_back (e (N, c.back, Act::seekBack, d));

@@ -487,6 +487,8 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
             case 0x50: if (act.reloopAndStop) act.reloopAndStop (deck); break;          // SHIFT + RELOOP: volta ao loop parado
             case 0x51: if (act.loopResize) act.loopResize (deck, 0.5); break;           // CUE/LOOP CALL esquerda: metade
             case 0x53: if (act.loopResize) act.loopResize (deck, 2.0); break;           // CUE/LOOP CALL direita: dobro
+            case 0x58: if (act.sync) act.sync (deck); break;                            // BEAT SYNC: acompanha o outro deck
+            case 0x60: if (act.tap) act.tap (deck); break;                              // SHIFT + BEAT SYNC: tap
 
             default: break;
         }
@@ -1103,6 +1105,12 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             case Act::browseEnter:  if (act.browseEnter) announce (act.browseEnter()); break;
             case Act::browseUp:     if (act.browseUp) announce (act.browseUp()); break;
 
+            case Act::tap:          if (act.tap) act.tap (d); break;
+            case Act::sync:         if (act.sync) act.sync (d); break;
+            case Act::metronome:    if (act.metronome) act.metronome (d); break;
+            case Act::bpmHalf:      if (act.scaleBpm) act.scaleBpm (d, 0.5); break;
+            case Act::bpmDouble:    if (act.scaleBpm) act.scaleBpm (d, 2.0); break;
+            case Act::gridNudge:    if (act.nudgeGrid) act.nudgeGrid (d, e.param * 5.0); break;
             case Act::samplerPage:   if (act.samplerControl) announce (act.samplerControl (0, e.param)); break;
             case Act::samplerPitch:  if (act.samplerControl) announce (act.samplerControl (e.param == 0 ? 3 : 1, e.param)); break;
             case Act::samplerVolume: if (act.samplerControl) announce (act.samplerControl (2, e.param)); break;

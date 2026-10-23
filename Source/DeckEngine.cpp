@@ -39,6 +39,13 @@ bool DeckEngine::load (const juce::File& file)
     currentFile = file;
     hotCues = HotCues::load (file);
     cuePoint = 0.0;
+
+    // BPM e grid guardados desta faixa (se ja foi analisada antes).
+    TrackBeats b;
+    Beats::load (file, b);
+    beatBpm.store (b.bpm);
+    beatAnchor.store (b.anchor);
+    beatFromTap.store (b.fromTap);
     return true;
 }
 
@@ -51,6 +58,9 @@ void DeckEngine::unload()
     trackName.clear();
     currentFile = juce::File();
     hotCues.fill (-1.0);
+    beatBpm.store (0.0);
+    beatAnchor.store (0.0);
+    metronome.store (false);
     cuePoint = 0.0;
 }
 
@@ -181,7 +191,19 @@ void DeckEngine::decayNudge()
 
 void DeckEngine::applyRatio()
 {
-    resampler.setResamplingRatio (juce::jmax (0.05, tempoRatio * (1.0 + pitchBend / 100.0)));
+    const double ratio = juce::jmax (0.05, tempoRatio * (1.0 + pitchBend / 100.0));
+    playRatio.store (ratio);
+    resampler.setResamplingRatio (ratio);
+}
+
+void DeckEngine::setBeats (const TrackBeats& b)
+{
+    beatBpm.store (b.bpm);
+    beatAnchor.store (b.anchor);
+    beatFromTap.store (b.fromTap);
+
+    if (b.known() && currentFile != juce::File())
+        Beats::save (currentFile, b);
 }
 
 void DeckEngine::changeListenerCallback (juce::ChangeBroadcaster*)

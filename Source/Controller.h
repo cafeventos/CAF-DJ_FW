@@ -46,6 +46,11 @@ namespace cafdj
         std::function<juce::String (int delta)> browse;
         std::function<juce::String()> browseEnter, browseUp;
 
+        // BPM
+        std::function<void (int deck)> tap, sync, metronome;
+        std::function<void (int deck, double factor)> scaleBpm;
+        std::function<void (int deck, double milliseconds)> nudgeGrid;
+
         // Usados pelas outras controladoras e pelos mapeamentos do usuario
         std::function<void (int deck)> cuePlay;
         std::function<void (int deck, double seconds)> seek;

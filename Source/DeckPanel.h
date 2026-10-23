@@ -53,6 +53,19 @@ namespace cafdj
         void loopResize (double factor);
         void autoLoop (double seconds);
 
+        // BPM e grid
+        void speakBpm();
+        void clearTaps()                            { tapTimes.clearQuick(); tapPositions.clearQuick(); }
+        /** Bata no ritmo (4 vezes ou mais): ajusta o BPM e o grid, e liga o metronomo. */
+        void tap();
+        /** Dobro (2) ou metade (0,5) do BPM. */
+        void scaleBpm (double factor);
+        void toggleMetronome (bool hasHeadphoneOutput);
+        /** Ajuste fino do grid: as batidas ficam alguns milissegundos mais cedo (-) ou mais tarde (+). */
+        void nudgeGrid (double milliseconds);
+        /** Ajusta o tempo para o BPM deste deck ficar igual ao do outro. */
+        void syncTo (const DeckEngine& other, const juce::String& otherLetter);
+
         /** Pula para frente ou para tras, em segundos (pads de Beat Jump). */
         void jump (double seconds);
         /** Carrega uma faixa escolhida na biblioteca (nao carrega se o deck estiver tocando). */
@@ -99,6 +112,12 @@ namespace cafdj
         std::unique_ptr<juce::FileChooser> chooser;
         bool warnedThirtySeconds = false;
         double pendingLoopIn = -1.0;
+        juce::Array<double> tapTimes, tapPositions;
+        double gridShiftMs = 0.0;
+    public:
+        /** Atraso da placa de som (o MainComponent atualiza), para o tap cair na batida certa. */
+        static double outputLatencySeconds;
+    private:
         bool userStopped = false;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DeckPanel)

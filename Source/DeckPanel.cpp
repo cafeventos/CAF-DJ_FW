@@ -1,6 +1,7 @@
 #include "DeckPanel.h"
 #include "Speech.h"
 #include "Settings.h"
+#include "Beats.h"
 
 namespace cafdj
 {
@@ -77,14 +78,15 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
     addAndMakeVisible (tempoLabel);
     tempoSlider.setSliderStyle (juce::Slider::LinearHorizontal);
     tempoSlider.setTextBoxStyle (juce::Slider::TextBoxRight, true, 110, 26);
-    tempoSlider.setRange (-8.0, 8.0, 0.1);
+    tempoSlider.setRange (-8.0, 8.0, 0.01);   // passo fino, para o Sync acertar o BPM
     tempoSlider.setValue (0.0, juce::dontSendNotification);
     tempoSlider.setDoubleClickReturnValue (true, 0.0);
     tempoSlider.textFromValueFunction = [] (double v)
     {
-        if (std::abs (v) < 0.05)
+        if (std::abs (v) < 0.005)
             return T ("0% (original)");
-        return (v > 0 ? juce::String ("+") : juce::String()) + percent (v, 1);
+        const bool fine = std::abs (v * 10.0 - std::round (v * 10.0)) > 0.05;
+        return (v > 0 ? juce::String ("+") : juce::String()) + percent (v, fine ? 2 : 1);
     };
     tempoSlider.setTitle (T ("Tempo ") + letter);
     tempoSlider.setHelpText (hint (T ("Tempo"), keys.tempoDown + T (" e ") + keys.tempoUp));
@@ -174,6 +176,9 @@ void DeckPanel::loadFromLibrary (const juce::File& file)
 
         if (cues == 1)     s << T (". 1 hot cue");
         else if (cues > 1) s << ". " << cues << T (" hot cues");
+
+        if (engine.getBeats().known())
+            s << ". " << Beats::bpmText (engine.getBeats().bpm);
 
         announce (s);
     }
@@ -366,6 +371,207 @@ void DeckPanel::autoLoop (double seconds)
     refresh();
 }
 
+//==============================================================================
+// BPM, tap, metronomo e sync
+//==============================================================================
+double DeckPanel::outputLatencySeconds = 0.0;
+
+void DeckPanel::speakBpm()
+{
+    if (! engine.isLoaded())
+    {
+        announce (name + T (" vazio."));
+        return;
+    }
+
+    const auto b = engine.getBeats();
+
+    if (! b.known())
+    {
+        announce (name + T (": BPM ainda não detectado. Use o tap"));
+        return;
+    }
+
+    juce::String s = name + ": " + Beats::bpmText (engine.currentBpm());
+
+    if (std::abs (engine.getPlayRatio() - 1.0) > 0.0005)
+        s << T (", original ") << Beats::bpmText (b.bpm);
+
+    if (b.fromTap)
+        s << T (", ajustado por você");
+
+    announce (s);
+}
+
+void DeckPanel::tap()
+{
+    if (! engine.isLoaded())
+    {
+        announce (name + T (" vazio."));
+        return;
+    }
+
+    const double now = juce::Time::getMillisecondCounterHiRes();
+
+    // Mais de 2 segundos sem bater: comeca de novo.
+    if (! tapTimes.isEmpty() && now - tapTimes.getLast() > 2000.0)
+        clearTaps();
+
+    tapTimes.add (now);
+    // Onde a faixa estava quando o DJ ouviu a batida (o som chega no fone um pouco depois de sair do programa).
+    tapPositions.add (engine.getPosition() - outputLatencySeconds * engine.getPlayRatio());
+
+    while (tapTimes.size() > 9)
+    {
+        tapTimes.remove (0);
+        tapPositions.remove (0);
+    }
+
+    if (tapTimes.size() < 4)
+        return;     // precisa de pelo menos 4 batidas
+
+    // BPM que o DJ ouviu, convertido para o BPM original da faixa.
+    const double interval = (tapTimes.getLast() - tapTimes.getFirst()) / (tapTimes.size() - 1);
+    const double heard = 60000.0 / interval;
+
+    TrackBeats b = engine.getBeats();
+    b.bpm = heard / engine.getPlayRatio();
+    b.fromTap = true;
+
+    // As batidas sao onde o DJ bateu (so faz sentido com a faixa tocando):
+    // media "circular" das posicoes, para errar o minimo.
+    if (engine.isPlaying())
+    {
+        const double period = b.period();
+        double sx = 0.0, sy = 0.0;
+
+        for (auto p : tapPositions)
+        {
+            const double angle = juce::MathConstants<double>::twoPi * std::fmod (p, period) / period;
+            sx += std::cos (angle);
+            sy += std::sin (angle);
+        }
+
+        double phase = std::atan2 (sy, sx) / juce::MathConstants<double>::twoPi;
+        b.anchor = (phase < 0.0 ? phase + 1.0 : phase) * period;
+    }
+
+    engine.setBeats (b);
+    engine.setMetronome (true);
+    gridShiftMs = 0.0;
+
+    // Fala so quando o DJ parar de bater, para nao atrapalhar o ritmo.
+    const int count = tapTimes.size();
+    juce::Component::SafePointer<DeckPanel> safe (this);
+    juce::Timer::callAfterDelay (1300, [safe, count]
+    {
+        if (safe == nullptr || safe->tapTimes.size() != count)
+            return;
+
+        announce (T ("Tap ") + safe->letter + ": " + Beats::bpmText (safe->engine.currentBpm())
+                  + T (". Metrônomo ligado no fone"));
+    });
+}
+
+void DeckPanel::scaleBpm (double factor)
+{
+    auto b = engine.getBeats();
+
+    if (! b.known())
+    {
+        announce (name + T (": BPM ainda não detectado. Use o tap"));
+        return;
+    }
+
+    b.bpm *= factor;
+    b.fromTap = true;
+    engine.setBeats (b);
+    announce (T ("BPM ") + letter + ", " + (factor > 1.0 ? T ("dobro: ") : T ("metade: ")) + Beats::bpmText (engine.currentBpm()));
+}
+
+void DeckPanel::nudgeGrid (double milliseconds)
+{
+    auto b = engine.getBeats();
+
+    if (! b.known())
+    {
+        announce (name + T (": BPM ainda não detectado. Use o tap"));
+        return;
+    }
+
+    // Move todas as batidas juntas (o metronomo acompanha na hora).
+    b.anchor += milliseconds / 1000.0;
+    b.fromTap = true;
+    engine.setBeats (b);
+    gridShiftMs += milliseconds;
+
+    const int total = juce::roundToInt (gridShiftMs);
+    juce::String s = T ("Grid ") + letter + ", ";
+
+    if (total == 0)
+        s << T ("de volta ao ponto inicial");
+    else
+        s << std::abs (total) << T (" milissegundos ") << (total < 0 ? T ("mais cedo") : T ("mais tarde"));
+
+    announce (s);
+}
+
+void DeckPanel::toggleMetronome (bool hasHeadphoneOutput)
+{
+    if (! engine.getBeats().known())
+    {
+        announce (name + T (": BPM ainda não detectado. Use o tap"));
+        return;
+    }
+
+    const bool on = ! engine.isMetronomeOn();
+    engine.setMetronome (on);
+
+    juce::String s = T ("Metrônomo ") + letter + (on ? ", On" : ", Off");
+
+    if (on && ! hasHeadphoneOutput)
+        s << T (". Atenção: sem saída de fone, o metrônomo vai para as caixas.");
+
+    announce (s);
+}
+
+void DeckPanel::syncTo (const DeckEngine& other, const juce::String& otherLetter)
+{
+    const auto mine = engine.getBeats();
+
+    if (! engine.isLoaded() || ! mine.known())
+    {
+        announce (name + T (": BPM ainda não detectado. Use o tap"));
+        return;
+    }
+
+    if (! other.isLoaded() || ! other.getBeats().known())
+    {
+        announce (T ("Deck ") + otherLetter + T (" sem BPM. Nada a acompanhar"));
+        return;
+    }
+
+    const double before = engine.currentBpm();
+    double target = other.currentBpm();
+
+    // Se a diferenca for grande, tenta o dobro ou a metade (128 com 64, por exemplo).
+    auto percentFor = [&mine] (double t) { return (t / mine.bpm - 1.0) * 100.0; };
+
+    for (double f : { 2.0, 0.5 })
+        if (std::abs (percentFor (target)) > 8.0 && std::abs (percentFor (target * f)) < std::abs (percentFor (target)))
+            target *= f;
+
+    const double pct = percentFor (target);
+    tempoSlider.setValue (juce::jlimit (-8.0, 8.0, pct), juce::sendNotificationSync);
+
+    juce::String s = T ("Sync ") + letter + ": " + Beats::bpmText (before) + T (" para ") + Beats::bpmText (engine.currentBpm());
+
+    if (std::abs (pct) > 8.0)
+        s << T (". Atenção: passou da faixa de 8% do tempo, ficou no limite");
+
+    announce (s);
+}
+
 void DeckPanel::jump (double seconds)
 {
     if (! engine.isLoaded())
@@ -417,8 +623,31 @@ bool DeckPanel::loadFile (const juce::File& file)
         updateEffectButtons();
         updateEqLabel();
         warnedThirtySeconds = false;
+        gridShiftMs = 0.0;
+        clearTaps();
         updatePlayButton();
         refresh();
+
+        // BPM e grid: se a faixa ainda nao foi analisada, analisa sem travar nada.
+        if (! engine.getBeats().known())
+        {
+            juce::Component::SafePointer<DeckPanel> safe (this);
+            Beats::analyse (file, [safe, file] (TrackBeats result)
+            {
+                if (safe == nullptr || safe->engine.getFile() != file || safe->engine.getBeats().known())
+                    return;
+
+                if (! result.known())
+                {
+                    announce (safe->name + T (": não consegui detectar o BPM. Use o tap"), false);
+                    return;
+                }
+
+                safe->engine.setBeats (result);
+                announce (safe->name + ": " + Beats::bpmText (result.bpm), false);
+            });
+        }
+
         return true;
     }
 }
@@ -671,6 +900,9 @@ void DeckPanel::announceStatus()
         s << T ("Volume ") << volumeTextProvider() << ". ";
 
     s << T ("Tempo ") << tempoText() << ".";
+
+    if (engine.getBeats().known())
+        s << " " << Beats::bpmText (engine.currentBpm()) << ".";
 
     // Trim fora do 0 dB: avisa (no mudo, o deck nao sai nas caixas).
     const float trim = engine.getTrimGain();

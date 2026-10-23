@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.16.5 - protótipo
+Versão 0.17 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -170,6 +170,40 @@ conectada"). O Windows muda o nome da placa conforme a porta USB ("Linha (2-
 DDJ-FLX4)", "Linha (3- DDJ-FLX4)"); o CAF-DJ ignora esse número e reconhece a
 mesma placa. Ao abrir, se Master e Fones estiverem no mesmo par numa placa com
 saída de fone, ele avisa.
+
+BPM, TAP, METRÔNOMO, GRID E SYNC
+Ao carregar uma faixa, o CAF-DJ descobre sozinho, sem travar nada, o BPM e o
+grid (onde caem as batidas), e fala: "Deck A: 128 BPM". Isso fica guardado:
+na próxima vez, o BPM já vem no aviso de carregar. A tecla L também fala o BPM.
+F e B: falam o BPM do Deck A e do Deck B (o atual e, se o tempo foi mudado, o
+    original).
+T e Y: tap no Deck A e no Deck B. Com a faixa tocando, bata no ritmo, pelo
+    menos 4 vezes. Quando você parar de bater, o CAF-DJ fala o BPM medido e
+    liga o metrônomo. O tap acerta o BPM e também o grid (as batidas ficam onde
+    você bateu).
+Shift+T e Shift+Y: metrônomo do Deck A e do Deck B (On / Off). Um "tic" no
+    fone em cada batida do grid, mais agudo no primeiro tempo do compasso. O
+    público não ouve. Sem saída de fone, ele vai para as caixas, e o CAF-DJ
+    avisa.
+Shift+F e Shift+B: BPM pela metade. Alt+F e Alt+B: BPM em dobro (quando a
+    detecção pegou o dobro ou a metade do andamento).
+AJUSTE FINO DO GRID (para cegos, de ouvido): ligue o metrônomo e ouça o "tic"
+    contra o bumbo no fone. Se o tic vier antes do bumbo, atrase o grid; se vier
+    depois, adiante. Alt+Z adianta e Alt+X atrasa o grid do Deck A, 5
+    milissegundos por toque; Alt+N e Alt+M fazem o mesmo no Deck B (as mesmas
+    teclas do tempo, com Alt). O CAF-DJ fala o total ("Grid A, 15
+    milissegundos mais cedo").
+R: Sync A, o Deck A acompanha o BPM do Deck B. U: Sync B, o B acompanha o A.
+    Se a diferença for grande (64 com 128, por exemplo), ele usa o dobro ou a
+    metade. Por enquanto o Sync iguala o andamento; alinhar a batida vem na
+    próxima etapa. O fader de tempo agora tem passos de 0,01%, para o Sync
+    acertar o BPM.
+Na FLX4: BEAT SYNC faz o Sync; Shift+BEAT SYNC é o tap. Na Numark e na
+    Hercules: o botão Sync. No Mappers há também Tap, Sync, Metrônomo, BPM
+    pela metade, em dobro e Grid mais cedo e mais tarde, para qualquer
+    controladora.
+A detecção acerta bem em música de batida marcada. Em andamento solto, pode
+errar: aí use o tap.
 
 PRÉ-ESCUTA (FONE)
 Com uma placa de som de 4 saídas ou mais, como a da DDJ-FLX4, o master e o
@@ -383,7 +417,7 @@ O botão Aplicar fecha cada janela; tudo o que foi mudado já fica salvo.
 
 AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
-- Detecção de BPM e sincronia.
+- Sync que alinha também a batida (fase), loops e beat jump em batidas.
 - Trava de tom (key lock): por enquanto, mudar o tempo muda o tom, como num
   toca-discos.
 - Eco no tempo da batida (BPM).
@@ -396,6 +430,15 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.17:
+- Ao carregar, o BPM falado está certo? Em quanto tempo ele aparece?
+- Tap (T e Y): bater 4 vezes ou mais acerta o BPM? O metrônomo cai junto do
+  bumbo?
+- Grid: Alt+Z / Alt+X (A) e Alt+N / Alt+M (B) deixam o tic exatamente em cima
+  do bumbo?
+- Sync (R e U, ou BEAT SYNC na FLX4): o deck fica no mesmo BPM do outro?
+- Metade e dobro (Shift+F, Alt+F, Shift+B, Alt+B).
 
 Novidades da 0.16.5:
 - Mappers: um fader ou knob ensinado (crossfader, por exemplo) fica firme,

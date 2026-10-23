@@ -84,6 +84,12 @@ namespace cafdj
         std::atomic<double> worstBlockMs { 0.0 }, blockBudgetMs { 0.0 };
         std::atomic<int> slowBlocks { 0 }, lateCallbacks { 0 }, totalBlocks { 0 }, limiterBlocks { 0 }, invalidFixes { 0 };
         float limiterGain = 1.0f, lastLimiterGain = 1.0f;
+        // Metronomo de cada deck: um "tic" curto em cada batida do grid (mais agudo no 1 do compasso).
+        struct Click { int remaining = 0, length = 0; double phase = 0.0, freq = 1000.0; };
+        Click clicks[2];
+        juce::AudioBuffer<float> clickBuffer;
+        void renderClicks (int deck, double pos0, double pos1, int n);
+
         std::atomic<float> deckPeak[2] { 0.0f, 0.0f }, deckTrimmedPeak[2] { 0.0f, 0.0f }, deckOutPeak[2] { 0.0f, 0.0f };
         double lastCallbackMs = 0.0;
         juce::String audioDiagnosis (bool reset);
