@@ -46,6 +46,11 @@ ControllerHub::~ControllerHub()
     stopTimer();
     disconnect (false);
 
+    for (auto& o : others)
+        closeOther (*o, false);
+
+    others.clear();
+
     if (currentHub == this)
         currentHub = nullptr;
 }
@@ -53,6 +58,46 @@ ControllerHub::~ControllerHub()
 //==============================================================================
 void ControllerHub::scanDevices()
 {
+    // Outras controladoras (Numark, Hercules e as que tem mapeamento do usuario).
+    {
+        const auto available = juce::MidiInput::getAvailableDevices();
+
+        for (auto it = others.begin(); it != others.end();)
+        {
+            bool stillThere = false;
+
+            for (auto& d : available)
+                if (d.name == (*it)->name)
+                    stillThere = true;
+
+            if (! stillThere)
+            {
+                closeOther (**it, true);
+                it = others.erase (it);
+            }
+            else
+            {
+                ++it;
+            }
+        }
+
+        for (auto& d : available)
+        {
+            if (d.name.containsIgnoreCase ("DDJ-FLX4"))
+                continue;
+
+            bool open = false;
+
+            for (auto& o : others)
+                if (o->name == d.name)
+                    open = true;
+
+            if (! open && (ControllerMap::knownModel (d.name).isNotEmpty() || ControllerMap::hasUserMap (d.name)
+                           || d.name == learnDevice))
+                openOther (d);
+        }
+    }
+
     // Ja conectada: confere se ainda esta la.
     if (input != nullptr)
     {
@@ -83,6 +128,8 @@ void ControllerHub::scanDevices()
                 output = juce::MidiOutput::openDevice (o.identifier);
 
         connectedDevice = d.name;
+        flx4UserMap = buildMap (d.name);
+        flx4State = {};
         input->start();
 
         // Ao conectar, a mesa informa a posicao de todos os controles: o CAF-DJ se ajusta
@@ -136,23 +183,23 @@ void ControllerHub::disconnect (bool speak)
 }
 
 //==============================================================================
-void ControllerHub::handleIncomingMidiMessage (juce::MidiInput*, const juce::MidiMessage& message)
+void ControllerHub::handleIncomingMidiMessage (juce::MidiInput* source, const juce::MidiMessage& message)
 {
     // Chega numa thread do MIDI: guarda e trata na thread da interface.
     const juce::ScopedLock sl (queueLock);
-    queue.push_back (message);
+    queue.emplace_back (source, message);
 }
 
 void ControllerHub::timerCallback()
 {
-    std::vector<juce::MidiMessage> messages;
+    std::vector<std::pair<juce::MidiInput*, juce::MidiMessage>> messages;
     {
         const juce::ScopedLock sl (queueLock);
         messages.swap (queue);
     }
 
     for (auto& m : messages)
-        handle (m);
+        handle (m.first, m.second);
 
     ++ticks;
 
@@ -160,7 +207,12 @@ void ControllerHub::timerCallback()
         sendKeepAlive();
 
     if (ticks % (100 / timerMs) == 0)
+    {
         updateLights (false);
+
+        for (auto& o : others)
+            updateOtherLights (*o, false);
+    }
 
     if (ticks % (2000 / timerMs) == 0)
         scanDevices();
@@ -306,10 +358,61 @@ int ControllerHub::combine14 (int status, int cc, int value, bool isLsb)
     return ((it != msbValues.end() ? it->second : 0) << 7) | value;
 }
 
-void ControllerHub::handle (const juce::MidiMessage& m)
+void ControllerHub::handle (juce::MidiInput* source, const juce::MidiMessage& m)
 {
     if (m.isSysEx() || m.getRawDataSize() < 3)
         return;
+
+    const auto* raw = m.getRawData();
+    int status = raw[0];
+    const int data1 = raw[1];
+    int value = raw[2];
+
+    // Nota desligada (0x80) conta como nota com valor 0.
+    if ((status & 0xF0) == 0x80)
+    {
+        status = 0x90 | (status & 0x0F);
+        value = 0;
+    }
+
+    const int type = status & 0xF0;
+
+    if (type != 0x90 && type != 0xB0)
+        return;
+
+    // Qual controladora mandou?
+    OtherDevice* other = nullptr;
+
+    for (auto& o : others)
+        if (o->input.get() == source)
+            other = o.get();
+
+    const juce::String deviceName = other != nullptr ? other->name : connectedDevice;
+
+    // Mappers aprendendo: o controle vai para a tela, sem agir.
+    if (learnCallback != nullptr && deviceName == learnDevice)
+    {
+        if (type == 0xB0 || value > 0)
+            learnCallback (status, data1, value);
+
+        return;
+    }
+
+    if (other != nullptr)
+    {
+        if (const auto* entry = findEntry (other->map, status, data1))
+            runEntry (*entry, value, other->state, status, data1);
+
+        return;
+    }
+
+    // DDJ-FLX4: o mapeamento do usuario tem prioridade sobre o mapa pronto.
+    if (nowMs() >= quietUntil)
+        if (const auto* entry = findEntry (flx4UserMap, status, data1))
+        {
+            runEntry (*entry, value, flx4State, status, data1);
+            return;
+        }
 
     handleFlx4 (m);
 }
@@ -636,5 +739,411 @@ void ControllerHub::handleBeatFx (int status, int note, int value)
     }
 
     updateLights (false);
+}
+
+//==============================================================================
+// Outras controladoras e mapeamentos do usuario
+//==============================================================================
+juce::String ControllerHub::connectedName() const
+{
+    juce::StringArray names;
+
+    if (connectedDevice.isNotEmpty())
+        names.add ("DDJ-FLX4");
+
+    for (auto& o : others)
+        names.add (o->model);
+
+    return names.joinIntoString (" e ");
+}
+
+juce::StringArray ControllerHub::availableDevices()
+{
+    juce::StringArray names;
+
+    for (auto& d : juce::MidiInput::getAvailableDevices())
+        names.add (d.name);
+
+    return names;
+}
+
+std::vector<MapEntry> ControllerHub::buildMap (const juce::String& deviceName)
+{
+    std::vector<MapEntry> map;
+
+    // Primeiro o que o usuario ensinou: assim ele vale mais que o mapa pronto.
+    for (auto& u : ControllerMap::userMap (deviceName))
+    {
+        MapEntry e;
+
+        if (ControllerMap::toEntry (u, e))
+            map.push_back (e);
+    }
+
+    if (! deviceName.containsIgnoreCase ("DDJ-FLX4"))
+        for (auto& e : ControllerMap::builtIn (deviceName))
+            map.push_back (e);
+
+    return map;
+}
+
+void ControllerHub::reloadUserMaps()
+{
+    if (connectedDevice.isNotEmpty())
+        flx4UserMap = buildMap (connectedDevice);
+
+    for (auto& o : others)
+        o->map = buildMap (o->name);
+}
+
+const MapEntry* ControllerHub::findEntry (const std::vector<MapEntry>& map, int status, int data1) const
+{
+    for (auto& e : map)
+        if (e.status == status && e.data1 == data1)
+            return &e;
+
+    return nullptr;
+}
+
+void ControllerHub::openOther (const juce::MidiDeviceInfo& info)
+{
+    auto dev = std::make_unique<OtherDevice>();
+    dev->name = info.name;
+    dev->model = ControllerMap::knownModel (info.name);
+
+    if (dev->model.isEmpty())
+        dev->model = info.name;
+
+    dev->input = juce::MidiInput::openDevice (info.identifier, this);
+
+    if (dev->input == nullptr)
+        return;
+
+    // A saida (luzes) costuma ter o mesmo nome, ou quase.
+    for (auto& o : juce::MidiOutput::getAvailableDevices())
+        if (o.name == info.name || (ControllerMap::knownModel (o.name) == ControllerMap::knownModel (info.name)
+                                    && ControllerMap::knownModel (info.name).isNotEmpty()))
+        {
+            dev->output = juce::MidiOutput::openDevice (o.identifier);
+            break;
+        }
+
+    dev->map = buildMap (info.name);
+
+    // Luzes: 0 play, 1 cue (carregado e parado), 2 fone, 3 hot cue, 4 loop ligado, 5 modo apagar, 6 EQ cortado.
+    if (dev->model == "Numark Mixtrack Pro")
+    {
+        const int play[2] = { 0x3b, 0x42 }, cue[2] = { 0x33, 0x3c }, pfl[2] = { 0x65, 0x66 },
+                  hc[2] = { 0x5a, 0x5e }, loop[2] = { 0x53, 0x56 }, del[2] = { 0x59, 0x5d };
+
+        for (int d = 0; d < 2; ++d)
+        {
+            dev->lights.push_back ({ 0x90, play[d], 0x64, 0, d, 0 });
+            dev->lights.push_back ({ 0x90, cue[d], 0x64, 1, d, 0 });
+            dev->lights.push_back ({ 0x90, pfl[d], 0x64, 2, d, 0 });
+
+            for (int i = 0; i < 3; ++i)
+                dev->lights.push_back ({ 0x90, hc[d] + i, 0x64, 3, d, i });
+
+            for (int i = 0; i < 3; ++i)
+                dev->lights.push_back ({ 0x90, loop[d] + i, 0x64, 4, d, 0 });
+
+            dev->lights.push_back ({ 0x90, del[d], 0x64, 5, d, 0 });
+        }
+
+        // Comeca com tudo apagado.
+        if (dev->output != nullptr)
+            for (int n = 0x30; n <= 0x73; ++n)
+                dev->output->sendMessageNow (juce::MidiMessage (0x90, n, 0));
+    }
+    else if (dev->model == "Hercules DJ Console RMX 2")
+    {
+        const int play[2] = { 0x21, 0x32 }, cue[2] = { 0x22, 0x33 }, pfl[2] = { 0x2e, 0x3f },
+                  hc[2] = { 0x09, 0x19 }, kill[2] = { 0x28, 0x39 };
+
+        for (int d = 0; d < 2; ++d)
+        {
+            dev->lights.push_back ({ 0x90, play[d], 0x7f, 0, d, 0 });
+            dev->lights.push_back ({ 0x90, cue[d], 0x7f, 1, d, 0 });
+            dev->lights.push_back ({ 0x90, pfl[d], 0x7f, 2, d, 0 });
+
+            for (int i = 0; i < 4; ++i)
+                dev->lights.push_back ({ 0x90, hc[d] + i, 0x7f, 3, d, i });
+
+            for (int i = 0; i < 3; ++i)
+                dev->lights.push_back ({ 0x90, kill[d] + i, 0x7f, 6, d, i });
+        }
+    }
+
+    dev->input->start();
+
+    // Ao conectar, as mesas costumam mandar a posicao dos controles: sem falas por 2 segundos.
+    quietUntil = nowMs() + 2000.0;
+
+    const bool known = ControllerMap::knownModel (info.name).isNotEmpty();
+
+    if (! silentConnect && known)
+        announce (T ("Controladora ") + dev->model + T (" conectada"), false);
+
+    updateOtherLights (*dev, true);
+    others.push_back (std::move (dev));
+}
+
+void ControllerHub::closeOther (OtherDevice& dev, bool speak)
+{
+    if (dev.input != nullptr)
+        dev.input->stop();
+
+    if (dev.output != nullptr)
+        for (auto& l : dev.lights)
+            dev.output->sendMessageNow (juce::MidiMessage ((juce::uint8) l.status, (juce::uint8) l.data1, (juce::uint8) 0));
+
+    if (speak && ControllerMap::knownModel (dev.name).isNotEmpty())
+        announce (T ("Controladora ") + dev.model + T (" desconectada"), false);
+
+    dev.input.reset();
+    dev.output.reset();
+}
+
+bool ControllerHub::lightState (int what, int deck, int param, const DeviceState& st) const
+{
+    switch (what)
+    {
+        case 0: return act.isPlaying && act.isPlaying (deck);
+        case 1: return act.isLoaded && act.isLoaded (deck) && ! (act.isPlaying && act.isPlaying (deck));
+        case 2: return act.isHeadphoneCue && act.isHeadphoneCue (deck);
+        case 3: return act.hasHotCue && act.hasHotCue (deck, param);
+        case 4: return act.isLoopActive && act.isLoopActive (deck);
+        case 5: return st.deleteMode[deck];
+        case 6: return st.killed[deck][param];
+        default: return false;
+    }
+}
+
+void ControllerHub::updateOtherLights (OtherDevice& dev, bool force)
+{
+    if (dev.output == nullptr)
+        return;
+
+    for (auto& l : dev.lights)
+    {
+        const int value = lightState (l.what, l.deck, l.param, dev.state) ? l.onValue : 0;
+        const int key = (l.status << 8) | l.data1;
+        auto it = dev.lastLight.find (key);
+
+        if (force || it == dev.lastLight.end() || it->second != value)
+        {
+            dev.output->sendMessageNow (juce::MidiMessage ((juce::uint8) l.status, (juce::uint8) l.data1, (juce::uint8) value));
+            dev.lastLight[key] = value;
+        }
+    }
+}
+
+// Cada switch trata so as acoes do seu tipo (botao, knob sem fim ou fader).
+JUCE_BEGIN_IGNORE_WARNINGS_GCC_LIKE ("-Wswitch-enum")
+void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int status, int data1)
+{
+    const bool quiet = nowMs() < quietUntil;
+    const int d = e.deck;
+    const juce::String L = deckLetter (d);
+    const int delta = value < 64 ? value : value - 128;
+
+    // Valor de 0 a 1 para faders e knobs.
+    double v = value / 127.0;
+
+    if (e.style == Style::absoluteInvert)
+        v = 1.0 - v;
+    else if (e.style == Style::msb14)
+    {
+        st.msb[(status << 8) | data1] = value;
+        v = (value << 7) / 16383.0;
+    }
+    else if (e.style == Style::lsb14)
+    {
+        auto it = st.msb.find ((status << 8) | (data1 - 1));
+        v = (((it != st.msb.end() ? it->second : 0) << 7) | value) / 16383.0;
+    }
+
+    // Botoes: so ao apertar.
+    if (e.style == Style::button)
+    {
+        if (value == 0 || quiet)
+            return;
+
+        switch (e.act)
+        {
+            case Act::play:         if (act.togglePlay) act.togglePlay (d); break;
+            case Act::cue:          if (act.cue) act.cue (d); break;
+            case Act::cuePlay:      if (act.cuePlay) act.cuePlay (d); break;
+            case Act::toStart:      if (act.toStart) act.toStart (d); break;
+            case Act::backspin:     if (act.backspin) act.backspin (d); break;
+            case Act::load:         if (act.load) act.load (d); break;
+            case Act::pfl:          if (act.toggleHeadphoneCue) announce (act.toggleHeadphoneCue (d)); break;
+
+            case Act::hotCue:
+                if (act.hotCue) act.hotCue (d, e.param, st.deleteMode[d]);
+                st.deleteMode[d] = false;
+                break;
+
+            case Act::hotCueClear:  if (act.hotCue) act.hotCue (d, e.param, true); break;
+
+            case Act::hotCueDeleteMode:
+                st.deleteMode[d] = ! st.deleteMode[d];
+                announce (st.deleteMode[d] ? T ("Apagar hot cue, ") + L + T (". Aperte o hot cue") : T ("Apagar Off, ") + L);
+                break;
+
+            case Act::loopIn:       if (act.loopIn) act.loopIn (d); break;
+            case Act::loopOut:      if (act.loopOut) act.loopOut (d); break;
+            case Act::reloop:       if (act.reloopExit) act.reloopExit (d); break;
+            case Act::loopHalf:     if (act.loopResize) act.loopResize (d, 0.5); break;
+            case Act::loopDouble:   if (act.loopResize) act.loopResize (d, 2.0); break;
+            case Act::autoLoop:     if (act.autoLoop) act.autoLoop (d, e.amount); break;
+
+            case Act::effect:
+                if (act.setEffect && act.isEffectOn)
+                {
+                    const bool on = ! act.isEffectOn (d, e.param);
+                    act.setEffect (d, e.param, on);
+                    announce (juce::String (fxNames[e.param]) + ", " + L + (on ? ", On" : ", Off"));
+                }
+                break;
+
+            case Act::effectsOff:
+                if (act.setEffect)
+                    for (int dd = 0; dd < 2; ++dd)
+                        for (int fx = 0; fx < 3; ++fx)
+                            act.setEffect (dd, fx, false);
+                announce ("Efeitos Off");
+                break;
+
+            case Act::eqKill:
+                if (act.setEq)
+                {
+                    auto& killed = st.killed[d][e.param];
+                    killed = ! killed;
+                    announce (act.setEq (d, e.param, killed ? 0.0 : st.eqBefore[d][e.param]));
+                }
+                break;
+
+            case Act::seekBack:     if (act.seek) act.seek (d, -5.0); break;
+            case Act::seekForward:  if (act.seek) act.seek (d, 5.0); break;
+            case Act::bendDown:     if (act.bend) act.bend (d, -3.0); break;
+            case Act::bendUp:       if (act.bend) act.bend (d, 3.0); break;
+            case Act::browse:       if (act.browse) announce (act.browse (e.param != 0 ? e.param : 1)); break;
+            case Act::browseEnter:  if (act.browseEnter) announce (act.browseEnter()); break;
+            case Act::browseUp:     if (act.browseUp) announce (act.browseUp()); break;
+
+            case Act::sample:
+                if (act.hasSample && ! act.hasSample (e.param))
+                    announce ("Sample " + juce::String (e.param + 1) + " vazio");
+                else if (act.sampler)
+                    act.sampler (e.param, false);
+                break;
+
+            case Act::notAvailable:
+            {
+                const char* what[3] = { "Sync", "Trava de tom", "Fim da faixa" };
+                announce (juce::String (what[juce::jlimit (0, 2, e.param)]) + T (": ainda não disponível no CAF-DJ"));
+                break;
+            }
+
+            default: break;
+        }
+
+        return;
+    }
+
+    // Knobs sem fim e jogs.
+    if (e.style == Style::relative)
+    {
+        if (quiet)
+            return;
+
+        switch (e.act)
+        {
+            case Act::jog:      if (act.jog) act.jog (d, delta); break;
+            case Act::browse:   if (act.browse) announce (act.browse (delta)); break;
+
+            case Act::trim:
+                st.trim[d] = juce::jlimit (0.0, 1.0, st.trim[d] + delta / 100.0);
+                if (act.setTrim) say ("trim" + L, act.setTrim (d, st.trim[d]));
+                break;
+
+            case Act::effectDepth:
+                st.depth[d] = juce::jlimit (0.0, 1.0, st.depth[d] + delta / 50.0);
+                if (act.setEffectDepth) act.setEffectDepth (d, e.param, (float) st.depth[d]);
+                say ("depth" + L, juce::String::fromUTF8 ("Nível do ") + fxNames[e.param] + ", " + L + " "
+                                      + juce::String (juce::roundToInt (st.depth[d] * 100.0)) + "%");
+                break;
+
+            case Act::echoTime:
+                if (act.nudgeEchoTime) say ("echo" + L, "Eco " + L + ", " + act.nudgeEchoTime (d, delta > 0 ? 1 : -1));
+                break;
+
+            default: break;
+        }
+
+        return;
+    }
+
+    // Faders e knobs comuns.
+    switch (e.act)
+    {
+        case Act::volume:       if (act.setVolume) say ("vol" + L, act.setVolume (d, v)); break;
+
+        case Act::tempo:
+        {
+            const double sign = Settings::controllerTempoInverted() ? -1.0 : 1.0;
+            if (act.setTempo) say ("tempo" + L, act.setTempo (d, sign * (v * 2.0 - 1.0) * 8.0));
+            break;
+        }
+
+        case Act::eq:
+            st.eqBefore[d][e.param] = v;
+            st.killed[d][e.param] = false;
+            if (act.setEq) say ("eq" + juce::String (e.param) + L, act.setEq (d, e.param, v));
+            break;
+
+        case Act::filter:       if (act.setFilter) say ("filtro" + L, act.setFilter (d, v * 2.0 - 1.0)); break;
+        case Act::trim:         if (act.setTrim) say ("trim" + L, act.setTrim (d, v)); break;
+        case Act::effectDepth:
+            if (act.setEffectDepth) act.setEffectDepth (d, e.param, (float) v);
+            say ("depth" + L, juce::String::fromUTF8 ("Nível do ") + fxNames[e.param] + ", " + L + " " + juce::String (juce::roundToInt (v * 100.0)) + "%");
+            break;
+        case Act::crossfader:   if (act.setCrossfader) say ("xf", act.setCrossfader (v * 2.0 - 1.0)); break;
+        case Act::headMix:      if (act.setHeadMix) say ("headmix", act.setHeadMix (v * 2.0 - 1.0)); break;
+        case Act::masterVolume: if (act.setMasterVolume) say ("master", act.setMasterVolume (v)); break;
+        case Act::phonesVolume: if (act.setPhonesVolume) say ("phones", act.setPhonesVolume (v)); break;
+        default: break;
+    }
+}
+
+JUCE_END_IGNORE_WARNINGS_GCC_LIKE
+
+void ControllerHub::startLearning (const juce::String& deviceName, std::function<void (int, int, int)> callback)
+{
+    learnDevice = deviceName;
+    learnCallback = std::move (callback);
+
+    // Abre a entrada, se ainda nao estiver aberta.
+    if (! deviceName.containsIgnoreCase ("DDJ-FLX4"))
+    {
+        bool open = false;
+
+        for (auto& o : others)
+            if (o->name == deviceName)
+                open = true;
+
+        if (! open)
+            for (auto& d : juce::MidiInput::getAvailableDevices())
+                if (d.name == deviceName)
+                    openOther (d);
+    }
+}
+
+void ControllerHub::stopLearning()
+{
+    learnCallback = nullptr;
+    learnDevice.clear();
 }
 }

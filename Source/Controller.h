@@ -1,6 +1,7 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include "ControllerMap.h"
 
 namespace cafdj
 {
@@ -41,6 +42,12 @@ namespace cafdj
         std::function<juce::String (int delta)> browse;
         std::function<juce::String()> browseEnter, browseUp;
 
+        // Usados pelas outras controladoras e pelos mapeamentos do usuario
+        std::function<void (int deck)> cuePlay;
+        std::function<void (int deck, double seconds)> seek;
+        std::function<void (int deck, double percent)> bend;
+        std::function<juce::String (double value01)> setMasterVolume, setPhonesVolume;
+
         std::function<bool (int deck)> isPlaying, isLoaded, isHeadphoneCue;
         std::function<bool (int deck, int pad)> hasHotCue;
         std::function<bool (int slot)> hasSample;
@@ -62,8 +69,18 @@ namespace cafdj
         explicit ControllerHub (ControllerActions actions, bool silentStart = true);
         ~ControllerHub() override;
 
-        /** Nome da controladora conectada, ou vazio. */
-        juce::String connectedName() const      { return connectedDevice; }
+        /** Nome das controladoras conectadas ("DDJ-FLX4", "Numark Mixtrack Pro e DDJ-FLX4"), ou vazio. */
+        juce::String connectedName() const;
+
+        /** Todas as entradas MIDI que o Windows mostra (para o Mappers). */
+        static juce::StringArray availableDevices();
+
+        /** Mappers: o proximo controle mexido nesta entrada MIDI vai para a funcao, em vez de agir.
+            Valor: status (0x90 nota ou 0xB0 controle, com o canal), numero e valor. */
+        void startLearning (const juce::String& deviceName, std::function<void (int status, int data1, int value)> callback);
+        void stopLearning();
+        /** Rele os mapeamentos do usuario (depois de mudar no Mappers). */
+        void reloadUserMaps();
 
         /** O ControllerHub em uso (para a tela Config mostrar o estado). */
         static ControllerHub* current();
@@ -73,8 +90,46 @@ namespace cafdj
         void timerCallback() override;
 
         void scanDevices();
+
+        /** Estado de uma controladora tratada pelos mapas (Numark, Hercules, mapeamento do usuario). */
+        struct DeviceState
+        {
+            std::map<int, int> msb;
+            double trim[2] = { 0.5, 0.5 }, depth[2] = { 1.0, 1.0 };
+            bool deleteMode[2] = { false, false };
+            bool killed[2][3] = {};
+            double eqBefore[2][3] = { { 0.5, 0.5, 0.5 }, { 0.5, 0.5, 0.5 } };
+        };
+
+        struct Light { int status, data1, onValue; int what, deck, param; };
+
+        struct OtherDevice
+        {
+            juce::String name, model;
+            std::unique_ptr<juce::MidiInput> input;
+            std::unique_ptr<juce::MidiOutput> output;
+            std::vector<MapEntry> map;      // mapeamento do usuario primeiro, depois o mapa pronto
+            std::vector<Light> lights;
+            std::map<int, int> lastLight;
+            DeviceState state;
+        };
+
+        void openOther (const juce::MidiDeviceInfo&);
+        void closeOther (OtherDevice&, bool speak);
+        std::vector<MapEntry> buildMap (const juce::String& deviceName);
+        const MapEntry* findEntry (const std::vector<MapEntry>&, int status, int data1) const;
+        void runEntry (const MapEntry&, int value, DeviceState&, int status, int data1);
+        void updateOtherLights (OtherDevice&, bool force);
+        bool lightState (int what, int deck, int param, const DeviceState&) const;
+
+        std::vector<std::unique_ptr<OtherDevice>> others;
+        std::vector<MapEntry> flx4UserMap;
+        DeviceState flx4State;
+
+        juce::String learnDevice;
+        std::function<void (int, int, int)> learnCallback;
         void disconnect (bool speak);
-        void handle (const juce::MidiMessage&);
+        void handle (juce::MidiInput* source, const juce::MidiMessage&);
         void handleFlx4 (const juce::MidiMessage&);
         void say (const juce::String& key, const juce::String& text);
         void flushSpeech();
@@ -98,7 +153,7 @@ namespace cafdj
         juce::String connectedDevice;
 
         juce::CriticalSection queueLock;
-        std::vector<juce::MidiMessage> queue;
+        std::vector<std::pair<juce::MidiInput*, juce::MidiMessage>> queue;
 
         std::map<int, int> msbValues;               // (status << 8 | cc) -> ultimo MSB
         bool shift[2] = { false, false };

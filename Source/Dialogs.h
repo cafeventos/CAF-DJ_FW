@@ -180,8 +180,90 @@ namespace cafdj
         private:
             void timerCallback() override;
             juce::Label statusLabel, infoLabel;
-            CafCheckBox speechBox;
+            CafCheckBox speechBox, invertTempoBox;
         };
+
+        /** Lista que fala a linha atual e chama acoes no Enter e no Delete. */
+        class SpeakingList : public juce::ListBox, public juce::ListBoxModel
+        {
+        public:
+            SpeakingList();
+            std::function<int()> rows;
+            std::function<juce::String (int)> text;
+            std::function<void (int)> onEnter, onDelete;
+            juce::String emptyText;
+            bool quiet = false;
+            void speakCurrent();
+            void refreshRows();
+
+            int getNumRows() override                       { return rows ? rows() : 0; }
+            juce::String getNameForRow (int row) override   { return text ? text (row) : juce::String(); }
+            void paintListBoxItem (int row, juce::Graphics&, int width, int height, bool isSelected) override;
+            void selectedRowsChanged (int) override         { if (! quiet) speakCurrent(); }
+            void returnKeyPressed (int row) override        { if (onEnter) onEnter (row); }
+            void deleteKeyPressed (int row) override        { if (onDelete) onDelete (row); }
+            bool keyPressed (const juce::KeyPress&) override;
+            void focusGained (FocusChangeType) override;
+        };
+
+        /** Secao Sampler: os sons da pasta Samples (Carregar, Renomear e Remover). */
+        class SamplerPage : public juce::Component
+        {
+        public:
+            SamplerPage();
+            void focusFirst();
+            void resized() override;
+            void paint (juce::Graphics&) override;
+            bool keyPressed (const juce::KeyPress&) override;
+        private:
+            void refresh (int selectRow = -1);
+            void loadFiles();
+            void startRename();
+            void finishRename (bool apply);
+            void removeSelected();
+            juce::String rowText (int row) const;
+
+            juce::Label infoLabel, nameLabel;
+            SpeakingList list;
+            CafButton loadButton, renameButton, removeButton;
+            juce::TextEditor nameEditor;
+            juce::Array<juce::File> files;
+            juce::Array<double> durations;
+            std::unique_ptr<juce::FileChooser> chooser;
+            juce::File renaming;
+        };
+
+        /** Secao Mappers: o proprio DJ ensina ao CAF-DJ o que cada controle da sua mesa faz. */
+        class MappersPage : public juce::Component, private juce::Timer
+        {
+        public:
+            MappersPage();
+            ~MappersPage() override;
+            void focusFirst()   { deviceBox.grabKeyboardFocus(); }
+            void resized() override;
+            void paint (juce::Graphics&) override;
+            bool keyPressed (const juce::KeyPress&) override;
+        private:
+            void timerCallback() override;
+            void refreshDevices();
+            void startLearning (int row);
+            void cancelLearning (const juce::String& message);
+            void learned (int status, int data1);
+            void clearSelected (int row);
+            void clearAll();
+            juce::String rowText (int row) const;
+            juce::String device() const;
+
+            juce::Label deviceLabel, infoLabel;
+            CafSelector deviceBox;
+            SpeakingList list;
+            CafButton learnButton, clearButton, clearAllButton;
+            juce::StringArray devices;
+            int learningRow = -1;
+            int learnTicks = 0;
+        };
+
+        /** Menu de secoes que fala cada item pelo NVDA. */
 
         /** Menu de secoes que fala cada item pelo NVDA. */
         class SectionMenu : public juce::ListBox

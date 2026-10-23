@@ -3,14 +3,25 @@
 
 namespace cafdj
 {
+namespace
+{
+    Sampler* currentSampler = nullptr;
+}
+
+Sampler* Sampler::current()     { return currentSampler; }
+
 Sampler::Sampler()
 {
+    currentSampler = this;
     formats.registerBasicFormats();
     diskThread.startThread (juce::Thread::Priority::high);
 }
 
 Sampler::~Sampler()
 {
+    if (currentSampler == this)
+        currentSampler = nullptr;
+
     {
         const juce::SpinLock::ScopedLockType sl (lock);
 
@@ -38,9 +49,7 @@ int Sampler::reload()
     std::array<Slot, slots> fresh;
     int loaded = 0;
 
-    auto files = folder().findChildFiles (juce::File::findFiles, false, "*.wav;*.mp3;*.flac;*.ogg;*.aif;*.aiff;*.m4a;*.wma");
-    std::sort (files.begin(), files.end(), [] (const juce::File& x, const juce::File& y)
-               { return x.getFileName().compareNatural (y.getFileName()) < 0; });
+    const auto files = folderFiles();
 
     for (int i = 0; i < juce::jmin (slots, files.size()); ++i)
     {
@@ -84,6 +93,45 @@ int Sampler::reload()
             s.stream->setSource (nullptr);
 
     return loaded;
+}
+
+void Sampler::releaseFiles()
+{
+    std::array<Slot, slots> empty;
+    {
+        const juce::SpinLock::ScopedLockType sl (lock);
+        std::swap (sounds, empty);
+    }
+
+    for (auto& s : empty)
+        if (s.stream != nullptr)
+            s.stream->setSource (nullptr);
+}
+
+juce::Array<juce::File> Sampler::folderFiles() const
+{
+    auto files = folder().findChildFiles (juce::File::findFiles | juce::File::ignoreHiddenFiles, false,
+                                          "*.wav;*.mp3;*.flac;*.ogg;*.aif;*.aiff;*.m4a;*.wma");
+    std::sort (files.begin(), files.end(), [] (const juce::File& x, const juce::File& y)
+               { return x.getFileName().compareNatural (y.getFileName()) < 0; });
+    return files;
+}
+
+bool Sampler::isPlaying (int slot) const
+{
+    if (! hasSound (slot))
+        return false;
+
+    const auto& s = sounds[(size_t) slot];
+    return s.stream != nullptr ? s.stream->isPlaying() : s.position >= 0.0;
+}
+
+void Sampler::toggle (int slot)
+{
+    if (isPlaying (slot))
+        stop (slot);
+    else
+        trigger (slot);
 }
 
 bool Sampler::hasSound (int slot) const

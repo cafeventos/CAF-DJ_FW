@@ -111,6 +111,9 @@ void setAutoCafCueStops (bool on)           { file()->setValue ("autoCafCueStops
 bool controllerSpeech()                     { return file()->getBoolValue ("controllerSpeech", true); }
 void setControllerSpeech (bool on)          { file()->setValue ("controllerSpeech", on); file()->saveIfNeeded(); }
 
+bool controllerTempoInverted()              { return file()->getBoolValue ("controllerTempoInverted", false); }
+void setControllerTempoInverted (bool on)   { file()->setValue ("controllerTempoInverted", on); file()->saveIfNeeded(); }
+
 int masterPair()            { return juce::jlimit (0, 15, file()->getIntValue ("masterPair", 0)); }
 int phonesPair()            { return juce::jlimit (0, 15, file()->getIntValue ("phonesPair", 1)); }
 void setMasterPair (int p)  { file()->setValue ("masterPair", p); masterLive.store (p); }

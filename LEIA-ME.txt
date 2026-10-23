@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.14 - protótipo
+Versão 0.15 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -201,7 +201,8 @@ o modo ("Hot Cue, A", "Sampler, B, 5 sons").
   D:\Samples) e coloque nela até 8 arquivos de áudio; eles entram nos pads em
   ordem alfabética (dica: comece os nomes com 01, 02, 03...). Sons de até 30
   segundos ficam na memória e tocam na hora; os mais longos tocam direto do
-  disco, sem limite de duração. Apertar o botão
+  disco, sem limite de duração. O jeito mais fácil de montar a pasta é a
+  seção Sampler do Config (F3), veja abaixo. Apertar o botão
   SAMPLER relê a pasta. Os pads de um deck e do outro tocam os mesmos 8 sons.
   Pad toca do começo; Shift + pad para o som. Pads com som ficam acesos.
 - BEAT JUMP: pula para trás e para frente: 1, 2, 4 e 8 segundos (pads da
@@ -238,6 +239,34 @@ Controla os efeitos do CAF-DJ: Filtro, Eco e Reverb.
 - BEAT esquerda e direita: tempo do Eco (125 a 1000 milissegundos).
 Os atalhos de teclado 3 a 8 continuam ligando e desligando os mesmos efeitos.
 
+NUMARK MIXTRACK PRO E HERCULES DJ CONSOLE RMX 2
+Também funcionam ao conectar o cabo (códigos MIDI do Mixxx).
+Numark Mixtrack Pro:
+- Play, Cue, Stutter (volta ao cue e toca), PFL (fone), Load A e Load B.
+- Knob de busca: anda pela biblioteca; apertar entra na pasta; botão de
+  pasta volta uma pasta.
+- Faders de volume, crossfader, tempo, EQ de três bandas, volume master,
+  volume do fone e mix do fone.
+- Botões + e - de pitch: empurram ou seguram o andamento.
+- Hot cues 1, 2 e 3; Delete e depois o hot cue apaga ("Pad A1 vazio").
+- Loop In, Loop Out e Reloop; botão de loop manual faz um loop de 2 segundos.
+- Botão Scratch: backspin. Botão de efeito: Eco. Knobs do efeito: nível do
+  Eco, tempo do Eco e Gain (Trim).
+- Jog: igual ao da FLX4.
+Hercules DJ Console RMX 2:
+- Play, Cue, fone, Load, setas de voltar e avançar, início da faixa.
+- Faders de volume, crossfader, tempo, master e mix do fone; Gain (Trim),
+  EQ e botões de corte (kill) de cada banda.
+- 4 hot cues por deck (com Shift, apagam), 4 loops (4, 2, 1 e 1/2 segundo),
+  Filtro, Eco e Reverb nos botões de efeito, sampler de 8 sons.
+- Setas da biblioteca: faixa anterior e próxima; pasta: entrar e voltar.
+Sync e trava de tom avisam que ainda não estão disponíveis.
+Se o tempo acelerar para o lado errado, marque "Inverter o fader de tempo"
+em Config, seção Controladora. Para trocar qualquer botão, use a seção Mappers.
+
+SAMPLER PELO TECLADO
+Ctrl+1 a Ctrl+8: toca o sample 1 a 8; apertando de novo, para.
+
 MIXER
 1 e 2: diminuir e aumentar o volume A
 9 e 0: diminuir e aumentar o volume B
@@ -260,8 +289,22 @@ F3: tela Config. À esquerda há um menu de seções: setas para cima e para
     novo), Cue desliga Auto-CAF e lembrar a última pasta usada no Auto-CAF.
     No campo do tempo: setas mudam de 1 em 1, Page Up e Page Down de 5 em 5,
     ou digite o número.
-    Seção Controladora: mostra se há controladora conectada e liga ou desliga
-    a fala do que você mexe nela.
+    Seção Sampler: a lista dos sons da pasta Samples ("Pad 1: 01 Buzina,
+    3 segundos"). Carregar abre o Explorer e copia os sons escolhidos para a
+    pasta. Depois do primeiro som aparecem Renomear (para pôr 01, 02, 03 e
+    escolher o pad) e Remover (manda para a Lixeira). Na lista, Enter
+    renomeia e Delete remove. Ao renomear: digite o nome e aperte Enter; Esc
+    cancela.
+    Seção Controladora: mostra as controladoras conectadas, liga ou desliga
+    a fala do que você mexe nelas e inverte o fader de tempo.
+    Seção Mappers: você mesmo ensina o que cada controle faz. Escolha a
+    controladora (qualquer uma que o Windows reconheça como MIDI), ande pela
+    lista de funções (Play A, Volume B, Hot cue 3 A, Sample 5...) e aperte
+    Enter ou Aprender; mexa o controle da mesa e o CAF-DJ fala o que ficou
+    ligado ("Play A ligado a nota 11, canal 1"). Esc cancela; depois de 15
+    segundos sem mexer nada, ele desiste. Delete ou Apagar tira o mapeamento
+    da função; Apagar tudo limpa a controladora. O que você ensina vale mais
+    que o mapa pronto da mesa e fica guardado para a próxima vez.
     Seção Aparência: ligar ou desligar o DJ avatar.
 F5: Biblioteca (veja acima)
 Nas caixas de escolha: setas para cima e para baixo trocam o item, Home e
@@ -284,12 +327,20 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 - Auto-CAF: salvar e abrir listas, mudar a ordem das faixas.
 - Ler playlists de outros programas (M3U do VirtualDJ, iTunes, Serato, Rekordbox).
 - Busca por nome na biblioteca.
-- Numark Mixtrack Pro, Hercules DJ Console RMX 2 e outras controladoras.
 - Loops pelo teclado e ajuste fino do loop pelo jog (Shift + LOOP IN/OUT).
 - Hot cues pelo teclado.
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.15:
+- Numark Mixtrack Pro: os botões, faders, knobs e o jog fazem o certo? O
+  fader de tempo está no sentido certo? As luzes acendem?
+- Hercules RMX 2 (com o seu parceiro): idem.
+- Config, seção Sampler: Carregar, Renomear e Remover funcionam e falam?
+- Ctrl+1 a Ctrl+8 tocam e param os samples?
+- Config, seção Mappers: Aprender liga o controle à função? Ele passa a
+  funcionar na hora?
 
 Novidades da 0.14:
 - Loops: LOOP IN e LOOP OUT fazem um loop sem emenda? Ao sair (RELOOP/EXIT),

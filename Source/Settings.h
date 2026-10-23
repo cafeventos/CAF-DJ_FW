@@ -51,6 +51,10 @@ namespace cafdj
         bool controllerSpeech();
         void setControllerSpeech (bool);
 
+        /** Inverter o fader de tempo da Numark, da Hercules e dos mapeamentos do usuario. Padrao: nao. */
+        bool controllerTempoInverted();
+        void setControllerTempoInverted (bool);
+
         // --- Saidas da placa ---
         /** Par de saidas do master e dos fones: 0 = canais 1 e 2, 1 = canais 3 e 4, e assim por diante.
             Padrao: master 1 e 2, fones 3 e 4. */

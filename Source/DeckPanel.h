@@ -37,6 +37,8 @@ namespace cafdj
         juce::String setFilterFromController (double value);
         juce::String toggleHeadphoneCue (bool hasHeadphoneOutput);
         void jumpToStart();
+        /** Volta ao ponto de cue e ja toca (botao Stutter da Numark). */
+        void cuePlay();
         juce::String setTrimFromController (double value01);
         /** Liga ou desliga um efeito sem falar (Beat FX da controladora). */
         void setEffect (DeckEffects::Effect, bool on);

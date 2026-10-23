@@ -628,6 +628,26 @@ void DeckPanel::jumpToStart()
     announce (T ("Início ") + letter);
 }
 
+void DeckPanel::cuePlay()
+{
+    if (! engine.isLoaded())
+    {
+        announce (name + T (" vazio."));
+        return;
+    }
+
+    engine.setPosition (engine.getCuePoint());
+
+    if (! engine.isPlaying())
+    {
+        userStopped = false;
+        engine.play();
+    }
+
+    updatePlayButton();
+    refresh();
+}
+
 void DeckPanel::resetTempo()
 {
     tempoSlider.setValue (0.0, juce::sendNotificationSync);

@@ -22,6 +22,8 @@ namespace cafdj
 
         /** Le os sons da pasta (pode ser chamado de novo para atualizar). Devolve quantos carregou. */
         int reload();
+        /** Solta os arquivos (o Windows nao deixa renomear um arquivo aberto). Depois, reload(). */
+        void releaseFiles();
         juce::File folder() const;
 
         bool hasSound (int slot) const;
@@ -30,6 +32,15 @@ namespace cafdj
         /** Toca (ou recomeca) o som. */
         void trigger (int slot);
         void stop (int slot);
+        bool isPlaying (int slot) const;
+        /** Teclado (Ctrl+1 a Ctrl+8): parado, toca; tocando, para. */
+        void toggle (int slot);
+
+        /** Os arquivos de audio da pasta Samples, na ordem dos pads. */
+        juce::Array<juce::File> folderFiles() const;
+
+        /** O sampler em uso (para a secao Sampler do Config). */
+        static Sampler* current();
 
         /** Chamados pelo audio. */
         void prepareToPlay (int blockSize, double sampleRate);

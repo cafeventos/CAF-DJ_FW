@@ -36,12 +36,14 @@ target_sources(CAFDJ PRIVATE
     Source/MixerPanel.cpp
     Source/WaveformView.cpp
     Source/Dialogs.cpp
+    Source/ConfigPages.cpp
     Source/Settings.cpp
     Source/Platform.cpp
     Source/AvatarView.cpp
     Source/AutoCaf.cpp
     Source/AutoCafPanel.cpp
     Source/Controller.cpp
+    Source/ControllerMap.cpp
     Source/HotCues.cpp
     Source/Sampler.cpp
     Source/Library.cpp

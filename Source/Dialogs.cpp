@@ -830,9 +830,15 @@ ConfigPanel::ControllerPage::ControllerPage()
     speechBox.onClick = [this] { Settings::setControllerSpeech (speechBox.getToggleState()); };
     addAndMakeVisible (speechBox);
 
-    infoLabel.setText (T ("Controladora suportada: Pioneer DDJ-FLX4. Basta conectar o cabo.\n")
-                       + T ("A fala acontece quando o controle para de se mexer.\n")
-                       + T ("Em breve: Numark Mixtrack Pro."), juce::dontSendNotification);
+    invertTempoBox.setButtonText (T ("Inverter o fader de tempo (Numark, Hercules e Mappers)"));
+    invertTempoBox.setHelpText (T ("Marque se o fader de tempo acelerar para o lado errado"));
+    invertTempoBox.setToggleState (Settings::controllerTempoInverted(), juce::dontSendNotification);
+    invertTempoBox.onClick = [this] { Settings::setControllerTempoInverted (invertTempoBox.getToggleState()); };
+    addAndMakeVisible (invertTempoBox);
+
+    infoLabel.setText (T ("Controladoras prontas: Pioneer DDJ-FLX4, Numark Mixtrack Pro e Hercules DJ Console RMX 2.\n")
+                       + T ("Basta conectar o cabo. A fala acontece quando o controle para de se mexer.\n")
+                       + T ("Outra controladora, ou um botão que você quer trocar: seção Mappers."), juce::dontSendNotification);
     infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
     infoLabel.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (infoLabel);
@@ -860,6 +866,8 @@ void ConfigPanel::ControllerPage::resized()
     statusLabel.setBounds (r.removeFromTop (30));
     r.removeFromTop (8);
     speechBox.setBounds (r.removeFromTop (34));
+    r.removeFromTop (4);
+    invertTempoBox.setBounds (r.removeFromTop (34));
     r.removeFromTop (16);
     infoLabel.setBounds (r.removeFromTop (80));
 }
@@ -877,9 +885,11 @@ ConfigPanel::ConfigPanel()
     addAndMakeVisible (menu);
 
     addSection (T ("Biblioteca"), new LibraryPage());
+    addSection ("Sampler",        new SamplerPage());
     addSection (T ("Efeitos"),    new EffectsPage());
     addSection ("Auto-CAF",       new AutoCafPage());
     addSection ("Controladora",   new ControllerPage());
+    addSection ("Mappers",        new MappersPage());
     addSection (T ("Aparência"),  new AppearancePage());
 
     menu.updateContent();
@@ -960,6 +970,10 @@ void ConfigPanel::focusCurrentPage()
         page4->focusFirst();
     else if (auto* page5 = dynamic_cast<ControllerPage*> (content))
         page5->focusFirst();
+    else if (auto* page6 = dynamic_cast<SamplerPage*> (content))
+        page6->focusFirst();
+    else if (auto* page7 = dynamic_cast<MappersPage*> (content))
+        page7->focusFirst();
 }
 
 void ConfigPanel::selectedRowsChanged (int lastRowSelected)

@@ -1,0 +1,84 @@
+#pragma once
+
+#include <JuceHeader.h>
+#include <vector>
+
+namespace cafdj
+{
+    /** O que um botao, fader ou knob de qualquer controladora pode fazer no CAF-DJ.
+        Usado pelos mapas prontos (Numark Mixtrack Pro, Hercules DJ Console RMX 2)
+        e pelos mapeamentos feitos pelo proprio usuario (Config, secao Mappers). */
+    enum class Act
+    {
+        // Botoes de deck
+        play, cue, cuePlay, toStart, backspin, load, pfl,
+        hotCue, hotCueClear, hotCueDeleteMode,
+        loopIn, loopOut, reloop, loopHalf, loopDouble, autoLoop,
+        effect, eqKill, seekBack, seekForward, bendDown, bendUp,
+        // Faders e knobs de deck
+        volume, tempo, eq, filter, trim, effectDepth, echoTime, jog,
+        // Gerais
+        crossfader, headMix, masterVolume, phonesVolume,
+        browse, browseEnter, browseUp, sample, effectsOff,
+        notAvailable
+    };
+
+    /** Como o controle manda o valor. */
+    enum class Style
+    {
+        button,         // aperta (nota ou CC com valor > 0)
+        absolute,       // fader ou knob comum, 0 a 127
+        absoluteInvert, // ao contrario (127 = esquerda)
+        msb14,          // fader de 14 bits: parte alta neste codigo...
+        lsb14,          // ...e parte baixa em outro
+        relative        // knob sem fim ou jog: 1 a 63 para um lado, 65 a 127 para o outro
+    };
+
+    struct MapEntry
+    {
+        int status = 0;         // 0x90 (nota) ou 0xB0 (CC) com o canal MIDI; notas 0x80 contam como 0x90
+        int data1 = 0;
+        Act act = Act::notAvailable;
+        int deck = 0;           // 0 = A, 1 = B
+        int param = 0;          // numero do hot cue, banda do EQ, efeito, sample...
+        Style style = Style::button;
+        double amount = 0.0;    // tamanho do loop automatico, por exemplo
+    };
+
+    /** Uma acao que o usuario pode ensinar no Mappers. */
+    struct ActionInfo
+    {
+        juce::String id;        // nome fixo, usado no arquivo (ex.: "play_A")
+        juce::String label;     // o que o NVDA fala (ex.: "Play A")
+        Act act;
+        int deck;
+        int param;
+        bool continuous;        // fader/knob (true) ou botao (false)
+        bool relative;          // knob sem fim / jog
+        double amount = 0.0;
+    };
+
+    namespace ControllerMap
+    {
+        /** Todas as acoes que podem ser ensinadas, na ordem da lista do Mappers. */
+        const std::vector<ActionInfo>& actions();
+        const ActionInfo* findAction (const juce::String& id);
+
+        /** Mapa pronto para uma controladora conhecida (vazio se nao houver). */
+        std::vector<MapEntry> builtIn (const juce::String& deviceName);
+        /** Nome amigavel se for uma controladora conhecida, ou vazio. */
+        juce::String knownModel (const juce::String& deviceName);
+
+        /** Mapeamentos do usuario, guardados em %APPDATA%\CAF-DJ\mapeamentos.xml. */
+        struct UserEntry { int status; int data1; juce::String actionId; };
+        std::vector<UserEntry> userMap (const juce::String& deviceName);
+        void setUserMap (const juce::String& deviceName, const std::vector<UserEntry>&);
+        bool hasUserMap (const juce::String& deviceName);
+
+        /** Transforma um mapeamento do usuario em entrada pronta para usar. */
+        bool toEntry (const UserEntry&, MapEntry& out);
+
+        /** "nota 11, canal 1" ou "controle 19, canal 2". */
+        juce::String describeMidi (int status, int data1);
+    }
+}

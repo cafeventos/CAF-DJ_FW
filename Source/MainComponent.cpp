@@ -240,7 +240,7 @@ void MainComponent::activateWindowAndFocus (bool firstTime)
 
             // Controladora ja ligada ao abrir: o aviso vem junto com a saudacao.
             if (safe->controller != nullptr && safe->controller->connectedName().isNotEmpty())
-                welcome << T (" DDJ-FLX4 conectada.");
+                welcome << " " << safe->controller->connectedName() << T (" conectada.");
 
             if (! isNvdaConnected())
                 welcome << T (" Aviso: ligação direta com o NVDA não encontrada.");
@@ -332,8 +332,13 @@ void MainComponent::getNextAudioBlock (const juce::AudioSourceChannelInfo& buffe
     if (m + 1 >= outChannels)
         m = 0;
 
+    // Volume master (knob da controladora; a FLX4 controla o dela direto na placa).
+    const float mv = masterVolume.load();
+
     for (int ch = 0; ch < juce::jmin (2, outChannels - m); ++ch)
-        out.copyFrom (m + ch, start, masterBuffer, ch, 0, n);
+        out.copyFromWithRamp (m + ch, start, masterBuffer.getReadPointer (ch), n, lastMasterVolume, mv);
+
+    lastMasterVolume = mv;
 
     // ...e os fones recebem a pre-escuta, antes do volume, misturada com o master
     // pelo knob de mixagem do fone.
@@ -349,6 +354,11 @@ void MainComponent::getNextAudioBlock (const juce::AudioSourceChannelInfo& buffe
                 if (engines[d]->isHeadphoneCue())
                     out.addFrom (h + ch, start, deckBuffers[d], ch, 0, n, 1.0f - mix);
         }
+
+        const float pv = phonesVolume.load();
+        out.applyGainRamp (h, start, n, lastPhonesVolume, pv);
+        out.applyGainRamp (h + 1, start, n, lastPhonesVolume, pv);
+        lastPhonesVolume = pv;
     }
 
     // Mede o volume que sai, para o DJ avatar dancar no ritmo.
@@ -406,6 +416,19 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     {
         if (mods.isCtrlDown() && ! mods.isAltDown())  { deckA.chooseFile(); return true; }
         if (mods.isAltDown() && ! mods.isCtrlDown())  { deckB.chooseFile(); return true; }
+    }
+
+    // Sampler: Ctrl+1 a Ctrl+8. Parado, toca; tocando, para.
+    if (mods.isCtrlDown() && ! mods.isAltDown() && ! mods.isShiftDown() && code >= '1' && code <= '8')
+    {
+        const int slot = code - '1';
+
+        if (! sampler.hasSound (slot))
+            announce ("Sample " + juce::String (slot + 1) + " vazio");
+        else
+            sampler.toggle (slot);
+
+        return true;
     }
 
     // Backspin: Ctrl+E (Deck A) e Ctrl+I (Deck B), sem aviso falado.
@@ -582,6 +605,19 @@ juce::String MainComponent::helpText()
         "Jog: tocando, empurra ou segura o andamento; parado, anda pela faixa. Shift+jog anda mais rápido\n"
         "A fala da controladora pode ser desligada em Config, seção Controladora\n"
         "\n"
+        "NUMARK MIXTRACK PRO E HERCULES DJ CONSOLE RMX 2\n"
+        "Funcionam ao conectar o cabo: Play, Cue, fone, Load, faders, EQ, crossfader, jog, hot cues, loops, efeitos e biblioteca\n"
+        "Numark: Delete e depois o hot cue apaga; Scratch faz backspin; knobs do efeito: nível do Eco, tempo do Eco e Gain\n"
+        "Se o tempo acelerar para o lado errado: Config, seção Controladora, Inverter o fader de tempo\n"
+        "\n"
+        "MAPPERS (Config, seção Mappers)\n"
+        "Escolha a controladora, ande pela lista de funções e aperte Enter ou Aprender. Mexa o controle da mesa: o CAF-DJ fala o que ficou ligado\n"
+        "Esc cancela. Delete apaga o mapeamento da função. O que você ensina vale mais que o mapa pronto\n"
+        "\n"
+        "SAMPLER PELO TECLADO\n"
+        "Ctrl+1 a Ctrl+8: toca o sample; apertando de novo, para\n"
+        "Config, seção Sampler: Carregar copia os sons para a pasta Samples; Renomear (Enter na lista) e Remover (Delete na lista)\n"
+        "\n"
         "MIXER\n"
         "1 e 2: diminuir e aumentar o volume A\n"
         "9 e 0: diminuir e aumentar o volume B\n"
@@ -592,7 +628,7 @@ juce::String MainComponent::helpText()
         "GERAL\n"
         "F1: esta ajuda\n"
         "F2: tela Áudio: tipo de driver, Placa, Master e Fones (par de canais de cada um: 1 e 2, 3 e 4...), taxa, buffer e botão Default\n"
-        "F3: tela Config. No menu, setas para cima e para baixo escolhem a seção (Biblioteca, Efeitos, Auto-CAF, Aparência) e Tab vai para os controles. Ctrl+Tab também troca de seção\n"
+        "F3: tela Config. No menu, setas para cima e para baixo escolhem a seção (Biblioteca, Sampler, Efeitos, Auto-CAF, Controladora, Mappers, Aparência) e Tab vai para os controles. Ctrl+Tab também troca de seção\n"
         "F5: Biblioteca. Setas andam, Enter entra na pasta, Backspace volta, Ctrl+L carrega no Deck A, Alt+L no Deck B\n"
         "F4: Auto-CAF, a mixagem automática. O botão vira Auto-CAF On enquanto ela está ligada\n"
         "Shift+F4: fala a faixa do Auto-CAF e quanto falta para a lista acabar (ou Função Off)\n"
@@ -699,6 +735,20 @@ void MainComponent::setupController()
     a.autoLoop      = [deck] (int d, double seconds)    { deck (d).autoLoop (seconds); };
     a.isLoopActive  = [eng] (int d)                     { return eng (d).getLoop().isActive(); };
 
+    a.cuePlay = [deck] (int d)                  { deck (d).cuePlay(); };
+    a.seek    = [deck] (int d, double seconds)  { deck (d).seek (seconds); };
+    a.bend    = [eng] (int d, double percent)   { if (eng (d).isPlaying()) eng (d).nudge (percent); };
+    a.setMasterVolume = [this] (double v)
+    {
+        masterVolume.store ((float) (v * v));     // curva parecida com a de um knob de volume
+        return T ("Master ") + juce::String (juce::roundToInt (v * 100.0)) + "%";
+    };
+    a.setPhonesVolume = [this] (double v)
+    {
+        phonesVolume.store ((float) (v * v));
+        return T ("Volume do fone ") + juce::String (juce::roundToInt (v * 100.0)) + "%";
+    };
+
     a.browse      = [this] (int delta) { return library.move (delta); };
     a.browseEnter = [this]             { return library.enter(); };
     a.browseUp    = [this]             { return library.up(); };
@@ -760,7 +810,7 @@ void MainComponent::showLibrary()
 
 void MainComponent::showConfig()
 {
-    openDialog (new ConfigPanel(), T ("Config. Menu: Biblioteca, 1 de 4. Setas escolhem a seção, Tab vai para os controles"), this);
+    openDialog (new ConfigPanel(), T ("Config. Menu: Biblioteca, 1 de 7. Setas escolhem a seção, Tab vai para os controles"), this);
 }
 
 void MainComponent::showAudioSettings()
