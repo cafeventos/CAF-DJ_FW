@@ -12,7 +12,8 @@ namespace cafdj
 {
     /** A janela principal: Deck A (verde), Mixer (azul e branco), Deck B (amarelo). */
     class MainComponent : public juce::AudioAppComponent,
-                          private juce::Timer
+                          private juce::Timer,
+                          private juce::ChangeListener
     {
     public:
         MainComponent();
@@ -39,6 +40,9 @@ namespace cafdj
 
     private:
         void timerCallback() override;
+        /** A lista de placas mudou (ligou ou desligou uma): a placa preferida volta sozinha. */
+        void changeListenerCallback (juce::ChangeBroadcaster*) override;
+        bool restoringDevice = false;
         void showHelp();
         void showAudioSettings();
         void showConfig();
@@ -80,6 +84,7 @@ namespace cafdj
         std::atomic<double> worstBlockMs { 0.0 }, blockBudgetMs { 0.0 };
         std::atomic<int> slowBlocks { 0 }, lateCallbacks { 0 }, totalBlocks { 0 }, limiterBlocks { 0 }, invalidFixes { 0 };
         float limiterGain = 1.0f, lastLimiterGain = 1.0f;
+        std::atomic<float> deckPeak[2] { 0.0f, 0.0f }, deckTrimmedPeak[2] { 0.0f, 0.0f }, deckOutPeak[2] { 0.0f, 0.0f };
         double lastCallbackMs = 0.0;
         juce::String audioDiagnosis (bool reset);
 

@@ -672,6 +672,14 @@ void DeckPanel::announceStatus()
 
     s << T ("Tempo ") << tempoText() << ".";
 
+    // Trim fora do 0 dB: avisa (no mudo, o deck nao sai nas caixas).
+    const float trim = engine.getTrimGain();
+
+    if (trim <= 0.0f)
+        s << T (" Trim no mudo!");
+    else if (std::abs (juce::Decibels::gainToDecibels (trim)) >= 0.5f)
+        s << T (" Trim ") << (trim > 1.0f ? "+" : "") << juce::roundToInt (juce::Decibels::gainToDecibels (trim)) << " dB.";
+
     juce::StringArray fxOn;
 
     for (int i = 0; i < DeckEffects::numEffects; ++i)

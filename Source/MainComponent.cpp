@@ -4,6 +4,7 @@
 #include "Platform.h"
 #include "Settings.h"
 #include "AutoCafPanel.h"
+#include "AudioMemory.h"
 
 namespace cafdj
 {
@@ -210,6 +211,12 @@ MainComponent::MainComponent()
     // (padrao: master nos canais 1 e 2, fones nos canais 3 e 4, quando a placa tem).
     setAudioChannels (0, 8, saved.get());
 
+    // A ultima placa configurada volta sozinha, mesmo que o Windows tenha mudado o numero
+    // dela ("Linha (2- DDJ-FLX4)" virou "Linha (3- DDJ-FLX4)"), com o master e os fones dela.
+    AudioMemory::restorePreferred (deviceManager);
+    AudioMemory::applyRouting (deviceManager);
+    deviceManager.addChangeListener (this);
+
     startTimerHz (16);
     setupController();
 
@@ -260,6 +267,12 @@ void MainComponent::activateWindowAndFocus (bool firstTime)
             if (! isNvdaConnected())
                 welcome << T (" Aviso: ligação direta com o NVDA não encontrada.");
 
+            // Placa com saida de fone, mas master e fones no mesmo par: o fone fica mudo.
+            if (auto* device = safe->deviceManager.getCurrentAudioDevice())
+                if (device->getActiveOutputChannels().countNumberOfSetBits() >= 4
+                    && Settings::masterPair() == Settings::phonesPair())
+                    welcome << T (" Atenção: fones desligados, estão no mesmo par do master. Ajuste em F2.");
+
             announce (welcome, false);
         });
     });
@@ -267,6 +280,7 @@ void MainComponent::activateWindowAndFocus (bool firstTime)
 
 MainComponent::~MainComponent()
 {
+    deviceManager.removeChangeListener (this);
     controller.reset();
     stopTimer();
     shutdownAudio();
@@ -330,6 +344,42 @@ juce::String MainComponent::audioDiagnosis (bool reset)
           << T (". Limitador agiu em ") << limiterBlocks.load() << T (" blocos")
           << T (". Valores inválidos corrigidos: ") << invalidFixes.load() << ".";
 
+    // Cada deck, etapa por etapa: onde o som some?
+    DeckEngine* engines[2] = { &engineA, &engineB };
+    auto pct = [] (float v) { return juce::String (juce::roundToInt (v * 100.0f)) + "%"; };
+
+    for (int d = 0; d < 2; ++d)
+    {
+        auto& e = *engines[d];
+        s << T (" Deck ") << (d == 0 ? "A" : "B") << ": ";
+
+        if (! e.isLoaded())
+        {
+            s << T ("vazio.");
+            continue;
+        }
+
+        s << (e.isPlaying() ? T ("tocando") : T ("parado"))
+          << T (", som da faixa ") << pct (deckPeak[d].load())
+          << T (", depois do Trim ") << pct (deckTrimmedPeak[d].load())
+          << T (", volume vezes crossfader ") << pct (e.getMasterGain())
+          << T (", para as caixas ") << pct (deckOutPeak[d].load());
+
+        juce::StringArray fx;
+
+        for (int i = 0; i < DeckEffects::numEffects; ++i)
+            if (e.getEffects().isOn ((DeckEffects::Effect) i))
+                fx.add (DeckEffects::nameOf ((DeckEffects::Effect) i));
+
+        if (! fx.isEmpty())
+            s << T (", efeitos ") << fx.joinIntoString (", ");
+
+        if (e.getLoop().isActive())
+            s << T (", loop ligado");
+
+        s << ".";
+    }
+
     // Guarda tambem num arquivo, para mandar junto com o relato.
     auto log = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
                    .getChildFile ("CAF-DJ").getChildFile ("diagnostico.txt");
@@ -344,6 +394,13 @@ juce::String MainComponent::audioDiagnosis (bool reset)
         totalBlocks.store (0);
         limiterBlocks.store (0);
         invalidFixes.store (0);
+
+        for (int d = 0; d < 2; ++d)
+        {
+            deckPeak[d].store (0.0f);
+            deckTrimmedPeak[d].store (0.0f);
+            deckOutPeak[d].store (0.0f);
+        }
     }
 
     return s;
@@ -373,6 +430,9 @@ void MainComponent::renderAudio (const juce::AudioSourceChannelInfo& bufferToFil
         juce::AudioSourceChannelInfo info (&buf, 0, n);
         engines[d]->output().getNextAudioBlock (info);
 
+        // Diagnostico: o som que sai da faixa (ja com EQ e efeitos)...
+        deckPeak[d].store (juce::jmax (deckPeak[d].load(), buf.getMagnitude (0, n)));
+
         // Protecao: se aparecer um valor invalido, o deck nao fica mudo para sempre.
         if (hasInvalid (buf, 2, n))
         {
@@ -385,6 +445,11 @@ void MainComponent::renderAudio (const juce::AudioSourceChannelInfo& bufferToFil
         const float trim = engines[d]->getTrimGain();
         buf.applyGainRamp (0, n, lastTrim[d], trim);
         lastTrim[d] = trim;
+
+        // ...depois do Trim, e o que vai para as caixas (com volume e crossfader).
+        const float trimmed = buf.getMagnitude (0, n);
+        deckTrimmedPeak[d].store (juce::jmax (deckTrimmedPeak[d].load(), trimmed));
+        deckOutPeak[d].store (juce::jmax (deckOutPeak[d].load(), trimmed * engines[d]->getMasterGain()));
     }
 
     // ...o master recebe cada deck com volume e crossfader, sem estalos, mais o sampler...
@@ -673,6 +738,26 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     }
 
     return false;
+}
+
+void MainComponent::changeListenerCallback (juce::ChangeBroadcaster*)
+{
+    if (restoringDevice)
+        return;
+
+    // Depois que a mudanca termina, confere se a placa preferida apareceu.
+    juce::Component::SafePointer<MainComponent> safe (this);
+    juce::Timer::callAfterDelay (1500, [safe]
+    {
+        if (safe == nullptr || safe->restoringDevice)
+            return;
+
+        const juce::ScopedValueSetter<bool> guard (safe->restoringDevice, true);
+        const auto name = AudioMemory::restorePreferred (safe->deviceManager);
+
+        if (name.isNotEmpty())
+            announce (T ("Placa ") + name + T (" conectada. ") + AudioSettingsPanel::describe (safe->deviceManager), false);
+    });
 }
 
 void MainComponent::timerCallback()

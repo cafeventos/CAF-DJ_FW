@@ -53,6 +53,7 @@ target_sources(CAFDJ PRIVATE
     Source/MixerPanel.cpp
     Source/WaveformView.cpp
     Source/Dialogs.cpp
+    Source/AudioMemory.cpp
     Source/ConfigPages.cpp
     Source/Settings.cpp
     Source/Platform.cpp

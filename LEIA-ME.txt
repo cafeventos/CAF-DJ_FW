@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.16.3 - protótipo
+Versão 0.16.4 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -161,6 +161,15 @@ exemplo, "Auto-CAF, faixa 2 de 10: nome da música".
 "Parar Auto-CAF" para só a automação: a música continua e os decks voltam a
 ser seus. Se um deck já estiver tocando quando você der Play, o Auto-CAF
 entra com uma transição a partir dele.
+
+MEMÓRIA DAS PLACAS DE SOM
+O CAF-DJ lembra a configuração de cada placa: tipo de driver, taxa, buffer,
+Master e Fones. A última placa configurada volta sozinha ao abrir o programa,
+ou quando ela é ligada com o programa aberto ("Placa Linha (DDJ-FLX4)
+conectada"). O Windows muda o nome da placa conforme a porta USB ("Linha (2-
+DDJ-FLX4)", "Linha (3- DDJ-FLX4)"); o CAF-DJ ignora esse número e reconhece a
+mesma placa. Ao abrir, se Master e Fones estiverem no mesmo par numa placa com
+saída de fone, ele avisa.
 
 PRÉ-ESCUTA (FONE)
 Com uma placa de som de 4 saídas ou mais, como a da DDJ-FLX4, o master e o
@@ -348,8 +357,10 @@ F3: tela Config. À esquerda há um menu de seções: setas para cima e para
     Seção Aparência: ligar ou desligar o DJ avatar.
 F5: Biblioteca (veja acima)
 Shift+F2: diagnóstico do áudio. Fala quanto tempo cada bloco de som levou, se
-    a placa ficou esperando, quantas vezes o limitador agiu e se algum valor
-    inválido foi corrigido. Se o som picotar ou parar, aperte Shift+F2 logo
+    a placa ficou esperando, quantas vezes o limitador agiu, se algum valor
+    inválido foi corrigido e, para cada deck, o som em cada etapa: o som da
+    faixa, depois do Trim, o volume vezes o crossfader e o que vai para as
+    caixas. Se o som picotar ou parar, aperte Shift+F2 logo
     depois e conte o que ele falou. Cada diagnóstico fica guardado no arquivo
     diagnostico.txt, na pasta %APPDATA%\CAF-DJ.
 Limitador: quando os dois decks somados (com efeitos e sampler) passariam do
@@ -380,6 +391,13 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.16.4:
+- Ao reabrir o CAF-DJ (ou religar a FLX4 em outra porta USB), a placa volta
+  configurada, com Master e Fones como estavam?
+- A tecla L avisa quando o Trim está fora do 0 dB ou no mudo.
+- Deck B sem som: toque uma faixa no Deck B, aperte Shift+F2 e conte o que
+  ele falou sobre o Deck B.
 
 Novidades da 0.16.2:
 - Com a DDJ-FLX4: tocar uma faixa e mexer o crossfader. O som continua firme?

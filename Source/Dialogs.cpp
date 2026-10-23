@@ -3,6 +3,7 @@
 #include "Theme.h"
 #include "Settings.h"
 #include "Controller.h"
+#include "AudioMemory.h"
 
 namespace cafdj
 {
@@ -169,6 +170,9 @@ void AudioSettingsPanel::save()
         file.getParentDirectory().createDirectory();
         xml->writeTo (file);
     }
+
+    // Lembra tudo desta placa, para ela voltar igual na proxima vez.
+    AudioMemory::remember (dm);
 }
 
 void AudioSettingsPanel::changeListenerCallback (juce::ChangeBroadcaster*)
@@ -269,6 +273,10 @@ juce::String AudioSettingsPanel::applySetup (juce::AudioDeviceManager::AudioDevi
         const juce::ScopedValueSetter<bool> guard (updating, true);
         error = dm.setAudioDeviceSetup (setup, true);
     }
+
+    if (error.isEmpty())
+        AudioMemory::remember (dm);
+
     refresh();
     return error;
 }
@@ -283,6 +291,8 @@ void AudioSettingsPanel::typeChosen()
         const juce::ScopedValueSetter<bool> guard (updating, true);
         dm.setCurrentAudioDeviceType (name, true);
     }
+    AudioMemory::applyRouting (dm);
+    AudioMemory::remember (dm);
     refresh();
     announce (T ("Ativo: ") + describe (dm), false);
 }
@@ -299,7 +309,15 @@ void AudioSettingsPanel::deviceChosen()
 
     const auto error = applySetup (setup);
     if (error.isNotEmpty())
+    {
         announce (T ("Não foi possível usar esta saída: ") + error);
+        return;
+    }
+
+    // Placa ja conhecida: master e fones voltam como estavam nela.
+    AudioMemory::applyRouting (dm);
+    AudioMemory::remember (dm);
+    refresh();
 }
 
 void AudioSettingsPanel::rateChosen()
@@ -347,6 +365,7 @@ void AudioSettingsPanel::routingChosen()
 
     Settings::setMasterPair (masterBox.getSelectedIndex());
     Settings::setPhonesPair (phonesBox.getSelectedIndex());
+    AudioMemory::remember (dm);
 
     if (auto* device = dm.getCurrentAudioDevice())
     {
@@ -373,6 +392,7 @@ void AudioSettingsPanel::restoreDefaults()
 
     Settings::setMasterPair (0);
     Settings::setPhonesPair (1);
+    AudioMemory::remember (dm);
 
     file.deleteFile();
     refresh();
