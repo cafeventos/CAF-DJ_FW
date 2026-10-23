@@ -439,28 +439,36 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         return true;
     }
 
-    // Tom do sampler: Alt+Igual baixa, Alt+Mais (teclado numerico) sobe, Ctrl+Shift+0 volta ao original.
-    // Volume do sampler: Shift+Igual diminui, Shift+Mais (teclado numerico) aumenta.
+    // Tom do sampler: Alt+Menos baixa, Alt+Igual sobe, Alt+0 volta ao original.
+    // Volume do sampler: Shift+Menos diminui, Shift+Igual aumenta.
+    // Vale a tecla do teclado principal (menos/hifen e igual/mais) e tambem as do teclado numerico.
+    // O Windows pode entregar essas teclas de jeitos diferentes, conforme o teclado (ABNT2, notebook):
+    // por isso confere o codigo da tecla, o caractere e o codigo do Windows.
     {
-        const bool equalsKey = code == '=' || code == '+';
-        const bool plusKey = code == juce::KeyPress::numberPadAdd;
+        const auto ch = key.getTextCharacter();
+        const bool minusKey = code == '-' || code == '_' || code == 0xBD || code == juce::KeyPress::numberPadSubtract
+                              || ch == '-' || ch == '_';
+        const bool plusKey  = code == '=' || code == '+' || code == 0xBB || code == juce::KeyPress::numberPadAdd
+                              || ch == '=' || ch == '+';
 
-        if ((equalsKey || plusKey) && ! mods.isCtrlDown())
+        if ((minusKey || plusKey) && ! mods.isCtrlDown())
         {
+            const int direction = plusKey ? 1 : -1;
+
             if (mods.isAltDown() && ! mods.isShiftDown())
             {
-                announce (sampler.nudgePitch (plusKey ? 1 : -1));
+                announce (sampler.nudgePitch (direction));
                 return true;
             }
 
             if (mods.isShiftDown() && ! mods.isAltDown())
             {
-                announce (sampler.nudgeVolume (plusKey ? 1 : -1));
+                announce (sampler.nudgeVolume (direction));
                 return true;
             }
         }
 
-        if (mods.isCtrlDown() && mods.isShiftDown() && ! mods.isAltDown() && (code == '0' || code == ')'))
+        if (mods.isAltDown() && ! mods.isCtrlDown() && ! mods.isShiftDown() && code == '0')
         {
             announce (sampler.resetPitch());
             return true;
@@ -653,9 +661,10 @@ juce::String MainComponent::helpText()
         "SAMPLER PELO TECLADO (32 sons, 4 páginas de 8)\n"
         "Ctrl+1 a Ctrl+8: toca o som do pad da página atual; apertando de novo, para\n"
         "Ctrl+Page Down e Ctrl+Page Up: próxima página e página anterior do sampler\n"
-        "Alt+Igual: baixa o tom do sampler 1 semitom; Alt+Mais (teclado numérico): sobe 1 semitom; Ctrl+Shift+0: tom original\n"
+        "Alt+Menos: baixa o tom do sampler 1 semitom; Alt+Igual: sobe 1 semitom; Alt+0: tom original\n"
         "O tom muda sem mudar a velocidade do playback\n"
-        "Shift+Igual e Shift+Mais (teclado numérico): diminuir e aumentar o volume do sampler\n"
+        "Shift+Menos e Shift+Igual: diminuir e aumentar o volume do sampler\n"
+        "Menos é a tecla do hífen e Igual a do sinal de mais, no teclado principal (as do teclado numérico também valem)\n"
         "Na FLX4, o botão SAMPLER apertado de novo troca de página\n"
         "Config, seção Sampler: Carregar copia os sons para a pasta Samples; Lugar escolhe a página e o pad de cada som; Renomear (Enter na lista) e Remover (Delete na lista)\n"
         "\n"

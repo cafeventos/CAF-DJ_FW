@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.16 - protótipo
+Versão 0.16.1 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -270,19 +270,19 @@ SAMPLER PELO TECLADO
 Ctrl+1 a Ctrl+8: toca o som do pad 1 a 8 da página atual; apertando de novo,
     para.
 Ctrl+Page Down e Ctrl+Page Up: próxima página e página anterior do sampler.
-Alt+Igual: baixa o tom do sampler em 1 semitom; Alt+Mais (o + do teclado
-    numérico) sobe 1 semitom; até 6 semitons para cada lado.
-Ctrl+Shift+0: tom do sampler original.
+Alt+Menos: baixa o tom do sampler em 1 semitom; Alt+Igual sobe 1 semitom;
+    até 6 semitons para cada lado.
+Alt+0: tom do sampler original.
     O tom muda sem mudar a velocidade: o playback continua no mesmo andamento,
     só fica mais grave ou mais agudo, para acompanhar o cantor. Fora do tom
     original, o som começa um pouquinho depois do toque (cerca de 0,1
     segundo), o tempo que o processamento precisa.
-Shift+Igual e Shift+Mais (teclado numérico): diminuir e aumentar o volume do
-    sampler, de 10 em 10%.
-O tom e o volume valem para todos os sons do sampler. O volume fica guardado;
-o tom volta ao original quando o CAF-DJ abre.
-Observação: em alguns Windows, Ctrl+Shift+0 é usado para trocar o idioma do
-teclado. Se não funcionar, use Alt+Igual e Alt+Mais até voltar ao original.
+Shift+Menos e Shift+Igual: diminuir e aumentar o volume do sampler, de 10 em
+    10%.
+Menos é a tecla do hífen e Igual a do sinal de mais, no teclado principal
+(bom para notebook); as teclas - e + do teclado numérico também valem.
+O tom e o volume valem para todos os sons do sampler e voltam ao padrão
+(tom original, volume 80%) sempre que o CAF-DJ abre.
 
 MIXER
 1 e 2: diminuir e aumentar o volume A
@@ -356,9 +356,10 @@ O QUE TESTAR E CONTAR
 Novidades da 0.16:
 - Sampler: 4 páginas; o botão SAMPLER e Ctrl+Page Down trocam de página?
 - Config, seção Sampler: a caixa Lugar coloca o som no pad escolhido?
-- Alt+Igual, Alt+Mais e Ctrl+Shift+0: o tom muda sem mudar a velocidade?
+- Alt+Menos, Alt+Igual e Alt+0: o tom muda sem mudar a velocidade?
   A qualidade do som serve para o cantor?
-- Shift+Igual e Shift+Mais: o volume do sampler muda?
+- Shift+Menos e Shift+Igual: o volume do sampler muda?
+- Ao reabrir, o tom e o volume do sampler voltam ao padrão?
 
 Novidades da 0.15:
 - Numark Mixtrack Pro: os botões, faders, knobs e o jog fazem o certo? O

@@ -45,7 +45,7 @@ Sampler::Sampler()
 {
     currentSampler = this;
     formats.registerBasicFormats();
-    volume.store (Settings::samplerVolume());
+    // Tom e volume voltam ao padrao sempre que o CAF-DJ abre (tom original, volume 80%).
     lastVolume = volume.load();
     diskThread.startThread (juce::Thread::Priority::high);
 }
@@ -333,7 +333,6 @@ juce::String Sampler::nudgeVolume (int direction)
 {
     const float v = juce::jlimit (0.0f, 1.0f, std::round (volume.load() * 10.0f + (float) direction) / 10.0f);
     volume.store (v);
-    Settings::setSamplerVolume (v);
     return T ("Volume do sampler ") + juce::String (juce::roundToInt (v * 100.0f)) + "%";
 }
 
