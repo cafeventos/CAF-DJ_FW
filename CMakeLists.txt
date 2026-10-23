@@ -5,6 +5,10 @@ project(CAFDJ VERSION 0.1.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# Windows: o "runtime" do Visual C++ vai dentro do CAF-DJ.exe.
+# Assim o programa roda em qualquer Windows 10/11, sem instalar o Visual C++ Redistributable.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
 # ---------------------------------------------------------------------------
 # JUCE: baixado automaticamente na primeira compilacao (versao fixa).
 # ---------------------------------------------------------------------------

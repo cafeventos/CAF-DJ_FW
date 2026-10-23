@@ -1,9 +1,29 @@
 CAF-DJ for Windows
-Versão 0.16.2 - protótipo
+Versão 0.16.3 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
-COMO GERAR O PROGRAMA
+COMO USAR (NÃO PRECISA INSTALAR)
+
+1. Extraia o arquivo zip inteiro numa pasta, por exemplo na Área de Trabalho
+   (no Explorer: menu de contexto do zip, Extrair tudo). Não abra o programa
+   de dentro do zip.
+2. Na pasta extraída, abra o CAF-DJ.exe. Os arquivos nvdaControllerClient.dll,
+   LEIA-ME.txt e LICENCA.txt precisam ficar na mesma pasta do CAF-DJ.exe.
+3. Na primeira vez, o Windows pode mostrar o aviso "O Windows protegeu o seu
+   computador", porque o programa é novo e ainda não tem assinatura digital.
+   Escolha "Mais informações" e depois "Executar assim mesmo".
+4. Para atualizar, basta trocar a pasta pela versão nova. As configurações, os
+   hot cues e os mapeamentos ficam guardados em %APPDATA%\CAF-DJ e continuam
+   valendo.
+
+Requisitos: Windows 10 ou 11 de 64 bits. O NVDA é recomendado; sem ele, a
+fala sai pela voz do Windows. Controladora: instale o driver do fabricante
+quando ele existir (a Hercules DJ Console RMX 2, por exemplo, precisa do
+driver da Hercules para aparecer como placa de som e como MIDI no Windows).
+
+
+PARA QUEM QUISER COMPILAR (GERAR O PROGRAMA A PARTIR DO CÓDIGO)
 
 1. Extraia este arquivo zip numa pasta, por exemplo na Área de Trabalho.
 2. Entre na pasta CAF-DJ e abra o arquivo compilar.bat (Enter ou dois cliques).
