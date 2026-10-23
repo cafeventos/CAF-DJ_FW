@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.15 - protótipo
+Versão 0.16 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -195,15 +195,17 @@ o modo ("Hot Cue, A", "Sampler, B, 5 sons").
   Shift + pad apaga e confirma: "Pad A3 vazio". Os hot cues ficam guardados:
   ao carregar a mesma faixa outro dia, eles voltam, e o aviso de carregar diz
   quantos hot cues a faixa tem. Pads com hot cue ficam acesos.
-- SAMPLER: 8 sons para tocar por cima da música: vinhetas, buzinas, efeitos
-  e também playbacks longos para o MC cantar em cima. Crie uma pasta chamada
-  Samples dentro da pasta padrão das músicas (com a Biblioteca em D:\, fica
-  D:\Samples) e coloque nela até 8 arquivos de áudio; eles entram nos pads em
-  ordem alfabética (dica: comece os nomes com 01, 02, 03...). Sons de até 30
-  segundos ficam na memória e tocam na hora; os mais longos tocam direto do
-  disco, sem limite de duração. O jeito mais fácil de montar a pasta é a
-  seção Sampler do Config (F3), veja abaixo. Apertar o botão
-  SAMPLER relê a pasta. Os pads de um deck e do outro tocam os mesmos 8 sons.
+- SAMPLER: até 32 sons, em 4 páginas de 8, para tocar por cima da música:
+  vinhetas, buzinas, efeitos e também playbacks longos para o MC cantar em
+  cima. Os sons ficam na pasta Samples, dentro da pasta padrão das músicas
+  (com a Biblioteca em D:\, fica D:\Samples). O jeito mais fácil de montar é a
+  seção Sampler do Config (F3), veja abaixo: lá você carrega os sons e escolhe
+  o lugar de cada um. Sons sem lugar escolhido ocupam os lugares livres em
+  ordem alfabética. Sons de até 10 segundos ficam na memória e tocam na hora;
+  os mais longos tocam direto do disco, sem limite de duração.
+  O primeiro toque no botão SAMPLER relê a pasta e fala a página ("Sampler,
+  página 1: 5 sons"); os toques seguintes trocam de página (1, 2, 3, 4, 1...).
+  Os pads de um deck e do outro tocam a mesma página.
   Pad toca do começo; Shift + pad para o som. Pads com som ficam acesos.
 - BEAT JUMP: pula para trás e para frente: 1, 2, 4 e 8 segundos (pads da
   esquerda voltam, da direita avançam). Com Shift, 4 vezes mais. Por enquanto
@@ -265,7 +267,22 @@ Se o tempo acelerar para o lado errado, marque "Inverter o fader de tempo"
 em Config, seção Controladora. Para trocar qualquer botão, use a seção Mappers.
 
 SAMPLER PELO TECLADO
-Ctrl+1 a Ctrl+8: toca o sample 1 a 8; apertando de novo, para.
+Ctrl+1 a Ctrl+8: toca o som do pad 1 a 8 da página atual; apertando de novo,
+    para.
+Ctrl+Page Down e Ctrl+Page Up: próxima página e página anterior do sampler.
+Alt+Igual: baixa o tom do sampler em 1 semitom; Alt+Mais (o + do teclado
+    numérico) sobe 1 semitom; até 6 semitons para cada lado.
+Ctrl+Shift+0: tom do sampler original.
+    O tom muda sem mudar a velocidade: o playback continua no mesmo andamento,
+    só fica mais grave ou mais agudo, para acompanhar o cantor. Fora do tom
+    original, o som começa um pouquinho depois do toque (cerca de 0,1
+    segundo), o tempo que o processamento precisa.
+Shift+Igual e Shift+Mais (teclado numérico): diminuir e aumentar o volume do
+    sampler, de 10 em 10%.
+O tom e o volume valem para todos os sons do sampler. O volume fica guardado;
+o tom volta ao original quando o CAF-DJ abre.
+Observação: em alguns Windows, Ctrl+Shift+0 é usado para trocar o idioma do
+teclado. Se não funcionar, use Alt+Igual e Alt+Mais até voltar ao original.
 
 MIXER
 1 e 2: diminuir e aumentar o volume A
@@ -289,12 +306,15 @@ F3: tela Config. À esquerda há um menu de seções: setas para cima e para
     novo), Cue desliga Auto-CAF e lembrar a última pasta usada no Auto-CAF.
     No campo do tempo: setas mudam de 1 em 1, Page Up e Page Down de 5 em 5,
     ou digite o número.
-    Seção Sampler: a lista dos sons da pasta Samples ("Pad 1: 01 Buzina,
-    3 segundos"). Carregar abre o Explorer e copia os sons escolhidos para a
-    pasta. Depois do primeiro som aparecem Renomear (para pôr 01, 02, 03 e
-    escolher o pad) e Remover (manda para a Lixeira). Na lista, Enter
-    renomeia e Delete remove. Ao renomear: digite o nome e aperte Enter; Esc
-    cancela.
+    Seção Sampler: a lista dos sons, na ordem dos lugares ("Página 1, pad 3:
+    Buzina, 3 segundos"). Carregar abre o Explorer e copia os sons escolhidos
+    para a pasta. Depois do primeiro som aparecem:
+    - Lugar: com Tab a partir da lista; escolha a página e o pad do som
+      escolhido (ou Automático, em ordem alfabética). Se outro som estava
+      naquele lugar, ele vai para o automático, e o CAF-DJ avisa.
+    - Renomear e Remover (manda para a Lixeira). Na lista, Enter renomeia e
+      Delete remove. Ao renomear: digite o nome e aperte Enter; Esc cancela.
+    Não é preciso numerar os nomes: o lugar escolhido fica guardado.
     Seção Controladora: mostra as controladoras conectadas, liga ou desliga
     a fala do que você mexe nelas e inverte o fader de tempo.
     Seção Mappers: você mesmo ensina o que cada controle faz. Escolha a
@@ -332,6 +352,13 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.16:
+- Sampler: 4 páginas; o botão SAMPLER e Ctrl+Page Down trocam de página?
+- Config, seção Sampler: a caixa Lugar coloca o som no pad escolhido?
+- Alt+Igual, Alt+Mais e Ctrl+Shift+0: o tom muda sem mudar a velocidade?
+  A qualidade do som serve para o cantor?
+- Shift+Igual e Shift+Mais: o volume do sampler muda?
 
 Novidades da 0.15:
 - Numark Mixtrack Pro: os botões, faders, knobs e o jog fazem o certo? O
@@ -392,4 +419,5 @@ Novidades da 0.13:
 LICENÇA
 
 CAF-DJ é software livre, sob a licença GNU AGPL versão 3.
-Usa o JUCE (AGPLv3) e o NVDA Controller Client, da NV Access (LGPL 2.1).
+Usa o JUCE (AGPLv3), o NVDA Controller Client, da NV Access (LGPL 2.1), e a
+SoundTouch, de Olli Parviainen (LGPL 2.1), para mudar o tom do sampler.

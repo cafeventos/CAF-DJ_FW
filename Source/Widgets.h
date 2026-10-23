@@ -54,6 +54,7 @@ namespace cafdj
 
         int getSelectedIndex() const        { return index; }
         int getNumOptions() const           { return items.size(); }
+        const juce::StringArray& getItems() const   { return items; }
         juce::String getText() const        { return juce::isPositiveAndBelow (index, items.size()) ? items[index] : juce::String(); }
 
         juce::String describe() const

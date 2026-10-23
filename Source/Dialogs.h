@@ -190,7 +190,7 @@ namespace cafdj
             SpeakingList();
             std::function<int()> rows;
             std::function<juce::String (int)> text;
-            std::function<void (int)> onEnter, onDelete;
+            std::function<void (int)> onEnter, onDelete, onSelectionChanged;
             juce::String emptyText;
             bool quiet = false;
             void speakCurrent();
@@ -199,7 +199,11 @@ namespace cafdj
             int getNumRows() override                       { return rows ? rows() : 0; }
             juce::String getNameForRow (int row) override   { return text ? text (row) : juce::String(); }
             void paintListBoxItem (int row, juce::Graphics&, int width, int height, bool isSelected) override;
-            void selectedRowsChanged (int) override         { if (! quiet) speakCurrent(); }
+            void selectedRowsChanged (int row) override
+            {
+                if (onSelectionChanged) onSelectionChanged (row);
+                if (! quiet) speakCurrent();
+            }
             void returnKeyPressed (int row) override        { if (onEnter) onEnter (row); }
             void deleteKeyPressed (int row) override        { if (onDelete) onDelete (row); }
             bool keyPressed (const juce::KeyPress&) override;
@@ -223,11 +227,16 @@ namespace cafdj
             void removeSelected();
             juce::String rowText (int row) const;
 
-            juce::Label infoLabel, nameLabel;
+            void slotChosen();
+            void syncSlotBox();
+
+            juce::Label infoLabel, nameLabel, slotLabel;
             SpeakingList list;
+            CafSelector slotBox;
             CafButton loadButton, renameButton, removeButton;
             juce::TextEditor nameEditor;
-            juce::Array<juce::File> files;
+            juce::Array<juce::File> files;      // na ordem dos lugares
+            juce::Array<int> fileSlots;         // lugar de cada um (-1 = sem lugar)
             juce::Array<double> durations;
             std::unique_ptr<juce::FileChooser> chooser;
             juce::File renaming;

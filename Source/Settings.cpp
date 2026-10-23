@@ -114,6 +114,11 @@ void setControllerSpeech (bool on)          { file()->setValue ("controllerSpeec
 bool controllerTempoInverted()              { return file()->getBoolValue ("controllerTempoInverted", false); }
 void setControllerTempoInverted (bool on)   { file()->setValue ("controllerTempoInverted", on); file()->saveIfNeeded(); }
 
+juce::String samplerPads()                  { return file()->getValue ("samplerPads"); }
+void setSamplerPads (const juce::String& v) { file()->setValue ("samplerPads", v); file()->saveIfNeeded(); }
+float samplerVolume()                       { return (float) file()->getDoubleValue ("samplerVolume", 0.8); }
+void setSamplerVolume (float v)             { file()->setValue ("samplerVolume", v); }
+
 int masterPair()            { return juce::jlimit (0, 15, file()->getIntValue ("masterPair", 0)); }
 int phonesPair()            { return juce::jlimit (0, 15, file()->getIntValue ("phonesPair", 1)); }
 void setMasterPair (int p)  { file()->setValue ("masterPair", p); masterLive.store (p); }

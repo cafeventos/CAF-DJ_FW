@@ -105,6 +105,22 @@ ConfigPanel::SamplerPage::SamplerPage()
     list.onEnter = [this] (int) { startRename(); };
     addAndMakeVisible (list);
 
+    slotLabel.setText ("Lugar", juce::dontSendNotification);
+    slotLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    addChildComponent (slotLabel);
+
+    {
+        juce::StringArray options { T ("Automático, em ordem alfabética") };
+
+        for (int i = 0; i < Sampler::slots; ++i)
+            options.add (Sampler::slotName (i));
+
+        slotBox.setTitle (T ("Lugar do som"));
+        slotBox.setOptions (options, 0);
+        slotBox.onChange = [this] { slotChosen(); };
+        addChildComponent (slotBox);
+    }
+
     loadButton.setButtonText ("Carregar");
     loadButton.setHelpText (T ("Abre o Explorer. Dá para escolher vários sons de uma vez com Ctrl ou Shift. Eles são copiados para a pasta Samples."));
     loadButton.onClick = [this] { loadFiles(); };
@@ -136,10 +152,14 @@ ConfigPanel::SamplerPage::SamplerPage()
     addChildComponent (nameEditor);
 
     list.setExplicitFocusOrder (1);
-    loadButton.setExplicitFocusOrder (2);
-    renameButton.setExplicitFocusOrder (3);
-    removeButton.setExplicitFocusOrder (4);
-    nameEditor.setExplicitFocusOrder (5);
+    slotBox.setExplicitFocusOrder (2);
+    loadButton.setExplicitFocusOrder (3);
+    renameButton.setExplicitFocusOrder (4);
+    removeButton.setExplicitFocusOrder (5);
+    nameEditor.setExplicitFocusOrder (6);
+
+    // Ao andar pela lista, a caixa Lugar mostra o lugar do som escolhido.
+    list.onSelectionChanged = [this] (int) { syncSlotBox(); };
 
     refresh();
 }
@@ -158,24 +178,90 @@ juce::String ConfigPanel::SamplerPage::rowText (int row) const
         return {};
 
     juce::String s;
+    const int slot = fileSlots[row];
 
-    if (row < Sampler::slots)
-        s << "Pad " << (row + 1) << ": ";
+    if (slot >= 0)
+        s << Sampler::slotName (slot) << ": ";
     else
-        s << T ("Fora dos pads: ");
+        s << T ("Sem lugar (já há 32 sons): ");
 
     s << files[row].getFileNameWithoutExtension();
 
     if (durations[row] > 0.0)
         s << ", " << durationForSpeech (durations[row]);
 
+    if (slot >= 0 && Sampler::chosenSlot (files[row]) == slot)
+        s << T (", lugar escolhido");
+
     return s;
+}
+
+void ConfigPanel::SamplerPage::syncSlotBox()
+{
+    const int row = list.getSelectedRow();
+
+    if (! juce::isPositiveAndBelow (row, files.size()))
+        return;
+
+    // So mostra; nao muda nada.
+    const auto cb = slotBox.onChange;
+    slotBox.onChange = nullptr;
+    slotBox.setOptions (slotBox.getItems(), Sampler::chosenSlot (files[row]) + 1);
+    slotBox.onChange = cb;
+}
+
+void ConfigPanel::SamplerPage::slotChosen()
+{
+    const int row = list.getSelectedRow();
+    auto* sampler = Sampler::current();
+
+    if (sampler == nullptr || ! juce::isPositiveAndBelow (row, files.size()))
+        return;
+
+    const auto file = files[row];
+    const int slot = slotBox.getSelectedIndex() - 1;
+    const auto before = sampler->layout();
+
+    Sampler::chooseSlot (file, slot);
+    sampler->releaseFiles();
+    sampler->reload();
+    refresh();
+    refresh (files.indexOf (file));
+
+    juce::String msg = slotBox.describe();
+
+    // Quem estava naquele lugar foi para o automatico.
+    if (slot >= 0 && before[(size_t) slot] != juce::File() && before[(size_t) slot] != file)
+        msg << ". " << before[(size_t) slot].getFileNameWithoutExtension() << T (" foi para o automático");
+
+    announce (msg);
 }
 
 void ConfigPanel::SamplerPage::refresh (int selectRow)
 {
     auto* sampler = Sampler::current();
-    files = sampler != nullptr ? sampler->folderFiles() : juce::Array<juce::File>();
+    files.clearQuick();
+    fileSlots.clearQuick();
+
+    if (sampler != nullptr)
+    {
+        // Na ordem dos lugares (pagina 1 pad 1, pagina 1 pad 2...); quem nao coube fica no fim.
+        const auto places = sampler->layout();
+
+        for (int i = 0; i < Sampler::slots; ++i)
+            if (places[(size_t) i] != juce::File())
+            {
+                files.add (places[(size_t) i]);
+                fileSlots.add (i);
+            }
+
+        for (auto& f : sampler->folderFiles())
+            if (! files.contains (f))
+            {
+                files.add (f);
+                fileSlots.add (-1);
+            }
+    }
 
     // Duracao de cada som (le so o cabecalho do arquivo).
     durations.clearQuick();
@@ -190,12 +276,14 @@ void ConfigPanel::SamplerPage::refresh (int selectRow)
 
     const auto folder = sampler != nullptr ? sampler->folder() : juce::File();
     infoLabel.setText (T ("Pasta: ") + folder.getFullPathName() + "\n"
-                       + T ("Os 8 primeiros, em ordem alfabética, vão para os pads e para Ctrl+1 a Ctrl+8.\n")
-                       + T ("Na lista: Enter renomeia, Delete remove."), juce::dontSendNotification);
+                       + T ("4 páginas de 8 pads. A caixa Lugar escolhe o pad de cada som; os outros entram em ordem alfabética.\n")
+                       + T ("Na lista: Enter renomeia, Delete remove. Ctrl+Page Down troca a página."), juce::dontSendNotification);
 
-    // Renomear e Remover so aparecem quando ha pelo menos um som.
+    // Lugar, Renomear e Remover so aparecem quando ha pelo menos um som.
     renameButton.setVisible (! files.isEmpty());
     removeButton.setVisible (! files.isEmpty());
+    slotBox.setVisible (! files.isEmpty());
+    slotLabel.setVisible (! files.isEmpty());
 
     list.refreshRows();
 
@@ -204,6 +292,8 @@ void ConfigPanel::SamplerPage::refresh (int selectRow)
         const juce::ScopedValueSetter<bool> q (list.quiet, true);
         list.selectRow (juce::jlimit (0, files.size() - 1, selectRow >= 0 ? selectRow : juce::jmax (0, list.getSelectedRow())));
     }
+
+    syncSlotBox();
 }
 
 void ConfigPanel::SamplerPage::loadFiles()
@@ -405,6 +495,11 @@ void ConfigPanel::SamplerPage::resized()
     loadButton.setBounds (buttons.removeFromLeft (w).reduced (4, 0));
     renameButton.setBounds (buttons.removeFromLeft (w).reduced (4, 0));
     removeButton.setBounds (buttons.reduced (4, 0));
+    r.removeFromBottom (8);
+
+    auto slotRow = r.removeFromBottom (36);
+    slotLabel.setBounds (slotRow.removeFromLeft (110));
+    slotBox.setBounds (slotRow);
     r.removeFromBottom (8);
     list.setBounds (r);
 }

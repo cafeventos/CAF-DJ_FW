@@ -11,3 +11,6 @@ Componentes de terceiros:
 - JUCE (https://juce.com) - usado sob a licenca AGPLv3.
 - NVDA Controller Client, da NV Access - LGPL 2.1. Baixado automaticamente
   pelo compilar.bat e distribuido sem modificacoes.
+- SoundTouch 2.3.3, de Olli Parviainen (https://codeberg.org/soundtouch/soundtouch)
+  - LGPL 2.1. Codigo-fonte original, sem modificacoes, na pasta
+  ThirdParty/soundtouch do projeto (licenca em COPYING.TXT).

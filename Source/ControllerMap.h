@@ -20,6 +20,7 @@ namespace cafdj
         // Gerais
         crossfader, headMix, masterVolume, phonesVolume,
         browse, browseEnter, browseUp, sample, effectsOff,
+        samplerPage, samplerPitch, samplerVolume,       // param: direcao (-1 ou +1; tom 0 = original)
         notAvailable
     };
 

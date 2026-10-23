@@ -418,17 +418,53 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         if (mods.isAltDown() && ! mods.isCtrlDown())  { deckB.chooseFile(); return true; }
     }
 
-    // Sampler: Ctrl+1 a Ctrl+8. Parado, toca; tocando, para.
+    // Sampler: Ctrl+1 a Ctrl+8 tocam a pagina atual. Parado, toca; tocando, para.
     if (mods.isCtrlDown() && ! mods.isAltDown() && ! mods.isShiftDown() && code >= '1' && code <= '8')
     {
-        const int slot = code - '1';
+        const int slot = sampler.slotForPad (code - '1');
 
         if (! sampler.hasSound (slot))
-            announce ("Sample " + juce::String (slot + 1) + " vazio");
+            announce (Sampler::slotName (slot) + T (" vazio"));
         else
             sampler.toggle (slot);
 
         return true;
+    }
+
+    // Paginas do sampler: Ctrl+Page Down (proxima) e Ctrl+Page Up (anterior).
+    if (mods.isCtrlDown() && ! mods.isAltDown() && ! mods.isShiftDown()
+        && (code == juce::KeyPress::pageDownKey || code == juce::KeyPress::pageUpKey))
+    {
+        announce (sampler.changePage (code == juce::KeyPress::pageDownKey ? 1 : -1));
+        return true;
+    }
+
+    // Tom do sampler: Alt+Igual baixa, Alt+Mais (teclado numerico) sobe, Ctrl+Shift+0 volta ao original.
+    // Volume do sampler: Shift+Igual diminui, Shift+Mais (teclado numerico) aumenta.
+    {
+        const bool equalsKey = code == '=' || code == '+';
+        const bool plusKey = code == juce::KeyPress::numberPadAdd;
+
+        if ((equalsKey || plusKey) && ! mods.isCtrlDown())
+        {
+            if (mods.isAltDown() && ! mods.isShiftDown())
+            {
+                announce (sampler.nudgePitch (plusKey ? 1 : -1));
+                return true;
+            }
+
+            if (mods.isShiftDown() && ! mods.isAltDown())
+            {
+                announce (sampler.nudgeVolume (plusKey ? 1 : -1));
+                return true;
+            }
+        }
+
+        if (mods.isCtrlDown() && mods.isShiftDown() && ! mods.isAltDown() && (code == '0' || code == ')'))
+        {
+            announce (sampler.resetPitch());
+            return true;
+        }
     }
 
     // Backspin: Ctrl+E (Deck A) e Ctrl+I (Deck B), sem aviso falado.
@@ -614,9 +650,14 @@ juce::String MainComponent::helpText()
         "Escolha a controladora, ande pela lista de funções e aperte Enter ou Aprender. Mexa o controle da mesa: o CAF-DJ fala o que ficou ligado\n"
         "Esc cancela. Delete apaga o mapeamento da função. O que você ensina vale mais que o mapa pronto\n"
         "\n"
-        "SAMPLER PELO TECLADO\n"
-        "Ctrl+1 a Ctrl+8: toca o sample; apertando de novo, para\n"
-        "Config, seção Sampler: Carregar copia os sons para a pasta Samples; Renomear (Enter na lista) e Remover (Delete na lista)\n"
+        "SAMPLER PELO TECLADO (32 sons, 4 páginas de 8)\n"
+        "Ctrl+1 a Ctrl+8: toca o som do pad da página atual; apertando de novo, para\n"
+        "Ctrl+Page Down e Ctrl+Page Up: próxima página e página anterior do sampler\n"
+        "Alt+Igual: baixa o tom do sampler 1 semitom; Alt+Mais (teclado numérico): sobe 1 semitom; Ctrl+Shift+0: tom original\n"
+        "O tom muda sem mudar a velocidade do playback\n"
+        "Shift+Igual e Shift+Mais (teclado numérico): diminuir e aumentar o volume do sampler\n"
+        "Na FLX4, o botão SAMPLER apertado de novo troca de página\n"
+        "Config, seção Sampler: Carregar copia os sons para a pasta Samples; Lugar escolhe a página e o pad de cada som; Renomear (Enter na lista) e Remover (Delete na lista)\n"
         "\n"
         "MIXER\n"
         "1 e 2: diminuir e aumentar o volume A\n"
@@ -717,9 +758,25 @@ void MainComponent::setupController()
     a.setTrim  = [deck] (int d, double v)               { return deck (d).setTrimFromController (v); };
     a.hotCue   = [deck] (int d, int pad, bool erase)     { deck (d).hotCue (pad, erase); };
     a.beatJump = [deck] (int d, double seconds)          { deck (d).jump (seconds); };
-    a.sampler  = [this] (int slot, bool stop)            { if (stop) sampler.stop (slot); else sampler.trigger (slot); };
+    // Os pads tocam a pagina atual do sampler.
+    a.sampler  = [this] (int pad, bool stop)
+    {
+        const int slot = sampler.slotForPad (pad);
+        if (stop) sampler.stop (slot); else sampler.trigger (slot);
+    };
     a.reloadSampler = [this]                             { return sampler.reload(); };
-    a.hasSample     = [this] (int slot)                  { return sampler.hasSound (slot); };
+    a.hasSample     = [this] (int pad)                   { return sampler.hasSound (sampler.slotForPad (pad)); };
+    a.samplerPadName = [this] (int pad)                  { return Sampler::slotName (sampler.slotForPad (pad)); };
+    a.samplerControl = [this] (int what, int dir) -> juce::String
+    {
+        switch (what)
+        {
+            case 0:  return sampler.changePage (dir);
+            case 1:  return sampler.nudgePitch (dir);
+            case 2:  return sampler.nudgeVolume (dir);
+            default: return sampler.resetPitch();
+        }
+    };
     a.hasHotCue     = [eng] (int d, int pad)             { return eng (d).hasHotCue (pad); };
 
     a.setEffect      = [deck] (int d, int fx, bool on)   { deck (d).setEffect ((DeckEffects::Effect) fx, on); };

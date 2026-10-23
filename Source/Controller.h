@@ -25,6 +25,10 @@ namespace cafdj
         std::function<void (int slot, bool stop)> sampler;
         /** Rele a pasta Samples; devolve quantos sons carregou. */
         std::function<int()> reloadSampler;
+        /** Sampler: 0 = pagina, 1 = tom, 2 = volume, 3 = tom original. Devolve o texto falado. */
+        std::function<juce::String (int what, int direction)> samplerControl;
+        /** "Página 2, pad 3" do pad (0 a 7) na pagina atual. */
+        std::function<juce::String (int pad)> samplerPadName;
 
         // Loops
         std::function<void (int deck)> loopIn, loopOut, reloopExit, reloopAndStop;
@@ -173,6 +177,7 @@ namespace cafdj
         int fxSelected = 1;                         // comeca no Eco
         bool fxCh1 = false, fxCh2 = false;          // nenhum dos dois = Master (os dois decks)
         bool samplerLoaded = false;
+        int padMode[2] = { -1, -1 };                // ultimo botao de modo apertado em cada deck
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ControllerHub)
     };

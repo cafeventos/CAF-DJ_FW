@@ -599,6 +599,8 @@ void ControllerHub::handlePadMode (int deck, int note)
 {
     // A FLX4 troca sozinha o que os pads mandam; o CAF-DJ so acende o botao e fala o modo.
     send (0x90 + deck, note, 0x7F);
+    const int previousMode = padMode[deck];
+    juce::ignoreUnused (previousMode);
     const juce::String L = ", " + deckLetter (deck);
 
     switch (note)
@@ -609,11 +611,20 @@ void ControllerHub::handlePadMode (int deck, int note)
 
         case 0x22:
         {
+            // SAMPLER de novo, ja no modo sampler: proxima pagina (4 paginas de 8 sons).
+            if (padMode[deck] == 0x22 && act.samplerControl)
+            {
+                announce (act.samplerControl (0, 1));
+                break;
+            }
+
             const int n = act.reloadSampler ? act.reloadSampler() : 0;
             samplerLoaded = true;
-            announce ("Sampler" + L + ", "
-                      + (n == 0 ? juce::String::fromUTF8 ("nenhum som na pasta Samples")
-                                : (n == 1 ? juce::String ("1 som") : juce::String (n) + " sons")));
+
+            if (n == 0)
+                announce ("Sampler" + L + juce::String::fromUTF8 (", nenhum som na pasta Samples"));
+            else if (act.samplerControl)
+                announce (act.samplerControl (0, 0));
             break;
         }
 
@@ -621,6 +632,8 @@ void ControllerHub::handlePadMode (int deck, int note)
             announce (juce::String::fromUTF8 ("Modo ainda não disponível no CAF-DJ") + L);
             break;
     }
+
+    padMode[deck] = note;
 }
 
 void ControllerHub::handlePad (int deck, int note, bool shifted)
@@ -644,7 +657,7 @@ void ControllerHub::handlePad (int deck, int note, bool shifted)
         }
 
         if (! shifted && act.hasSample && ! act.hasSample (slot))
-            announce ("Sample " + juce::String (slot + 1) + " vazio");
+            announce ((act.samplerPadName ? act.samplerPadName (slot) : "Pad " + juce::String (slot + 1)) + " vazio");
         else if (act.sampler)
             act.sampler (slot, shifted);
     }
@@ -1033,9 +1046,13 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             case Act::browseEnter:  if (act.browseEnter) announce (act.browseEnter()); break;
             case Act::browseUp:     if (act.browseUp) announce (act.browseUp()); break;
 
+            case Act::samplerPage:   if (act.samplerControl) announce (act.samplerControl (0, e.param)); break;
+            case Act::samplerPitch:  if (act.samplerControl) announce (act.samplerControl (e.param == 0 ? 3 : 1, e.param)); break;
+            case Act::samplerVolume: if (act.samplerControl) announce (act.samplerControl (2, e.param)); break;
+
             case Act::sample:
                 if (act.hasSample && ! act.hasSample (e.param))
-                    announce ("Sample " + juce::String (e.param + 1) + " vazio");
+                    announce ((act.samplerPadName ? act.samplerPadName (e.param) : "Pad " + juce::String (e.param + 1)) + " vazio");
                 else if (act.sampler)
                     act.sampler (e.param, false);
                 break;

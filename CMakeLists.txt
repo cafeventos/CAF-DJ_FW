@@ -19,6 +19,19 @@ FetchContent_MakeAvailable(JUCE)
 # ---------------------------------------------------------------------------
 # O programa
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# SoundTouch 2.3.3 (LGPL 2.1, Olli Parviainen): muda o tom do sampler sem mudar a velocidade.
+# ---------------------------------------------------------------------------
+file(GLOB SOUNDTOUCH_SOURCES ThirdParty/soundtouch/source/SoundTouch/*.cpp)
+add_library(soundtouch STATIC ${SOUNDTOUCH_SOURCES})
+target_include_directories(soundtouch PUBLIC ThirdParty/soundtouch/include)
+set_target_properties(soundtouch PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(MSVC)
+    target_compile_options(soundtouch PRIVATE /W0)
+else()
+    target_compile_options(soundtouch PRIVATE -w)
+endif()
+
 juce_add_gui_app(CAFDJ
     PRODUCT_NAME "CAF-DJ"
     COMPANY_NAME "CAF-DJ"
@@ -65,6 +78,7 @@ endif()
 
 target_link_libraries(CAFDJ
     PRIVATE
+        soundtouch
         juce::juce_audio_utils
         juce::juce_audio_devices
         juce::juce_audio_formats

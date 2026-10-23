@@ -69,8 +69,15 @@ namespace
         button ("browseup",           T ("Biblioteca, voltar uma pasta"), Act::browseUp, 0);
 
         for (int i = 0; i < 8; ++i)
-            button ("sample" + juce::String (i + 1), "Sample " + juce::String (i + 1), Act::sample, 0, i);
+            button ("sample" + juce::String (i + 1), T ("Sampler, pad ") + juce::String (i + 1), Act::sample, 0, i);
 
+        button ("samplerpagenext",    T ("Sampler, próxima página"),  Act::samplerPage, 0, 1);
+        button ("samplerpageprev",    T ("Sampler, página anterior"), Act::samplerPage, 0, -1);
+        button ("samplerpitchdown",   T ("Sampler, baixar o tom"),    Act::samplerPitch, 0, -1);
+        button ("samplerpitchup",     T ("Sampler, subir o tom"),     Act::samplerPitch, 0, 1);
+        button ("samplerpitchreset",  T ("Sampler, tom original"),    Act::samplerPitch, 0, 0);
+        button ("samplervolumedown",  T ("Sampler, diminuir o volume"), Act::samplerVolume, 0, -1);
+        button ("samplervolumeup",    T ("Sampler, aumentar o volume"), Act::samplerVolume, 0, 1);
         button ("effectsoff",         T ("Desligar todos os efeitos"), Act::effectsOff, 0);
         return v;
     }

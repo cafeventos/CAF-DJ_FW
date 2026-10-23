@@ -55,6 +55,14 @@ namespace cafdj
         bool controllerTempoInverted();
         void setControllerTempoInverted (bool);
 
+        // --- Sampler ---
+        /** Lugares escolhidos para os sons ("arquivo<TAB>lugar" por linha). */
+        juce::String samplerPads();
+        void setSamplerPads (const juce::String&);
+        /** Volume do sampler, 0 a 1. Padrao: 0,8. */
+        float samplerVolume();
+        void setSamplerVolume (float);
+
         // --- Saidas da placa ---
         /** Par de saidas do master e dos fones: 0 = canais 1 e 2, 1 = canais 3 e 4, e assim por diante.
             Padrao: master 1 e 2, fones 3 e 4. */
