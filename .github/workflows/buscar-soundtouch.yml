@@ -1,0 +1,18 @@
+name: Buscar SoundTouch (uso unico)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  buscar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o codigo-fonte da SoundTouch 2.3.3 (LGPL 2.1)
+        run: |
+          curl -fsSL -o soundtouch.tar.gz https://codeberg.org/soundtouch/soundtouch/archive/2.3.3.tar.gz
+          mkdir st && tar -xzf soundtouch.tar.gz -C st
+          ls -R st | head -50
+      - uses: actions/upload-artifact@v4
+        with:
+          name: soundtouch-src
+          path: st
