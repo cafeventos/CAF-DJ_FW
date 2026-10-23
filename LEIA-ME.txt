@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.16.4 - protótipo
+Versão 0.16.5 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -351,7 +351,12 @@ F3: tela Config. À esquerda há um menu de seções: setas para cima e para
     lista de funções (Play A, Volume B, Hot cue 3 A, Sample 5...) e aperte
     Enter ou Aprender; mexa o controle da mesa e o CAF-DJ fala o que ficou
     ligado ("Play A ligado a nota 11, canal 1"). Esc cancela; depois de 15
-    segundos sem mexer nada, ele desiste. Delete ou Apagar tira o mapeamento
+    segundos sem mexer nada, ele desiste.
+    Para um botão, só vale apertar um botão (jog, fader e knob são ignorados).
+    Para um fader ou knob, mexa um pouco: ele só aceita depois de o controle
+    se mexer de verdade. Numa controladora com mapa pronto (FLX4, Numark,
+    Hercules), o CAF-DJ avisa que o controle ensinado deixa de fazer o que
+    fazia. O Shift+F2 também avisa quantos controles estão com mapeamento seu. Delete ou Apagar tira o mapeamento
     da função; Apagar tudo limpa a controladora. O que você ensina vale mais
     que o mapa pronto da mesa e fica guardado para a próxima vez.
     Seção Aparência: ligar ou desligar o DJ avatar.
@@ -391,6 +396,10 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.16.5:
+- Mappers: um fader ou knob ensinado (crossfader, por exemplo) fica firme,
+  sem picotar? O Aprender ignora o jog e os faders quando a função é um botão?
 
 Novidades da 0.16.4:
 - Ao reabrir o CAF-DJ (ou religar a FLX4 em outra porta USB), a placa volta

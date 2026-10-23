@@ -380,6 +380,11 @@ juce::String MainComponent::audioDiagnosis (bool reset)
         s << ".";
     }
 
+    // Mapeamentos do usuario mudam o que a controladora faz: sempre bom saber.
+    if (controller != nullptr && controller->userMappingCount() > 0)
+        s << T (" Atenção: ") << controller->userMappingCount()
+          << T (" controles da controladora estão com mapeamento seu, na seção Mappers do Config.");
+
     // Guarda tambem num arquivo, para mandar junto com o relato.
     auto log = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
                    .getChildFile ("CAF-DJ").getChildFile ("diagnostico.txt");

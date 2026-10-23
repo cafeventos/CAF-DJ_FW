@@ -643,15 +643,23 @@ void ConfigPanel::MappersPage::startLearning (int row)
     list.refreshRows();
     list.grabKeyboardFocus();
 
-    hub->startLearning (device(), [safe = juce::Component::SafePointer<MappersPage> (this)] (int status, int data1, int)
+    learnCounts.clear();
+    learnStartedAt = juce::Time::getMillisecondCounterHiRes();
+
+    hub->startLearning (device(), [safe = juce::Component::SafePointer<MappersPage> (this)] (int status, int data1, int value)
     {
         if (safe != nullptr)
-            safe->learned (status, data1);
+            safe->candidate (status, data1, value);
     });
 
     const auto& info = actions[(size_t) row];
-    announce (T ("Mexa ") + (info.continuous ? T ("o fader ou knob") : T ("o botão")) + T (" para ") + info.label
-              + T (". Esc cancela."));
+    juce::String msg = T ("Mexa ") + (info.continuous ? T ("o fader ou knob") : T ("o botão")) + T (" para ") + info.label + T (". Esc cancela.");
+
+    // Controladora com mapa pronto: o controle ensinado deixa de fazer o que fazia.
+    if (ControllerMap::knownModel (device()).isNotEmpty())
+        msg << T (" Atenção: esta controladora já tem mapa pronto. O controle que você mexer passa a fazer só isto.");
+
+    announce (msg);
 }
 
 void ConfigPanel::MappersPage::cancelLearning (const juce::String& message)
@@ -664,6 +672,49 @@ void ConfigPanel::MappersPage::cancelLearning (const juce::String& message)
 
     if (message.isNotEmpty())
         announce (message);
+}
+
+void ConfigPanel::MappersPage::candidate (int status, int data1, int value)
+{
+    const auto& actions = ControllerMap::actions();
+
+    if (! juce::isPositiveAndBelow (learningRow, (int) actions.size()))
+        return;
+
+    // O que ja estava chegando quando o Aprender foi apertado nao conta.
+    if (juce::Time::getMillisecondCounterHiRes() - learnStartedAt < 400.0)
+        return;
+
+    const auto& info = actions[(size_t) learningRow];
+    const bool isCC = (status & 0xF0) == 0xB0;
+
+    if (! info.continuous)
+    {
+        // Botao: nota apertada, ou controle (CC) com valor maximo, como os botoes mandam.
+        // Mensagens de fader, knob ou jog sao ignoradas.
+        if (isCC && value != 0x7F)
+            return;
+
+        learned (status, data1);
+        return;
+    }
+
+    if (! isCC)
+    {
+        learned (status, data1);    // learned avisa que precisa de um fader ou knob
+        return;
+    }
+
+    // Fader ou knob: so aceita depois de varias mensagens do mesmo controle (ele precisa se mexer),
+    // e nunca a parte fina (LSB) de um fader de 14 bits.
+    const int key = (status << 8) | data1;
+    const int lowerKey = (status << 8) | (data1 - 0x20);
+
+    if (data1 >= 0x20 && data1 < 0x40 && learnCounts.count (lowerKey) > 0)
+        return;
+
+    if (++learnCounts[key] >= 3)
+        learned (status, data1);
 }
 
 void ConfigPanel::MappersPage::learned (int status, int data1)

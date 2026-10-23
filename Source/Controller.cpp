@@ -418,12 +418,21 @@ void ControllerHub::handle (juce::MidiInput* source, const juce::MidiMessage& m)
     }
 
     // DDJ-FLX4: o mapeamento do usuario tem prioridade sobre o mapa pronto.
-    if (nowMs() >= quietUntil)
-        if (const auto* entry = findEntry (flx4UserMap, status, data1))
-        {
+    if (const auto* entry = findEntry (flx4UserMap, status, data1))
+    {
+        if (nowMs() >= quietUntil)
             runEntry (*entry, value, flx4State, status, data1);
-            return;
-        }
+
+        return;
+    }
+
+    // Os faders e knobs da FLX4 mandam cada posicao em duas partes (MSB e, 0x20 depois, LSB).
+    // Se o usuario ensinou a parte principal a outra funcao, a parte fina tambem e dele:
+    // nao pode continuar indo para o mapa pronto (era isso que fazia o crossfader picotar).
+    if (type == 0xB0 && data1 >= 0x20 && data1 < 0x40)
+        if (const auto* entry = findEntry (flx4UserMap, status, data1 - 0x20))
+            if (entry->style != Style::button)
+                return;
 
     handleFlx4 (m);
 }
@@ -781,6 +790,18 @@ juce::String ControllerHub::connectedName() const
     return names.joinIntoString (" e ");
 }
 
+int ControllerHub::userMappingCount() const
+{
+    int n = (int) flx4UserMap.size();
+
+    for (auto& o : others)
+        for (auto& e : o->map)
+            if (e.user)
+                ++n;
+
+    return n;
+}
+
 juce::StringArray ControllerHub::availableDevices()
 {
     juce::StringArray names;
@@ -804,9 +825,28 @@ std::vector<MapEntry> ControllerHub::buildMap (const juce::String& deviceName)
             map.push_back (e);
     }
 
-    if (! deviceName.containsIgnoreCase ("DDJ-FLX4"))
-        for (auto& e : ControllerMap::builtIn (deviceName))
+    if (deviceName.containsIgnoreCase ("DDJ-FLX4"))
+        return map;
+
+    // Depois o mapa pronto, sem os controles que o usuario tomou para si.
+    // Fader de 14 bits: se o usuario ensinou uma das partes, a outra parte tambem sai do mapa pronto.
+    auto taken = [&map] (int status, int data1)
+    {
+        for (auto& u : map)
+            if (u.user && u.status == status && u.data1 == data1)
+                return true;
+
+        return false;
+    };
+
+    for (auto& e : ControllerMap::builtIn (deviceName))
+    {
+        const bool partnerTaken = (e.style == Style::msb14 && taken (e.status, e.data1 + 1))
+                               || (e.style == Style::lsb14 && taken (e.status, e.data1 - 1));
+
+        if (! taken (e.status, e.data1) && ! partnerTaken)
             map.push_back (e);
+    }
 
     return map;
 }

@@ -44,6 +44,7 @@ namespace cafdj
         int param = 0;          // numero do hot cue, banda do EQ, efeito, sample...
         Style style = Style::button;
         double amount = 0.0;    // tamanho do loop automatico, por exemplo
+        bool user = false;      // ensinado pelo usuario (Mappers)
     };
 
     /** Uma acao que o usuario pode ensinar no Mappers. */

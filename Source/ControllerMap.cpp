@@ -345,6 +345,7 @@ bool toEntry (const UserEntry& u, MapEntry& out)
     out.param = info->param;
     out.amount = info->amount;
     out.style = ! info->continuous ? Style::button : (info->relative ? Style::relative : Style::absolute);
+    out.user = true;
     return true;
 }
 

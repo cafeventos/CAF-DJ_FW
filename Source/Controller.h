@@ -85,6 +85,8 @@ namespace cafdj
         void stopLearning();
         /** Rele os mapeamentos do usuario (depois de mudar no Mappers). */
         void reloadUserMaps();
+        /** Quantos controles das controladoras conectadas estao com mapeamento do usuario. */
+        int userMappingCount() const;
 
         /** O ControllerHub em uso (para a tela Config mostrar o estado). */
         static ControllerHub* current();

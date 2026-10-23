@@ -258,6 +258,9 @@ namespace cafdj
             void startLearning (int row);
             void cancelLearning (const juce::String& message);
             void learned (int status, int data1);
+            void candidate (int status, int data1, int value);
+            std::map<int, int> learnCounts;
+            double learnStartedAt = 0.0;
             void clearSelected (int row);
             void clearAll();
             juce::String rowText (int row) const;
