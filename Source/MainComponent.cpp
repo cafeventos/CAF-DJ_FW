@@ -9,6 +9,21 @@ namespace cafdj
 {
 namespace
 {
+    /** Ha algum valor invalido (NaN ou infinito) no bloco? */
+    bool hasInvalid (const juce::AudioBuffer<float>& b, int channels, int n)
+    {
+        for (int ch = 0; ch < channels; ++ch)
+        {
+            const float* d = b.getReadPointer (ch);
+
+            for (int i = 0; i < n; ++i)
+                if (! std::isfinite (d[i]))
+                    return true;
+        }
+
+        return false;
+    }
+
     const DeckKeys keysA { "Q", "W", "Ctrl+L", "A", "S", "D", "Z", "X", "1", "2" };
     const DeckKeys keysB { "P", "O", "Alt+L", "J", "K", "L", "N", "M", "9", "0" };
 
@@ -278,6 +293,64 @@ void MainComponent::prepareToPlay (int samplesPerBlockExpected, double sampleRat
 
 void MainComponent::getNextAudioBlock (const juce::AudioSourceChannelInfo& bufferToFill)
 {
+    const double startMs = juce::Time::getMillisecondCounterHiRes();
+    const double budget = deviceRate > 0.0 ? bufferToFill.numSamples * 1000.0 / deviceRate : 0.0;
+
+    // A placa pediu o bloco bem depois do esperado? (sinal de que algo travou o audio)
+    if (lastCallbackMs > 0.0 && budget > 0.0 && startMs - lastCallbackMs > budget * 2.5 + 5.0)
+        lateCallbacks.fetch_add (1);
+
+    lastCallbackMs = startMs;
+    renderAudio (bufferToFill);
+
+    const double tookMs = juce::Time::getMillisecondCounterHiRes() - startMs;
+    blockBudgetMs.store (budget);
+    totalBlocks.fetch_add (1);
+
+    if (tookMs > worstBlockMs.load())
+        worstBlockMs.store (tookMs);
+
+    if (budget > 0.0 && tookMs > budget * 0.8)
+        slowBlocks.fetch_add (1);
+}
+
+juce::String MainComponent::audioDiagnosis (bool reset)
+{
+    auto ms = [] (double v) { return juce::String (v, 1).replaceCharacter ('.', ',') + T (" milissegundos"); };
+
+    juce::String s = T ("Diagnóstico do áudio. ");
+
+    if (totalBlocks.load() == 0)
+        s << T ("O áudio não está rodando. Confira a tela Áudio, F2.");
+    else
+        s << T ("Cada bloco tem ") << ms (blockBudgetMs.load())
+          << T (". O mais demorado levou ") << ms (worstBlockMs.load())
+          << T (". Blocos quase no limite: ") << slowBlocks.load()
+          << T (". Vezes que a placa ficou esperando: ") << lateCallbacks.load()
+          << T (". Limitador agiu em ") << limiterBlocks.load() << T (" blocos")
+          << T (". Valores inválidos corrigidos: ") << invalidFixes.load() << ".";
+
+    // Guarda tambem num arquivo, para mandar junto com o relato.
+    auto log = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
+                   .getChildFile ("CAF-DJ").getChildFile ("diagnostico.txt");
+    log.appendText (juce::Time::getCurrentTime().toString (true, true) + "  " + s + "  "
+                    + AudioSettingsPanel::describe (deviceManager) + "\r\n");
+
+    if (reset)
+    {
+        worstBlockMs.store (0.0);
+        slowBlocks.store (0);
+        lateCallbacks.store (0);
+        totalBlocks.store (0);
+        limiterBlocks.store (0);
+        invalidFixes.store (0);
+    }
+
+    return s;
+}
+
+void MainComponent::renderAudio (const juce::AudioSourceChannelInfo& bufferToFill)
+{
     auto& out = *bufferToFill.buffer;
     const int start = bufferToFill.startSample;
     const int n = bufferToFill.numSamples;
@@ -299,6 +372,14 @@ void MainComponent::getNextAudioBlock (const juce::AudioSourceChannelInfo& buffe
         buf.clear (0, n);
         juce::AudioSourceChannelInfo info (&buf, 0, n);
         engines[d]->output().getNextAudioBlock (info);
+
+        // Protecao: se aparecer um valor invalido, o deck nao fica mudo para sempre.
+        if (hasInvalid (buf, 2, n))
+        {
+            buf.clear (0, n);
+            engines[d]->getEffects().resetState();
+            invalidFixes.fetch_add (1);
+        }
 
         // Trim (ganho do canal): antes do volume, vale para as caixas e para o fone.
         const float trim = engines[d]->getTrimGain();
@@ -323,6 +404,36 @@ void MainComponent::getNextAudioBlock (const juce::AudioSourceChannelInfo& buffe
     }
 
     sampler.mixInto (masterBuffer, 0, n, 2, deviceRate);
+
+    if (hasInvalid (masterBuffer, 2, n))
+    {
+        masterBuffer.clear (0, n);
+        invalidFixes.fetch_add (1);
+    }
+
+    // Limitador: dois decks somados (e efeitos) podem passar do maximo da placa e estourar.
+    // Abaixa o volume so o necessario, e volta devagar.
+    {
+        const float peak = masterBuffer.getMagnitude (0, n);
+        const float ceiling = 0.97f;
+
+        if (peak * limiterGain > ceiling)
+        {
+            limiterGain = ceiling / peak;
+            limiterBlocks.fetch_add (1);
+        }
+        else
+        {
+            limiterGain = juce::jmin (1.0f, limiterGain + (1.0f - limiterGain) * 0.02f + 0.0005f);
+        }
+
+        masterBuffer.applyGainRamp (0, n, lastLimiterGain, limiterGain);
+        lastLimiterGain = limiterGain;
+
+        // Seguranca final: nunca passa do maximo.
+        for (int ch = 0; ch < 2; ++ch)
+            juce::FloatVectorOperations::clip (masterBuffer.getWritePointer (ch), masterBuffer.getReadPointer (ch), -1.0f, 1.0f, n);
+    }
 
     // Par de saidas escolhido na tela Audio (Master e Fones). Se a placa nao tiver
     // o par do master, ele volta para os canais 1 e 2.
@@ -359,6 +470,9 @@ void MainComponent::getNextAudioBlock (const juce::AudioSourceChannelInfo& buffe
         out.applyGainRamp (h, start, n, lastPhonesVolume, pv);
         out.applyGainRamp (h + 1, start, n, lastPhonesVolume, pv);
         lastPhonesVolume = pv;
+
+        for (int ch = 0; ch < 2; ++ch)
+            juce::FloatVectorOperations::clip (out.getWritePointer (h + ch, start), out.getReadPointer (h + ch, start), -1.0f, 1.0f, n);
     }
 
     // Mede o volume que sai, para o DJ avatar dancar no ritmo.
@@ -385,7 +499,16 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         return false;
 
     if (key.getKeyCode() == juce::KeyPress::F1Key)  { showHelp();          return true; }
-    if (key.getKeyCode() == juce::KeyPress::F2Key)  { showAudioSettings(); return true; }
+    if (key.getKeyCode() == juce::KeyPress::F2Key)
+    {
+        // Shift+F2: diagnostico do audio (e zera a contagem).
+        if (mods.isShiftDown())
+            announce (audioDiagnosis (true));
+        else
+            showAudioSettings();
+
+        return true;
+    }
     if (key.getKeyCode() == juce::KeyPress::F3Key)  { showConfig();        return true; }
     if (key.getKeyCode() == juce::KeyPress::F5Key)  { showLibrary();       return true; }
     if (key.getKeyCode() == juce::KeyPress::F4Key)
@@ -677,6 +800,7 @@ juce::String MainComponent::helpText()
         "\n"
         "GERAL\n"
         "F1: esta ajuda\n"
+        "Shift+F2: diagnóstico do áudio (se o som picotar, aperte e conte o que ele falou). Fica guardado em diagnostico.txt, na pasta CAF-DJ do AppData\n"
         "F2: tela Áudio: tipo de driver, Placa, Master e Fones (par de canais de cada um: 1 e 2, 3 e 4...), taxa, buffer e botão Default\n"
         "F3: tela Config. No menu, setas para cima e para baixo escolhem a seção (Biblioteca, Sampler, Efeitos, Auto-CAF, Controladora, Mappers, Aparência) e Tab vai para os controles. Ctrl+Tab também troca de seção\n"
         "F5: Biblioteca. Setas andam, Enter entra na pasta, Backspace volta, Ctrl+L carrega no Deck A, Alt+L no Deck B\n"

@@ -471,6 +471,25 @@ void Sampler::mixInto (juce::AudioBuffer<float>& out, int start, int n, int chan
         return;
     }
 
+    // Protecao: um valor invalido nao pode travar o sampler (nem o som das caixas).
+    for (int ch = 0; ch < 2; ++ch)
+    {
+        const float* d = mixBuffer.getReadPointer (ch);
+
+        for (int i = 0; i < n; ++i)
+            if (! std::isfinite (d[i]))
+            {
+                mixBuffer.clear (0, n);
+
+                if (pitchShifter != nullptr)
+                    pitchShifter->clear();
+
+                pitchPrimed = false;
+                ch = 2;
+                break;
+            }
+    }
+
     const float v = volume.load();
 
     for (int ch = 0; ch < juce::jmin (2, channels); ++ch)

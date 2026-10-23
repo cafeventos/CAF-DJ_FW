@@ -180,6 +180,27 @@ double DeckEffects::startBackspin (double tempoRatio)
 }
 
 //==============================================================================
+void DeckEffects::resetState()
+{
+    for (int ch = 0; ch < 2; ++ch)
+    {
+        lowPass[ch].reset();
+        sweepFilter[ch].reset();
+
+        for (auto* f : { &lowLP[ch], &lowHP[ch], &highLP[ch], &highHP[ch], &alignLP[ch], &alignHP[ch] })
+        {
+            f->a.reset();
+            f->b.reset();
+        }
+
+        spinSmooth[ch] = 0.0f;
+    }
+
+    delayBuffer.clear();
+    history.clear();
+    reverbFx.reset();
+}
+
 void DeckEffects::prepareToPlay (int samplesPerBlockExpected, double newSampleRate)
 {
     source.prepareToPlay (samplesPerBlockExpected, newSampleRate);

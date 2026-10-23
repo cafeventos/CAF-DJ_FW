@@ -92,8 +92,19 @@ void ControllerHub::scanDevices()
                 if (o->name == d.name)
                     open = true;
 
-            if (! open && (ControllerMap::knownModel (d.name).isNotEmpty() || ControllerMap::hasUserMap (d.name)
-                           || d.name == learnDevice))
+            // Nao fica tentando de novo, a cada 2 segundos, uma entrada que o Windows recusou.
+            auto failed = failedOpen.find (d.name);
+
+            if (open || (failed != failedOpen.end() && nowMs() < failed->second))
+                continue;
+
+            // O arquivo de mapeamentos so e lido uma vez (e de novo quando o Mappers muda algo).
+            auto cached = userMapCache.find (d.name);
+
+            if (cached == userMapCache.end())
+                cached = userMapCache.emplace (d.name, ControllerMap::hasUserMap (d.name)).first;
+
+            if (ControllerMap::knownModel (d.name).isNotEmpty() || cached->second || d.name == learnDevice)
                 openOther (d);
         }
     }
@@ -802,6 +813,9 @@ std::vector<MapEntry> ControllerHub::buildMap (const juce::String& deviceName)
 
 void ControllerHub::reloadUserMaps()
 {
+    userMapCache.clear();
+    failedOpen.clear();
+
     if (connectedDevice.isNotEmpty())
         flx4UserMap = buildMap (connectedDevice);
 
@@ -830,7 +844,10 @@ void ControllerHub::openOther (const juce::MidiDeviceInfo& info)
     dev->input = juce::MidiInput::openDevice (info.identifier, this);
 
     if (dev->input == nullptr)
+    {
+        failedOpen[info.name] = nowMs() + 30000.0;
         return;
+    }
 
     // A saida (luzes) costuma ter o mesmo nome, ou quase.
     for (auto& o : juce::MidiOutput::getAvailableDevices())

@@ -58,6 +58,9 @@ namespace cafdj
         double startBackspin (double tempoRatio);
         bool isBackspinning() const             { return backspinActive.load(); }
 
+        /** Zera a memoria dos filtros, do eco e do reverb (usado se aparecer um valor invalido no som). */
+        void resetState();
+
         void prepareToPlay (int samplesPerBlockExpected, double sampleRate) override;
         void releaseResources() override;
         void getNextAudioBlock (const juce::AudioSourceChannelInfo&) override;

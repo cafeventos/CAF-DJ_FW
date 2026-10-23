@@ -130,6 +130,9 @@ namespace cafdj
         std::vector<MapEntry> flx4UserMap;
         DeviceState flx4State;
 
+        std::map<juce::String, bool> userMapCache;
+        std::map<juce::String, double> failedOpen;
+
         juce::String learnDevice;
         std::function<void (int, int, int)> learnCallback;
         void disconnect (bool speak);

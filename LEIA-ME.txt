@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.16.1 - protótipo
+Versão 0.16.2 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -327,6 +327,14 @@ F3: tela Config. À esquerda há um menu de seções: setas para cima e para
     que o mapa pronto da mesa e fica guardado para a próxima vez.
     Seção Aparência: ligar ou desligar o DJ avatar.
 F5: Biblioteca (veja acima)
+Shift+F2: diagnóstico do áudio. Fala quanto tempo cada bloco de som levou, se
+    a placa ficou esperando, quantas vezes o limitador agiu e se algum valor
+    inválido foi corrigido. Se o som picotar ou parar, aperte Shift+F2 logo
+    depois e conte o que ele falou. Cada diagnóstico fica guardado no arquivo
+    diagnostico.txt, na pasta %APPDATA%\CAF-DJ.
+Limitador: quando os dois decks somados (com efeitos e sampler) passariam do
+    máximo da placa, o CAF-DJ abaixa o volume só o necessário, para não
+    estourar nem distorcer.
 Nas caixas de escolha: setas para cima e para baixo trocam o item, Home e
     End vão para o primeiro e o último; Alt+Seta para baixo, F4 ou Enter
     falam o item atual e quantas opções existem.
@@ -352,6 +360,10 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.16.2:
+- Com a DDJ-FLX4: tocar uma faixa e mexer o crossfader. O som continua firme?
+  Se picotar, aperte Shift+F2 e conte o que ele falou.
 
 Novidades da 0.16:
 - Sampler: 4 páginas; o botão SAMPLER e Ctrl+Page Down trocam de página?

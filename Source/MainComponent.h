@@ -21,6 +21,7 @@ namespace cafdj
         // Audio
         void prepareToPlay (int samplesPerBlockExpected, double sampleRate) override;
         void getNextAudioBlock (const juce::AudioSourceChannelInfo& bufferToFill) override;
+        void renderAudio (const juce::AudioSourceChannelInfo& bufferToFill);
         void releaseResources() override;
 
         // Interface
@@ -74,6 +75,13 @@ namespace cafdj
         juce::String headMixText (double value) const;
         bool hasPhonesOutput() const;
         int timerTicks = 0;
+
+        // Diagnostico do audio (Shift+F2): quanto cada bloco leva e se a placa ficou esperando.
+        std::atomic<double> worstBlockMs { 0.0 }, blockBudgetMs { 0.0 };
+        std::atomic<int> slowBlocks { 0 }, lateCallbacks { 0 }, totalBlocks { 0 }, limiterBlocks { 0 }, invalidFixes { 0 };
+        float limiterGain = 1.0f, lastLimiterGain = 1.0f;
+        double lastCallbackMs = 0.0;
+        juce::String audioDiagnosis (bool reset);
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainComponent)
     };

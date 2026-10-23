@@ -83,6 +83,13 @@ namespace cafdj
         void seekTransportTo (double endSeconds);
         void runCatchUp();
 
+        void processBlock (const juce::AudioSourceChannelInfo&);
+        void publish();
+
+        // Copia do estado para a tela, atualizada pelo audio a cada bloco.
+        std::atomic<bool> pubActive { false }, pubRepeating { false }, pubHasLoop { false };
+        std::atomic<double> pubStart { 0.0 }, pubEnd { 0.0 }, pubPosition { 0.0 }, pubPendingSeconds { 0.0 };
+
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DeckLoop)
     };
 }

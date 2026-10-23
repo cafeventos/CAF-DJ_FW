@@ -25,6 +25,7 @@ void DeckLoop::prepareToPlay (int blockSize, double sampleRate)
     scratch.setSize (2, 4096);
     pending.setSize (2, juce::jmax (8192, blockSize * 4));
     pendingLength = pendingPos = 0;
+    publish();
 }
 
 void DeckLoop::releaseResources()
@@ -42,6 +43,7 @@ void DeckLoop::setFile (const juce::File& f)
         startSample = endSample = 0;
         pendingLength = pendingPos = 0;
         std::swap (old, memory);
+        publish();
     }
     file = f;
 }
@@ -134,6 +136,8 @@ bool DeckLoop::activate (double start, double end, bool closeAtCurrentPosition, 
 
         if (jumpNow)
             jumpTo = (double) endSample / rate;
+
+        publish();
     }
 
     // O leitor da faixa ja vai esperar no fim do loop, para a saida sem emenda.
@@ -157,6 +161,7 @@ bool DeckLoop::reloop()
         memPos = 0;
         pendingLength = pendingPos = 0;
         jumpTo = (double) endSample / rate;
+        publish();
     }
 
     seekTransportTo (jumpTo);
@@ -173,6 +178,7 @@ void DeckLoop::exit()
         armed = false;
 
     closePending = false;
+    publish();
 }
 
 void DeckLoop::cancel()
@@ -180,6 +186,7 @@ void DeckLoop::cancel()
     const juce::SpinLock::ScopedLockType sl (lock);
     armed = wrapping = exiting = closePending = catchUp = false;
     pendingLength = pendingPos = 0;
+    publish();
 }
 
 bool DeckLoop::resize (double factor)
@@ -231,6 +238,8 @@ bool DeckLoop::resize (double factor)
             pendingLength = pendingPos = 0;
             jumpTo = (double) endSample / rate;
         }
+
+        publish();
     }
 
     if (jumpTo >= 0.0)
@@ -265,47 +274,31 @@ void DeckLoop::runCatchUp()
     }
 }
 
-bool DeckLoop::isActive() const
-{
-    const juce::SpinLock::ScopedLockType sl (lock);
-    return armed && ! exiting;
-}
-
-bool DeckLoop::isRepeating() const
-{
-    const juce::SpinLock::ScopedLockType sl (lock);
-    return wrapping;
-}
-
-bool DeckLoop::hasLoop() const
-{
-    const juce::SpinLock::ScopedLockType sl (lock);
-    return memLength > 0 && ! closePending;
-}
-
-double DeckLoop::loopStart() const
-{
-    const juce::SpinLock::ScopedLockType sl (lock);
-    return (double) startSample / rate;
-}
-
-double DeckLoop::loopEnd() const
-{
-    const juce::SpinLock::ScopedLockType sl (lock);
-    return (double) endSample / rate;
-}
+// A tela so le estes valores, publicados pelo audio: ela nunca segura o audio esperando.
+bool DeckLoop::isActive() const     { return pubActive.load(); }
+bool DeckLoop::isRepeating() const  { return pubRepeating.load(); }
+bool DeckLoop::hasLoop() const      { return pubHasLoop.load(); }
+double DeckLoop::loopStart() const  { return pubStart.load(); }
+double DeckLoop::loopEnd() const    { return pubEnd.load(); }
 
 double DeckLoop::currentPosition (double transportSeconds) const
 {
-    const juce::SpinLock::ScopedLockType sl (lock);
+    if (pubRepeating.load())
+        return pubPosition.load();
 
-    if (wrapping)
-        return (double) (startSample + memPos) / rate;
+    return transportSeconds - pubPendingSeconds.load();
+}
 
-    if (pendingPos < pendingLength)
-        return transportSeconds - (double) (pendingLength - pendingPos) / rate;
-
-    return transportSeconds;
+void DeckLoop::publish()
+{
+    // Chamado com a trava segura (no audio ou num comando).
+    pubActive.store (armed && ! exiting);
+    pubRepeating.store (wrapping);
+    pubHasLoop.store (memLength > 0 && ! closePending);
+    pubStart.store ((double) startSample / rate);
+    pubEnd.store ((double) endSample / rate);
+    pubPosition.store ((double) (startSample + memPos) / rate);
+    pubPendingSeconds.store (pendingPos < pendingLength ? (double) (pendingLength - pendingPos) / rate : 0.0);
 }
 
 void DeckLoop::readMemory (juce::AudioBuffer<float>& out, int offset, int count)
@@ -337,8 +330,26 @@ void DeckLoop::readMemory (juce::AudioBuffer<float>& out, int offset, int count)
 
 void DeckLoop::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
 {
-    const juce::SpinLock::ScopedLockType sl (lock);
+    // O audio nunca espera: se um comando da tela estiver mexendo no loop neste instante
+    // (coisa de microssegundos, so ao apertar um botao), este bloco segue sem o loop.
+    const juce::SpinLock::ScopedTryLockType sl (lock);
 
+    if (! sl.isLocked())
+    {
+        if (pubRepeating.load())
+            info.clearActiveBufferRegion();
+        else
+            transport.getNextAudioBlock (info);
+
+        return;
+    }
+
+    processBlock (info);
+    publish();
+}
+
+void DeckLoop::processBlock (const juce::AudioSourceChannelInfo& info)
+{
     auto& buffer = *info.buffer;
     const bool playing = transport.isPlaying();
     int offset = info.startSample;
