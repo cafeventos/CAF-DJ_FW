@@ -6,11 +6,31 @@ namespace cafdj
 Sampler::Sampler()
 {
     formats.registerBasicFormats();
+    diskThread.startThread (juce::Thread::Priority::high);
+}
+
+Sampler::~Sampler()
+{
+    {
+        const juce::SpinLock::ScopedLockType sl (lock);
+
+        for (auto& s : sounds)
+            if (s.stream != nullptr)
+                s.stream->setSource (nullptr);
+    }
+
+    diskThread.stopThread (2000);
 }
 
 juce::File Sampler::folder() const
 {
     return Settings::musicFolder().getChildFile ("Samples");
+}
+
+void Sampler::prepareSlot (Slot& s)
+{
+    if (s.stream != nullptr && preparedRate > 0.0)
+        s.stream->prepareToPlay (preparedBlock, preparedRate);
 }
 
 int Sampler::reload()
@@ -26,26 +46,49 @@ int Sampler::reload()
     {
         std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (files[i]));
 
-        // Sons de ate 30 segundos (vinhetas); arquivos maiores ficam de fora.
-        if (reader == nullptr || reader->lengthInSamples <= 0 || reader->lengthInSamples > (juce::int64) (reader->sampleRate * 30.0))
+        if (reader == nullptr || reader->lengthInSamples <= 0)
             continue;
 
         auto& s = fresh[(size_t) i];
-        s.audio.setSize (2, (int) reader->lengthInSamples);
-        reader->read (&s.audio, 0, (int) reader->lengthInSamples, 0, true, true);
-        s.rate = reader->sampleRate;
         s.name = files[i].getFileNameWithoutExtension();
+        s.rate = reader->sampleRate;
+
+        if (reader->lengthInSamples <= (juce::int64) (reader->sampleRate * memoryLimitSeconds))
+        {
+            // Curto: fica todo na memoria.
+            s.audio.setSize (2, (int) reader->lengthInSamples);
+            reader->read (&s.audio, 0, (int) reader->lengthInSamples, 0, true, true);
+        }
+        else
+        {
+            // Longo (playback): toca do disco, com leitura antecipada.
+            const double rate = reader->sampleRate;
+            s.mono = reader->numChannels == 1;
+            s.reader = std::make_unique<juce::AudioFormatReaderSource> (reader.release(), true);
+            s.stream = std::make_unique<juce::AudioTransportSource>();
+            s.stream->setSource (s.reader.get(), 65536, &diskThread, rate, 2);
+            prepareSlot (s);
+        }
+
         ++loaded;
     }
 
-    const juce::SpinLock::ScopedLockType sl (lock);
-    sounds = std::move (fresh);
+    {
+        const juce::SpinLock::ScopedLockType sl (lock);
+        std::swap (sounds, fresh);
+    }
+
+    // Os sons antigos sao apagados aqui, fora da trava do audio.
+    for (auto& s : fresh)
+        if (s.stream != nullptr)
+            s.stream->setSource (nullptr);
+
     return loaded;
 }
 
 bool Sampler::hasSound (int slot) const
 {
-    return juce::isPositiveAndBelow (slot, slots) && sounds[(size_t) slot].audio.getNumSamples() > 0;
+    return juce::isPositiveAndBelow (slot, slots) && sounds[(size_t) slot].loaded();
 }
 
 juce::String Sampler::nameOf (int slot) const
@@ -58,8 +101,17 @@ void Sampler::trigger (int slot)
     if (! hasSound (slot))
         return;
 
+    auto& s = sounds[(size_t) slot];
+
+    if (s.stream != nullptr)
+    {
+        s.stream->setPosition (0.0);
+        s.stream->start();
+        return;
+    }
+
     const juce::SpinLock::ScopedLockType sl (lock);
-    sounds[(size_t) slot].position = 0.0;
+    s.position = 0.0;
 }
 
 void Sampler::stop (int slot)
@@ -67,8 +119,27 @@ void Sampler::stop (int slot)
     if (! juce::isPositiveAndBelow (slot, slots))
         return;
 
+    auto& s = sounds[(size_t) slot];
+
+    if (s.stream != nullptr)
+    {
+        s.stream->stop();
+        return;
+    }
+
     const juce::SpinLock::ScopedLockType sl (lock);
-    sounds[(size_t) slot].position = -1.0;
+    s.position = -1.0;
+}
+
+void Sampler::prepareToPlay (int blockSize, double sampleRate)
+{
+    const juce::SpinLock::ScopedLockType sl (lock);
+    preparedBlock = juce::jmax (64, blockSize);
+    preparedRate = sampleRate;
+    streamBuffer.setSize (2, preparedBlock * 2);
+
+    for (auto& s : sounds)
+        prepareSlot (s);
 }
 
 void Sampler::mixInto (juce::AudioBuffer<float>& out, int start, int n, int channels, double deviceRate)
@@ -80,6 +151,24 @@ void Sampler::mixInto (juce::AudioBuffer<float>& out, int start, int n, int chan
 
     for (auto& s : sounds)
     {
+        // Som longo: vem do disco.
+        if (s.stream != nullptr)
+        {
+            if (! s.stream->isPlaying() || preparedRate <= 0.0)
+                continue;
+
+            if (streamBuffer.getNumSamples() < n)
+                streamBuffer.setSize (2, n, false, false, true);
+
+            juce::AudioSourceChannelInfo info (&streamBuffer, 0, n);
+            s.stream->getNextAudioBlock (info);
+
+            for (int ch = 0; ch < juce::jmin (2, channels); ++ch)
+                out.addFrom (ch, start, streamBuffer, s.mono ? 0 : ch, 0, n, gain);
+
+            continue;
+        }
+
         if (s.position < 0.0)
             continue;
 

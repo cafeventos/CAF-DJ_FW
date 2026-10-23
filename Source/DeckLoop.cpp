@@ -1,0 +1,468 @@
+#include "DeckLoop.h"
+
+namespace cafdj
+{
+DeckLoop::DeckLoop (juce::AudioTransportSource& t, juce::AudioFormatManager& f)
+    : transport (t), formats (f)
+{
+}
+
+void DeckLoop::prepareToPlay (int blockSize, double sampleRate)
+{
+    transport.prepareToPlay (blockSize, sampleRate);
+
+    const juce::SpinLock::ScopedLockType sl (lock);
+
+    if (std::abs (sampleRate - rate) > 0.5)
+    {
+        // Mudou a taxa da placa: o trecho guardado nao serve mais.
+        armed = wrapping = exiting = closePending = false;
+        memLength = 0;
+        startSample = endSample = 0;
+    }
+
+    rate = sampleRate;
+    scratch.setSize (2, 4096);
+    pending.setSize (2, juce::jmax (8192, blockSize * 4));
+    pendingLength = pendingPos = 0;
+}
+
+void DeckLoop::releaseResources()
+{
+    transport.releaseResources();
+}
+
+void DeckLoop::setFile (const juce::File& f)
+{
+    juce::AudioBuffer<float> old;
+    {
+        const juce::SpinLock::ScopedLockType sl (lock);
+        armed = wrapping = exiting = closePending = false;
+        memLength = memPos = 0;
+        startSample = endSample = 0;
+        pendingLength = pendingPos = 0;
+        std::swap (old, memory);
+    }
+    file = f;
+}
+
+bool DeckLoop::fillMemory (double start, double end, juce::AudioBuffer<float>& dest)
+{
+    auto* reader = formats.createReaderFor (file);
+
+    if (reader == nullptr || end <= start)
+    {
+        delete reader;
+        return false;
+    }
+
+    // Le o trecho pelo mesmo caminho que o leitor da faixa usa (o mesmo conversor de taxa),
+    // para o som da memoria ser identico ao da faixa: a volta do loop fica sem emenda.
+    const double ratio = reader->sampleRate / rate;          // amostras do arquivo por amostra da placa
+    juce::AudioFormatReaderSource source (reader, true);
+    juce::ResamplingAudioSource resampler (&source, false, 2);
+    resampler.setResamplingRatio (ratio);
+
+    constexpr int block = 4096;
+    resampler.prepareToPlay (block, rate);
+
+    // Um pouco antes do inicio, para o conversor "esquentar".
+    const auto startDev = (juce::int64) std::round (start * rate);
+    const auto prerollStart = juce::jmax ((juce::int64) 0, startDev - 512);
+    const int preroll = (int) (startDev - prerollStart);
+    source.setNextReadPosition ((juce::int64) std::round ((double) prerollStart * ratio));
+
+    const int outLength = (int) std::ceil ((end - start) * rate);
+    const int total = preroll + outLength;
+    juce::AudioBuffer<float> all (2, total);
+    juce::AudioBuffer<float> chunk (2, block);
+
+    for (int done = 0; done < total;)
+    {
+        const int n = juce::jmin (block, total - done);
+        chunk.clear();
+        juce::AudioSourceChannelInfo info (&chunk, 0, n);
+        resampler.getNextAudioBlock (info);
+
+        for (int ch = 0; ch < 2; ++ch)
+            all.copyFrom (ch, done, chunk, ch, 0, n);
+
+        done += n;
+    }
+
+    resampler.releaseResources();
+
+    dest.setSize (2, outLength, false, false, true);
+
+    for (int ch = 0; ch < 2; ++ch)
+        dest.copyFrom (ch, 0, all, ch, preroll, outLength);
+
+    return true;
+}
+
+bool DeckLoop::activate (double start, double end, bool closeAtCurrentPosition, bool jumpNow)
+{
+    const double trackLength = transport.getLengthInSeconds();
+    start = juce::jlimit (0.0, juce::jmax (0.0, trackLength), start);
+    end = juce::jlimit (start, juce::jmax (start, trackLength), end);
+
+    if (! closeAtCurrentPosition && end - start < minSeconds)
+        return false;
+
+    // LOOP OUT: o fim exato so e conhecido no proximo bloco de audio, entao le um pouco a mais.
+    const double readEnd = closeAtCurrentPosition ? juce::jmin (trackLength, juce::jmax (end, start) + 1.0) : end;
+
+    juce::AudioBuffer<float> fresh;
+
+    if (! fillMemory (start, readEnd, fresh))
+        return false;
+
+    double jumpTo = -1.0;
+    {
+        const juce::SpinLock::ScopedLockType sl (lock);
+        std::swap (memory, fresh);
+        startSample = (juce::int64) std::round (start * rate);
+        memLength = closeAtCurrentPosition ? memory.getNumSamples()
+                                           : juce::jmin (memory.getNumSamples(), (int) std::round ((end - start) * rate));
+        endSample = startSample + memLength;
+        armed = true;
+        exiting = false;
+        pendingLength = pendingPos = 0;
+        closePending = closeAtCurrentPosition;
+        memPos = 0;
+        wrapping = jumpNow;
+
+        if (jumpNow)
+            jumpTo = (double) endSample / rate;
+    }
+
+    // O leitor da faixa ja vai esperar no fim do loop, para a saida sem emenda.
+    if (jumpTo >= 0.0)
+        seekTransportTo (jumpTo);
+
+    return true;
+}
+
+bool DeckLoop::reloop()
+{
+    double jumpTo = 0.0;
+    {
+        const juce::SpinLock::ScopedLockType sl (lock);
+
+        if (memLength <= 0 || file == juce::File())
+            return false;
+
+        armed = wrapping = true;
+        exiting = closePending = false;
+        memPos = 0;
+        pendingLength = pendingPos = 0;
+        jumpTo = (double) endSample / rate;
+    }
+
+    seekTransportTo (jumpTo);
+    return true;
+}
+
+void DeckLoop::exit()
+{
+    const juce::SpinLock::ScopedLockType sl (lock);
+
+    if (wrapping)
+        exiting = true;          // termina o trecho e segue a musica
+    else
+        armed = false;
+
+    closePending = false;
+}
+
+void DeckLoop::cancel()
+{
+    const juce::SpinLock::ScopedLockType sl (lock);
+    armed = wrapping = exiting = closePending = catchUp = false;
+    pendingLength = pendingPos = 0;
+}
+
+bool DeckLoop::resize (double factor)
+{
+    double oldStart = 0.0, oldLength = 0.0;
+    {
+        const juce::SpinLock::ScopedLockType sl (lock);
+
+        if (memLength <= 0 || closePending)
+            return false;
+
+        oldStart = (double) startSample / rate;
+        oldLength = (double) memLength / rate;
+    }
+
+    const double newLength = juce::jlimit (minSeconds, maxSeconds, oldLength * factor);
+    const double trackLength = transport.getLengthInSeconds();
+
+    if (oldStart + newLength > trackLength || std::abs (newLength - oldLength) < 1.0e-6)
+        return false;
+
+    juce::AudioBuffer<float> fresh;
+
+    if (factor > 1.0 && ! fillMemory (oldStart, oldStart + newLength, fresh))
+        return false;
+
+    const double transportPos = transport.getCurrentPosition();
+    double jumpTo = -1.0;
+    {
+        const juce::SpinLock::ScopedLockType sl (lock);
+
+        if (factor > 1.0)
+            std::swap (memory, fresh);
+
+        memLength = juce::jmin (memory.getNumSamples(), (int) std::round (newLength * rate));
+        endSample = startSample + memLength;
+
+        if (wrapping)
+        {
+            memPos %= juce::jmax (1, memLength);
+            pendingLength = pendingPos = 0;
+            jumpTo = (double) endSample / rate;
+        }
+        else if (armed && transportPos * rate >= (double) endSample)
+        {
+            // A faixa ja passou do novo fim: comeca a repetir agora.
+            wrapping = true;
+            memPos = (int) (((juce::int64) (transportPos * rate) - startSample) % juce::jmax (1, memLength));
+            pendingLength = pendingPos = 0;
+            jumpTo = (double) endSample / rate;
+        }
+    }
+
+    if (jumpTo >= 0.0)
+        seekTransportTo (jumpTo);
+
+    return true;
+}
+
+void DeckLoop::seekTransportTo (double endSeconds)
+{
+    transport.setPosition (juce::jmax (0.0, endSeconds - 0.1));
+
+    const juce::SpinLock::ScopedLockType sl (lock);
+    catchUp = true;
+}
+
+void DeckLoop::runCatchUp()
+{
+    // Chamado no audio, enquanto o som sai da memoria.
+    for (int tries = 0; catchUp && tries < 8; ++tries)
+    {
+        const auto need = endSample - transport.getNextReadPosition();
+
+        if (need <= 0)
+        {
+            catchUp = false;
+            break;
+        }
+
+        juce::AudioSourceChannelInfo info (&scratch, 0, (int) juce::jmin ((juce::int64) scratch.getNumSamples(), need));
+        transport.getNextAudioBlock (info);
+    }
+}
+
+bool DeckLoop::isActive() const
+{
+    const juce::SpinLock::ScopedLockType sl (lock);
+    return armed && ! exiting;
+}
+
+bool DeckLoop::isRepeating() const
+{
+    const juce::SpinLock::ScopedLockType sl (lock);
+    return wrapping;
+}
+
+bool DeckLoop::hasLoop() const
+{
+    const juce::SpinLock::ScopedLockType sl (lock);
+    return memLength > 0 && ! closePending;
+}
+
+double DeckLoop::loopStart() const
+{
+    const juce::SpinLock::ScopedLockType sl (lock);
+    return (double) startSample / rate;
+}
+
+double DeckLoop::loopEnd() const
+{
+    const juce::SpinLock::ScopedLockType sl (lock);
+    return (double) endSample / rate;
+}
+
+double DeckLoop::currentPosition (double transportSeconds) const
+{
+    const juce::SpinLock::ScopedLockType sl (lock);
+
+    if (wrapping)
+        return (double) (startSample + memPos) / rate;
+
+    if (pendingPos < pendingLength)
+        return transportSeconds - (double) (pendingLength - pendingPos) / rate;
+
+    return transportSeconds;
+}
+
+void DeckLoop::readMemory (juce::AudioBuffer<float>& out, int offset, int count)
+{
+    // Copia do trecho guardado, voltando ao inicio quando chega no fim.
+    while (count > 0 && wrapping)
+    {
+        const int chunk = juce::jmin (count, memLength - memPos);
+
+        for (int ch = 0; ch < juce::jmin (2, out.getNumChannels()); ++ch)
+            out.copyFrom (ch, offset, memory, ch, memPos, chunk);
+
+        memPos += chunk;
+        offset += chunk;
+        count -= chunk;
+
+        if (memPos >= memLength)
+        {
+            memPos = 0;
+
+            if (exiting)
+            {
+                wrapping = exiting = armed = false;
+                break;
+            }
+        }
+    }
+}
+
+void DeckLoop::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
+{
+    const juce::SpinLock::ScopedLockType sl (lock);
+
+    auto& buffer = *info.buffer;
+    const bool playing = transport.isPlaying();
+    int offset = info.startSample;
+    int remaining = info.numSamples;
+
+    // LOOP OUT: o fim do loop e onde a faixa esta agora.
+    if (closePending)
+    {
+        closePending = false;
+        const auto now = transport.getNextReadPosition();
+        memLength = (int) juce::jlimit ((juce::int64) 0, (juce::int64) memory.getNumSamples(), now - startSample);
+
+        if (memLength < (int) (minSeconds * rate))
+        {
+            armed = false;
+            memLength = 0;
+        }
+        else
+        {
+            endSample = startSample + memLength;
+            wrapping = true;
+            memPos = 0;
+            pendingLength = pendingPos = 0;
+        }
+    }
+
+    // 1. Repetindo: o som sai da memoria.
+    if (wrapping)
+    {
+        if (memLength <= 0)
+        {
+            wrapping = exiting = armed = false;
+        }
+        else if (! playing)
+        {
+            // Pausa no meio do loop: termina o bloco abaixando o volume, sem estalo.
+            buffer.clear (offset, remaining);
+
+            if (wasPlaying)
+            {
+                const int chunk = juce::jmin (remaining, memLength - memPos);
+
+                for (int ch = 0; ch < juce::jmin (2, buffer.getNumChannels()); ++ch)
+                    buffer.copyFrom (ch, offset, memory, ch, memPos, chunk);
+
+                buffer.applyGainRamp (offset, chunk, 1.0f, 0.0f);
+            }
+
+            wasPlaying = false;
+            return;
+        }
+    }
+
+    if (wrapping)
+    {
+        const int before = remaining;
+        const int startOffset = offset;
+        const bool resumed = ! wasPlaying;
+
+        while (remaining > 0 && wrapping)
+        {
+            const int chunk = juce::jmin (remaining, memLength - memPos);
+            readMemory (buffer, offset, chunk);
+            offset += chunk;
+            remaining -= chunk;
+        }
+
+        if (resumed)
+            buffer.applyGainRamp (startOffset, before - remaining, 0.0f, 1.0f);
+
+        if (catchUp)
+            runCatchUp();
+    }
+
+    wasPlaying = playing;
+
+    // 2. Saindo do loop: o pedacinho da faixa que tinha passado do fim.
+    if (remaining > 0 && pendingPos < pendingLength)
+    {
+        const int chunk = juce::jmin (remaining, pendingLength - pendingPos);
+
+        for (int ch = 0; ch < juce::jmin (2, buffer.getNumChannels()); ++ch)
+            buffer.copyFrom (ch, offset, pending, ch, pendingPos, chunk);
+
+        pendingPos += chunk;
+        offset += chunk;
+        remaining -= chunk;
+    }
+
+    // 3. A faixa, normalmente.
+    if (remaining <= 0)
+        return;
+
+    const auto p0 = transport.getNextReadPosition();
+    juce::AudioSourceChannelInfo sub (&buffer, offset, remaining);
+    transport.getNextAudioBlock (sub);
+
+    // Chegou no fim do loop dentro deste bloco: o resto ja sai do inicio do loop.
+    if (armed && playing && memLength > 0 && p0 < endSample && p0 + remaining > endSample)
+    {
+        const int k = (int) (endSample - p0);
+        const int overshoot = remaining - k;
+
+        if (pending.getNumSamples() < overshoot)
+            pending.setSize (2, overshoot, false, false, true);
+
+        for (int ch = 0; ch < juce::jmin (2, buffer.getNumChannels()); ++ch)
+            pending.copyFrom (ch, 0, buffer, ch, offset + k, overshoot);
+
+        pendingLength = overshoot;
+        pendingPos = 0;
+
+        wrapping = true;
+        memPos = 0;
+        offset += k;
+        remaining = overshoot;
+
+        while (remaining > 0 && wrapping)
+        {
+            const int chunk = juce::jmin (remaining, memLength - memPos);
+            readMemory (buffer, offset, chunk);
+            offset += chunk;
+            remaining -= chunk;
+        }
+    }
+}
+}

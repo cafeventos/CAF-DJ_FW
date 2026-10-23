@@ -267,6 +267,7 @@ void MainComponent::prepareToPlay (int samplesPerBlockExpected, double sampleRat
         b.setSize (2, juce::jmax (512, samplesPerBlockExpected * 2));
 
     masterBuffer.setSize (2, juce::jmax (512, samplesPerBlockExpected * 2));
+    sampler.prepareToPlay (samplesPerBlockExpected, sampleRate);
 
     lastGain[0] = engineA.getMasterGain();
     lastGain[1] = engineB.getMasterGain();
@@ -569,9 +570,11 @@ juce::String MainComponent::helpText()
         "BROWSE: girar anda pela biblioteca e fala cada item; Shift+girar anda de 10 em 10. Apertar entra na pasta; Shift+apertar volta\n"
         "TRIM de cada canal: centro 0 dB, esquerda até o mudo, direita até +9 dB\n"
         "Pads, modo HOT CUE: pad vazio marca em silêncio, pad marcado pula, Shift+pad apaga (\"Pad A3 vazio\"). 8 por faixa, guardados para a próxima vez\n"
-        "Pads, modo SAMPLER: tocam os sons da pasta Samples (dentro da pasta das músicas), até 8 arquivos de até 30 segundos. Shift+pad para o som\n"
+        "Pads, modo SAMPLER: tocam os sons da pasta Samples (dentro da pasta das músicas; com a Biblioteca em D:\\, fica D:\\Samples), até 8 arquivos. Playbacks longos também. Shift+pad para o som\n"
         "Pads, modo BEAT JUMP: voltam e avançam 1, 2, 4 e 8 segundos; com Shift, 4 vezes mais\n"
-        "BEAT LOOP, LOOP IN, LOOP OUT e RELOOP: chegam na versão 0.14\n"
+        "Pads, modo BEAT LOOP: loop a partir de onde a faixa está, de 1/4 a 32 segundos; o mesmo pad de novo sai do loop\n"
+        "LOOP IN marca o começo, LOOP OUT marca o fim e já repete. RELOOP/EXIT sai do loop ou volta ao último loop. Shift+RELOOP volta ao loop parado\n"
+        "CUE/LOOP CALL esquerda e direita: metade e dobro do loop. Mudar a posição da faixa desliga o loop (ele fica guardado para o RELOOP)\n"
         "BEAT FX: SELECT escolhe Filtro, Eco ou Reverb; CH SELECT escolhe o deck (MASTER = os dois); ON/OFF liga e desliga; Shift+ON/OFF desliga tudo\n"
         "BEAT FX: LEVEL/DEPTH muda a intensidade; BEAT esquerda e direita mudam o tempo do Eco\n"
         "Faders de volume, crossfader, tempo, EQ de três bandas, knob de filtro de cada canal\n"
@@ -687,6 +690,14 @@ void MainComponent::setupController()
     a.isEffectOn     = [eng] (int d, int fx)             { return eng (d).getEffects().isOn ((DeckEffects::Effect) fx); };
     a.setEffectDepth = [eng] (int d, int fx, float v)    { eng (d).getEffects().setDepth ((DeckEffects::Effect) fx, v); };
     a.nudgeEchoTime  = [eng] (int d, int dir)            { return eng (d).getEffects().nudgeEchoTime (dir); };
+
+    a.loopIn        = [deck] (int d)                    { deck (d).loopIn(); };
+    a.loopOut       = [deck] (int d)                    { deck (d).loopOut(); };
+    a.reloopExit    = [deck] (int d)                    { deck (d).reloopExit(); };
+    a.reloopAndStop = [deck] (int d)                    { deck (d).reloopAndStop(); };
+    a.loopResize    = [deck] (int d, double factor)     { deck (d).loopResize (factor); };
+    a.autoLoop      = [deck] (int d, double seconds)    { deck (d).autoLoop (seconds); };
+    a.isLoopActive  = [eng] (int d)                     { return eng (d).getLoop().isActive(); };
 
     a.browse      = [this] (int delta) { return library.move (delta); };
     a.browseEnter = [this]             { return library.enter(); };

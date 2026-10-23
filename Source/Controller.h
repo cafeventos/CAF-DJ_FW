@@ -25,6 +25,12 @@ namespace cafdj
         /** Rele a pasta Samples; devolve quantos sons carregou. */
         std::function<int()> reloadSampler;
 
+        // Loops
+        std::function<void (int deck)> loopIn, loopOut, reloopExit, reloopAndStop;
+        std::function<void (int deck, double factor)> loopResize;
+        std::function<void (int deck, double seconds)> autoLoop;
+        std::function<bool (int deck)> isLoopActive;
+
         // Beat FX (efeito 0 = Filtro, 1 = Eco, 2 = Reverb)
         std::function<void (int deck, int effect, bool on)> setEffect;
         std::function<bool (int deck, int effect)> isEffectOn;
@@ -106,6 +112,7 @@ namespace cafdj
         int lastLights[6] = { -1, -1, -1, -1, -1, -1 };
         int lastPadLights[2][16];
         int lastFxLight = -1;
+        int lastLoopLight[2] = { -1, -1 };
 
         // Beat FX
         int fxSelected = 1;                         // comeca no Eco

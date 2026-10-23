@@ -1,0 +1,88 @@
+#pragma once
+
+#include <JuceHeader.h>
+
+namespace cafdj
+{
+    /** Loops sem emenda.
+        Fica entre o leitor da faixa (AudioTransportSource) e o controle de tempo.
+        O trecho do loop e lido do arquivo para a memoria; quando a faixa chega no fim do loop,
+        o som passa a sair da memoria, voltando ao inicio sem buraco. Ao sair do loop, o som
+        segue da memoria ate o fim do trecho e so entao volta para o leitor, que ficou
+        esperando exatamente ali: a musica continua sem emenda.
+        Tamanho maximo: 32 segundos. */
+    class DeckLoop : public juce::AudioSource
+    {
+    public:
+        static constexpr double maxSeconds = 32.0;
+        static constexpr double minSeconds = 0.03;
+
+        DeckLoop (juce::AudioTransportSource& transport, juce::AudioFormatManager& formats);
+
+        void prepareToPlay (int blockSize, double sampleRate) override;
+        void releaseResources() override;
+        void getNextAudioBlock (const juce::AudioSourceChannelInfo&) override;
+
+        // --- Comandos (thread da interface) ---
+        /** Faixa nova (ou vazia): esquece o loop guardado. */
+        void setFile (const juce::File&);
+
+        /** Loop de start a end. Devolve false se nao conseguir ler o trecho.
+            closeAtCurrentPosition = true (LOOP OUT): o fim e a posicao atual da faixa, e ja volta para o inicio.
+            jumpNow = true (RELOOP): volta para o inicio na hora.
+            Os dois false (pads de loop): toca ate o fim e ai comeca a repetir. */
+        bool activate (double start, double end, bool closeAtCurrentPosition, bool jumpNow);
+
+        /** RELOOP com o loop guardado. */
+        bool reloop();
+        /** Sai do loop: a musica segue em frente, sem emenda. */
+        void exit();
+        /** Cancela na hora (quando o DJ muda a posicao da faixa). O loop fica guardado para o RELOOP. */
+        void cancel();
+        /** Metade ou dobro do tamanho do loop (CUE/LOOP CALL). */
+        bool resize (double factor);
+
+        bool isActive() const;              // repetindo, ou esperando chegar no fim para repetir
+        bool isRepeating() const;           // o som esta saindo da memoria
+        bool hasLoop() const;               // ha um loop guardado (para o RELOOP)
+        double loopStart() const;
+        double loopEnd() const;
+        double length() const               { return loopEnd() - loopStart(); }
+
+        /** Posicao que o DJ ouve (dentro do loop, quando esta repetindo). */
+        double currentPosition (double transportSeconds) const;
+
+    private:
+        bool fillMemory (double start, double end, juce::AudioBuffer<float>& dest);
+        void readMemory (juce::AudioBuffer<float>& out, int offset, int count);
+
+        juce::AudioTransportSource& transport;
+        juce::AudioFormatManager& formats;
+        juce::File file;
+        double rate = 44100.0;
+
+        mutable juce::SpinLock lock;
+
+        // Estado usado pelo audio (protegido pela trava).
+        juce::AudioBuffer<float> memory, spare;
+        int memLength = 0, memPos = 0;
+        juce::int64 startSample = 0, endSample = 0;
+        bool armed = false;         // loop ligado
+        bool wrapping = false;      // som saindo da memoria
+        bool exiting = false;       // saindo: segue ate o fim do trecho e volta para a faixa
+        bool closePending = false;  // LOOP OUT: o fim e onde a faixa estiver no proximo bloco
+        bool wasPlaying = false;
+
+        juce::AudioBuffer<float> pending;   // o pedacinho da faixa que passou do fim do loop
+        int pendingLength = 0, pendingPos = 0;
+
+        // Depois de reposicionar o leitor da faixa, ele corre em silencio ate o fim do loop,
+        // para estar "aquecido" e sem estalo na hora de sair.
+        juce::AudioBuffer<float> scratch;
+        bool catchUp = false;
+        void seekTransportTo (double endSeconds);
+        void runCatchUp();
+
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DeckLoop)
+    };
+}

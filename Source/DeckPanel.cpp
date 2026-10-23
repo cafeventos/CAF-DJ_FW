@@ -11,6 +11,16 @@ namespace
         return juce::String (value, decimals).replaceCharacter ('.', ',') + "%";
     }
 
+    juce::String secondsText (double s)
+    {
+        juce::String n = juce::String (s, s < 1.0 ? 2 : (s < 10.0 ? 1 : 0)).replaceCharacter ('.', ',');
+
+        if (n.containsChar (','))
+            n = n.trimCharactersAtEnd ("0").trimCharactersAtEnd (",");
+
+        return n + (std::abs (s - 1.0) < 0.001 ? T (" segundo") : T (" segundos"));
+    }
+
     juce::String hint (const juce::String& action, const juce::String& key)
     {
         return action + T (". Atalho: ") + key;
@@ -200,6 +210,159 @@ void DeckPanel::hotCue (int index, bool erase)
             announce (n + ", " + timeShort (engine.getHotCue (index)));
     }
 
+    refresh();
+}
+
+void DeckPanel::loopIn()
+{
+    if (! engine.isLoaded())
+    {
+        announce (name + T (" vazio."));
+        return;
+    }
+
+    auto& loop = engine.getLoop();
+
+    if (loop.isActive())
+        loop.exit();
+
+    pendingLoopIn = engine.getPosition();
+    announce (T ("Loop In ") + letter);
+}
+
+void DeckPanel::loopOut()
+{
+    if (! engine.isLoaded())
+        return;
+
+    if (pendingLoopIn < 0.0)
+    {
+        announce (T ("Marque o Loop In primeiro, ") + letter);
+        return;
+    }
+
+    const double length = engine.getPosition() - pendingLoopIn;
+
+    if (length < 0.05)
+    {
+        announce (T ("Loop curto demais, ") + letter);
+        return;
+    }
+
+    if (length > DeckLoop::maxSeconds)
+    {
+        announce (T ("Loop maior que 32 segundos, ") + letter + T (". Marque o Loop In de novo"));
+        pendingLoopIn = -1.0;
+        return;
+    }
+
+    if (engine.getLoop().activate (pendingLoopIn, engine.getPosition(), true, false))
+        announce (T ("Loop ") + letter + ", " + secondsText (length));
+    else
+        announce (T ("Não consegui criar o loop"));
+
+    pendingLoopIn = -1.0;
+    refresh();
+}
+
+void DeckPanel::reloopExit()
+{
+    if (! engine.isLoaded())
+        return;
+
+    auto& loop = engine.getLoop();
+
+    if (loop.isActive())
+    {
+        loop.exit();
+        announce (T ("Loop ") + letter + " Off");
+    }
+    else if (loop.reloop())
+    {
+        announce (T ("Reloop ") + letter);
+    }
+    else
+    {
+        announce (T ("Nenhum loop guardado, ") + letter);
+    }
+
+    refresh();
+}
+
+void DeckPanel::reloopAndStop()
+{
+    if (! engine.isLoaded())
+        return;
+
+    if (! engine.getLoop().hasLoop())
+    {
+        announce (T ("Nenhum loop guardado, ") + letter);
+        return;
+    }
+
+    if (engine.isPlaying())
+    {
+        userStopped = true;
+        engine.stop();
+
+        if (onUserStop)
+            onUserStop();
+    }
+
+    engine.getLoop().reloop();
+    updatePlayButton();
+    announce (T ("Reloop ") + letter + T (", parado"));
+    refresh();
+}
+
+void DeckPanel::loopResize (double factor)
+{
+    if (! engine.isLoaded())
+        return;
+
+    auto& loop = engine.getLoop();
+
+    if (! loop.hasLoop())
+    {
+        announce (T ("Nenhum loop, ") + letter);
+        return;
+    }
+
+    if (loop.resize (factor))
+        announce (T ("Loop ") + letter + ", " + secondsText (loop.length()));
+    else
+        announce (T ("Limite do loop, ") + letter + ", " + secondsText (loop.length()));
+
+    refresh();
+}
+
+void DeckPanel::autoLoop (double seconds)
+{
+    if (! engine.isLoaded())
+    {
+        announce (name + T (" vazio."));
+        return;
+    }
+
+    auto& loop = engine.getLoop();
+
+    // O mesmo pad de novo, com o loop ligado: sai do loop.
+    if (loop.isActive() && std::abs (loop.length() - seconds) < 0.01)
+    {
+        loop.exit();
+        announce (T ("Loop ") + letter + " Off");
+        return;
+    }
+
+    const double now = engine.getPosition();
+
+    // Ja repetindo outro loop: o novo comeca daqui mesmo e volta na hora certa.
+    if (loop.activate (now, now + seconds, false, loop.isRepeating()))
+        announce (T ("Loop ") + letter + ", " + secondsText (seconds));
+    else
+        announce (T ("Não consegui criar o loop"));
+
+    pendingLoopIn = -1.0;
     refresh();
 }
 

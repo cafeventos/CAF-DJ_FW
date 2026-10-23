@@ -85,8 +85,14 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     deviceBox.onChange = [this] { announce (deviceBox.describe()); schedule ([this] { deviceChosen(); }); };
     rateBox.onChange   = [this] { announce (rateBox.describe());   schedule ([this] { rateChosen(); }); };
     // Master e Fones so mudam o caminho do som: valem na hora, sem reabrir a placa.
-    masterBox.onChange = [this] { routingChosen(); announce (masterBox.describe()); };
-    phonesBox.onChange = [this] { routingChosen(); announce (phonesBox.describe()); };
+    // Mesmo par nos dois: avisa na hora que o fone ficou desligado.
+    auto samePairWarning = [this]
+    {
+        return masterBox.getSelectedIndex() == phonesBox.getSelectedIndex()
+                   ? T (". Atenção: mesmo par do master, fones desligados") : juce::String();
+    };
+    masterBox.onChange = [this, samePairWarning] { routingChosen(); announce (masterBox.describe() + samePairWarning()); };
+    phonesBox.onChange = [this, samePairWarning] { routingChosen(); announce (phonesBox.describe() + samePairWarning()); };
     bufferBox.onChange = [this] { announce (bufferBox.describe()); schedule ([this] { bufferChosen(); }); };
 
     for (auto* box : { &typeBox, &deviceBox, &rateBox, &bufferBox })

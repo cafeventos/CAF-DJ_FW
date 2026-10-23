@@ -24,7 +24,8 @@ namespace
     // Beat Jump em segundos (o CAF-DJ ainda nao detecta BPM): pads impares voltam, pares avancam.
     constexpr double jumpSeconds[8] = { -1.0, 1.0, -2.0, 2.0, -4.0, 4.0, -8.0, 8.0 };
 
-    const juce::String loopsLater = juce::String::fromUTF8 ("Loops chegam na versão 0.14");
+    // Pads de loop, em segundos (o CAF-DJ ainda nao detecta BPM).
+    constexpr double loopSeconds[8] = { 0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0, 32.0 };
 }
 
 ControllerHub* ControllerHub::current()     { return currentHub; }
@@ -92,6 +93,7 @@ void ControllerHub::scanDevices()
         std::fill (std::begin (lastLights), std::end (lastLights), -1);
         std::fill (&lastPadLights[0][0], &lastPadLights[0][0] + 32, -1);
         lastFxLight = -1;
+        lastLoopLight[0] = lastLoopLight[1] = -1;
         sendKeepAlive();
 
         if (! silentConnect)
@@ -110,7 +112,7 @@ void ControllerHub::disconnect (bool speak)
     {
         for (int deck = 0; deck < 2; ++deck)
         {
-            for (int note : { 0x0B, 0x0C, 0x54 })
+            for (int note : { 0x0B, 0x0C, 0x54, 0x10, 0x11, 0x4D })
                 send (0x90 + deck, note, 0x00);
 
             for (int i = 0; i < 8; ++i)
@@ -206,6 +208,17 @@ void ControllerHub::updateLights (bool force)
                 send (0x90 + deck, notes[i], states[i]);
                 last = states[i];
             }
+        }
+
+        // Loop ligado: LOOP IN, LOOP OUT e RELOOP acesos.
+        const int loopOn = act.isLoopActive && act.isLoopActive (deck) ? 0x7F : 0x00;
+
+        if (force || lastLoopLight[deck] != loopOn)
+        {
+            for (int note : { 0x10, 0x11, 0x4D })
+                send (0x90 + deck, note, loopOn);
+
+            lastLoopLight[deck] = loopOn;
         }
 
         // Pads: hot cue marcado e sampler com som ficam acesos (tambem na camada do SHIFT).
@@ -344,10 +357,13 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
                 handlePadMode (deck, data1);
                 break;
 
-            // LOOP IN, LOOP OUT, RELOOP/EXIT
-            case 0x10: case 0x11: case 0x4D:
-                announce (loopsLater);
-                break;
+            // Loops
+            case 0x10: if (act.loopIn) act.loopIn (deck); break;                        // LOOP IN
+            case 0x11: if (act.loopOut) act.loopOut (deck); break;                      // LOOP OUT
+            case 0x4D: if (act.reloopExit) act.reloopExit (deck); break;                // RELOOP/EXIT
+            case 0x50: if (act.reloopAndStop) act.reloopAndStop (deck); break;          // SHIFT + RELOOP: volta ao loop parado
+            case 0x51: if (act.loopResize) act.loopResize (deck, 0.5); break;           // CUE/LOOP CALL esquerda: metade
+            case 0x53: if (act.loopResize) act.loopResize (deck, 2.0); break;           // CUE/LOOP CALL direita: dobro
 
             default: break;
         }
@@ -486,7 +502,7 @@ void ControllerHub::handlePadMode (int deck, int note)
     {
         case 0x1B: announce ("Hot Cue" + L); break;
         case 0x20: announce ("Beat Jump" + L); break;
-        case 0x6D: announce ("Beat Loop" + L + ". " + loopsLater); break;
+        case 0x6D: announce ("Beat Loop" + L); break;
 
         case 0x22:
         {
@@ -531,7 +547,7 @@ void ControllerHub::handlePad (int deck, int note, bool shifted)
     }
     else if (note >= beatLoopFirst && note < beatLoopFirst + 8)
     {
-        announce (loopsLater);
+        if (act.autoLoop) act.autoLoop (deck, loopSeconds[note - beatLoopFirst]);
     }
 
     updateLights (false);

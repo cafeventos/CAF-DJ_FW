@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.13.1 - protótipo
+Versão 0.14 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -195,16 +195,38 @@ o modo ("Hot Cue, A", "Sampler, B, 5 sons").
   Shift + pad apaga e confirma: "Pad A3 vazio". Os hot cues ficam guardados:
   ao carregar a mesma faixa outro dia, eles voltam, e o aviso de carregar diz
   quantos hot cues a faixa tem. Pads com hot cue ficam acesos.
-- SAMPLER: 8 sons curtos (vinhetas, buzinas, efeitos) para tocar por cima da
-  música. Crie uma pasta chamada Samples dentro da pasta padrão das músicas e
-  coloque nela até 8 arquivos de até 30 segundos; eles entram nos pads em ordem
-  alfabética (dica: comece os nomes com 01, 02, 03...). Apertar o botão
+- SAMPLER: 8 sons para tocar por cima da música: vinhetas, buzinas, efeitos
+  e também playbacks longos para o MC cantar em cima. Crie uma pasta chamada
+  Samples dentro da pasta padrão das músicas (com a Biblioteca em D:\, fica
+  D:\Samples) e coloque nela até 8 arquivos de áudio; eles entram nos pads em
+  ordem alfabética (dica: comece os nomes com 01, 02, 03...). Sons de até 30
+  segundos ficam na memória e tocam na hora; os mais longos tocam direto do
+  disco, sem limite de duração. Apertar o botão
   SAMPLER relê a pasta. Os pads de um deck e do outro tocam os mesmos 8 sons.
   Pad toca do começo; Shift + pad para o som. Pads com som ficam acesos.
 - BEAT JUMP: pula para trás e para frente: 1, 2, 4 e 8 segundos (pads da
   esquerda voltam, da direita avançam). Com Shift, 4 vezes mais. Por enquanto
   em segundos, porque o CAF-DJ ainda não detecta o BPM.
-- BEAT LOOP e os botões LOOP IN, LOOP OUT e RELOOP: chegam na versão 0.14.
+- BEAT LOOP: loop que começa onde a faixa está: 1/4, 1/2, 1, 2, 4, 8, 16 e
+  32 segundos (pads 1 a 8). O mesmo pad de novo sai do loop. Por enquanto em
+  segundos, porque o CAF-DJ ainda não detecta o BPM; para um loop no ritmo,
+  use LOOP IN e LOOP OUT.
+
+LOOPS DA FLX4
+O loop repete sem emenda e, ao sair, a música segue em frente sem pulo.
+Tamanho máximo: 32 segundos. Na forma de onda, o trecho do loop aparece em
+azul (mais forte quando está ligado). As luzes de LOOP IN, LOOP OUT e RELOOP
+ficam acesas enquanto o loop está ligado.
+- LOOP IN marca o começo ("Loop In A").
+- LOOP OUT marca o fim e já volta para o começo ("Loop A, 2,5 segundos").
+- RELOOP/EXIT: com o loop ligado, sai dele ("Loop A Off"); com o loop
+  desligado, volta para o último loop ("Reloop A").
+- Shift + RELOOP/EXIT: volta para o último loop e deixa o deck parado no
+  começo dele ("Reloop A, parado").
+- CUE/LOOP CALL esquerda e direita: metade e dobro do tamanho do loop.
+- Mudar a posição da faixa (Cue, hot cue, Beat Jump, setas, jog parado)
+  desliga o loop, mas ele fica guardado para o RELOOP.
+- Carregar outra faixa apaga o loop guardado.
 
 BEAT FX DA FLX4
 Controla os efeitos do CAF-DJ: Filtro, Eco e Reverb.
@@ -262,12 +284,20 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 - Auto-CAF: salvar e abrir listas, mudar a ordem das faixas.
 - Ler playlists de outros programas (M3U do VirtualDJ, iTunes, Serato, Rekordbox).
 - Busca por nome na biblioteca.
-- Numark Mixtrack Pro e outras controladoras.
-- Loops (versão 0.14).
+- Numark Mixtrack Pro, Hercules DJ Console RMX 2 e outras controladoras.
+- Loops pelo teclado e ajuste fino do loop pelo jog (Shift + LOOP IN/OUT).
 - Hot cues pelo teclado.
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.14:
+- Loops: LOOP IN e LOOP OUT fazem um loop sem emenda? Ao sair (RELOOP/EXIT),
+  a música segue sem pulo? RELOOP volta para o último loop?
+- CUE/LOOP CALL esquerda e direita fazem metade e dobro?
+- Pads de BEAT LOOP: criam o loop e saem dele com o mesmo pad?
+- Sampler com um playback longo (mais de 30 segundos): toca inteiro?
+- Tela Áudio: com Master e Fones no mesmo par, o CAF-DJ avisa falando?
 
 Novidades da 0.13.1:
 - Na tela Áudio (F2), as caixas Placa, Master e Fones: o som vai para os

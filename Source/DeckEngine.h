@@ -3,6 +3,7 @@
 #include <JuceHeader.h>
 #include "DeckEffects.h"
 #include "HotCues.h"
+#include "DeckLoop.h"
 
 namespace cafdj
 {
@@ -33,7 +34,7 @@ namespace cafdj
         bool isPlaying() const                      { return transport.isPlaying(); }
         bool hasFinished() const                    { return transport.hasStreamFinished(); }
 
-        double getPosition() const                  { return transport.getCurrentPosition(); }
+        double getPosition() const                  { return loop.currentPosition (transport.getCurrentPosition()); }
         double getLength() const                    { return transport.getLengthInSeconds(); }
         double getRemaining() const                 { return juce::jmax (0.0, getLength() - getPosition()); }
         void setPosition (double seconds);
@@ -74,6 +75,9 @@ namespace cafdj
         void clearHotCue (int index);
         juce::File getFile() const                  { return currentFile; }
 
+        /** Loops (LOOP IN, LOOP OUT, RELOOP/EXIT, pads de loop, CUE/LOOP CALL). */
+        DeckLoop& getLoop()                         { return loop; }
+
         /** Chamado (na thread da interface) quando o deck comeca ou para de tocar. */
         std::function<void()> onPlayStateChanged;
 
@@ -86,7 +90,8 @@ namespace cafdj
         juce::TimeSliceThread& thread;
 
         juce::AudioTransportSource transport;
-        juce::ResamplingAudioSource resampler { &transport, false, 2 };
+        DeckLoop loop { transport, formatManager };
+        juce::ResamplingAudioSource resampler { &loop, false, 2 };
         DeckEffects effects { resampler };
         std::unique_ptr<juce::AudioFormatReaderSource> readerSource;
 

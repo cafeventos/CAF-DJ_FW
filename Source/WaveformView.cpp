@@ -68,6 +68,16 @@ void WaveformView::paint (juce::Graphics& g)
                      (float) cueX, (float) waveArea.getY() + 10.0f);
     g.fillPath (tri);
 
+    // Loop: faixa azul clara entre o inicio e o fim (mais forte quando esta ligado).
+    if (engine.getLoop().hasLoop())
+    {
+        auto& loop = engine.getLoop();
+        const int x1 = waveArea.getX() + (int) (waveArea.getWidth() * (loop.loopStart() / length));
+        const int x2 = waveArea.getX() + (int) (waveArea.getWidth() * (loop.loopEnd() / length));
+        g.setColour (juce::Colour (0xff3d5fa8).withAlpha (loop.isActive() ? 0.45f : 0.18f));
+        g.fillRect (x1, waveArea.getY(), juce::jmax (2, x2 - x1), waveArea.getHeight());
+    }
+
     // Hot cues: marcas numeradas na parte de baixo.
     g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
 

@@ -43,6 +43,14 @@ namespace cafdj
 
         /** Hot cue (pad 0 a 7): vazio marca, marcado pula para ele. erase = apagar (Shift + pad). */
         void hotCue (int index, bool erase);
+        // Loops
+        void loopIn();
+        void loopOut();
+        void reloopExit();
+        void reloopAndStop();
+        void loopResize (double factor);
+        void autoLoop (double seconds);
+
         /** Pula para frente ou para tras, em segundos (pads de Beat Jump). */
         void jump (double seconds);
         /** Carrega uma faixa escolhida na biblioteca (nao carrega se o deck estiver tocando). */
@@ -88,6 +96,7 @@ namespace cafdj
 
         std::unique_ptr<juce::FileChooser> chooser;
         bool warnedThirtySeconds = false;
+        double pendingLoopIn = -1.0;
         bool userStopped = false;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DeckPanel)

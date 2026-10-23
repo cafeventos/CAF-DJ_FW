@@ -28,6 +28,7 @@ bool DeckEngine::load (const juce::File& file)
 
     transport.stop();
     transport.setSource (nullptr);
+    loop.setFile (file);
 
     readerSource = std::make_unique<juce::AudioFormatReaderSource> (reader.release(), true);
 
@@ -45,6 +46,7 @@ void DeckEngine::unload()
 {
     transport.stop();
     transport.setSource (nullptr);
+    loop.setFile ({});
     readerSource.reset();
     trackName.clear();
     currentFile = juce::File();
@@ -121,6 +123,8 @@ void DeckEngine::stop()
 
 void DeckEngine::setPosition (double seconds)
 {
+    // Mudar a posicao da faixa sai do loop (ele fica guardado para o RELOOP).
+    loop.cancel();
     transport.setPosition (juce::jlimit (0.0, juce::jmax (0.0, getLength()), seconds));
 }
 
