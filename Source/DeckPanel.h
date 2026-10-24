@@ -55,6 +55,8 @@ namespace cafdj
 
         // BPM e grid
         void speakBpm();
+        /** ". Tom Lá menor, 8A" (da tag do arquivo), ou vazio. */
+        juce::String keyText() const;
         void clearTaps()                            { tapTimes.clearQuick(); tapPositions.clearQuick(); }
         /** Bata no ritmo (4 vezes ou mais): ajusta o BPM e o grid, e liga o metronomo. */
         void tap();

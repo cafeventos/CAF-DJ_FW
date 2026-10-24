@@ -2,6 +2,7 @@
 #include "Speech.h"
 #include "Settings.h"
 #include "Beats.h"
+#include "Tags.h"
 
 namespace cafdj
 {
@@ -179,6 +180,10 @@ void DeckPanel::loadFromLibrary (const juce::File& file)
 
         if (engine.getBeats().known())
             s << ". " << Beats::bpmText (engine.getBeats().bpm);
+        else if (engine.getTags().bpm > 0.0)
+            s << ". " << Beats::bpmText (engine.getTags().bpm);
+
+        s << keyText();
 
         announce (s);
     }
@@ -376,6 +381,18 @@ void DeckPanel::autoLoop (double seconds)
 //==============================================================================
 double DeckPanel::outputLatencySeconds = 0.0;
 
+juce::String DeckPanel::keyText() const
+{
+    // Tom da tag do arquivo: ". Tom Lá menor, 8A"
+    const auto& key = engine.getTags().key;
+
+    if (key.isEmpty())
+        return {};
+
+    const auto spoken = Tags::keyForSpeech (key);
+    return T (". Tom ") + (spoken.isNotEmpty() ? spoken : key);
+}
+
 void DeckPanel::speakBpm()
 {
     if (! engine.isLoaded())
@@ -399,7 +416,10 @@ void DeckPanel::speakBpm()
 
     if (b.fromTap)
         s << T (", ajustado por você");
+    else if (engine.getTags().bpm > 0.0 && std::abs (engine.getTags().bpm - b.bpm) < 0.05)
+        s << T (", da tag do arquivo");
 
+    s << keyText();
     announce (s);
 }
 
@@ -629,22 +649,29 @@ bool DeckPanel::loadFile (const juce::File& file)
         refresh();
 
         // BPM e grid: se a faixa ainda nao foi analisada, analisa sem travar nada.
+        // Com BPM na tag do arquivo, a analise so procura onde caem as batidas (o BPM e o da tag).
         if (! engine.getBeats().known())
         {
+            const double tagBpm = engine.getTags().bpm;
             juce::Component::SafePointer<DeckPanel> safe (this);
-            Beats::analyse (file, [safe, file] (TrackBeats result)
+
+            Beats::analyse (file, tagBpm, [safe, file, tagBpm] (TrackBeats result)
             {
                 if (safe == nullptr || safe->engine.getFile() != file || safe->engine.getBeats().known())
                     return;
 
                 if (! result.known())
                 {
-                    announce (safe->name + T (": não consegui detectar o BPM. Use o tap"), false);
+                    if (tagBpm <= 0.0)
+                        announce (safe->name + T (": não consegui detectar o BPM. Use o tap"), false);
                     return;
                 }
 
                 safe->engine.setBeats (result);
-                announce (safe->name + ": " + Beats::bpmText (result.bpm), false);
+
+                // O BPM da tag ja foi falado ao carregar; o da analise e falado agora.
+                if (tagBpm <= 0.0)
+                    announce (safe->name + ": " + Beats::bpmText (result.bpm), false);
             });
         }
 
@@ -903,6 +930,8 @@ void DeckPanel::announceStatus()
 
     if (engine.getBeats().known())
         s << " " << Beats::bpmText (engine.currentBpm()) << ".";
+
+    s << keyText();
 
     // Trim fora do 0 dB: avisa (no mudo, o deck nao sai nas caixas).
     const float trim = engine.getTrimGain();

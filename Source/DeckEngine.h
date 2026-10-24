@@ -5,6 +5,7 @@
 #include "HotCues.h"
 #include "DeckLoop.h"
 #include "Beats.h"
+#include "Tags.h"
 
 namespace cafdj
 {
@@ -80,6 +81,9 @@ namespace cafdj
         /** Andamento e grid da faixa (BPM original, sem o ajuste de tempo). */
         TrackBeats getBeats() const                 { return { beatBpm.load(), beatAnchor.load(), beatFromTap.load() }; }
         void setBeats (const TrackBeats& b);
+        /** BPM e tom gravados no arquivo (tags da Beatport, Rekordbox, Mixed In Key...). */
+        const TrackTags& getTags() const            { return tags; }
+
         /** BPM que esta saindo agora (com o tempo e o empurrao do jog). */
         double currentBpm() const                   { return beatBpm.load() * playRatio.load(); }
         /** Velocidade atual (1 = original). */
@@ -123,6 +127,7 @@ namespace cafdj
         std::atomic<double> playRatio { 1.0 };
         std::atomic<double> beatBpm { 0.0 }, beatAnchor { 0.0 };
         std::atomic<bool> beatFromTap { false }, metronome { false };
+        TrackTags tags;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DeckEngine)
     };

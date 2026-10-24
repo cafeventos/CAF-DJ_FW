@@ -38,7 +38,7 @@ namespace
 }
 
 /** Le ate 3 minutos da faixa e calcula BPM e ancora. */
-TrackBeats analyseNow (const juce::File& track)
+TrackBeats analyseNow (const juce::File& track, double knownBpm)
     {
         TrackBeats result;
         juce::AudioFormatManager formats;
@@ -71,14 +71,18 @@ TrackBeats analyseNow (const juce::File& track)
             detector.inputSamples (interleaved.data(), n);
         }
 
-        double bpm = detector.getBpm();
+        double bpm = knownBpm > 0.0 ? knownBpm : (double) detector.getBpm();
 
         if (bpm <= 0.0)
             return result;
 
         // Faixa comum de musica de pista; fora disso, provavelmente pegou o dobro ou a metade.
-        while (bpm < 70.0)  bpm *= 2.0;
-        while (bpm > 180.0) bpm *= 0.5;
+        // (O BPM da tag do arquivo e respeitado como esta.)
+        if (knownBpm <= 0.0)
+        {
+            while (bpm < 70.0)  bpm *= 2.0;
+            while (bpm > 180.0) bpm *= 0.5;
+        }
 
         result.bpm = bpm;
 
@@ -145,11 +149,11 @@ void shutdown()
     store.reset();
 }
 
-void analyse (const juce::File& track, std::function<void (TrackBeats)> done)
+void analyse (const juce::File& track, double knownBpm, std::function<void (TrackBeats)> done)
 {
-    pool().addJob ([track, done]
+    pool().addJob ([track, knownBpm, done]
     {
-        auto result = analyseNow (track);
+        auto result = analyseNow (track, knownBpm);
         juce::MessageManager::callAsync ([done, result] { if (done) done (result); });
     });
 }

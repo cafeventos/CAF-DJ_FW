@@ -960,6 +960,7 @@ juce::String MainComponent::helpText()
         "R: Sync A (o Deck A acompanha o BPM do B). U: Sync B (o B acompanha o A). Por enquanto iguala o andamento, ainda não alinha a batida\n"
         "Na FLX4: BEAT SYNC faz o Sync; Shift+BEAT SYNC é o tap. Na Numark e na Hercules: o botão Sync\n"
         "O BPM, o grid e as suas correções ficam guardados por faixa\n"
+        "Tags do arquivo (Beatport e outros): o CAF-DJ usa o BPM da tag e fala o tom, em português e na roda Camelot (por exemplo, Lá menor, 8A)\n"
         "\n"
         "PRÉ-ESCUTA (FONE)\n"
         "Com uma placa de 4 saídas ou mais (como a da DDJ-FLX4), o master e os fones saem pelos pares escolhidos na tela Áudio (padrão: master 1 e 2, fones 3 e 4)\n"

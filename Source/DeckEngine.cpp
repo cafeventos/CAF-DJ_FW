@@ -40,9 +40,14 @@ bool DeckEngine::load (const juce::File& file)
     hotCues = HotCues::load (file);
     cuePoint = 0.0;
 
-    // BPM e grid guardados desta faixa (se ja foi analisada antes).
+    // BPM e tom das tags do arquivo, e o BPM e grid guardados desta faixa (se ja foi analisada antes).
+    tags = Tags::read (file);
     TrackBeats b;
     Beats::load (file, b);
+
+    // A correcao do DJ (tap, dobro, metade) vale mais; depois a tag do arquivo; depois a analise.
+    if (b.known() && ! b.fromTap && tags.bpm > 0.0 && std::abs (b.bpm - tags.bpm) > 0.05)
+        b = TrackBeats();       // a tag mudou ou a analise antiga discordava: analisa de novo com a tag
     beatBpm.store (b.bpm);
     beatAnchor.store (b.anchor);
     beatFromTap.store (b.fromTap);
@@ -58,6 +63,7 @@ void DeckEngine::unload()
     trackName.clear();
     currentFile = juce::File();
     hotCues.fill (-1.0);
+    tags = TrackTags();
     beatBpm.store (0.0);
     beatAnchor.store (0.0);
     metronome.store (false);

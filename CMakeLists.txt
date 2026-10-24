@@ -64,6 +64,7 @@ target_sources(CAFDJ PRIVATE
     Source/ControllerMap.cpp
     Source/HotCues.cpp
     Source/Beats.cpp
+    Source/Tags.cpp
     Source/Sampler.cpp
     Source/Library.cpp
     Source/Speech.cpp)

@@ -26,10 +26,11 @@ namespace cafdj
 
         /** Analisa a faixa numa thread separada (SoundTouch BPMDetect) e chama o callback
             na thread da interface quando terminar (bpm 0 = nao conseguiu). */
-        void analyse (const juce::File& track, std::function<void (TrackBeats)> done);
+        /** knownBpm > 0 (BPM da tag do arquivo): usa esse BPM e so procura onde caem as batidas. */
+        void analyse (const juce::File& track, double knownBpm, std::function<void (TrackBeats)> done);
 
         /** A mesma analise, na hora (demora um pouco: nao usar na thread da interface). */
-        TrackBeats analyseNow (const juce::File& track);
+        TrackBeats analyseNow (const juce::File& track, double knownBpm = 0.0);
 
         /** "128 BPM", "127,5 BPM". */
         juce::String bpmText (double bpm);

@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.17 - protótipo
+Versão 0.17.1 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -204,6 +204,17 @@ Na FLX4: BEAT SYNC faz o Sync; Shift+BEAT SYNC é o tap. Na Numark e na
     controladora.
 A detecção acerta bem em música de batida marcada. Em andamento solto, pode
 errar: aí use o tap.
+
+TAGS DO ARQUIVO (BEATPORT, REKORDBOX, MIXED IN KEY...)
+Se o arquivo já traz o BPM e o tom gravados (como as faixas compradas na
+Beatport), o CAF-DJ usa o BPM da tag, que é mais confiável que a análise, e
+fala o tom: "Deck A carregado: nome. Duração 6 minutos. 126 BPM. Tom Lá
+menor, 8A". O tom vem em português e na roda Camelot (8A, 11B...), a usada
+para mixagem harmônica. Com BPM na tag, a análise só procura onde caem as
+batidas (o grid). A ordem de prioridade é: a sua correção (tap, dobro,
+metade), depois a tag, depois a análise. As teclas L, F e B também falam o
+tom. Lê tags ID3 (MP3, e WAV e AIFF com tag ID3) e de FLAC; o tom pode estar
+escrito como "Am", "A min", "8A", "4m" (Open Key) e outros.
 
 PRÉ-ESCUTA (FONE)
 Com uma placa de som de 4 saídas ou mais, como a da DDJ-FLX4, o master e o
@@ -430,6 +441,10 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.17.1:
+- Faixas da Beatport (ou com BPM e tom nas tags): o aviso de carregar fala o
+  BPM e o tom certos, na hora?
 
 Novidades da 0.17:
 - Ao carregar, o BPM falado está certo? Em quanto tempo ele aparece?
