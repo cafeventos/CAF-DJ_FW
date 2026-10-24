@@ -112,6 +112,8 @@ juce::String DeckEngine::setTrimKnob (double v)
 
 void DeckEngine::play()
 {
+    scrubbing = false;
+
     if (! isLoaded())
         return;
 
@@ -134,11 +136,71 @@ void DeckEngine::backspin()
 
 void DeckEngine::stop()
 {
+    scrubbing = false;
     transport.stop();
+}
+
+void DeckEngine::scrubTo (double seconds)
+{
+    if (! isLoaded())
+        return;
+
+    scrubPosition = juce::jlimit (0.0, juce::jmax (0.0, getLength()), seconds);
+    transport.setPosition (scrubPosition);
+    scrubUntilMs = juce::Time::getMillisecondCounterHiRes() + 90.0;
+
+    if (! scrubbing)
+    {
+        scrubbing = true;
+        transport.start();
+    }
+}
+
+void DeckEngine::updateScrub()
+{
+    if (scrubbing && juce::Time::getMillisecondCounterHiRes() > scrubUntilMs)
+    {
+        scrubbing = false;
+        transport.stop();
+        transport.setPosition (scrubPosition);     // a agulha fica onde o jog deixou
+    }
+}
+
+double DeckEngine::findAudioStart (juce::AudioFormatManager& formats, const juce::File& file)
+{
+    std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (file));
+
+    if (reader == nullptr || reader->sampleRate <= 0.0)
+        return 0.0;
+
+    // Procura nos primeiros 30 segundos o primeiro trecho de 10 ms com som (acima de -45 dB).
+    const int window = juce::jmax (1, (int) (reader->sampleRate * 0.01));
+    const auto limit = juce::jmin (reader->lengthInSamples, (juce::int64) (reader->sampleRate * 30.0));
+    const float threshold = juce::Decibels::decibelsToGain (-45.0f);
+    juce::AudioBuffer<float> buf (2, window * 50);
+
+    for (juce::int64 pos = 0; pos < limit; pos += buf.getNumSamples())
+    {
+        const int n = (int) juce::jmin ((juce::int64) buf.getNumSamples(), limit - pos);
+        buf.clear();
+        reader->read (&buf, 0, n, pos, true, true);
+
+        for (int w = 0; w + window <= n; w += window)
+            if (buf.getMagnitude (w, window) > threshold)
+                return juce::jmax (0.0, (double) (pos + w) / reader->sampleRate - 0.005);
+    }
+
+    return 0.0;
 }
 
 void DeckEngine::setPosition (double seconds)
 {
+    if (scrubbing)
+    {
+        scrubbing = false;
+        transport.stop();
+    }
+
     // Mudar a posicao da faixa sai do loop (ele fica guardado para o RELOOP).
     loop.cancel();
     transport.setPosition (juce::jlimit (0.0, juce::jmax (0.0, getLength()), seconds));

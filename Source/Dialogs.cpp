@@ -3,6 +3,7 @@
 #include "Theme.h"
 #include "Settings.h"
 #include "Controller.h"
+#include "MixerPanel.h"
 #include "AudioMemory.h"
 
 namespace cafdj
@@ -728,27 +729,35 @@ ConfigPanel::EffectsPage::EffectsPage()
 {
     setTitle (T ("Efeitos"));
 
-    titleLabel.setText (T ("Ao carregar uma faixa nova no deck"), juce::dontSendNotification);
+    titleLabel.setText (T ("Ao carregar uma faixa"), juce::dontSendNotification);
     titleLabel.setColour (juce::Label::textColourId, Brasil::azul);
     addAndMakeVisible (titleLabel);
 
-    resetEffects.setButtonText (T ("Desligar os efeitos (Filtro, Eco e Reverb)"));
+    resetEffects.setButtonText (T ("Zerar efeitos ao carregar nova faixa"));
     resetEffects.setToggleState (Settings::resetEffectsOnLoad(), juce::dontSendNotification);
     resetEffects.onClick = [this] { Settings::setResetEffectsOnLoad (resetEffects.getToggleState()); };
     addAndMakeVisible (resetEffects);
 
-    resetEq.setButtonText (T ("Zerar o equalizador (agudo, médio e grave)"));
+    resetEq.setButtonText (T ("Zerar equalizador ao carregar nova faixa"));
     resetEq.setToggleState (Settings::resetEqOnLoad(), juce::dontSendNotification);
     resetEq.onClick = [this] { Settings::setResetEqOnLoad (resetEq.getToggleState()); };
     addAndMakeVisible (resetEq);
 
-    infoLabel.setText (T ("Vale para o Deck A e para o Deck B. Espaço marca e desmarca."), juce::dontSendNotification);
+    startBox.setButtonText (T ("Pôr a agulha onde o som começa ao carregar nova faixa"));
+    startBox.setHelpText (T ("Pula o silêncio do início da faixa; o cue também fica ali"));
+    startBox.setToggleState (Settings::startAtSound(), juce::dontSendNotification);
+    startBox.onClick = [this] { Settings::setStartAtSound (startBox.getToggleState()); };
+    addAndMakeVisible (startBox);
+
+    infoLabel.setText (T ("Efeitos: Filtro, Eco e Reverb. Equalizador: agudo, médio e grave.\n")
+                       + T ("Vale para o Deck A e para o Deck B. Espaço marca e desmarca."), juce::dontSendNotification);
     infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
     infoLabel.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (infoLabel);
 
     resetEffects.setExplicitFocusOrder (1);
     resetEq.setExplicitFocusOrder (2);
+    startBox.setExplicitFocusOrder (3);
 }
 
 void ConfigPanel::EffectsPage::paint (juce::Graphics& g)
@@ -763,8 +772,10 @@ void ConfigPanel::EffectsPage::resized()
     resetEffects.setBounds (r.removeFromTop (36));
     r.removeFromTop (6);
     resetEq.setBounds (r.removeFromTop (36));
+    r.removeFromTop (6);
+    startBox.setBounds (r.removeFromTop (36));
     r.removeFromTop (16);
-    infoLabel.setBounds (r.removeFromTop (40));
+    infoLabel.setBounds (r.removeFromTop (50));
 }
 
 //==============================================================================
@@ -845,7 +856,7 @@ ConfigPanel::ControllerPage::ControllerPage()
     statusLabel.setColour (juce::Label::textColourId, Brasil::azul);
     addAndMakeVisible (statusLabel);
 
-    speechBox.setButtonText (T ("Falar o que eu mexo na controladora"));
+    speechBox.setButtonText (T ("Falar o valor dos faders e knobs (volume, tempo, EQ, filtro, crossfader...)"));
     speechBox.setToggleState (Settings::controllerSpeech(), juce::dontSendNotification);
     speechBox.onClick = [this] { Settings::setControllerSpeech (speechBox.getToggleState()); };
     addAndMakeVisible (speechBox);
@@ -863,8 +874,34 @@ ConfigPanel::ControllerPage::ControllerPage()
     option (thirtyBox,   T ("Avisar quando faltam 30 segundos"), Settings::speakThirtySeconds(), [] (bool v) { Settings::setSpeakThirtySeconds (v); });
     option (bpmBox,      T ("Avisos de BPM (detectado depois de carregar, ou não detectado)"), Settings::speakBpmNotices(), [] (bool v) { Settings::setSpeakBpmNotices (v); });
     option (loopBox,     T ("Falar Loop In e Loop Out"), Settings::speakLoopInOut(), [] (bool v) { Settings::setSpeakLoopInOut (v); });
+    option (vinylBox,    T ("Vinyl mode: com a faixa parada, o jog toca o som enquanto gira"), Settings::vinylMode(), [] (bool v) { Settings::setVinylMode (v); });
+    option (jogPosBox,   T ("Falar a posição ao girar o jog com a faixa parada"), Settings::speakJogPosition(), [] (bool v) { Settings::setSpeakJogPosition (v); });
 
-    invertTempoBox.setButtonText (T ("Inverter o fader de tempo (Numark, Hercules e Mappers)"));
+    curveLabel.setText (T ("Curva do crossfader"), juce::dontSendNotification);
+    curveLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    addAndMakeVisible (curveLabel);
+    curveBox.setTitle (T ("Curva do crossfader"));
+    curveBox.setOptions ({ T ("Suave: as faixas se misturam aos poucos"),
+                           T ("Completa: no centro, as duas no volume cheio"),
+                           T ("Corte: a faixa entra na hora, para scratch") }, Settings::crossfaderCurve());
+    curveBox.onChange = [this]
+    {
+        Settings::setCrossfaderCurve (curveBox.getSelectedIndex());
+
+        if (auto* mixer = MixerPanel::current())
+            mixer->reapplyCrossfaderCurve();
+
+        announce (curveBox.describe());
+    };
+    addAndMakeVisible (curveBox);
+
+    int order = 1;
+
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &curveBox, &speechBox, &invertTempoBox, &vinylBox, &jogPosBox,
+                                                                        &trackEndBox, &thirtyBox, &bpmBox, &loopBox })
+        c->setExplicitFocusOrder (order++);
+
+    invertTempoBox.setButtonText (T ("Inverter o sentido do fader de tempo"));
     invertTempoBox.setHelpText (T ("Marque se o fader de tempo acelerar para o lado errado"));
     invertTempoBox.setToggleState (Settings::controllerTempoInverted(), juce::dontSendNotification);
     invertTempoBox.onClick = [this] { Settings::setControllerTempoInverted (invertTempoBox.getToggleState()); };
@@ -899,10 +936,15 @@ void ConfigPanel::ControllerPage::resized()
     auto r = getLocalBounds().reduced (20);
     statusLabel.setBounds (r.removeFromTop (30));
     r.removeFromTop (8);
-    for (auto* box : { &speechBox, &invertTempoBox, &trackEndBox, &thirtyBox, &bpmBox, &loopBox })
+    auto curveRow = r.removeFromTop (34);
+    curveLabel.setBounds (curveRow.removeFromLeft (190));
+    curveBox.setBounds (curveRow);
+    r.removeFromTop (6);
+
+    for (auto* box : { &speechBox, &invertTempoBox, &vinylBox, &jogPosBox, &trackEndBox, &thirtyBox, &bpmBox, &loopBox })
     {
-        box->setBounds (r.removeFromTop (32));
-        r.removeFromTop (2);
+        box->setBounds (r.removeFromTop (30));
+        r.removeFromTop (1);
     }
 
     r.removeFromTop (8);

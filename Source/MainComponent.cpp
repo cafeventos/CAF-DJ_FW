@@ -775,6 +775,7 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
             tapDeck = playingDeck();
 
         lastTapMs = now;
+        silenceSpeech();     // o NVDA nao fica falando "espaço" a cada batida
 
         if (tapDeck < 0)
             announce (T ("Nenhum deck tocando. O tap acerta o BPM da música que está tocando"));
@@ -839,7 +840,7 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     {
         // Deck A
         case 'q': deckA.togglePlay();                     return true;
-        case 'w': deckA.cue();                            return true;
+        case 'w': silenceSpeech(); deckA.cue();           return true;
         case 'a': deckA.seek (-seekStep);                 return true;
         case 's': deckA.seek (seekStep);                  return true;
         case 'd': deckA.announceStatus();                 return true;
@@ -856,7 +857,7 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
 
         // Deck B
         case 'p': deckB.togglePlay();                     return true;
-        case 'o': deckB.cue();                            return true;
+        case 'o': silenceSpeech(); deckB.cue();           return true;
         case 'j': deckB.seek (-seekStep);                 return true;
         case 'k': deckB.seek (seekStep);                  return true;
         case 'l': deckB.announceStatus();                 return true;
@@ -918,6 +919,8 @@ void MainComponent::timerCallback()
     autoCaf.update();
     engineA.decayNudge();
     engineB.decayNudge();
+    engineA.updateScrub();
+    engineB.updateScrub();
 
     // O botao mostra "Auto-CAF On" enquanto a mixagem automatica estiver ligada.
     if (autoCaf.isRunning() != autoCafButton.getToggleState())
@@ -939,6 +942,7 @@ juce::String MainComponent::helpText()
         "DECK A (mão esquerda)\n"
         "Ctrl+L: carregar faixa no Deck A (botão Deck A)\n"
         "Q: Play A, tocar ou pausar\n"
+        "Ao carregar, a agulha vai para onde o som começa (opção em Config, seção Efeitos)\n"
         "W: Cue A, como num CDJ. Tocando: volta ao cue e pausa. Pausado: marca o cue onde a faixa está e toca enquanto W estiver apertado; ao soltar, volta e pausa (apertando Q junto, a música continua)\n"
         "A: voltar 5 segundos\n"
         "S: avançar 5 segundos\n"
@@ -1016,7 +1020,9 @@ juce::String MainComponent::helpText()
         "Faders de volume, crossfader, tempo, EQ de três bandas, knob de filtro de cada canal\n"
         "Botão CUE do fone de cada canal e knob de mixagem do fone\n"
         "Jog: tocando, empurra ou segura o andamento; parado, anda pela faixa e fala a posição quando para. Shift+jog: busca rápida pela faixa, tocando ou parada\n"
-        "Em Config, seção Controladora: ligar ou desligar a fala da controladora e os avisos de fim de faixa, 30 segundos, BPM e Loop In / Loop Out\n"
+        "Em Config, seção Controladora: curva do crossfader (suave, completa ou corte), vinyl mode, inverter o tempo, a fala dos faders e knobs, a posição do jog e os avisos de fim de faixa, 30 segundos, BPM e Loop In / Loop Out\n"
+        "Vinyl mode (ligado): com a faixa parada, o jog toca o som enquanto gira, como empurrar o vinil, para achar o ponto do cue\n"
+        "Pads do sampler: o mesmo pad toca e para o som\n"
         "\n"
         "NUMARK MIXTRACK PRO E HERCULES DJ CONSOLE RMX 2\n"
         "Funcionam ao conectar o cabo: Play, Cue, fone, Load, faders, EQ, crossfader, jog, hot cues, loops, efeitos e biblioteca\n"
@@ -1153,9 +1159,11 @@ void MainComponent::setupController()
             return;
 
         if (e.isPlaying())
-            e.nudge (delta * 0.15);                         // empurra ou segura o "prato"
+            e.nudge (delta * 0.15);                                  // empurra ou segura o "prato"
+        else if (Settings::vinylMode())
+            e.scrubTo (e.getPosition() + delta * 0.01);              // vinyl mode: leva a agulha e toca o som
         else
-            e.setPosition (e.getPosition() + delta * 0.01);  // parado: anda pela faixa, para achar o cue
+            e.setPosition (e.getPosition() + delta * 0.01);          // parado: so anda pela faixa
     };
 
     a.setTrim  = [deck] (int d, double v)               { return deck (d).setTrimFromController (v); };
@@ -1164,8 +1172,9 @@ void MainComponent::setupController()
     // Os pads tocam a pagina atual do sampler.
     a.sampler  = [this] (int pad, bool stop)
     {
+        // O proprio pad toca e para (Shift + pad tambem para).
         const int slot = sampler.slotForPad (pad);
-        if (stop) sampler.stop (slot); else sampler.trigger (slot);
+        if (stop) sampler.stop (slot); else sampler.toggle (slot);
     };
     a.reloadSampler = [this]                             { return sampler.reload(); };
     a.hasSample     = [this] (int pad)                   { return sampler.hasSound (sampler.slotForPad (pad)); };

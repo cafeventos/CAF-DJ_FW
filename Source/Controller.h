@@ -2,6 +2,7 @@
 
 #include <JuceHeader.h>
 #include "ControllerMap.h"
+#include <set>
 
 namespace cafdj
 {
@@ -150,6 +151,9 @@ namespace cafdj
         void handle (juce::MidiInput* source, const juce::MidiMessage&);
         void handleFlx4 (const juce::MidiMessage&);
         void say (const juce::String& key, const juce::String& text);
+        /** Como say, mas fala mesmo com "Falar o valor dos faders e knobs" desligado. */
+        void sayAlways (const juce::String& key, const juce::String& text);
+        std::set<juce::String> alwaysSpeak;
         void flushSpeech();
         void updateLights (bool force);
         void handlePad (int deck, int note, bool shifted);

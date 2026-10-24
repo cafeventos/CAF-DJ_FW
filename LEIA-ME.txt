@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.18 - protótipo
+Versão 0.19 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -280,7 +280,8 @@ o modo ("Hot Cue, A", "Sampler, B, 5 sons").
   O primeiro toque no botão SAMPLER relê a pasta e fala a página ("Sampler,
   página 1: 5 sons"); os toques seguintes trocam de página (1, 2, 3, 4, 1...).
   Os pads de um deck e do outro tocam a mesma página.
-  Pad toca do começo; Shift + pad para o som. Pads com som ficam acesos.
+  O pad toca do começo; apertando o mesmo pad de novo, o som para (Shift + pad
+  também para). Pads com som ficam acesos.
 - BEAT JUMP: pula para trás e para frente: 1, 2, 4 e 8 segundos (pads da
   esquerda voltam, da direita avançam). Com Shift, 4 vezes mais. Por enquanto
   em segundos, porque o CAF-DJ ainda não detecta o BPM.
@@ -372,8 +373,10 @@ F3: tela Config. À esquerda há um menu de seções: setas para cima e para
     baixo escolhem a seção, e Tab vai para os controles dela.
     Ctrl+Tab e Ctrl+Shift+Tab também trocam de seção.
     Seção Biblioteca: pasta padrão das músicas (por exemplo, D:\).
-    Seção Efeitos: desligar os efeitos e/ou zerar o equalizador ao carregar
-    uma faixa nova (caixas de seleção; Espaço marca e desmarca).
+    Seção Efeitos: zerar efeitos ao carregar nova faixa, zerar equalizador ao
+    carregar nova faixa e pôr a agulha onde o som começa ao carregar nova
+    faixa (pula o silêncio do início; o cue também fica ali; ligado por
+    padrão). Espaço marca e desmarca.
     Seção Auto-CAF: tempo de transição (padrão 3 segundos; com 0, cada faixa
     toca inteira e a próxima começa logo em seguida), Aleatório marcado ao
     criar uma lista, recomeçar a lista quando ela terminar (embaralhada de
@@ -389,8 +392,18 @@ F3: tela Config. À esquerda há um menu de seções: setas para cima e para
     - Renomear e Remover (manda para a Lixeira). Na lista, Enter renomeia e
       Delete remove. Ao renomear: digite o nome e aperte Enter; Esc cancela.
     Não é preciso numerar os nomes: o lugar escolhido fica guardado.
-    Seção Controladora: mostra as controladoras conectadas, liga ou desliga
-    a fala do que você mexe nelas e inverte o fader de tempo.
+    Seção Controladora: mostra as controladoras conectadas e tem:
+    - Curva do crossfader: Suave (as faixas se misturam aos poucos; no centro,
+      as duas a 70%), Completa (padrão; no centro, as duas no volume cheio) ou
+      Corte (a faixa entra no volume cheio logo que o crossfader sai da ponta,
+      para scratch). Vale também para o crossfader do teclado e do Auto-CAF.
+    - Falar o valor dos faders e knobs (volume, tempo, EQ, filtro,
+      crossfader...): os botões continuam falando; isto cala só os valores.
+    - Inverter o sentido do fader de tempo (vale para todas as controladoras).
+    - Vinyl mode: com a faixa parada, o jog toca o som enquanto gira, como
+      empurrar o vinil num CDJ, para achar o ponto do cue de ouvido.
+    - Falar a posição ao girar o jog com a faixa parada ("1:23,4").
+    - Avisos de fim de faixa, de 30 segundos, de BPM e de Loop In / Loop Out.
     Seção Mappers: você mesmo ensina o que cada controle faz. Escolha a
     controladora (qualquer uma que o Windows reconheça como MIDI), ande pela
     lista de funções (Play A, Volume B, Hot cue 3 A, Sample 5...) e aperte
@@ -441,6 +454,18 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.19:
+- Curva do crossfader (Config, seção Controladora): Suave, Completa ou Corte.
+- Pausar com Play não fala mais a posição.
+- Vinyl mode: com a faixa parada, o jog toca o som enquanto gira.
+- Tap na barra de espaço sem aviso falado: bata quanto quiser; quanto mais
+  batidas, mais preciso. O metrônomo no fone mostra o resultado.
+- Sampler: o mesmo pad toca e para o som.
+- Ao carregar, a agulha vai para onde o som começa.
+- W, O e Espaço não são mais repetidos pelo NVDA.
+- A posição do jog tem opção própria (antes dependia de "Falar o que eu mexo",
+  e por isso podia ficar muda).
 
 Novidades da 0.18:
 - Cue como num CDJ (W e O, e o CUE da controladora): tocando, volta ao cue e

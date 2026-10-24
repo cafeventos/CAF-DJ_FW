@@ -10,6 +10,10 @@ namespace cafdj
     class MixerPanel : public juce::Component
     {
     public:
+        /** O mixer em uso (a secao Controladora aplica a curva do crossfader na hora). */
+        static MixerPanel* current();
+        void reapplyCrossfaderCurve()       { applyCrossfader(); }
+
         MixerPanel (DeckEngine& engineA, DeckEngine& engineB, const AudioMeter& meter);
 
         void nudgeVolume (int deck, double delta);   // deck 0 = A, 1 = B

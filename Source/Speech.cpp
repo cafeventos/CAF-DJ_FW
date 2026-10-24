@@ -60,6 +60,16 @@ namespace
    #endif
 }
 
+void silenceSpeech()
+{
+   #if JUCE_WINDOWS
+    auto& n = nvda();
+
+    if (n.isRunning() && n.cancel != nullptr)
+        n.cancel();
+   #endif
+}
+
 bool isNvdaConnected()
 {
    #if JUCE_WINDOWS

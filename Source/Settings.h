@@ -57,6 +57,15 @@ namespace cafdj
         bool speakBpmNotices();        void setSpeakBpmNotices (bool);       // BPM detectado depois de carregar, ou nao detectado
         bool speakLoopInOut();         void setSpeakLoopInOut (bool);        // "Loop In A", "Loop A, 2 segundos"
 
+        /** Curva do crossfader: 0 = suave, 1 = completa (padrao), 2 = corte. */
+        int crossfaderCurve();          void setCrossfaderCurve (int);
+        /** Vinyl mode: com a faixa parada, o jog toca o som enquanto gira. Padrao: sim. */
+        bool vinylMode();               void setVinylMode (bool);
+        /** Falar a posicao ao girar o jog com a faixa parada. Padrao: sim. */
+        bool speakJogPosition();        void setSpeakJogPosition (bool);
+        /** Ao carregar, por a agulha onde o som comeca. Padrao: sim. */
+        bool startAtSound();            void setStartAtSound (bool);
+
         /** Inverter o fader de tempo da Numark, da Hercules e dos mapeamentos do usuario. Padrao: nao. */
         bool controllerTempoInverted();
         void setControllerTempoInverted (bool);

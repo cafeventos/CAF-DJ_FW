@@ -152,7 +152,7 @@ namespace cafdj
             void paint (juce::Graphics&) override;
         private:
             juce::Label titleLabel, infoLabel;
-            CafCheckBox resetEffects, resetEq;
+            CafCheckBox resetEffects, resetEq, startBox;
         };
 
         /** Guia Auto-CAF: tempo de transicao, aleatorio, repetir e ultima pasta. */
@@ -174,13 +174,15 @@ namespace cafdj
         {
         public:
             ControllerPage();
-            void focusFirst()   { speechBox.grabKeyboardFocus(); }
+            void focusFirst()   { curveBox.grabKeyboardFocus(); }
             void resized() override;
             void paint (juce::Graphics&) override;
         private:
             void timerCallback() override;
             juce::Label statusLabel, infoLabel;
-            CafCheckBox speechBox, invertTempoBox, trackEndBox, thirtyBox, bpmBox, loopBox;
+            CafCheckBox speechBox, invertTempoBox, trackEndBox, thirtyBox, bpmBox, loopBox, vinylBox, jogPosBox;
+            juce::Label curveLabel;
+            CafSelector curveBox;
         };
 
         /** Lista que fala a linha atual e chama acoes no Enter e no Delete. */

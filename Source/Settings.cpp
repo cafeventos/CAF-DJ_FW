@@ -120,6 +120,15 @@ void setSpeakBpmNotices (bool on)           { file()->setValue ("speakBpmNotices
 bool speakLoopInOut()                       { return file()->getBoolValue ("speakLoopInOut", true); }
 void setSpeakLoopInOut (bool on)            { file()->setValue ("speakLoopInOut", on); file()->saveIfNeeded(); }
 
+int crossfaderCurve()                       { return juce::jlimit (0, 2, file()->getIntValue ("crossfaderCurve", 1)); }
+void setCrossfaderCurve (int c)             { file()->setValue ("crossfaderCurve", c); file()->saveIfNeeded(); }
+bool vinylMode()                            { return file()->getBoolValue ("vinylMode", true); }
+void setVinylMode (bool on)                 { file()->setValue ("vinylMode", on); file()->saveIfNeeded(); }
+bool speakJogPosition()                     { return file()->getBoolValue ("speakJogPosition", true); }
+void setSpeakJogPosition (bool on)          { file()->setValue ("speakJogPosition", on); file()->saveIfNeeded(); }
+bool startAtSound()                         { return file()->getBoolValue ("startAtSound", true); }
+void setStartAtSound (bool on)              { file()->setValue ("startAtSound", on); file()->saveIfNeeded(); }
+
 bool controllerTempoInverted()              { return file()->getBoolValue ("controllerTempoInverted", false); }
 void setControllerTempoInverted (bool on)   { file()->setValue ("controllerTempoInverted", on); file()->saveIfNeeded(); }
 

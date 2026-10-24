@@ -334,6 +334,12 @@ void ControllerHub::say (const juce::String& key, const juce::String& text)
     p.changedAt = nowMs();
 }
 
+void ControllerHub::sayAlways (const juce::String& key, const juce::String& text)
+{
+    say (key, text);
+    alwaysSpeak.insert (key);
+}
+
 void ControllerHub::flushSpeech()
 {
     const double now = nowMs();
@@ -342,8 +348,13 @@ void ControllerHub::flushSpeech()
     {
         if (now - it->second.changedAt >= speechDelayMs)
         {
-            if (now >= quietUntil && Settings::controllerSpeech())
+            // A posicao do jog tem opcao propria; o resto segue "Falar o valor dos faders e knobs".
+            const bool always = alwaysSpeak.count (it->first) > 0;
+
+            if (now >= quietUntil && (always || Settings::controllerSpeech()))
                 announce (it->second.text);
+
+            alwaysSpeak.erase (it->first);
 
             it = pendingSpeech.erase (it);
         }
@@ -577,8 +588,9 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
             }
 
             // Parado (ou na busca rapida): fala onde a faixa esta quando o jog para.
-            if ((! playing || data1 == 0x29) && act.positionText)
-                say ("jog" + deckLetter (deck), act.positionText (deck));
+            // (Opcao propria na secao Controladora, independente da fala dos faders e knobs.)
+            if ((! playing || data1 == 0x29) && act.positionText && Settings::speakJogPosition())
+                sayAlways ("jog" + deckLetter (deck), act.positionText (deck));
 
             return;
         }
@@ -598,8 +610,11 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
                 break;
 
             case 0x00:                                   // tempo: para baixo acelera (padrao Pioneer)
-                if (act.setTempo) say ("tempo" + L, act.setTempo (deck, (v * 2.0 - 1.0) * 8.0));
+            {
+                const double sign = Settings::controllerTempoInverted() ? -1.0 : 1.0;
+                if (act.setTempo) say ("tempo" + L, act.setTempo (deck, sign * (v * 2.0 - 1.0) * 8.0));
                 break;
+            }
 
             case 0x07: if (act.setEq) say ("hi" + L,  act.setEq (deck, 0, v)); break;   // EQ HI
             case 0x0B: if (act.setEq) say ("mid" + L, act.setEq (deck, 1, v)); break;   // EQ MID
@@ -1179,8 +1194,8 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
         {
             case Act::jog:
                 if (act.jog) act.jog (d, delta);
-                if (act.isPlaying && ! act.isPlaying (d) && act.positionText)
-                    say ("jog" + L, act.positionText (d));
+                if (act.isPlaying && ! act.isPlaying (d) && act.positionText && Settings::speakJogPosition())
+                    sayAlways ("jog" + L, act.positionText (d));
                 break;
             case Act::browse:   if (act.browse) announce (act.browse (delta)); break;
 

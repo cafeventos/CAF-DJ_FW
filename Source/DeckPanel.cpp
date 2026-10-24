@@ -450,7 +450,8 @@ void DeckPanel::tap()
     // Onde a faixa estava quando o DJ ouviu a batida (o som chega no fone um pouco depois de sair do programa).
     tapPositions.add (engine.getPosition() - outputLatencySeconds * engine.getPlayRatio());
 
-    while (tapTimes.size() > 9)
+    // O DJ bate quanto quiser: quanto mais batidas, mais preciso fica (ate as ultimas 64).
+    while (tapTimes.size() > 64)
     {
         tapTimes.remove (0);
         tapPositions.remove (0);
@@ -489,17 +490,7 @@ void DeckPanel::tap()
     engine.setMetronome (true);
     gridShiftMs = 0.0;
 
-    // Fala so quando o DJ parar de bater, para nao atrapalhar o ritmo.
-    const int count = tapTimes.size();
-    juce::Component::SafePointer<DeckPanel> safe (this);
-    juce::Timer::callAfterDelay (1300, [safe, count]
-    {
-        if (safe == nullptr || safe->tapTimes.size() != count)
-            return;
-
-        announce (T ("Tap ") + safe->letter + ": " + Beats::bpmText (safe->engine.currentBpm())
-                  + T (". Metrônomo ligado no fone"));
-    });
+    // Sem aviso falado (como no MallMuzik): o metronomo no fone ja mostra o resultado.
 }
 
 void DeckPanel::scaleBpm (double factor)
@@ -655,6 +646,18 @@ bool DeckPanel::loadFile (const juce::File& file)
 
         updateEffectButtons();
         updateEqLabel();
+        // A agulha vai para onde o som comeca (pula o silencio do inicio da faixa).
+        if (Settings::startAtSound())
+        {
+            const double start = DeckEngine::findAudioStart (engine.getFormatManager(), file);
+
+            if (start > 0.0)
+            {
+                engine.setPosition (start);
+                engine.setCuePoint (start);
+            }
+        }
+
         warnedThirtySeconds = false;
         gridShiftMs = 0.0;
         clearTaps();
@@ -727,7 +730,7 @@ void DeckPanel::togglePlay()
     {
         userStopped = true;
         engine.stop();
-        announce (name + T (" pausado em ") + timeShort (engine.getPosition()));
+        // Pausa sem aviso falado: o proprio som parando ja diz tudo.
 
         if (onUserStop)
             onUserStop();

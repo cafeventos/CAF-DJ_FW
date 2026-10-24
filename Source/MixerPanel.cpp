@@ -1,8 +1,11 @@
 #include "MixerPanel.h"
+#include "Settings.h"
 #include "Speech.h"
 
 namespace cafdj
 {
+namespace { MixerPanel* currentMixer = nullptr; }
+
 MixerPanel::MixerPanel (DeckEngine& engineA, DeckEngine& engineB, const AudioMeter& meter)
     : a (engineA), b (engineB), avatar (meter)
 {
@@ -69,15 +72,41 @@ MixerPanel::MixerPanel (DeckEngine& engineA, DeckEngine& engineB, const AudioMet
 
     applyPalette (*this, palette);
     applyCrossfader();
+    currentMixer = this;
 }
 
 void MixerPanel::applyCrossfader()
 {
-    // Curva de corte rapido, comum em DJ: no centro os dois decks ficam no volume cheio.
     const double x = crossfader.getValue();
-    a.setCrossfadeGain ((float) juce::jmin (1.0, 1.0 - x));
-    b.setCrossfadeGain ((float) juce::jmin (1.0, 1.0 + x));
+    const double t = (x + 1.0) * 0.5;      // 0 = todo no A, 1 = todo no B
+    double ga = 1.0, gb = 1.0;
+
+    switch (Settings::crossfaderCurve())
+    {
+        case 0:
+            // Suave (potencia constante): as faixas se misturam aos poucos, sem buraco no volume.
+            ga = std::cos (t * juce::MathConstants<double>::halfPi);
+            gb = std::sin (t * juce::MathConstants<double>::halfPi);
+            break;
+
+        case 2:
+            // Corte (scratch): a faixa entra no volume cheio assim que o crossfader sai da ponta.
+            ga = juce::jlimit (0.0, 1.0, (1.0 - t) / 0.04);
+            gb = juce::jlimit (0.0, 1.0, t / 0.04);
+            break;
+
+        default:
+            // Completa: no centro, os dois decks no volume cheio.
+            ga = juce::jmin (1.0, 1.0 - x);
+            gb = juce::jmin (1.0, 1.0 + x);
+            break;
+    }
+
+    a.setCrossfadeGain ((float) ga);
+    b.setCrossfadeGain ((float) gb);
 }
+
+MixerPanel* MixerPanel::current()   { return currentMixer; }
 
 void MixerPanel::nudgeVolume (int deck, double delta)
 {

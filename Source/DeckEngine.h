@@ -33,10 +33,21 @@ namespace cafdj
 
         void play();
         void stop();
-        bool isPlaying() const                      { return transport.isPlaying(); }
+        /** Tocando de verdade (o "vinil empurrado" com a faixa parada nao conta). */
+        bool isPlaying() const                      { return transport.isPlaying() && ! scrubbing; }
+
+        /** Vinyl mode com a faixa parada: o jog leva a agulha e toca um pedacinho do som,
+            como num CDJ. Para sozinho logo depois que o jog para. */
+        void scrubTo (double seconds);
+        /** Chamado varias vezes por segundo: termina o pedacinho quando o jog para. */
+        void updateScrub();
+        bool isScrubbing() const                    { return scrubbing; }
+
+        /** Onde o som comeca de verdade (pula o silencio do inicio), em segundos. */
+        static double findAudioStart (juce::AudioFormatManager&, const juce::File&);
         bool hasFinished() const                    { return transport.hasStreamFinished(); }
 
-        double getPosition() const                  { return loop.currentPosition (transport.getCurrentPosition()); }
+        double getPosition() const                  { return scrubbing ? scrubPosition : loop.currentPosition (transport.getCurrentPosition()); }
         double getLength() const                    { return transport.getLengthInSeconds(); }
         double getRemaining() const                 { return juce::jmax (0.0, getLength() - getPosition()); }
         void setPosition (double seconds);
@@ -128,6 +139,8 @@ namespace cafdj
         std::atomic<double> beatBpm { 0.0 }, beatAnchor { 0.0 };
         std::atomic<bool> beatFromTap { false }, metronome { false };
         TrackTags tags;
+        bool scrubbing = false;
+        double scrubPosition = 0.0, scrubUntilMs = 0.0;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DeckEngine)
     };
