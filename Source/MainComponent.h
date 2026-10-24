@@ -47,7 +47,8 @@ namespace cafdj
         bool restoringDevice = false;
         void showHelp();
         void showAudioSettings();
-        void showConfig();
+        void showConfig (int section = 0, const juce::String& extra = {});
+        void checkPreferredCard();
         void showAutoCaf();
         void showLibrary();
         void loadFromLibrary (int deck);
@@ -75,7 +76,7 @@ namespace cafdj
         MixerPanel mixerPanel;
         AutoCaf autoCaf { deckA, deckB, engineA, engineB, mixerPanel };
 
-        CafButton helpButton, settingsButton, configButton, autoCafButton;
+        CafButton helpButton, configButton;
         std::unique_ptr<ControllerHub> controller;
         void setupController();
         juce::String headMixText (double value) const;

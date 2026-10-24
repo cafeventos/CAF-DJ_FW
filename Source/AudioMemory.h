@@ -1,6 +1,7 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include <vector>
 
 namespace cafdj
 {
@@ -21,8 +22,17 @@ namespace cafdj
         /** Aplica o master e os fones guardados para a placa atual (ou o padrao, 1 e 2 / 3 e 4). */
         void applyRouting (juce::AudioDeviceManager&);
 
-        /** Se a ultima placa usada estiver ligada e nao for a atual, volta para ela.
-            Devolve o nome dela quando trocou (para avisar), ou vazio. */
+        /** Escolhe a placa entre as que estao ligadas: a da controladora ligada (como o VirtualDJ),
+            ou, sem controladora, a configurada mais recentemente. Devolve o nome quando trocou, ou vazio. */
         juce::String restorePreferred (juce::AudioDeviceManager&);
+
+        /** Uma placa ligada agora (nome sem numero, tipo de driver, nome real, se e de uma controladora). */
+        struct CardInfo { juce::String name, type, realName; bool controller = false; };
+
+        /** A regra da escolha, separada para os testes: devolve o indice da placa a usar, ou -1. */
+        int pickCard (const std::vector<CardInfo>& cards, const juce::XmlElement& memory, const juce::String& currentType);
+
+        /** A placa e de uma controladora ligada? ("Alto-falantes (MixTrack Pro)" com a entrada MIDI "MixTrack Pro".) */
+        bool belongsToController (const juce::String& cardName);
     }
 }

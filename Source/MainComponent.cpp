@@ -169,25 +169,13 @@ MainComponent::MainComponent()
     helpButton.onClick = [this] { showHelp(); };
     addAndMakeVisible (helpButton);
 
-    settingsButton.setButtonText (T ("Áudio"));
-    settingsButton.setHelpText (T ("Placa de som, saídas do master e dos fones, e latência. Atalho: F2"));
-    settingsButton.onClick = [this] { showAudioSettings(); };
-    addAndMakeVisible (settingsButton);
-
+    // Audio (F2) e Auto-CAF (F4) ficam dentro do Config.
     configButton.setButtonText ("Config");
-    configButton.setHelpText (T ("Configurações e personalização. Atalho: F3"));
+    configButton.setHelpText (T ("Configurações: Biblioteca, Auto-CAF, Sampler, Efeitos, Controladora, Mappers, Aparência, Áudio e Avançado. Atalho: F3"));
     configButton.onClick = [this] { showConfig(); };
     addAndMakeVisible (configButton);
 
-    autoCafButton.setButtonText ("Auto-CAF");
-    autoCafButton.setHelpText (T ("Mixagem automática de uma lista de faixas. Atalho: F4"));
-    autoCafButton.onClick = [this] { showAutoCaf(); };
-    autoCafButton.setToggleable (true);
-    autoCafButton.setColour (juce::TextButton::buttonOnColourId, Brasil::verde);
-    autoCafButton.setColour (juce::TextButton::textColourOnId, Brasil::branco);
-    addAndMakeVisible (autoCafButton);
-
-    for (auto* b : { &helpButton, &settingsButton, &configButton, &autoCafButton })
+    for (auto* b : { &helpButton, &configButton })
     {
         b->spaceActivates = false;     // a barra de espaco e o tap
         b->setColour (juce::TextButton::buttonColourId, Brasil::azul);
@@ -199,9 +187,7 @@ MainComponent::MainComponent()
     mixerPanel.setExplicitFocusOrder (2);
     deckB.setExplicitFocusOrder (3);
     helpButton.setExplicitFocusOrder (4);
-    settingsButton.setExplicitFocusOrder (5);
-    configButton.setExplicitFocusOrder (6);
-    autoCafButton.setExplicitFocusOrder (7);
+    configButton.setExplicitFocusOrder (5);
 
     setSize (1180, 620);
 
@@ -445,6 +431,15 @@ juce::String MainComponent::audioDiagnosis (bool reset)
         s << ".";
     }
 
+    // Knobs MASTER e fone da controladora (Numark, Hercules): a FLX4 controla os dela na propria placa.
+    {
+        const int mv = juce::roundToInt (std::sqrt (masterVolume.load()) * 100.0f);
+        const int pv = juce::roundToInt (std::sqrt (phonesVolume.load()) * 100.0f);
+
+        if (mv < 100 || pv < 100)
+            s << T (" Knob master da controladora em ") << mv << T ("%, knob do fone em ") << pv << "%.";
+    }
+
     // Mapeamentos do usuario mudam o que a controladora faz: sempre bom saber.
     if (controller != nullptr && controller->userMappingCount() > 0)
         s << T (" Atenção: ") << controller->userMappingCount()
@@ -558,6 +553,12 @@ void MainComponent::renderAudio (const juce::AudioSourceChannelInfo& bufferToFil
         invalidFixes.fetch_add (1);
     }
 
+    // Volume master (knob da controladora; a FLX4 controla o dela direto na placa).
+    // Vem antes do limitador: com o master baixo, o limitador nem precisa agir (som sem distorcer).
+    const float mv = masterVolume.load();
+    masterBuffer.applyGainRamp (0, n, lastMasterVolume, mv);
+    lastMasterVolume = mv;
+
     // Limitador: dois decks somados (e efeitos) podem passar do maximo da placa e estourar.
     // Abaixa o volume so o necessario, e volta devagar.
     {
@@ -590,13 +591,8 @@ void MainComponent::renderAudio (const juce::AudioSourceChannelInfo& bufferToFil
     if (m + 1 >= outChannels)
         m = 0;
 
-    // Volume master (knob da controladora; a FLX4 controla o dela direto na placa).
-    const float mv = masterVolume.load();
-
     for (int ch = 0; ch < juce::jmin (2, outChannels - m); ++ch)
-        out.copyFromWithRamp (m + ch, start, masterBuffer.getReadPointer (ch), n, lastMasterVolume, mv);
-
-    lastMasterVolume = mv;
+        out.copyFrom (m + ch, start, masterBuffer, ch, 0, n);
 
     // ...e os fones recebem a pre-escuta, antes do volume, misturada com o master
     // pelo knob de mixagem do fone.
@@ -903,7 +899,13 @@ void MainComponent::changeListenerCallback (juce::ChangeBroadcaster*)
     if (restoringDevice)
         return;
 
-    // Depois que a mudanca termina, confere se a placa preferida apareceu.
+    checkPreferredCard();
+}
+
+void MainComponent::checkPreferredCard()
+{
+    // Depois que a mudanca termina, confere se a placa preferida apareceu
+    // (a da controladora que acabou de ser ligada, por exemplo).
     juce::Component::SafePointer<MainComponent> safe (this);
     juce::Timer::callAfterDelay (1500, [safe]
     {
@@ -913,8 +915,10 @@ void MainComponent::changeListenerCallback (juce::ChangeBroadcaster*)
         const juce::ScopedValueSetter<bool> guard (safe->restoringDevice, true);
         const auto name = AudioMemory::restorePreferred (safe->deviceManager);
 
-        if (name.isNotEmpty())
-            announce (T ("Placa ") + name + T (" conectada. ") + AudioSettingsPanel::describe (safe->deviceManager), false);
+        // A placa de uma controladora nao precisa de aviso: a controladora ja avisou que foi conectada.
+        // Os detalhes (driver, taxa, buffer) ficam no Shift+F2 e na secao Audio.
+        if (name.isNotEmpty() && ! AudioMemory::belongsToController (name))
+            announce (T ("Placa ") + name + T (" conectada"), false);
     });
 }
 
@@ -935,13 +939,6 @@ void MainComponent::timerCallback()
     engineB.decayNudge();
     engineA.updateScrub();
     engineB.updateScrub();
-
-    // O botao mostra "Auto-CAF On" enquanto a mixagem automatica estiver ligada.
-    if (autoCaf.isRunning() != autoCafButton.getToggleState())
-    {
-        autoCafButton.setToggleState (autoCaf.isRunning(), juce::dontSendNotification);
-        autoCafButton.setButtonText (autoCaf.isRunning() ? "Auto-CAF On" : "Auto-CAF");
-    }
 }
 
 juce::String MainComponent::helpText()
@@ -1068,10 +1065,10 @@ juce::String MainComponent::helpText()
         "GERAL\n"
         "F1: esta ajuda\n"
         "Shift+F2: diagnóstico do áudio (se o som picotar, aperte e conte o que ele falou). Fica guardado em diagnostico.txt, na pasta CAF-DJ do AppData\n"
-        "F2: tela Áudio: tipo de driver, Placa, Master e Fones (par de canais de cada um: 1 e 2, 3 e 4...), taxa, buffer e botão Default\n"
-        "F3: tela Config. No menu, setas para cima e para baixo escolhem a seção (Biblioteca, Sampler, Efeitos, Auto-CAF, Controladora, Mappers, Aparência) e Tab vai para os controles. Ctrl+Tab também troca de seção\n"
+        "F2: Config, na seção Áudio: tipo de driver, Placa, Master e Fones (par de canais de cada um: 1 e 2, 3 e 4...), taxa, buffer e botão Default\n"
+        "F3: tela Config. No menu, setas para cima e para baixo escolhem a seção (Biblioteca, Auto-CAF, Opções do Auto-CAF, Sampler, Efeitos, Controladora, Mappers, Aparência, Áudio, Avançado) e Tab vai para os controles. Ctrl+Tab também troca de seção\n"
         "F5: Biblioteca. Setas andam, Enter entra na pasta, Backspace volta, Ctrl+L carrega no Deck A, Alt+L no Deck B\n"
-        "F4: Auto-CAF, a mixagem automática. O botão vira Auto-CAF On enquanto ela está ligada\n"
+        "F4: Config, na seção Auto-CAF, a mixagem automática\n"
         "Shift+F4: fala a faixa do Auto-CAF e quanto falta para a lista acabar (ou Função Off)\n"
         "Ctrl+F4: desliga o Auto-CAF sem abrir a janela; a música continua\n"
         "Pausar ou dar cue no deck que está tocando desliga o Auto-CAF: o DJ assumiu. Em Config, seção Auto-CAF, dá para bloquear o Cue durante a mixagem\n"
@@ -1250,6 +1247,7 @@ void MainComponent::setupController()
     a.sync      = [this, deck] (int d)                 { deck (d).syncTo (d == 0 ? engineB : engineA, d == 0 ? "B" : "A"); };
     a.metronome = [this, deck] (int d)                 { deck (d).toggleMetronome (hasPhonesOutput()); };
     a.smartFader = [this]                              { toggleSmartFader(); };
+    a.controllerConnected = [this]                     { checkPreferredCard(); };
     a.scaleBpm  = [deck] (int d, double f)             { deck (d).scaleBpm (f); };
     a.nudgeGrid = [deck] (int d, double ms)            { deck (d).nudgeGrid (ms); };
 
@@ -1272,13 +1270,6 @@ void MainComponent::askToQuit (std::function<void (bool)> answer)
 
 void MainComponent::showAutoCaf()
 {
-    // Primeira vez (lista vazia): o Explorer abre sozinho para escolher as faixas.
-    const bool openExplorer = autoCaf.playlist.isEmpty() && ! autoCaf.created;
-
-    // Lista nova: a caixa Aleatorio comeca como esta na guia Auto-CAF do Config.
-    if (! autoCaf.created && ! autoCaf.isRunning())
-        autoCaf.shuffle = Settings::autoCafShuffle();
-
     juce::String title = "Auto-CAF";
 
     if (autoCaf.isRunning())
@@ -1286,7 +1277,7 @@ void MainComponent::showAutoCaf()
     else if (autoCaf.created)
         title << T (". Lista pronta com ") << autoCaf.playlist.size() << T (" faixas");
 
-    openDialog (new AutoCafPanel (autoCaf, openExplorer), title, this);
+    showConfig (ConfigPanel::autoCaf, title);
 }
 
 void MainComponent::loadFromLibrary (int d)
@@ -1312,16 +1303,30 @@ void MainComponent::showLibrary()
     openDialog (panel, T ("Biblioteca. ") + library.folder().getFileName() + ". " + library.describeCurrent(), this);
 }
 
-void MainComponent::showConfig()
+void MainComponent::showConfig (int section, const juce::String& extra)
 {
-    openDialog (new ConfigPanel(), T ("Config. Menu: Biblioteca, 1 de 7. Setas escolhem a seção, Tab vai para os controles"), this);
+    // Primeira vez no Auto-CAF (lista vazia): o Explorer abre sozinho para escolher as faixas.
+    const bool openExplorer = autoCaf.playlist.isEmpty() && ! autoCaf.created;
+
+    // Lista nova: a caixa Aleatorio comeca como esta nas Opcoes do Auto-CAF.
+    if (! autoCaf.created && ! autoCaf.isRunning())
+        autoCaf.shuffle = Settings::autoCafShuffle();
+
+    auto* panel = new ConfigPanel (deviceManager, settingsFile(), autoCaf, openExplorer, (ConfigPanel::Section) section);
+    juce::String title;
+
+    if (section == ConfigPanel::library)
+        title = T ("Config. Menu: ") + panel->describeSection (0) + T (". Setas escolhem a seção, Tab vai para os controles");
+    else
+        title = T ("Config, ") + panel->describeSection (section) + ". " + extra;
+
+    openDialog (panel, title, this);
 }
 
 void MainComponent::showAudioSettings()
 {
-    // Ao abrir, fala o resumo: driver, saída, taxa, buffer e quantas saídas a placa tem.
-    openDialog (new AudioSettingsPanel (deviceManager, settingsFile()),
-                T ("Áudio. ") + AudioSettingsPanel::describe (deviceManager), this);
+    // Ao abrir, fala o resumo: driver, placa, taxa, buffer e quantas saidas a placa tem.
+    showConfig (ConfigPanel::audio, AudioSettingsPanel::describe (deviceManager));
 }
 
 juce::File MainComponent::settingsFile()
@@ -1339,11 +1344,8 @@ void MainComponent::resized()
     auto area = getLocalBounds().reduced (10);
 
     auto bottom = area.removeFromBottom (50);
-    const int quarter = bottom.getWidth() / 4;
-    helpButton.setBounds (bottom.removeFromLeft (quarter).reduced (6));
-    settingsButton.setBounds (bottom.removeFromLeft (quarter).reduced (6));
-    configButton.setBounds (bottom.removeFromLeft (quarter).reduced (6));
-    autoCafButton.setBounds (bottom.reduced (6));
+    helpButton.setBounds (bottom.removeFromLeft (bottom.getWidth() / 2).reduced (6));
+    configButton.setBounds (bottom.reduced (6));
 
     const int mixerWidth = juce::jlimit (240, 320, area.getWidth() / 4);
     const int deckWidth = (area.getWidth() - mixerWidth) / 2;

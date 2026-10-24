@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.22 - protótipo
+Versão 0.23 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -60,8 +60,8 @@ Três partes, nas cores do Brasil:
   crossfader.
 - Deck B, à direita, em amarelo: forma de onda, botões Deck B, Play B, Cue B,
   tempo e os efeitos Filtro B, Eco B e Reverb B.
-Embaixo: Ajuda (F1), Áudio (F2), Config (F3) e Auto-CAF (F4, e Shift+F4 para
-saber quanto falta). F5 abre a Biblioteca.
+Embaixo: Ajuda (F1) e Config (F3). O Áudio (F2) e o Auto-CAF (F4, e Shift+F4
+para saber quanto falta) ficam dentro do Config. F5 abre a Biblioteca.
 
 A forma de onda é para quem tem baixa visão: mostra a faixa inteira, a posição
 atual (linha mais grossa), o ponto de cue (linha com triângulo) e os hot cues
@@ -374,16 +374,21 @@ C: centralizar o crossfader
 
 GERAL
 F1: ajuda com os atalhos
-F2: tela Áudio (placa, Master, Fones, latência, Testar som e Default)
-F3: tela Config. À esquerda há um menu de seções: setas para cima e para
-    baixo escolhem a seção, e Tab vai para os controles dela.
+F2: Config, já na seção Áudio (placa, Master, Fones, latência, Testar som e
+    Default)
+F3: tela Config. À esquerda há um menu de seções: Biblioteca, Auto-CAF,
+    Opções do Auto-CAF, Sampler, Efeitos, Controladora, Mappers, Aparência,
+    Áudio e Avançado. Setas para cima e para baixo escolhem a seção, e Tab
+    vai para os controles dela.
     Ctrl+Tab e Ctrl+Shift+Tab também trocam de seção.
     Seção Biblioteca: pasta padrão das músicas (por exemplo, D:\).
     Seção Efeitos: zerar efeitos ao carregar nova faixa, zerar equalizador ao
     carregar nova faixa e pôr a agulha onde o som começa ao carregar nova
     faixa (pula o silêncio do início; o cue também fica ali; ligado por
     padrão). Espaço marca e desmarca.
-    Seção Auto-CAF: tempo de transição (padrão 3 segundos; com 0, cada faixa
+    Seção Auto-CAF: a lista de faixas e o Play da mixagem automática (o mesmo
+    que o F4 abre).
+    Seção Opções do Auto-CAF: tempo de transição (padrão 3 segundos; com 0, cada faixa
     toca inteira e a próxima começa logo em seguida), Aleatório marcado ao
     criar uma lista, recomeçar a lista quando ela terminar (embaralhada de
     novo), Cue desliga Auto-CAF e lembrar a última pasta usada no Auto-CAF.
@@ -460,6 +465,18 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.23:
+- Tela principal mais limpa: só Ajuda e Config. O Áudio (F2) e o Auto-CAF
+  (F4) viraram seções do Config; F2 e F4 abrem o Config já nelas.
+- Placa de som de cada controladora: ligou a DDJ-FLX4, o som vai para a placa
+  dela; ligou a Mixtrack, para a da Mixtrack (como o VirtualDJ). Se você
+  escolher outra placa com a controladora ligada, o CAF-DJ respeita.
+- Ao ligar a controladora, só o aviso "Controladora ... conectada" (sem ler a
+  configuração de áudio).
+- Knob MASTER da Numark e da Hercules agora age antes do limitador: com o
+  master baixo, o som não é mais espremido. O Shift+F2 informa a posição
+  dos knobs master e fone da controladora.
 
 Novidades da 0.22:
 - Testes automáticos: a cada versão, mais de 500 verificações rodam sozinhas

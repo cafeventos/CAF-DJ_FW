@@ -4,6 +4,8 @@
 
 namespace cafdj
 {
+    class AutoCaf;
+
     /** Tela "Audio": tipo de driver, saida, taxa de amostragem e buffer.
         Cada mudanca e falada pelo NVDA. Tem botoes Testar som, Default e Salvar e fechar. */
     class AudioSettingsPanel : public juce::Component,
@@ -15,6 +17,8 @@ namespace cafdj
         ~AudioSettingsPanel() override;
 
         void focusFirst()       { typeBox.grabKeyboardFocus(); }
+        /** Dentro do Config: o Aplicar do proprio Config fecha a janela. */
+        void hideCloseButton()  { closeButton.setVisible (false); }
         void resized() override;
         void paint (juce::Graphics&) override;
 
@@ -100,7 +104,15 @@ namespace cafdj
                         private juce::ListBoxModel
     {
     public:
-        ConfigPanel();
+        /** As secoes, na ordem do menu. */
+        enum Section { library, autoCaf, autoCafOptions, sampler, effects, controller, mappers, appearance, audio, advanced };
+
+        ConfigPanel (juce::AudioDeviceManager& deviceManager, const juce::File& audioSettingsFile,
+                     AutoCaf& autoCaf, bool openAutoCafExplorer, Section startSection = library);
+
+        /** "Auto-CAF, 2 de 10" */
+        juce::String describeSection (int index) const;
+        int sectionCount() const                        { return names.size(); }
 
         void focusFirst();
         void resized() override;
@@ -311,7 +323,7 @@ namespace cafdj
         void addSection (const juce::String& name, juce::Component* page);
         void showSection (int index, bool speak, bool focusControls);
         void focusCurrentPage();
-        juce::String describeSection (int index) const;
+        bool startedOnSection = false;      // aberto pelo F2 ou F4: o foco vai direto para os controles
 
         juce::StringArray names;
         juce::OwnedArray<juce::Component> pages;

@@ -24,6 +24,48 @@ namespace
 
         return nullptr;
     }
+
+    juce::XmlElement& findOrCreate (juce::XmlElement& root, const juce::String& normalisedName)
+    {
+        if (auto* p = find (root, normalisedName))
+            return *p;
+
+        auto* p = root.createNewChildElement ("placa");
+        p->setAttribute ("nome", normalisedName);
+        return *p;
+    }
+
+    /** As placas de todas as saidas que existem agora: nome sem numero -> (tipo de driver, nome real). */
+    std::vector<std::tuple<juce::String, juce::String, juce::String>> presentCards (juce::AudioDeviceManager& dm)
+    {
+        std::vector<std::tuple<juce::String, juce::String, juce::String>> cards;
+
+        for (auto* type : dm.getAvailableDeviceTypes())
+        {
+            type->scanForDevices();
+
+            for (auto& name : type->getDeviceNames (false))
+                cards.emplace_back (normalise (name), type->getTypeName(), name);
+        }
+
+        return cards;
+    }
+}
+
+bool belongsToController (const juce::String& cardName)
+{
+    // A placa de uma controladora tem o nome dela: "Alto-falantes (2- MixTrack Pro)", "Linha (DDJ-FLX4)".
+    const auto card = normalise (cardName).toLowerCase();
+
+    for (auto& d : juce::MidiInput::getAvailableDevices())
+    {
+        const auto midi = normalise (d.name).toLowerCase();
+
+        if (midi.length() >= 4 && card.contains (midi))
+            return true;
+    }
+
+    return false;
 }
 
 juce::String normalise (const juce::String& name)
@@ -79,6 +121,17 @@ void remember (juce::AudioDeviceManager& dm)
     // A ultima placa configurada e a preferida.
     root->setAttribute ("preferida", name);
     root->setAttribute ("tipoPreferido", dm.getCurrentAudioDeviceType());
+    p->setAttribute ("usada", (double) juce::Time::currentTimeMillis());
+
+    // Escolher a placa de uma controladora: ela volta sozinha sempre que a controladora for ligada.
+    // Escolher outra placa com uma controladora ligada: a placa dela deixa de entrar sozinha.
+    const bool chosenIsController = belongsToController (name);
+    p->setAttribute ("automatica", chosenIsController);
+
+    if (! chosenIsController)
+        for (auto& [cardName, typeName, realName] : presentCards (dm))
+            if (cardName != name && belongsToController (cardName))
+                findOrCreate (*root, cardName).setAttribute ("automatica", false);
 
     memoryFile().getParentDirectory().createDirectory();
     root->writeTo (memoryFile());
@@ -106,54 +159,90 @@ void applyRouting (juce::AudioDeviceManager& dm)
     }
 }
 
-juce::String restorePreferred (juce::AudioDeviceManager& dm)
+int pickCard (const std::vector<CardInfo>& cards, const juce::XmlElement& memory, const juce::String& currentType)
 {
-    auto root = load();
-    const auto preferred = root->getStringAttribute ("preferida");
-    const auto typeName = root->getStringAttribute ("tipoPreferido");
+    // Qual placa usar, entre as que estao ligadas agora:
+    // 1. a placa de uma controladora ligada (a menos que o DJ tenha preferido outra com ela ligada);
+    // 2. senao, a placa configurada mais recentemente.
+    const auto legacyPreferred = memory.getStringAttribute ("preferida");
+    double bestScore = -1.0;
+    int best = -1;
 
-    if (preferred.isEmpty())
-        return {};
-
-    if (auto* device = dm.getCurrentAudioDevice())
-        if (normalise (device->getName()) == preferred)
-            return {};
-
-    // Procura a placa preferida, com qualquer numero na frente do nome.
-    for (auto* type : dm.getAvailableDeviceTypes())
+    for (size_t i = 0; i < cards.size(); ++i)
     {
-        if (typeName.isNotEmpty() && type->getTypeName() != typeName)
+        const auto& c = cards[i];
+        const juce::XmlElement* p = nullptr;
+
+        for (auto* e : memory.getChildWithTagNameIterator ("placa"))
+            if (e->getStringAttribute ("nome") == c.name)
+                p = e;
+
+        const bool controllerCard = c.controller && (p == nullptr || p->getBoolAttribute ("automatica", true));
+
+        if (p == nullptr && ! controllerCard)
+            continue;       // placa nunca usada no CAF-DJ
+
+        // O mesmo tipo de driver da ultima vez (ou o atual, se for a primeira vez).
+        const auto wantedType = p != nullptr ? p->getStringAttribute ("tipo", currentType) : currentType;
+
+        if (c.type != wantedType)
             continue;
 
-        type->scanForDevices();
+        double score = p != nullptr ? p->getDoubleAttribute ("usada", c.name == legacyPreferred ? 1.0 : 0.0) : 0.0;
 
-        for (auto& name : type->getDeviceNames (false))
+        if (controllerCard)
+            score += 1.0e15;      // vale mais que qualquer data
+
+        if (score > bestScore)
         {
-            if (normalise (name) != preferred)
-                continue;
-
-            if (dm.getCurrentAudioDeviceType() != type->getTypeName())
-                dm.setCurrentAudioDeviceType (type->getTypeName(), true);
-
-            juce::AudioDeviceManager::AudioDeviceSetup setup;
-            dm.getAudioDeviceSetup (setup);
-            setup.outputDeviceName = name;
-            setup.useDefaultOutputChannels = true;
-
-            if (auto* p = find (*root, preferred))
-            {
-                setup.sampleRate = p->getDoubleAttribute ("taxa", setup.sampleRate);
-                setup.bufferSize = p->getIntAttribute ("buffer", setup.bufferSize);
-            }
-
-            if (dm.setAudioDeviceSetup (setup, true).isNotEmpty())
-                return {};
-
-            applyRouting (dm);
-            return preferred;
+            bestScore = score;
+            best = (int) i;
         }
     }
 
-    return {};
+    return best;
+}
+
+juce::String restorePreferred (juce::AudioDeviceManager& dm)
+{
+    auto root = load();
+
+    std::vector<CardInfo> cards;
+
+    for (auto& [cardName, typeName, realName] : presentCards (dm))
+        cards.push_back ({ cardName, typeName, realName, belongsToController (cardName) });
+
+    const int best = pickCard (cards, *root, dm.getCurrentAudioDeviceType());
+
+    if (best < 0)
+        return {};
+
+    const auto bestCard = cards[(size_t) best].name;
+    const auto bestType = cards[(size_t) best].type;
+    const auto bestReal = cards[(size_t) best].realName;
+
+    if (auto* device = dm.getCurrentAudioDevice())
+        if (normalise (device->getName()) == bestCard)
+            return {};
+
+    if (dm.getCurrentAudioDeviceType() != bestType)
+        dm.setCurrentAudioDeviceType (bestType, true);
+
+    juce::AudioDeviceManager::AudioDeviceSetup setup;
+    dm.getAudioDeviceSetup (setup);
+    setup.outputDeviceName = bestReal;
+    setup.useDefaultOutputChannels = true;
+
+    if (auto* p = find (*root, bestCard))
+    {
+        setup.sampleRate = p->getDoubleAttribute ("taxa", setup.sampleRate);
+        setup.bufferSize = p->getIntAttribute ("buffer", setup.bufferSize);
+    }
+
+    if (dm.setAudioDeviceSetup (setup, true).isNotEmpty())
+        return {};
+
+    applyRouting (dm);
+    return bestCard;
 }
 }

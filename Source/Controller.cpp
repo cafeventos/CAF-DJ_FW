@@ -156,6 +156,9 @@ void ControllerHub::scanDevices()
 
         if (! silentConnect)
             announce (T ("Controladora DDJ-FLX4 conectada"), false);
+
+        if (act.controllerConnected)
+            act.controllerConnected();
         return;
     }
 }
@@ -481,7 +484,10 @@ void ControllerHub::process (OtherDevice* other, juce::MidiInput* source, const 
         return;
     }
 
-    // DDJ-FLX4: o mapeamento do usuario tem prioridade sobre o mapa pronto.
+    // DDJ-FLX4: tudo e tratado pelo mapa proprio dela (ou pelo mapeamento do usuario).
+    ++stats.recognised;
+
+    // O mapeamento do usuario tem prioridade sobre o mapa pronto.
     if (const auto* entry = findEntry (flx4UserMap, status, data1))
     {
         if (nowMs() >= quietUntil)
@@ -1111,6 +1117,9 @@ void ControllerHub::openOther (const juce::MidiDeviceInfo& info)
 
     updateOtherLights (*dev, true);
     others.push_back (std::move (dev));
+
+    if (act.controllerConnected)
+        act.controllerConnected();
 }
 
 void ControllerHub::closeOther (OtherDevice& dev, bool speak)

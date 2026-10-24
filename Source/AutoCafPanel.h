@@ -18,6 +18,8 @@ namespace cafdj
         AutoCafPanel (AutoCaf& autoCaf, bool openExplorerNow);
 
         void focusFirst();
+        /** Dentro do Config: o Aplicar do proprio Config fecha a janela. */
+        void hideCloseButton()  { closeButton.setVisible (false); }
         void resized() override;
         void paint (juce::Graphics&) override;
 

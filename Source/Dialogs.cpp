@@ -6,6 +6,7 @@
 #include "MixerPanel.h"
 #include "AudioMemory.h"
 #include "Platform.h"
+#include "AutoCafPanel.h"
 
 namespace cafdj
 {
@@ -1011,7 +1012,8 @@ void ConfigPanel::ControllerPage::resized()
 }
 
 //==============================================================================
-ConfigPanel::ConfigPanel()
+ConfigPanel::ConfigPanel (juce::AudioDeviceManager& deviceManager, const juce::File& audioSettingsFile,
+                          AutoCaf& autoCafEngine, bool openAutoCafExplorer, Section startSection)
 {
     setTitle ("Config");
     setFocusContainerType (FocusContainerType::keyboardFocusContainer);
@@ -1022,14 +1024,22 @@ ConfigPanel::ConfigPanel()
     menu.setExplicitFocusOrder (1);
     addAndMakeVisible (menu);
 
-    addSection (T ("Biblioteca"), new LibraryPage());
-    addSection ("Sampler",        new SamplerPage());
-    addSection (T ("Efeitos"),    new EffectsPage());
-    addSection ("Auto-CAF",       new AutoCafPage());
-    addSection ("Controladora",   new ControllerPage());
-    addSection ("Mappers",        new MappersPage());
-    addSection (T ("Aparência"),  new AppearancePage());
-    addSection (T ("Avançado"),   new AdvancedPage());
+    // A ordem aqui tem que ser a mesma do enum Section.
+    auto* autoCafPanel = new AutoCafPanel (autoCafEngine, openAutoCafExplorer && startSection == autoCaf);
+    autoCafPanel->hideCloseButton();
+    auto* audioPanel = new AudioSettingsPanel (deviceManager, audioSettingsFile);
+    audioPanel->hideCloseButton();
+
+    addSection (T ("Biblioteca"),           new LibraryPage());
+    addSection ("Auto-CAF",                 autoCafPanel);
+    addSection (T ("Opções do Auto-CAF"),   new AutoCafPage());
+    addSection ("Sampler",                  new SamplerPage());
+    addSection (T ("Efeitos"),              new EffectsPage());
+    addSection ("Controladora",             new ControllerPage());
+    addSection ("Mappers",                  new MappersPage());
+    addSection (T ("Aparência"),            new AppearancePage());
+    addSection (T ("Áudio"),                audioPanel);
+    addSection (T ("Avançado"),             new AdvancedPage());
 
     menu.updateContent();
 
@@ -1040,13 +1050,15 @@ ConfigPanel::ConfigPanel()
     closeButton.setExplicitFocusOrder (3);
     addAndMakeVisible (closeButton);
 
+    startedOnSection = startSection != library;
+
     {
         const juce::ScopedValueSetter<bool> q (quiet, true);
-        menu.selectRow (0);
+        menu.selectRow ((int) startSection);
     }
 
-    showSection (0, false, false);
-    setSize (760, 540);
+    showSection ((int) startSection, false, false);
+    setSize (900, 650);
 }
 
 void ConfigPanel::addSection (const juce::String& name, juce::Component* page)
@@ -1090,7 +1102,15 @@ void ConfigPanel::showSection (int index, bool speak, bool focusControls)
 
 void ConfigPanel::focusFirst()
 {
-    // Ao abrir, o foco fica no menu: setas escolhem a secao, Tab vai para os controles.
+    // Aberto pelo F2 (Audio) ou F4 (Auto-CAF): o foco vai direto para os controles da secao.
+    if (startedOnSection)
+    {
+        startedOnSection = false;
+        focusCurrentPage();
+        return;
+    }
+
+    // Ao abrir pelo F3, o foco fica no menu: setas escolhem a secao, Tab vai para os controles.
     const juce::ScopedValueSetter<bool> q (quiet, true);
     menu.grabKeyboardFocus();
 }
@@ -1115,6 +1135,10 @@ void ConfigPanel::focusCurrentPage()
         page7->focusFirst();
     else if (auto* page8 = dynamic_cast<AdvancedPage*> (content))
         page8->focusFirst();
+    else if (auto* page9 = dynamic_cast<AutoCafPanel*> (content))
+        page9->focusFirst();
+    else if (auto* page10 = dynamic_cast<AudioSettingsPanel*> (content))
+        page10->focusFirst();
 }
 
 void ConfigPanel::selectedRowsChanged (int lastRowSelected)

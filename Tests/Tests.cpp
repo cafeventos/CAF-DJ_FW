@@ -18,6 +18,9 @@
 #include "Tags.h"
 #include "SmartFader.h"
 #include "Theme.h"
+#include "AudioMemory.h"
+#include "AutoCaf.h"
+#include "Dialogs.h"
 
 using namespace cafdj;
 
@@ -744,12 +747,133 @@ public:
     }
 };
 
+//==============================================================================
+// 7. Placa de som de cada controladora
+//==============================================================================
+class AudioCardTests : public juce::UnitTest
+{
+public:
+    AudioCardTests() : juce::UnitTest ("Placa de cada controladora", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        using AudioMemory::CardInfo;
+        const juce::String wasapi = "Windows Audio";
+
+        auto placa = [] (juce::XmlElement& root, const juce::String& name, double used, int automatic = -1)
+        {
+            auto* p = root.createNewChildElement ("placa");
+            p->setAttribute ("nome", name);
+            p->setAttribute ("tipo", "Windows Audio");
+            p->setAttribute ("usada", used);
+
+            if (automatic >= 0)
+                p->setAttribute ("automatica", automatic == 1);
+        };
+
+        const CardInfo realtek { "Alto-falantes (Realtek High Definition Audio)", wasapi, "Alto-falantes (Realtek High Definition Audio)", false };
+        const CardInfo flx4 { "Linha (DDJ-FLX4)", wasapi, "Linha (2- DDJ-FLX4)", true };
+        const CardInfo mixtrack { "Alto-falantes (MixTrack Pro)", wasapi, "Alto-falantes (2- MixTrack Pro)", true };
+
+        beginTest ("Ligou a FLX4: o som vai para a placa dela, mesmo com outra usada por ultimo");
+        {
+            juce::XmlElement root ("placas");
+            placa (root, flx4.name, 100.0);
+            placa (root, realtek.name, 200.0);
+            placa (root, mixtrack.name, 300.0);       // a Mixtrack foi a ultima, mas nao esta ligada
+            expectEquals (AudioMemory::pickCard ({ realtek, flx4 }, root, wasapi), 1);
+        }
+
+        beginTest ("Controladora ligada pela primeira vez: a placa dela ja entra");
+        {
+            juce::XmlElement root ("placas");
+            placa (root, realtek.name, 200.0);
+            expectEquals (AudioMemory::pickCard ({ realtek, mixtrack }, root, wasapi), 1);
+        }
+
+        beginTest ("O DJ escolheu outra placa com a controladora ligada: o CAF-DJ respeita");
+        {
+            juce::XmlElement root ("placas");
+            placa (root, flx4.name, 100.0, 0);
+            placa (root, realtek.name, 200.0);
+            expectEquals (AudioMemory::pickCard ({ realtek, flx4 }, root, wasapi), 0);
+        }
+
+        beginTest ("Sem controladora: a placa usada mais recentemente; placa nunca usada nao entra");
+        {
+            juce::XmlElement root ("placas");
+            placa (root, realtek.name, 200.0);
+            const CardInfo usb { "Alto-falantes (USB Audio)", wasapi, "Alto-falantes (USB Audio)", false };
+            expectEquals (AudioMemory::pickCard ({ usb, realtek }, root, wasapi), 1);
+
+            juce::XmlElement empty ("placas");
+            expectEquals (AudioMemory::pickCard ({ usb, realtek }, empty, wasapi), -1);
+        }
+
+        beginTest ("Arquivo antigo (sem datas): vale a preferida");
+        {
+            juce::XmlElement root ("placas");
+            root.setAttribute ("preferida", realtek.name);
+            for (auto& name : { realtek.name, juce::String ("Alto-falantes (USB Audio)") })
+            {
+                auto* p = root.createNewChildElement ("placa");
+                p->setAttribute ("nome", name);
+                p->setAttribute ("tipo", wasapi);
+            }
+
+            const CardInfo usb { "Alto-falantes (USB Audio)", wasapi, "Alto-falantes (USB Audio)", false };
+            expectEquals (AudioMemory::pickCard ({ usb, realtek }, root, wasapi), 1);
+        }
+
+        beginTest ("O numero que o Windows poe no nome e ignorado");
+        expectEquals (AudioMemory::normalise ("Alto-falantes (2- MixTrack Pro)"), juce::String ("Alto-falantes (MixTrack Pro)"));
+        expectEquals (AudioMemory::normalise ("Linha (10- DDJ-FLX4)"), juce::String ("Linha (DDJ-FLX4)"));
+    }
+};
+
+//==============================================================================
+// 8. Config: as secoes na ordem combinada
+//==============================================================================
+class ConfigTests : public juce::UnitTest
+{
+public:
+    ConfigTests() : juce::UnitTest ("Config", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        beginTest ("Secoes do Config na ordem, com Auto-CAF e Audio dentro");
+        juce::AudioFormatManager formats;
+        formats.registerBasicFormats();
+        juce::TimeSliceThread thread ("config");
+        DeckEngine a (formats, thread), b (formats, thread);
+        const DeckKeys keys { "Q", "W", "Ctrl+L", "A", "S", "D", "Z", "X", "1", "2" };
+        DeckPanel deckA ("A", a, keys, Palette::deckA()), deckB ("B", b, keys, Palette::deckB());
+        AudioMeter meter;
+        MixerPanel mixer (a, b, meter);
+        AutoCaf autoCaf (deckA, deckB, a, b, mixer);
+        juce::AudioDeviceManager dm;
+
+        {
+            ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, ConfigPanel::audio);
+            expectEquals (config.sectionCount(), 10);
+            expectEquals (config.describeSection (ConfigPanel::library), juce::String ("Biblioteca, 1 de 10"));
+            expectEquals (config.describeSection (ConfigPanel::autoCaf), juce::String ("Auto-CAF, 2 de 10"));
+            expectEquals (config.describeSection (ConfigPanel::autoCafOptions), juce::String::fromUTF8 ("Opções do Auto-CAF, 3 de 10"));
+            expectEquals (config.describeSection (ConfigPanel::controller), juce::String ("Controladora, 6 de 10"));
+            expectEquals (config.describeSection (ConfigPanel::audio), juce::String::fromUTF8 ("Áudio, 9 de 10"));
+            expectEquals (config.describeSection (ConfigPanel::advanced), juce::String::fromUTF8 ("Avançado, 10 de 10"));
+        }
+    }
+};
+
 static MapTests mapTests;
 static ControllerTests controllerTests;
 static DeckSpeechTests deckSpeechTests;
 static LoopTests loopTests;
 static BeatTests beatTests;
 static MixerTests mixerTests;
+static AudioCardTests audioCardTests;
+static ConfigTests configTests;
 
 //==============================================================================
 class ConsoleRunner : public juce::UnitTestRunner

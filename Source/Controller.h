@@ -50,6 +50,8 @@ namespace cafdj
         // BPM
         std::function<void (int deck)> tap, sync, metronome, cueRelease;
         std::function<void()> smartFader;
+        /** Uma controladora acabou de ser ligada (o CAF-DJ confere se deve usar a placa de som dela). */
+        std::function<void()> controllerConnected;
         /** Shift + jog: busca rapida. */
         std::function<void (int deck, int delta)> search;
         /** Posicao da faixa para falar: "1:23,4". */
