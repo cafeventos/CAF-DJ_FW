@@ -2,6 +2,7 @@
 #include "Speech.h"
 #include "Dialogs.h"
 #include "Platform.h"
+#include "SmartFader.h"
 #include "Settings.h"
 #include "AutoCafPanel.h"
 #include "AudioMemory.h"
@@ -450,8 +451,7 @@ juce::String MainComponent::audioDiagnosis (bool reset)
           << T (" controles da controladora estão com mapeamento seu, na seção Mappers do Config.");
 
     // Guarda tambem num arquivo, para mandar junto com o relato.
-    auto log = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
-                   .getChildFile ("CAF-DJ").getChildFile ("diagnostico.txt");
+    auto log = Settings::dataFolder().getChildFile ("diagnostico.txt");
     log.appendText (juce::Time::getCurrentTime().toString (true, true) + "  " + s + "  "
                     + AudioSettingsPanel::describe (deviceManager) + "  "
                     + (controller != nullptr ? controller->midiReport() : juce::String()) + "\r\n");
@@ -1326,8 +1326,7 @@ void MainComponent::showAudioSettings()
 
 juce::File MainComponent::settingsFile()
 {
-    return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
-               .getChildFile ("CAF-DJ").getChildFile ("audio.xml");
+    return Settings::dataFolder().getChildFile ("audio.xml");
 }
 
 void MainComponent::paint (juce::Graphics& g)
@@ -1388,12 +1387,12 @@ void MainComponent::smartFaderFollow (double t)
     // No meio da passagem: o BPM das duas faixas vai do BPM da que sai ao da que entra.
     if (smartArmed && from.isLoaded() && to.isLoaded() && from.getBeats().known() && to.getBeats().known())
     {
-        const double p = juce::jlimit (0.0, 1.0, smartFrom == 0 ? t : 1.0 - t);
-        const double target = smartFromBpm + (smartToBpm * smartScale - smartFromBpm) * p;
-        auto pct = [] (double bpm, double base) { return juce::jlimit (-8.0, 8.0, (bpm / base - 1.0) * 100.0); };
+        double fromPct = 0.0, toPct = 0.0;
+        SmartFader::tempos (smartFromBpm, smartToBpm, smartScale, smartFrom == 0 ? t : 1.0 - t,
+                            from.getBeats().bpm, to.getBeats().bpm, fromPct, toPct);
 
-        fromPanel.setTempoFromController (pct (target, from.getBeats().bpm));
-        toPanel.setTempoFromController (pct (target / smartScale, to.getBeats().bpm));
+        fromPanel.setTempoFromController (fromPct);
+        toPanel.setTempoFromController (toPct);
     }
 
     // Numa ponta: a passagem acabou (ou nem comecou). Guarda o ponto de partida da proxima.
@@ -1410,11 +1409,7 @@ void MainComponent::smartFaderFollow (double t)
             smartToBpm = off.currentBpm();
 
             // 128 com 64: usa o dobro ou a metade, o que ficar mais perto.
-            smartScale = 1.0;
-
-            for (double f : { 2.0, 0.5 })
-                if (std::abs (std::log (smartToBpm * f / smartFromBpm)) < std::abs (std::log (smartToBpm * smartScale / smartFromBpm)))
-                    smartScale = f;
+            smartScale = SmartFader::scaleFor (smartFromBpm, smartToBpm);
         }
     }
 }

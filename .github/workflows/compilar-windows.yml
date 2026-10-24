@@ -30,6 +30,15 @@ jobs:
       - name: Compilar
         run: cmake --build build --config Release --parallel
 
+      - name: Testes automaticos
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem 'build/CAFDJTests_artefacts' -Recurse -Filter '*.exe' | Select-Object -First 1
+          if (-not $exe) { throw 'Programa de testes nao encontrado' }
+          & $exe.FullName
+          if ($LASTEXITCODE -ne 0) { throw "Algum teste falhou: o CAF-DJ nao sera publicado" }
+
       - name: Montar a pasta do programa
         shell: pwsh
         run: |

@@ -1,0 +1,792 @@
+// Testes automaticos do CAF-DJ.
+// Rodam a cada compilacao no GitHub (passo "Testes automaticos"): se algum falhar, o CAF-DJ nao e publicado.
+// Nao testam o que depende do computador de verdade (NVDA, mesa fisica, placa de som, loopMIDI):
+// isso continua com os testes humanos.
+//
+// Cada grupo abaixo e um juce::UnitTest. Para incluir um teste novo, copie um grupo parecido.
+
+#include <JuceHeader.h>
+#include "Settings.h"
+#include "Speech.h"
+#include "Controller.h"
+#include "ControllerMap.h"
+#include "DeckEngine.h"
+#include "DeckPanel.h"
+#include "DeckLoop.h"
+#include "MixerPanel.h"
+#include "Beats.h"
+#include "Tags.h"
+#include "SmartFader.h"
+#include "Theme.h"
+
+using namespace cafdj;
+
+namespace
+{
+    //==========================================================================
+    // Ferramentas
+    //==========================================================================
+    juce::File testRoot()
+    {
+        static juce::File root = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("cafdj_testes");
+        return root;
+    }
+
+    /** Tudo o que o CAF-DJ falaria (o NVDA nao recebe nada durante os testes). */
+    juce::StringArray& spoken()
+    {
+        static juce::StringArray s;
+        return s;
+    }
+
+    bool anySpokenContains (const juce::String& text)
+    {
+        for (auto& s : spoken())
+            if (s.containsIgnoreCase (text))
+                return true;
+
+        return false;
+    }
+
+    juce::String spokenText()   { return "[" + spoken().joinIntoString (" | ") + "]"; }
+
+    /** Tom de 220 Hz, comecando depois de 'silence' segundos. */
+    juce::File writeTone (const juce::String& name, double seconds, double silence = 0.0)
+    {
+        auto f = testRoot().getChildFile (name);
+        f.deleteFile();
+        juce::WavAudioFormat fmt;
+        std::unique_ptr<juce::AudioFormatWriter> w (fmt.createWriterFor (new juce::FileOutputStream (f), 44100, 2, 16, {}, 0));
+        const int n = (int) (seconds * 44100);
+        juce::AudioBuffer<float> b (2, n);
+        b.clear();
+
+        for (int i = (int) (silence * 44100); i < n; ++i)
+        {
+            const float v = 0.3f * std::sin (juce::MathConstants<float>::twoPi * 220.0f * (float) i / 44100.0f);
+            b.setSample (0, i, v);
+            b.setSample (1, i, v);
+        }
+
+        w->writeFromAudioSampleBuffer (b, 0, n);
+        return f;
+    }
+
+    /** "Musica" com bumbo: um baque grave a cada batida. */
+    juce::File writeKick (const juce::String& name, double bpm, double offset, double seconds)
+    {
+        auto f = testRoot().getChildFile (name);
+        f.deleteFile();
+        juce::WavAudioFormat fmt;
+        std::unique_ptr<juce::AudioFormatWriter> w (fmt.createWriterFor (new juce::FileOutputStream (f), 44100, 2, 16, {}, 0));
+        const int n = (int) (seconds * 44100);
+        juce::AudioBuffer<float> b (2, n);
+        juce::Random r (1);
+
+        for (int i = 0; i < n; ++i)
+        {
+            const float v = 0.03f * (r.nextFloat() - 0.5f);
+            b.setSample (0, i, v);
+            b.setSample (1, i, v);
+        }
+
+        for (double t = offset; t < seconds; t += 60.0 / bpm)
+        {
+            const int s0 = (int) (t * 44100);
+
+            for (int i = 0; i < 4410 && s0 + i < n; ++i)
+            {
+                const float env = std::exp ((float) -i / 600.0f);
+                const float v = 0.8f * env * std::sin (juce::MathConstants<float>::twoPi * (60.0f + 80.0f * std::exp ((float) -i / 300.0f)) * (float) i / 44100.0f);
+                b.addSample (0, s0 + i, v);
+                b.addSample (1, s0 + i, v);
+            }
+        }
+
+        w->writeFromAudioSampleBuffer (b, 0, n);
+        return f;
+    }
+
+    /** Faz o deck tocar 'seconds' segundos (no ritmo real, como a placa de som pediria). */
+    void pull (DeckEngine& engine, double seconds)
+    {
+        juce::AudioBuffer<float> buf (2, 512);
+        const int blocks = (int) (seconds * 44100.0 / 512.0);
+        const double start = juce::Time::getMillisecondCounterHiRes();
+
+        for (int i = 0; i < blocks; ++i)
+        {
+            buf.clear();
+            juce::AudioSourceChannelInfo info (&buf, 0, 512);
+            engine.output().getNextAudioBlock (info);
+            engine.updateScrub();
+
+            const double due = start + (i + 1) * 512.0 * 1000.0 / 44100.0;
+            const double now = juce::Time::getMillisecondCounterHiRes();
+
+            if (due > now)
+                juce::Thread::sleep ((int) (due - now));
+        }
+    }
+
+    /** O que a controladora pediu ao CAF-DJ, em texto: "play 0", "volume 1 1.00"... */
+    struct Recorder
+    {
+        juce::StringArray calls;
+        juce::String volumeText = "Volume A 100";
+
+        void add (const juce::String& s)    { calls.add (s); }
+        bool has (const juce::String& s) const { return calls.contains (s); }
+        juce::String text() const           { return "[" + calls.joinIntoString (" | ") + "]"; }
+
+        ControllerActions actions()
+        {
+            ControllerActions a;
+            auto r = this;
+            a.togglePlay   = [r] (int d)                 { r->add ("play " + juce::String (d)); };
+            a.cue          = [r] (int d)                 { r->add ("cue " + juce::String (d)); };
+            a.cueRelease   = [r] (int d)                 { r->add ("cuesolto " + juce::String (d)); };
+            a.cuePlay      = [r] (int d)                 { r->add ("cueplay " + juce::String (d)); };
+            a.backspin     = [r] (int d)                 { r->add ("backspin " + juce::String (d)); };
+            a.toStart      = [r] (int d)                 { r->add ("inicio " + juce::String (d)); };
+            a.load         = [r] (int d)                 { r->add ("carregar " + juce::String (d)); };
+            a.sync         = [r] (int d)                 { r->add ("sync " + juce::String (d)); };
+            a.tap          = [r] (int d)                 { r->add ("tap " + juce::String (d)); };
+            a.metronome    = [r] (int d)                 { r->add ("metronomo " + juce::String (d)); };
+            a.smartFader   = [r]                         { r->add ("smartfader"); };
+            a.loopIn       = [r] (int d)                 { r->add ("loopin " + juce::String (d)); };
+            a.loopOut      = [r] (int d)                 { r->add ("loopout " + juce::String (d)); };
+            a.reloopExit   = [r] (int d)                 { r->add ("reloop " + juce::String (d)); };
+            a.autoLoop     = [r] (int d, double s)       { r->add ("autoloop " + juce::String (d) + " " + juce::String (s, 2)); };
+            a.beatJump     = [r] (int d, double s)       { r->add ("jump " + juce::String (d) + " " + juce::String (s, 2)); };
+            a.hotCue       = [r] (int d, int p, bool e)  { r->add ("hotcue " + juce::String (d) + " " + juce::String (p) + (e ? " apagar" : "")); };
+            a.jog          = [r] (int d, int delta)      { r->add ("jog " + juce::String (d) + " " + juce::String (delta)); };
+            a.toggleHeadphoneCue = [r] (int d)           { r->add ("fone " + juce::String (d)); return juce::String(); };
+            a.setVolume    = [r] (int d, double v)       { r->add ("volume " + juce::String (d) + " " + juce::String (v, 2)); return r->volumeText; };
+            a.setTempo     = [r] (int d, double p)       { r->add ("tempo " + juce::String (d) + " " + juce::String (p, 1)); return juce::String ("Tempo"); };
+            a.setEq        = [r] (int d, int b, double v){ r->add ("eq " + juce::String (d) + " " + juce::String (b) + " " + juce::String (v, 2)); return juce::String ("EQ"); };
+            a.setCrossfader = [r] (double v)             { r->add ("crossfader " + juce::String (v, 2)); return juce::String ("Crossfader"); };
+            a.setHeadMix   = [r] (double v)              { r->add ("headmix " + juce::String (v, 2)); return juce::String(); };
+            a.setMasterVolume = [r] (double v)           { r->add ("master " + juce::String (v, 2)); return juce::String(); };
+            a.setPhonesVolume = [r] (double v)           { r->add ("fones " + juce::String (v, 2)); return juce::String(); };
+            a.isPlaying    = [] (int)                    { return false; };
+            a.isLoaded     = [] (int)                    { return true; };
+            return a;
+        }
+    };
+
+    juce::MidiMessage note (int status, int number, int velocity = 127)
+    {
+        return juce::MidiMessage ((juce::uint8) status, (juce::uint8) number, (juce::uint8) velocity);
+    }
+}
+
+//==============================================================================
+// 1. Mapas das controladoras (sem MIDI)
+//==============================================================================
+class MapTests : public juce::UnitTest
+{
+public:
+    MapTests() : juce::UnitTest ("Mapas das controladoras", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        beginTest ("Reconhece as controladoras pelo nome que o Windows da");
+        expectEquals (ControllerMap::knownModel ("MixTrack Pro"), juce::String ("Numark Mixtrack Pro"));
+        expectEquals (ControllerMap::knownModel ("2- MixTrack Pro"), juce::String ("Numark Mixtrack Pro"));
+        expect (ControllerMap::knownModel ("Mixtrack Pro 3").isEmpty(), "Mixtrack Pro 3 e outra mesa");
+        expect (ControllerMap::knownModel ("Mixtrack Pro FX").isEmpty(), "Mixtrack Pro FX e outra mesa");
+        expectEquals (ControllerMap::knownModel ("Hercules DJ Console RMX2"), juce::String ("Hercules DJ Console RMX 2"));
+        expectEquals (ControllerMap::knownModel ("DDJ-FLX4"), juce::String ("DDJ-FLX4"));
+        expect (ControllerMap::knownModel ("loopMIDI Port").isEmpty());
+
+        beginTest ("Lista do Mappers: nomes unicos e o Smart Fader presente");
+        std::set<juce::String> ids;
+
+        for (auto& a : ControllerMap::actions())
+        {
+            expect (a.id.isNotEmpty() && a.label.isNotEmpty(), "acao sem nome");
+            expect (ids.insert (a.id).second, "nome repetido no Mappers: " + a.id);
+        }
+
+        expect (ControllerMap::findAction ("smartfader") != nullptr, "falta o Smart Fader no Mappers");
+        expect (ControllerMap::findAction ("play_A") != nullptr && ControllerMap::findAction ("play_B") != nullptr);
+
+        beginTest ("Mapas prontos: nenhum controle repetido");
+        for (auto name : { "MixTrack Pro", "Hercules DJ Console RMX2" })
+        {
+            std::set<std::pair<int, int>> seen;
+
+            for (auto& e : ControllerMap::builtIn (name))
+                expect (seen.insert ({ e.status, e.data1 }).second,
+                        juce::String (name) + ": controle repetido " + ControllerMap::describeMidi (e.status, e.data1));
+        }
+
+        beginTest ("Numark Mixtrack Pro: os codigos do mapeamento do Mixxx");
+        const auto numark = ControllerMap::builtIn ("MixTrack Pro");
+        auto find = [&numark] (int status, int data1) -> const MapEntry*
+        {
+            for (auto& e : numark)
+                if (e.status == status && e.data1 == data1)
+                    return &e;
+
+            return nullptr;
+        };
+
+        struct Expect { int status, data1; Act act; int deck; };
+        const Expect expected[] = {
+            { 0x90, 0x3b, Act::play, 0 },   { 0x90, 0x42, Act::play, 1 },
+            { 0x90, 0x33, Act::cue, 0 },    { 0x90, 0x3c, Act::cue, 1 },
+            { 0x90, 0x40, Act::sync, 0 },   { 0x90, 0x47, Act::sync, 1 },
+            { 0x90, 0x65, Act::pfl, 0 },    { 0x90, 0x66, Act::pfl, 1 },
+            { 0x90, 0x4b, Act::load, 0 },   { 0x90, 0x34, Act::load, 1 },
+            { 0xB0, 0x08, Act::volume, 0 }, { 0xB0, 0x09, Act::volume, 1 },
+            { 0xB0, 0x0d, Act::tempo, 0 },  { 0xB0, 0x0e, Act::tempo, 1 },
+            { 0xB0, 0x19, Act::jog, 0 },    { 0xB0, 0x18, Act::jog, 1 },
+            { 0xB0, 0x0a, Act::crossfader, 0 },
+        };
+
+        for (auto& x : expected)
+        {
+            const auto* e = find (x.status, x.data1);
+            expect (e != nullptr && e->act == x.act && e->deck == x.deck,
+                    "Numark: " + ControllerMap::describeMidi (x.status, x.data1) + " errado");
+        }
+    }
+};
+
+//==============================================================================
+// 2. Controladoras: mensagens MIDI simuladas -> o que o CAF-DJ faz
+//==============================================================================
+class ControllerTests : public juce::UnitTest
+{
+public:
+    ControllerTests() : juce::UnitTest ("Controladoras", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        Recorder rec;
+        ControllerHub hub (rec.actions(), true);
+        const juce::String numark = "MixTrack Pro", rmx = "Hercules DJ Console RMX2", flx = "DDJ-FLX4", other = "Mesa Desconhecida";
+
+        beginTest ("Numark: Play, Cue (apertar e soltar), volume e crossfader");
+        rec.calls.clear();
+        hub.simulateMessage (numark, note (0x90, 0x3b));
+        hub.simulateMessage (numark, note (0x90, 0x3b, 0));      // soltar o Play nao faz nada
+        hub.simulateMessage (numark, note (0x90, 0x42));
+        hub.simulateMessage (numark, note (0x90, 0x33));
+        hub.simulateMessage (numark, note (0x80, 0x33, 0));      // soltar o Cue
+        hub.simulateMessage (numark, note (0xB0, 0x08, 127));
+        hub.simulateMessage (numark, note (0xB0, 0x0a, 0));      // crossfader da Numark e ao contrario
+        expect (rec.calls == juce::StringArray ({ "play 0", "play 1", "cue 0", "cuesolto 0", "volume 0 1.00", "crossfader 1.00" }),
+                "Numark fez: " + rec.text());
+
+        beginTest ("Hercules RMX 2: Play dos dois decks");
+        rec.calls.clear();
+        hub.simulateMessage (rmx, note (0x90, 0x21));
+        hub.simulateMessage (rmx, note (0x90, 0x32));
+        expect (rec.calls == juce::StringArray ({ "play 0", "play 1" }), "RMX 2 fez: " + rec.text());
+
+        beginTest ("DDJ-FLX4: Play, crossfader de 14 bits e pads de Beat Loop");
+        rec.calls.clear();
+        hub.simulateMessage (flx, note (0x90, 0x0B));
+        hub.simulateMessage (flx, note (0x91, 0x0B));
+        expect (rec.has ("play 0") && rec.has ("play 1"), "FLX4 Play: " + rec.text());
+
+        rec.calls.clear();
+        hub.simulateMessage (flx, note (0xB6, 0x1F, 127));
+        hub.simulateMessage (flx, note (0xB6, 0x3F, 127));
+        expect (rec.calls.size() > 0 && rec.calls[rec.calls.size() - 1].startsWith ("crossfader 1.0"), "FLX4 crossfader: " + rec.text());
+
+        rec.calls.clear();
+        hub.simulateMessage (flx, note (0x97, 0x63));     // Shift + Beat Jump (Beat Loop), pad 4: 2 segundos
+        expect (rec.has ("autoloop 0 2.00"), "FLX4 Beat Loop: " + rec.text());
+
+        beginTest ("Mappers: o que o usuario ensina vale mais que o mapa pronto");
+        ControllerMap::setUserMap (numark, { { 0x90, 0x3b, "cue_A" } });
+        hub.reloadUserMaps();
+        rec.calls.clear();
+        hub.simulateMessage (numark, note (0x90, 0x3b));
+        expect (rec.calls == juce::StringArray ({ "cue 0" }), "Play A ensinado como Cue A fez: " + rec.text());
+        ControllerMap::setUserMap (numark, {});
+        hub.reloadUserMaps();
+        rec.calls.clear();
+        hub.simulateMessage (numark, note (0x90, 0x3b));
+        expect (rec.calls == juce::StringArray ({ "play 0" }), "depois de apagar o mapeamento: " + rec.text());
+
+        beginTest ("Mappers: mesa sem mapa pronto, com Smart Fader ensinado");
+        ControllerMap::setUserMap (other, { { 0x90, 0x01, "smartfader" }, { 0xB0, 0x07, "volume_B" } });
+        hub.reloadUserMaps();
+        rec.calls.clear();
+        hub.simulateMessage (other, note (0x90, 0x01));
+        hub.simulateMessage (other, note (0xB0, 0x07, 0));
+        hub.simulateMessage (other, note (0x90, 0x02));    // nao ensinado: nada
+        expect (rec.calls == juce::StringArray ({ "smartfader", "volume 1 0.00" }), "mesa desconhecida fez: " + rec.text());
+        ControllerMap::setUserMap (other, {});
+
+        beginTest ("Mappers aprendendo: o controle vai para o Mappers e nao age");
+        juce::String learned;
+        hub.startLearning (numark, [&learned] (int st, int d1, int) { learned = ControllerMap::describeMidi (st, d1); });
+        rec.calls.clear();
+        hub.simulateMessage (numark, note (0x90, 0x3b));
+        hub.stopLearning();
+        expect (learned.isNotEmpty() && rec.calls.isEmpty(), "aprendeu '" + learned + "', fez " + rec.text());
+
+        beginTest ("Fala dos faders obedece a opcao da Controladora");
+        Settings::setControllerSpeech (false);
+        spoken().clear();
+        hub.simulateMessage (numark, note (0xB0, 0x08, 100));
+        hub.flushSpeechForTests();
+        expect (! anySpokenContains ("Volume A"), "falou com a opcao desligada: " + spokenText());
+
+        Settings::setControllerSpeech (true);
+        spoken().clear();
+        hub.simulateMessage (numark, note (0xB0, 0x08, 90));
+        hub.flushSpeechForTests();
+        expect (anySpokenContains ("Volume A"), "nao falou com a opcao ligada: " + spokenText());
+    }
+};
+
+//==============================================================================
+// 3. Falas do deck
+//==============================================================================
+class DeckSpeechTests : public juce::UnitTest
+{
+public:
+    DeckSpeechTests() : juce::UnitTest ("Falas do deck", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        juce::AudioFormatManager formats;
+        formats.registerBasicFormats();
+        juce::TimeSliceThread thread ("leitura");
+        thread.startThread();
+
+        {
+            DeckEngine engine (formats, thread);
+            engine.output().prepareToPlay (512, 44100.0);
+            const DeckKeys keys { "Q", "W", "Ctrl+L", "A", "S", "D", "Z", "X", "1", "2" };
+            DeckPanel deck ("A", engine, keys, Palette::deckA());
+            const auto track = writeTone ("faixa.wav", 20.0);
+
+            beginTest ("Carregar fala a duracao so com a opcao marcada");
+            Settings::setSpeakDurationOnLoad (true);
+            spoken().clear();
+            deck.loadFromLibrary (track);
+            expect (anySpokenContains ("carregado") && anySpokenContains (juce::String::fromUTF8 ("Duração")), "falou: " + spokenText());
+
+            Settings::setSpeakDurationOnLoad (false);
+            spoken().clear();
+            deck.loadFromLibrary (track);
+            expect (anySpokenContains ("carregado") && ! anySpokenContains (juce::String::fromUTF8 ("Duração")), "falou: " + spokenText());
+            Settings::setSpeakDurationOnLoad (true);
+
+            beginTest ("Play e pausa nao falam nada");
+            spoken().clear();
+            deck.togglePlay();
+            expect (engine.isPlaying(), "nao comecou a tocar");
+            pull (engine, 0.5);
+            expect (spoken().isEmpty(), "Play falou: " + spokenText());
+
+            beginTest ("Loop pelos pads nao fala o tamanho");
+            spoken().clear();
+            deck.autoLoop (2.0);
+            expect (engine.getLoop().isActive(), "o loop nao ligou");
+            expect (spoken().isEmpty(), "loop falou: " + spokenText());
+            engine.getLoop().exit();
+
+            spoken().clear();
+            deck.togglePlay();
+            expect (! engine.isPlaying() && spoken().isEmpty(), "pausa falou: " + spokenText());
+
+            beginTest ("Cue como num CDJ");
+            deck.togglePlay();
+            pull (engine, 1.0);
+            deck.togglePlay();                         // pausa em ~1,5 s
+            const double pausedAt = engine.getPosition();
+            deck.cue();                                // parado: marca o cue aqui e toca enquanto estiver apertado
+            expect (std::abs (engine.getCuePoint() - pausedAt) < 0.05, "cue marcado em " + juce::String (engine.getCuePoint(), 2));
+            expect (engine.isPlaying(), "nao tocou com o Cue apertado");
+            pull (engine, 0.6);
+            expect (engine.getPosition() > pausedAt + 0.3, "nao andou com o Cue apertado");
+            deck.cueReleased();                        // soltou: volta ao cue e pausa
+            expect (! engine.isPlaying(), "continuou tocando depois de soltar o Cue");
+            expect (std::abs (engine.getPosition() - pausedAt) < 0.05, "nao voltou ao cue: " + juce::String (engine.getPosition(), 2));
+
+            deck.togglePlay();
+            pull (engine, 0.5);
+            deck.cue();                                // tocando: volta ao cue e pausa
+            expect (! engine.isPlaying() && std::abs (engine.getPosition() - pausedAt) < 0.05, "Cue tocando nao voltou e pausou");
+
+            beginTest ("Ao carregar, a agulha vai para onde o som comeca");
+            Settings::setStartAtSound (true);
+            deck.loadFromLibrary (writeTone ("silencio.wav", 10.0, 1.37));
+            expect (std::abs (engine.getPosition() - 1.37) < 0.05, "agulha em " + juce::String (engine.getPosition(), 3));
+
+            engine.output().releaseResources();
+        }
+
+        thread.stopThread (2000);
+    }
+};
+
+//==============================================================================
+// 4. Loop sem emenda
+//==============================================================================
+class LoopTests : public juce::UnitTest
+{
+public:
+    LoopTests() : juce::UnitTest ("Loop sem emenda", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        for (double rate : { 44100.0, 48000.0 })
+            runAt (rate);
+    }
+
+    void runAt (double devRate)
+    {
+        beginTest ("Cada amostra do loop vem do lugar certo, placa a " + juce::String ((int) devRate) + " Hz");
+
+        // Cada amostra guarda o proprio indice: assim da para ver de onde veio cada som.
+        constexpr int len = 44100 * 12;
+        auto wav = testRoot().getChildFile ("rampa.wav");
+        {
+            juce::WavAudioFormat fmt;
+            wav.deleteFile();
+            std::unique_ptr<juce::AudioFormatWriter> w (fmt.createWriterFor (new juce::FileOutputStream (wav), 44100, 2, 32, {}, 0));
+            juce::AudioBuffer<float> b (2, len);
+
+            for (int i = 0; i < len; ++i)
+            {
+                b.setSample (0, i, (float) i / len);
+                b.setSample (1, i, (float) i / len);
+            }
+
+            w->writeFromAudioSampleBuffer (b, 0, len);
+        }
+
+        juce::AudioFormatManager fm;
+        fm.registerBasicFormats();
+        juce::TimeSliceThread thread ("loop");
+        thread.startThread();
+        juce::AudioTransportSource transport;
+        juce::AudioFormatReaderSource src (fm.createReaderFor (wav), true);
+        transport.setSource (&src, 32768, &thread, 44100, 2);
+
+        std::vector<double> out;
+        {
+            DeckLoop loop (transport, fm);
+            loop.setFile (wav);
+            loop.prepareToPlay (512, devRate);
+            juce::AudioBuffer<float> buf (2, 512);
+            const double t0 = juce::Time::getMillisecondCounterHiRes();
+            long blocks = 0;
+
+            auto run = [&] (double secs)
+            {
+                for (int i = 0; i < (int) (secs * devRate / 512); ++i)
+                {
+                    buf.clear();
+                    juce::AudioSourceChannelInfo info (&buf, 0, 512);
+                    loop.getNextAudioBlock (info);
+
+                    for (int k = 0; k < 512; ++k)
+                        out.push_back (buf.getSample (0, k) * (double) len);
+
+                    ++blocks;
+                    const double due = t0 + blocks * 512.0 * 1000.0 / devRate;
+                    const double now = juce::Time::getMillisecondCounterHiRes();
+
+                    if (due > now)
+                        juce::Thread::sleep ((int) (due - now));
+                }
+            };
+
+            transport.setPosition (1.0);
+            juce::Thread::sleep (300);
+            transport.start();
+            run (0.5);
+            const double now = transport.getCurrentPosition();
+            expect (loop.activate (now, now + 0.5, false, false), "o loop nao ligou");
+            run (2.5);
+            loop.exit();
+            run (0.5);
+
+            // Reloop (volta na hora para o loop guardado) e loop pela metade.
+            expect (loop.reloop(), "o reloop nao ligou");
+            run (1.2);
+            expect (loop.resize (0.5), "o loop pela metade nao funcionou");
+            run (1.0);
+            loop.exit();
+            run (0.6);
+
+            // Loop In e Loop Out manuais.
+            const double in = loop.currentPosition (transport.getCurrentPosition());
+            run (0.7);
+            expect (loop.activate (in, loop.currentPosition (transport.getCurrentPosition()), true, false), "o Loop Out nao ligou");
+            run (2.0);
+            loop.exit();
+            run (1.0);
+            transport.stop();
+            loop.releaseResources();
+        }
+
+        transport.setSource (nullptr);
+        thread.stopThread (1000);
+
+        int glitches = 0, wraps = 0;
+        const double step = 44100.0 / devRate;      // quanto a faixa anda a cada amostra da placa
+
+        // Comeca depois de 0,1 s: logo apos o Play, o conversor de taxa ainda esta "esquentando".
+        for (size_t i = (size_t) (0.1 * devRate); i < out.size(); ++i)
+        {
+            const double d = out[i] - out[i - 1];
+
+            if (std::abs (d - step) < 0.6 || (out[i] == 0 && out[i - 1] == 0))
+                continue;
+
+            if (d < -100)
+                ++wraps;
+            else
+            {
+                ++glitches;
+                logMessage ("  amostra fora do lugar em " + juce::String ((double) i / devRate, 3) + " s: "
+                            + juce::String (out[i - 1], 1) + " -> " + juce::String (out[i], 1));
+            }
+        }
+
+        expect (wraps >= 8, "o loop voltou " + juce::String (wraps) + " vezes (esperado 8 ou mais)");
+        expectEquals (glitches, 0, "amostras fora do lugar");
+    }
+};
+
+//==============================================================================
+// 5. BPM, tom e Smart Fader
+//==============================================================================
+class BeatTests : public juce::UnitTest
+{
+public:
+    BeatTests() : juce::UnitTest ("BPM, tom e Smart Fader", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        beginTest ("Deteccao de BPM");
+        for (double bpm : { 128.0, 95.0 })
+        {
+            const auto b = Beats::analyseNow (writeKick ("bumbo" + juce::String ((int) bpm) + ".wav", bpm, 0.1, 30.0));
+            expect (std::abs (b.bpm - bpm) < 0.6, "esperado " + juce::String (bpm) + ", detectou " + juce::String (b.bpm, 2));
+        }
+
+        beginTest ("BPM da tag do arquivo tem prioridade");
+        expect (std::abs (Beats::analyseNow (writeKick ("tag.wav", 128.0, 0.1, 20.0), 127.0).bpm - 127.0) < 0.01);
+        expectEquals (Beats::bpmText (128.0), juce::String ("128 BPM"));
+        expectEquals (Beats::bpmText (127.5), juce::String ("127,5 BPM"));
+
+        beginTest ("Tags de BPM e tom (Beatport, Mixed In Key, FLAC)");
+        {
+            auto mp3 = testRoot().getChildFile ("beatport.mp3");
+            auto tag = id3 (3, { frame ("TBPM", 0, latin ("126"), 3), frame ("TKEY", 1, utf16 ("A min"), 3) });
+            mp3.replaceWithData (tag.getData(), tag.getSize());
+            const auto t = Tags::read (mp3);
+            expect (std::abs (t.bpm - 126.0) < 0.01, "BPM lido " + juce::String (t.bpm));
+            expectEquals (Tags::keyForSpeech (t.key), juce::String::fromUTF8 ("Lá menor, 8A"));
+
+            auto mik = testRoot().getChildFile ("mik.mp3");
+            auto tag4 = id3 (4, { frame ("TBPM", 3, latin ("128.00"), 4), frame ("TKEY", 3, latin ("8A"), 4) });
+            mik.replaceWithData (tag4.getData(), tag4.getSize());
+            const auto t4 = Tags::read (mik);
+            expect (std::abs (t4.bpm - 128.0) < 0.01 && t4.key == "8A", "ID3 v2.4 lido errado");
+        }
+
+        beginTest ("Nome dos tons (Camelot)");
+        const char* const keys[][2] = {
+            { "Am", "Lá menor, 8A" }, { "8A", "Lá menor, 8A" }, { "F#m", "Fá sustenido menor, 11A" },
+            { "Bbm", "Si bemol menor, 3A" }, { "C", "Dó maior, 8B" }, { "1d", "Dó maior, 8B" },
+            { "Db min", "Dó sustenido menor, 12A" }, { "xyz", "" } };
+
+        for (auto& k : keys)
+            expectEquals (Tags::keyForSpeech (juce::String::fromUTF8 (k[0])), juce::String::fromUTF8 (k[1]), k[0]);
+
+        beginTest ("Smart Fader: o BPM vai da faixa que sai para a que entra");
+        expectEquals (SmartFader::scaleFor (128.0, 124.0), 1.0);
+        expectEquals (SmartFader::scaleFor (128.0, 64.0), 2.0);
+        expectEquals (SmartFader::scaleFor (70.0, 140.0), 0.5);
+
+        double fromPct = 0, toPct = 0;
+        SmartFader::tempos (128.0, 124.0, 1.0, 0.0, 128.0, 124.0, fromPct, toPct);
+        expect (std::abs (fromPct) < 0.01 && std::abs (toPct - (128.0 / 124.0 - 1.0) * 100.0) < 0.01, "inicio errado");
+        SmartFader::tempos (128.0, 124.0, 1.0, 1.0, 128.0, 124.0, fromPct, toPct);
+        expect (std::abs (toPct) < 0.01 && std::abs (fromPct - (124.0 / 128.0 - 1.0) * 100.0) < 0.01, "fim errado");
+        SmartFader::tempos (128.0, 124.0, 1.0, 0.5, 128.0, 124.0, fromPct, toPct);
+        expect (std::abs (128.0 * (1 + fromPct / 100.0) - 126.0) < 0.01, "meio errado");
+        SmartFader::tempos (128.0, 100.0, 1.0, 0.0, 128.0, 100.0, fromPct, toPct);
+        expectEquals (toPct, 8.0, "passou do limite de 8%");
+    }
+
+private:
+    static void synchsafe (juce::MemoryBlock& m, int v)
+    {
+        const juce::uint8 b[4] = { (juce::uint8) ((v >> 21) & 0x7f), (juce::uint8) ((v >> 14) & 0x7f), (juce::uint8) ((v >> 7) & 0x7f), (juce::uint8) (v & 0x7f) };
+        m.append (b, 4);
+    }
+
+    static void be32 (juce::MemoryBlock& m, int v)
+    {
+        const juce::uint8 b[4] = { (juce::uint8) (v >> 24), (juce::uint8) (v >> 16), (juce::uint8) (v >> 8), (juce::uint8) v };
+        m.append (b, 4);
+    }
+
+    static juce::MemoryBlock latin (const char* s)   { return juce::MemoryBlock (s, strlen (s)); }
+
+    static juce::MemoryBlock utf16 (const char* s)
+    {
+        juce::MemoryBlock m;
+        const juce::uint8 bom[2] = { 0xFF, 0xFE };
+        m.append (bom, 2);
+
+        for (const char* p = s; *p; ++p)
+        {
+            const juce::uint8 c[2] = { (juce::uint8) *p, 0 };
+            m.append (c, 2);
+        }
+
+        const juce::uint8 z[2] = { 0, 0 };
+        m.append (z, 2);
+        return m;
+    }
+
+    static juce::MemoryBlock frame (const char* id, int enc, const juce::MemoryBlock& text, int version)
+    {
+        juce::MemoryBlock f;
+        f.append (id, 4);
+
+        if (version == 4) synchsafe (f, (int) text.getSize() + 1);
+        else              be32 (f, (int) text.getSize() + 1);
+
+        const juce::uint8 flags[2] = { 0, 0 };
+        f.append (flags, 2);
+        const auto e = (juce::uint8) enc;
+        f.append (&e, 1);
+        f.append (text.getData(), text.getSize());
+        return f;
+    }
+
+    static juce::MemoryBlock id3 (int version, std::initializer_list<juce::MemoryBlock> frames)
+    {
+        juce::MemoryBlock body;
+
+        for (auto& f : frames)
+            body.append (f.getData(), f.getSize());
+
+        const juce::uint8 pad[64] = {};
+        body.append (pad, 64);
+
+        juce::MemoryBlock t;
+        t.append ("ID3", 3);
+        const juce::uint8 v[3] = { (juce::uint8) version, 0, 0 };
+        t.append (v, 3);
+        synchsafe (t, (int) body.getSize());
+        t.append (body.getData(), body.getSize());
+        return t;
+    }
+};
+
+//==============================================================================
+// 6. Mixer e opcoes
+//==============================================================================
+class MixerTests : public juce::UnitTest
+{
+public:
+    MixerTests() : juce::UnitTest ("Mixer e opcoes", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        beginTest ("Opcoes novas comecam como combinado");
+        expect (Settings::speakDurationOnLoad(), "Informar a duracao deve vir marcado");
+        expect (! Settings::stopLoopMidi(), "Fechar o loopMIDI deve vir desmarcado");
+
+        beginTest ("Curvas do crossfader");
+        juce::AudioFormatManager formats;
+        formats.registerBasicFormats();
+        juce::TimeSliceThread thread ("mixer");
+        DeckEngine a (formats, thread), b (formats, thread);
+        AudioMeter meter;
+        MixerPanel mixer (a, b, meter);
+
+        // Ganho de cada deck (sem o volume de 80%) com o crossfader em x.
+        auto gains = [&] (double x)
+        {
+            mixer.setCrossfaderSilently (x);
+            return std::make_pair (a.getMasterGain() / 0.8f, b.getMasterGain() / 0.8f);
+        };
+
+        Settings::setCrossfaderCurve (1);     // Completa
+        mixer.reapplyCrossfaderCurve();
+        expect (std::abs (gains (0.0).first - 1.0f) < 0.01f && std::abs (gains (0.0).second - 1.0f) < 0.01f, "Completa: centro");
+        expect (gains (-1.0).second < 0.01f && std::abs (gains (-1.0).first - 1.0f) < 0.01f, "Completa: todo no A");
+
+        Settings::setCrossfaderCurve (0);     // Suave
+        mixer.reapplyCrossfaderCurve();
+        expect (std::abs (gains (0.0).first - 0.707f) < 0.02f, "Suave: centro");
+
+        Settings::setCrossfaderCurve (2);     // Corte
+        mixer.reapplyCrossfaderCurve();
+        expect (std::abs (gains (-0.96).second - 0.5f) < 0.05f && std::abs (gains (-0.5).second - 1.0f) < 0.01f, "Corte");
+        Settings::setCrossfaderCurve (1);
+
+        beginTest ("O crossfader avisa o Smart Fader");
+        double last = -1.0;
+        mixer.onCrossfaderMoved = [&last] (double t) { last = t; };
+        mixer.setCrossfaderSilently (1.0);
+        expect (std::abs (last - 1.0) < 0.001, "nao avisou");
+        mixer.onCrossfaderMoved = nullptr;
+    }
+};
+
+static MapTests mapTests;
+static ControllerTests controllerTests;
+static DeckSpeechTests deckSpeechTests;
+static LoopTests loopTests;
+static BeatTests beatTests;
+static MixerTests mixerTests;
+
+//==============================================================================
+class ConsoleRunner : public juce::UnitTestRunner
+{
+    void logMessage (const juce::String& message) override
+    {
+        std::printf ("%s\n", message.toRawUTF8());
+        std::fflush (stdout);
+    }
+};
+
+int main()
+{
+    juce::ScopedJuceInitialiser_GUI init;
+
+    // Nada vai para a pasta do usuario nem para o NVDA.
+    testRoot().deleteRecursively();
+    testRoot().createDirectory();
+    Settings::useTestFolder (testRoot().getChildFile ("dados"));
+    Settings::initialise();
+    setSpeechListener ([] (const juce::String& text) { spoken().add (text); });
+
+    ConsoleRunner runner;
+    runner.setAssertOnFailure (false);
+    runner.runTestsInCategory ("CAF-DJ");
+
+    int failures = 0, passes = 0;
+
+    for (int i = 0; i < runner.getNumResults(); ++i)
+    {
+        failures += runner.getResult (i)->failures;
+        passes += runner.getResult (i)->passes;
+    }
+
+    std::printf ("\n==== %d verificacoes certas, %d com problema ====\n", passes, failures);
+    std::fflush (stdout);
+
+    // Sai direto (sem esperar as threads de analise de BPM que ainda estiverem rodando).
+    std::_Exit (failures == 0 ? 0 : 1);
+}

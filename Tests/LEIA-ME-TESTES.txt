@@ -1,0 +1,26 @@
+TESTES AUTOMATICOS DO CAF-DJ
+
+O programa CAFDJTests (Tests/Tests.cpp) roda sozinho a cada compilacao no
+GitHub, no passo "Testes automaticos". Se alguma verificacao falhar, a
+compilacao para e o CAF-DJ nao e publicado.
+
+O que ele confere:
+- Mapas das controladoras: nomes reconhecidos, nenhum controle repetido,
+  codigos da Numark iguais aos do Mixxx, lista do Mappers sem nomes repetidos.
+- Controladoras: mensagens MIDI simuladas da Numark, da Hercules RMX 2 e da
+  DDJ-FLX4 fazem a acao certa; o Mappers vale mais que o mapa pronto; o
+  Aprender nao age; a fala dos faders obedece a opcao da Controladora.
+- Falas do deck: duracao ao carregar so com a opcao marcada; Play, pausa e
+  loop pelos pads calados; Cue como num CDJ; agulha onde o som comeca.
+- Loop sem emenda (placa a 44,1 e a 48 kHz): auto loop, saida, reloop,
+  loop pela metade, Loop In e Loop Out.
+- BPM detectado, BPM da tag com prioridade, tags de BPM e tom, nomes dos
+  tons na roda Camelot, Smart Fader.
+- Mixer: curvas do crossfader e valores iniciais das opcoes novas.
+
+Nao confere (continua com os testes humanos): NVDA de verdade, mesa fisica,
+placa de som, loopMIDI e outros programas do Windows.
+
+Os testes nunca tocam nos arquivos do usuario: tudo vai para uma pasta
+temporaria (Settings::useTestFolder) e nada e falado pelo NVDA
+(setSpeechListener).

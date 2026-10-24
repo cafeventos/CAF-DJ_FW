@@ -1,7 +1,67 @@
 #include "DeckLoop.h"
+#include <map>
 
 namespace cafdj
 {
+namespace
+{
+    /** Quantas amostras o leitor da faixa (AudioTransportSource) informa a frente do som que de fato sai.
+        O conversor de taxa dele guarda umas amostras de reserva: a posicao informada ja conta com elas.
+        Medido uma vez para cada par de taxas (arquivo e placa), tocando uma rampa pelo mesmo caminho. */
+    int transportLag (double fileRate, double deviceRate)
+    {
+        static juce::CriticalSection cs;
+        static std::map<std::pair<int, int>, int> cache;
+        const juce::ScopedLock sl (cs);
+        const auto key = std::make_pair (juce::roundToInt (fileRate), juce::roundToInt (deviceRate));
+
+        if (auto it = cache.find (key); it != cache.end())
+            return it->second;
+
+        constexpr int block = 512;
+        juce::AudioBuffer<float> ramp (2, juce::roundToInt (fileRate));      // cada amostra guarda o proprio indice
+
+        for (int i = 0; i < ramp.getNumSamples(); ++i)
+        {
+            ramp.setSample (0, i, (float) i);
+            ramp.setSample (1, i, (float) i);
+        }
+
+        juce::MemoryAudioSource memorySource (ramp, false, false);
+        juce::AudioTransportSource t;
+        t.setSource (&memorySource, 0, nullptr, fileRate, 2);
+        t.prepareToPlay (block, deviceRate);
+        t.setPosition (0.1);
+        t.start();
+
+        const double ratio = fileRate / deviceRate;       // amostras do arquivo por amostra da placa
+        juce::AudioBuffer<float> out (2, block);
+        double sum = 0.0;
+        int count = 0;
+
+        for (int b = 0; b < 40; ++b)
+        {
+            out.clear();
+            juce::AudioSourceChannelInfo info (&out, 0, block);
+            t.getNextAudioBlock (info);
+
+            if (b < 8)
+                continue;                                 // o conversor ainda esquentando
+
+            const double next = (double) out.getSample (0, block - 1) / ratio + 1.0;   // a proxima amostra, em amostras da placa
+            sum += (double) t.getNextReadPosition() - next;
+            ++count;
+        }
+
+        t.stop();
+        t.setSource (nullptr);
+
+        const int lag = juce::jlimit (0, 64, count > 0 ? juce::roundToInt (sum / count) : 0);
+        cache[key] = lag;
+        return lag;
+    }
+}
+
 DeckLoop::DeckLoop (juce::AudioTransportSource& t, juce::AudioFormatManager& f)
     : transport (t), formats (f)
 {
@@ -68,8 +128,11 @@ bool DeckLoop::fillMemory (double start, double end, juce::AudioBuffer<float>& d
     constexpr int block = 4096;
     resampler.prepareToPlay (block, rate);
 
+    // A memoria tem que soar igual ao que o leitor da faixa toca em cada posicao que ele informa
+    // (ele informa umas amostras a frente do som): sem isso, a saida do loop repetia 2 ou 3 amostras.
+    const auto startDev = juce::jmax ((juce::int64) 0, (juce::int64) std::round (start * rate) - transportLag (reader->sampleRate, rate));
+
     // Um pouco antes do inicio, para o conversor "esquentar".
-    const auto startDev = (juce::int64) std::round (start * rate);
     const auto prerollStart = juce::jmax ((juce::int64) 0, startDev - 512);
     const int preroll = (int) (startDev - prerollStart);
     source.setNextReadPosition ((juce::int64) std::round ((double) prerollStart * ratio));

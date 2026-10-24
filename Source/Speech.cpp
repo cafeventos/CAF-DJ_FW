@@ -79,9 +79,22 @@ bool isNvdaConnected()
    #endif
 }
 
+namespace { std::function<void (const juce::String&)> speechListener; }
+
+void setSpeechListener (std::function<void (const juce::String&)> listener)
+{
+    speechListener = std::move (listener);
+}
+
 void announce (const juce::String& text, bool interrupt)
 {
     DBG ("[fala] " << text);
+
+    if (speechListener)
+    {
+        speechListener (text);
+        return;
+    }
 
    #if JUCE_WINDOWS
     if (nvda().say (text, interrupt))

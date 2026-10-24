@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.21 - protótipo
+Versão 0.22 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -460,6 +460,13 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.22:
+- Testes automáticos: a cada versão, mais de 500 verificações rodam sozinhas
+  antes de o programa ser publicado (controladoras, falas, loops, BPM, tags,
+  mixer). Os testes com a mesa e o NVDA continuam sendo humanos.
+- Saída do loop sem emenda: antes, ao sair de um loop, a música repetia 2 ou
+  3 amostras (quase inaudível, mas um erro). Os testes acharam e foi corrigido.
 
 Novidades da 0.21:
 - Nova seção Avançado no Config: "Fechar o loopMIDI enquanto o CAF-DJ estiver

@@ -542,8 +542,7 @@ void HelpViewer::paintListBoxItem (int row, juce::Graphics& g, int width, int he
 
 void HelpViewer::openInNotepad()
 {
-    auto txt = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
-                   .getChildFile ("CAF-DJ").getChildFile ("atalhos.txt");
+    auto txt = Settings::dataFolder().getChildFile ("atalhos.txt");
     txt.getParentDirectory().createDirectory();
     txt.deleteFile();
 

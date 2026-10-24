@@ -64,7 +64,7 @@ void ControllerHub::scanDevices()
 
         for (auto it = others.begin(); it != others.end();)
         {
-            bool stillThere = false;
+            bool stillThere = (*it)->simulated;
 
             for (auto& d : available)
                 if (d.name == (*it)->name)
@@ -382,6 +382,60 @@ int ControllerHub::combine14 (int status, int cc, int value, bool isLsb)
 
 void ControllerHub::handle (juce::MidiInput* source, const juce::MidiMessage& m)
 {
+    // Qual controladora mandou?
+    OtherDevice* other = nullptr;
+
+    for (auto& o : others)
+        if (o->input != nullptr && o->input.get() == source)
+            other = o.get();
+
+    process (other, source, m);
+}
+
+void ControllerHub::simulateMessage (const juce::String& deviceName, const juce::MidiMessage& m)
+{
+    OtherDevice* other = nullptr;
+
+    if (deviceName.containsIgnoreCase ("DDJ-FLX4"))
+    {
+        if (connectedDevice != deviceName)
+        {
+            connectedDevice = deviceName;
+            flx4UserMap = buildMap (deviceName);
+        }
+    }
+    else
+    {
+        for (auto& o : others)
+            if (o->name == deviceName)
+                other = o.get();
+
+        if (other == nullptr)
+        {
+            auto dev = std::make_unique<OtherDevice>();
+            dev->name = deviceName;
+            dev->model = ControllerMap::knownModel (deviceName).isNotEmpty() ? ControllerMap::knownModel (deviceName) : deviceName;
+            dev->map = buildMap (deviceName);
+            dev->simulated = true;
+            other = dev.get();
+            others.push_back (std::move (dev));
+        }
+    }
+
+    quietUntil = 0.0;
+    process (other, nullptr, m);
+}
+
+void ControllerHub::flushSpeechForTests()
+{
+    for (auto& p : pendingSpeech)
+        p.second.changedAt = -1.0e12;
+
+    flushSpeech();
+}
+
+void ControllerHub::process (OtherDevice* other, juce::MidiInput* source, const juce::MidiMessage& m)
+{
     if (m.isSysEx() || m.getRawDataSize() < 3)
         return;
 
@@ -390,7 +444,6 @@ void ControllerHub::handle (juce::MidiInput* source, const juce::MidiMessage& m)
     const int data1 = raw[1];
     int value = raw[2];
 
-    // Nota desligada (0x80) conta como nota com valor 0.
     if ((status & 0xF0) == 0x80)
     {
         status = 0x90 | (status & 0x0F);
@@ -401,13 +454,6 @@ void ControllerHub::handle (juce::MidiInput* source, const juce::MidiMessage& m)
 
     if (type != 0x90 && type != 0xB0)
         return;
-
-    // Qual controladora mandou?
-    OtherDevice* other = nullptr;
-
-    for (auto& o : others)
-        if (o->input.get() == source)
-            other = o.get();
 
     const juce::String deviceName = other != nullptr ? other->name : connectedDevice;
     auto& stats = midiStats[deviceName.isNotEmpty() ? deviceName : juce::String ("?")];

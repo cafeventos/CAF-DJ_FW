@@ -7,8 +7,7 @@ namespace
 {
     juce::File memoryFile()
     {
-        return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
-                   .getChildFile ("CAF-DJ").getChildFile ("placas.xml");
+        return Settings::dataFolder().getChildFile ("placas.xml");
     }
 
     std::unique_ptr<juce::XmlElement> load()

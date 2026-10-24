@@ -1,4 +1,5 @@
 #include "HotCues.h"
+#include "Settings.h"
 
 namespace cafdj::HotCues
 {
@@ -10,8 +11,7 @@ namespace
     {
         if (store == nullptr)
         {
-            auto f = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
-                         .getChildFile ("CAF-DJ").getChildFile ("hotcues.xml");
+            auto f = Settings::dataFolder().getChildFile ("hotcues.xml");
             f.getParentDirectory().createDirectory();
 
             juce::PropertiesFile::Options o;

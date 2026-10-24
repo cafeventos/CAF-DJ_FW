@@ -43,8 +43,8 @@ juce_add_gui_app(CAFDJ
 
 juce_generate_juce_header(CAFDJ)
 
-target_sources(CAFDJ PRIVATE
-    Source/Main.cpp
+# Todo o codigo do CAF-DJ menos o Main.cpp (usado tambem pelos testes automaticos).
+set(CAFDJ_SOURCES
     Source/MainComponent.cpp
     Source/DeckPanel.cpp
     Source/DeckEngine.cpp
@@ -68,6 +68,8 @@ target_sources(CAFDJ PRIVATE
     Source/Sampler.cpp
     Source/Library.cpp
     Source/Speech.cpp)
+
+target_sources(CAFDJ PRIVATE Source/Main.cpp ${CAFDJ_SOURCES})
 
 target_compile_definitions(CAFDJ PRIVATE
     JUCE_DISPLAY_SPLASH_SCREEN=0
@@ -94,3 +96,39 @@ target_link_libraries(CAFDJ
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_warning_flags)
+
+# ---------------------------------------------------------------------------
+# Testes automaticos (Tests/Tests.cpp): rodam a cada compilacao no GitHub.
+# Se algum falhar, o CAF-DJ nao e publicado.
+# ---------------------------------------------------------------------------
+juce_add_console_app(CAFDJTests
+    PRODUCT_NAME "CAF-DJ Testes"
+    VERSION ${PROJECT_VERSION})
+
+juce_generate_juce_header(CAFDJTests)
+target_sources(CAFDJTests PRIVATE Tests/Tests.cpp ${CAFDJ_SOURCES})
+target_include_directories(CAFDJTests PRIVATE Source)
+
+target_compile_definitions(CAFDJTests PRIVATE
+    JUCE_DISPLAY_SPLASH_SCREEN=0
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_USE_MP3AUDIOFORMAT=1
+    JUCE_USE_WINDOWS_MEDIA_FORMAT=1
+    JUCE_APPLICATION_NAME_STRING="CAF-DJ"
+    JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:CAFDJTests,JUCE_VERSION>")
+
+if(MSVC)
+    target_compile_options(CAFDJTests PRIVATE /utf-8)
+endif()
+
+target_link_libraries(CAFDJTests
+    PRIVATE
+        soundtouch
+        juce::juce_audio_utils
+        juce::juce_audio_devices
+        juce::juce_audio_formats
+        juce::juce_audio_basics
+        juce::juce_gui_basics
+    PUBLIC
+        juce::juce_recommended_config_flags)

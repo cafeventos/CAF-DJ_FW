@@ -10,6 +10,12 @@ namespace cafdj
         void initialise();
         void shutdown();
 
+        /** Pasta dos arquivos do CAF-DJ: %APPDATA%\\CAF-DJ (batidas, hot cues, mapeamentos, placas...). */
+        juce::File dataFolder();
+        /** So para os testes automaticos: tudo vai para esta pasta, nunca para a do usuario.
+            Chamar antes de qualquer outra coisa. */
+        void useTestFolder (const juce::File& folder);
+
         /** Pasta onde o "Carregar faixa" comeca. Padrao: a pasta Musicas do Windows. */
         juce::File musicFolder();
         void setMusicFolder (const juce::File& folder);

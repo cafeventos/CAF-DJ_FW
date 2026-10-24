@@ -1,4 +1,5 @@
 #include "Beats.h"
+#include "Settings.h"
 #include "BPMDetect.h"
 
 namespace cafdj::Beats
@@ -11,8 +12,7 @@ namespace
     {
         if (store == nullptr)
         {
-            auto f = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
-                         .getChildFile ("CAF-DJ").getChildFile ("batidas.xml");
+            auto f = Settings::dataFolder().getChildFile ("batidas.xml");
             f.getParentDirectory().createDirectory();
 
             juce::PropertiesFile::Options o;

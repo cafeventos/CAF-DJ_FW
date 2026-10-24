@@ -1,4 +1,5 @@
 #include "ControllerMap.h"
+#include "Settings.h"
 #include "Speech.h"
 
 namespace cafdj::ControllerMap
@@ -240,8 +241,7 @@ namespace
 
     juce::File userMapFile()
     {
-        return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
-                   .getChildFile ("CAF-DJ").getChildFile ("mapeamentos.xml");
+        return Settings::dataFolder().getChildFile ("mapeamentos.xml");
     }
 }
 

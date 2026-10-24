@@ -98,6 +98,11 @@ namespace cafdj
         void reloadUserMaps();
         /** Fecha e abre de novo as controladoras (depois de fechar o loopMIDI, por exemplo). */
         void reconnectOthers();
+
+        // So para os testes automaticos (Tests/): uma mensagem como se viesse da controladora com este nome,
+        // e as falas pendentes ditas na hora.
+        void simulateMessage (const juce::String& deviceName, const juce::MidiMessage&);
+        void flushSpeechForTests();
         /** Quantos controles das controladoras conectadas estao com mapeamento do usuario. */
         int userMappingCount() const;
         /** Para o diagnostico (Shift+F2): o que cada entrada MIDI mandou e se o CAF-DJ reconheceu. */
@@ -133,7 +138,10 @@ namespace cafdj
             std::vector<Light> lights;
             std::map<int, int> lastLight;
             DeviceState state;
+            bool simulated = false;         // criada pelos testes, sem cabo
         };
+
+        void process (OtherDevice* other, juce::MidiInput* source, const juce::MidiMessage&);
 
         void openOther (const juce::MidiDeviceInfo&);
         void closeOther (OtherDevice&, bool speak);

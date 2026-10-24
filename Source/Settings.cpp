@@ -16,6 +16,22 @@ namespace
     }
 }
 
+namespace { juce::File testFolder; }
+
+juce::File dataFolder()
+{
+    if (testFolder != juce::File())
+        return testFolder;
+
+    return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("CAF-DJ");
+}
+
+void useTestFolder (const juce::File& folder)
+{
+    testFolder = folder;
+    testFolder.createDirectory();
+}
+
 void initialise()
 {
     if (props != nullptr)
@@ -23,7 +39,7 @@ void initialise()
 
     juce::PropertiesFile::Options options;
     options.applicationName     = "CAF-DJ";
-    options.folderName          = "CAF-DJ";
+    options.folderName          = testFolder != juce::File() ? testFolder.getFullPathName() : juce::String ("CAF-DJ");
     options.filenameSuffix      = ".xml";
     options.osxLibrarySubFolder = "Application Support";
     options.storageFormat       = juce::PropertiesFile::storeAsXML;
