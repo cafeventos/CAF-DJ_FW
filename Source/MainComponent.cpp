@@ -448,7 +448,8 @@ juce::String MainComponent::audioDiagnosis (bool reset)
     auto log = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
                    .getChildFile ("CAF-DJ").getChildFile ("diagnostico.txt");
     log.appendText (juce::Time::getCurrentTime().toString (true, true) + "  " + s + "  "
-                    + AudioSettingsPanel::describe (deviceManager) + "\r\n");
+                    + AudioSettingsPanel::describe (deviceManager) + "  "
+                    + (controller != nullptr ? controller->midiReport() : juce::String()) + "\r\n");
 
     if (reset)
     {

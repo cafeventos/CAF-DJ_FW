@@ -98,6 +98,8 @@ namespace cafdj
         void reloadUserMaps();
         /** Quantos controles das controladoras conectadas estao com mapeamento do usuario. */
         int userMappingCount() const;
+        /** Para o diagnostico (Shift+F2): o que cada entrada MIDI mandou e se o CAF-DJ reconheceu. */
+        juce::String midiReport() const;
 
         /** O ControllerHub em uso (para a tela Config mostrar o estado). */
         static ControllerHub* current();
@@ -142,6 +144,9 @@ namespace cafdj
         std::vector<std::unique_ptr<OtherDevice>> others;
         std::vector<MapEntry> flx4UserMap;
         DeviceState flx4State;
+
+        struct MidiStats { int received = 0, recognised = 0, lastStatus = 0, lastData1 = 0, lastValue = 0; bool sourceUnknown = false; };
+        std::map<juce::String, MidiStats> midiStats;
 
         std::map<juce::String, bool> userMapCache;
         std::map<juce::String, double> failedOpen;

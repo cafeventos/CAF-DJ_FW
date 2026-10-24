@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.20 - protótipo
+Versão 0.20.1 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -462,6 +462,8 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 O QUE TESTAR E CONTAR
 
 Novidades da 0.20:
+- (0.20.1) O diagnóstico (Shift+F2) também grava no arquivo o que cada
+  controladora mandou, para achar problemas de conexão.
 - Smart Fader (Ctrl+F, ou o botão SMART FADER ensinado no Mappers).
 - Loops pelos pads (Shift + Beat Jump) não falam mais o tamanho.
 - Play não fala mais "Deck A tocando".

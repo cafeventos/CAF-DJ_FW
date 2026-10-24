@@ -410,6 +410,10 @@ void ControllerHub::handle (juce::MidiInput* source, const juce::MidiMessage& m)
             other = o.get();
 
     const juce::String deviceName = other != nullptr ? other->name : connectedDevice;
+    auto& stats = midiStats[deviceName.isNotEmpty() ? deviceName : juce::String ("?")];
+    ++stats.received;
+    stats.lastStatus = status; stats.lastData1 = data1; stats.lastValue = value;
+    stats.sourceUnknown = other == nullptr && input.get() != source;
 
     // Mappers aprendendo: o controle vai para a tela, sem agir.
     if (learnCallback != nullptr && deviceName == learnDevice)
@@ -423,7 +427,10 @@ void ControllerHub::handle (juce::MidiInput* source, const juce::MidiMessage& m)
     if (other != nullptr)
     {
         if (const auto* entry = findEntry (other->map, status, data1))
+        {
+            ++stats.recognised;
             runEntry (*entry, value, other->state, status, data1);
+        }
 
         return;
     }
@@ -822,6 +829,51 @@ void ControllerHub::handleBeatFx (int status, int note, int value)
 //==============================================================================
 // Outras controladoras e mapeamentos do usuario
 //==============================================================================
+juce::String ControllerHub::midiReport() const
+{
+    juce::String s = T ("Entradas MIDI: ");
+    const auto inputs = juce::MidiInput::getAvailableDevices();
+
+    if (inputs.isEmpty())
+        s << T ("nenhuma. ");
+
+    for (auto& d : inputs)
+    {
+        bool open = d.name == connectedDevice;
+        const OtherDevice* dev = nullptr;
+
+        for (auto& o : others)
+            if (o->name == d.name)
+            {
+                open = true;
+                dev = o.get();
+            }
+
+        s << d.name << (open ? T (", aberta") : T (", não aberta"));
+
+        if (dev != nullptr)
+            s << ", " << (int) dev->map.size() << T (" controles no mapa") << (dev->output != nullptr ? T (", luzes ok") : T (", sem saída para as luzes"));
+
+        auto it = midiStats.find (d.name);
+
+        if (it == midiStats.end() || it->second.received == 0)
+            s << T (", nenhuma mensagem recebida. ");
+        else
+            s << ", " << it->second.received << T (" mensagens, ") << it->second.recognised << T (" reconhecidas, a última ")
+              << ControllerMap::describeMidi (it->second.lastStatus, it->second.lastData1) << T (" valor ") << it->second.lastValue << ". ";
+    }
+
+    auto unknown = midiStats.find ("?");
+
+    if (unknown != midiStats.end())
+        s << unknown->second.received << T (" mensagens de origem desconhecida. ");
+
+    if (learnCallback != nullptr)
+        s << T ("Mappers aprendendo em ") << learnDevice << ". ";
+
+    return s;
+}
+
 juce::String ControllerHub::connectedName() const
 {
     juce::StringArray names;
