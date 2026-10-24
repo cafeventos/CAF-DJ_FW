@@ -65,6 +65,7 @@ namespace cafdj
         /** Falar a posicao ao girar o jog com a faixa parada. Padrao: sim. */
         bool speakJogPosition();        void setSpeakJogPosition (bool);
         /** Ao carregar, por a agulha onde o som comeca. Padrao: sim. */
+        bool stopLoopMidi();            void setStopLoopMidi (bool);    // fechar o loopMIDI enquanto o CAF-DJ estiver aberto
         bool startAtSound();            void setStartAtSound (bool);
 
         /** Inverter o fader de tempo da Numark, da Hercules e dos mapeamentos do usuario. Padrao: nao. */

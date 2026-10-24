@@ -5,6 +5,7 @@
 #include "Controller.h"
 #include "MixerPanel.h"
 #include "AudioMemory.h"
+#include "Platform.h"
 
 namespace cafdj
 {
@@ -725,6 +726,64 @@ void ConfigPanel::AppearancePage::resized()
 }
 
 //==============================================================================
+ConfigPanel::AdvancedPage::AdvancedPage()
+{
+    setTitle (T ("Avançado"));
+
+    loopMidiBox.setButtonText (T ("Fechar o loopMIDI enquanto o CAF-DJ estiver aberto (evita conflito com algumas controladoras)"));
+    loopMidiBox.setToggleState (Settings::stopLoopMidi(), juce::dontSendNotification);
+    loopMidiBox.onClick = [this]
+    {
+        const bool on = loopMidiBox.getToggleState();
+        Settings::setStopLoopMidi (on);
+
+        if (on)
+        {
+            const int closed = platform::stopLoopMidi();
+
+            if (closed > 0)
+            {
+                juce::Thread::sleep (500);
+
+                if (auto* hub = ControllerHub::current())
+                    hub->reconnectOthers();
+
+                announce (T ("loopMIDI fechado. Controladoras conectadas de novo"));
+            }
+            else
+            {
+                announce (T ("O loopMIDI não está aberto agora"));
+            }
+        }
+        else
+        {
+            platform::restartLoopMidi();
+        }
+    };
+    addAndMakeVisible (loopMidiBox);
+
+    infoLabel.setText (T ("O loopMIDI cria portas MIDI virtuais (usadas, por exemplo, com o rekordbox). ")
+                       + T ("Com ele aberto, algumas controladoras, como a Numark Mixtrack Pro, conectam mas não mandam nenhum comando.\n")
+                       + T ("Marcado: o CAF-DJ fecha o loopMIDI ao abrir e o abre de novo ao sair."), juce::dontSendNotification);
+    infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
+    infoLabel.setJustificationType (juce::Justification::topLeft);
+    addAndMakeVisible (infoLabel);
+}
+
+void ConfigPanel::AdvancedPage::paint (juce::Graphics& g)
+{
+    g.fillAll (Brasil::branco);
+}
+
+void ConfigPanel::AdvancedPage::resized()
+{
+    auto r = getLocalBounds().reduced (20);
+    loopMidiBox.setBounds (r.removeFromTop (54));
+    r.removeFromTop (12);
+    infoLabel.setBounds (r.removeFromTop (110));
+}
+
+//==============================================================================
 ConfigPanel::EffectsPage::EffectsPage()
 {
     setTitle (T ("Efeitos"));
@@ -971,6 +1030,7 @@ ConfigPanel::ConfigPanel()
     addSection ("Controladora",   new ControllerPage());
     addSection ("Mappers",        new MappersPage());
     addSection (T ("Aparência"),  new AppearancePage());
+    addSection (T ("Avançado"),   new AdvancedPage());
 
     menu.updateContent();
 
@@ -1054,6 +1114,8 @@ void ConfigPanel::focusCurrentPage()
         page6->focusFirst();
     else if (auto* page7 = dynamic_cast<MappersPage*> (content))
         page7->focusFirst();
+    else if (auto* page8 = dynamic_cast<AdvancedPage*> (content))
+        page8->focusFirst();
 }
 
 void ConfigPanel::selectedRowsChanged (int lastRowSelected)

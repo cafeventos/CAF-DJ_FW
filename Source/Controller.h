@@ -96,6 +96,8 @@ namespace cafdj
         void stopLearning();
         /** Rele os mapeamentos do usuario (depois de mudar no Mappers). */
         void reloadUserMaps();
+        /** Fecha e abre de novo as controladoras (depois de fechar o loopMIDI, por exemplo). */
+        void reconnectOthers();
         /** Quantos controles das controladoras conectadas estao com mapeamento do usuario. */
         int userMappingCount() const;
         /** Para o diagnostico (Shift+F2): o que cada entrada MIDI mandou e se o CAF-DJ reconheceu. */

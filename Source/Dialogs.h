@@ -169,6 +169,19 @@ namespace cafdj
             CafCheckBox shuffleBox, repeatBox, folderBox, cueBox;
         };
 
+        /** Secao Avancado: ajustes para problemas do Windows com algumas controladoras. */
+        class AdvancedPage : public juce::Component
+        {
+        public:
+            AdvancedPage();
+            void focusFirst()   { loopMidiBox.grabKeyboardFocus(); }
+            void resized() override;
+            void paint (juce::Graphics&) override;
+        private:
+            juce::Label infoLabel;
+            CafCheckBox loopMidiBox;
+        };
+
         /** Secao Controladora: estado e fala dos controles. */
         class ControllerPage : public juce::Component, private juce::Timer
         {

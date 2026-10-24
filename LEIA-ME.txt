@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.20.1 - protótipo
+Versão 0.21 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -460,6 +460,12 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.21:
+- Nova seção Avançado no Config: "Fechar o loopMIDI enquanto o CAF-DJ estiver
+  aberto". Com o loopMIDI aberto (portas MIDI virtuais, usadas por exemplo
+  com o rekordbox), a Numark Mixtrack Pro conecta mas não manda nenhum
+  comando. Marcada, o CAF-DJ fecha o loopMIDI ao abrir e o abre de novo ao sair.
 
 Novidades da 0.20:
 - (0.20.1) O diagnóstico (Shift+F2) também grava no arquivo o que cada

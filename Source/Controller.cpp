@@ -948,6 +948,17 @@ std::vector<MapEntry> ControllerHub::buildMap (const juce::String& deviceName)
     return map;
 }
 
+void ControllerHub::reconnectOthers()
+{
+    for (auto& o : others)
+        closeOther (*o, false);
+
+    others.clear();
+    failedOpen.clear();
+    const juce::ScopedValueSetter<bool> s (silentConnect, true);
+    scanDevices();
+}
+
 void ControllerHub::reloadUserMaps()
 {
     userMapCache.clear();

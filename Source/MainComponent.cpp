@@ -220,6 +220,10 @@ MainComponent::MainComponent()
     deviceManager.addChangeListener (this);
 
     startTimerHz (16);
+    // Opcao do Config, secao Avancado: o loopMIDI aberto impede algumas controladoras de mandar comandos.
+    if (Settings::stopLoopMidi() && platform::stopLoopMidi() > 0)
+        juce::Thread::sleep (500);     // o Windows leva um instante para soltar as portas
+
     setupController();
 
     juce::Timer::callAfterDelay (600, [safe = juce::Component::SafePointer<MainComponent> (this)]
@@ -284,6 +288,7 @@ MainComponent::~MainComponent()
 {
     deviceManager.removeChangeListener (this);
     controller.reset();
+    platform::restartLoopMidi();       // o loopMIDI volta ao sair (as portas do rekordbox, por exemplo)
     stopTimer();
     shutdownAudio();
     readAheadThread.stopThread (2000);
