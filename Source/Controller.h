@@ -49,6 +49,7 @@ namespace cafdj
 
         // BPM
         std::function<void (int deck)> tap, sync, metronome, cueRelease;
+        std::function<void()> smartFader;
         /** Shift + jog: busca rapida. */
         std::function<void (int deck, int delta)> search;
         /** Posicao da faixa para falar: "1:23,4". */

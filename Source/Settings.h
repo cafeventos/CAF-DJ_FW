@@ -55,6 +55,7 @@ namespace cafdj
         bool speakTrackEnd();          void setSpeakTrackEnd (bool);         // "a faixa terminou"
         bool speakThirtySeconds();     void setSpeakThirtySeconds (bool);    // "faltam 30 segundos"
         bool speakBpmNotices();        void setSpeakBpmNotices (bool);       // BPM detectado depois de carregar, ou nao detectado
+        bool speakDurationOnLoad();    void setSpeakDurationOnLoad (bool);   // ". Duração 3 minutos..." ao carregar
         bool speakLoopInOut();         void setSpeakLoopInOut (bool);        // "Loop In A", "Loop A, 2 segundos"
 
         /** Curva do crossfader: 0 = suave, 1 = completa (padrao), 2 = corte. */

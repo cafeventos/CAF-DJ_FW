@@ -170,8 +170,10 @@ void DeckPanel::loadFromLibrary (const juce::File& file)
 
     if (loadFile (file))
     {
-        juce::String s = name + T (" carregado: ") + engine.getTrackName()
-                         + T (". Duração ") + timeForSpeech (engine.getLength());
+        juce::String s = name + T (" carregado: ") + engine.getTrackName();
+
+        if (Settings::speakDurationOnLoad())
+            s << T (". Duração ") + timeForSpeech (engine.getLength());
 
         int cues = 0;
 
@@ -376,9 +378,8 @@ void DeckPanel::autoLoop (double seconds)
     const double now = engine.getPosition();
 
     // Ja repetindo outro loop: o novo comeca daqui mesmo e volta na hora certa.
-    if (loop.activate (now, now + seconds, false, loop.isRepeating()))
-        announce (T ("Loop ") + letter + ", " + secondsText (seconds));
-    else
+    // Loop pelos pads: o som ja mostra o loop, nao precisa falar o tamanho.
+    if (! loop.activate (now, now + seconds, false, loop.isRepeating()))
         announce (T ("Não consegui criar o loop"));
 
     pendingLoopIn = -1.0;
@@ -738,8 +739,7 @@ void DeckPanel::togglePlay()
     else
     {
         userStopped = false;
-        engine.play();
-        announce (name + T (" tocando"));
+        engine.play();     // o som ja diz que tocou
     }
 
     updatePlayButton();

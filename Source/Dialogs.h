@@ -180,7 +180,7 @@ namespace cafdj
         private:
             void timerCallback() override;
             juce::Label statusLabel, infoLabel;
-            CafCheckBox speechBox, invertTempoBox, trackEndBox, thirtyBox, bpmBox, loopBox, vinylBox, jogPosBox;
+            CafCheckBox speechBox, invertTempoBox, durationBox, trackEndBox, thirtyBox, bpmBox, loopBox, vinylBox, jogPosBox;
             juce::Label curveLabel;
             CafSelector curveBox;
         };

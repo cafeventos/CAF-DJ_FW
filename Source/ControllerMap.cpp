@@ -68,6 +68,7 @@ namespace
         }
 
         fader ("crossfader",          "Crossfader",                  Act::crossfader, 0);
+        button ("smartfader",         T ("Smart Fader liga e desliga"), Act::smartFader, 0);
         fader ("headmix",             "Mix do fone",                 Act::headMix, 0);
         fader ("mastervolume",        "Volume master",               Act::masterVolume, 0);
         fader ("phonesvolume",        "Volume do fone",              Act::phonesVolume, 0);

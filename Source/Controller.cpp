@@ -1129,6 +1129,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                 }
                 break;
 
+            case Act::smartFader:   if (act.smartFader) act.smartFader(); break;
             case Act::effectsOff:
                 if (act.setEffect)
                     for (int dd = 0; dd < 2; ++dd)

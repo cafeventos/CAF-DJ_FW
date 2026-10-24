@@ -157,6 +157,7 @@ MainComponent::MainComponent()
 
     deckA.volumeTextProvider = [this] { return mixerPanel.volumeText (0); };
     deckB.volumeTextProvider = [this] { return mixerPanel.volumeText (1); };
+    mixerPanel.onCrossfaderMoved = [this] (double t) { smartFaderFollow (t); };
 
     addAndMakeVisible (deckA);
     addAndMakeVisible (mixerPanel);
@@ -785,6 +786,13 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         return true;
     }
 
+    // Ctrl+F: Smart Fader liga e desliga.
+    if ((code == 'F' || code == 'f') && mods.isCtrlDown() && ! mods.isAltDown() && ! mods.isShiftDown())
+    {
+        toggleSmartFader();
+        return true;
+    }
+
     // Ctrl+B: metronomo do deck que esta tocando.
     if ((code == 'B' || code == 'b') && mods.isCtrlDown() && ! mods.isAltDown() && ! mods.isShiftDown())
     {
@@ -992,6 +1000,7 @@ juce::String MainComponent::helpText()
         "F: fala o BPM do Deck A. B: fala o BPM do Deck B (o atual e o original, se o tempo foi mudado)\n"
         "Barra de espaço: tap no deck que está tocando (com os dois tocando, o que mais se ouve). Bata no ritmo, pelo menos 4 vezes: o CAF-DJ acerta o BPM e o grid e liga o metrônomo. Na janela principal, os botões são acionados com Enter\n"
         "Ctrl+B: metrônomo do deck que está tocando (On / Off). Toca no fone, no grid da faixa; mais agudo no primeiro tempo do compasso\n"
+        "Ctrl+F: Smart Fader (On / Off). Ao passar o crossfader de um lado para o outro, o BPM das duas faixas vai mudando junto: a que entra começa no BPM da que sai e volta aos poucos para o seu\n"
         "Shift+F e Shift+B: BPM pela metade. Alt+F e Alt+B: BPM em dobro\n"
         "Alt+Z e Alt+X: grid do Deck A 5 milissegundos mais cedo ou mais tarde. Alt+N e Alt+M: o mesmo no Deck B. Use ouvindo o metrônomo contra o bumbo\n"
         "R: Sync A (o Deck A acompanha o BPM do B). U: Sync B (o B acompanha o A). Por enquanto iguala o andamento, ainda não alinha a batida\n"
@@ -1234,6 +1243,7 @@ void MainComponent::setupController()
     };
     a.sync      = [this, deck] (int d)                 { deck (d).syncTo (d == 0 ? engineB : engineA, d == 0 ? "B" : "A"); };
     a.metronome = [this, deck] (int d)                 { deck (d).toggleMetronome (hasPhonesOutput()); };
+    a.smartFader = [this]                              { toggleSmartFader(); };
     a.scaleBpm  = [deck] (int d, double f)             { deck (d).scaleBpm (f); };
     a.nudgeGrid = [deck] (int d, double ms)            { deck (d).nudgeGrid (ms); };
 
@@ -1336,5 +1346,70 @@ void MainComponent::resized()
     deckA.setBounds (area.removeFromLeft (deckWidth));
     deckB.setBounds (area.removeFromRight (deckWidth));
     mixerPanel.setBounds (area);
+}
+//==============================================================================
+// Smart Fader
+//==============================================================================
+void MainComponent::toggleSmartFader()
+{
+    smartFader = ! smartFader;
+    smartArmed = false;
+    juce::String s = T ("Smart Fader ") + (smartFader ? "On" : "Off");
+
+    if (smartFader)
+    {
+        if (! engineA.getBeats().known() || ! engineB.getBeats().known())
+            s << T (". Funciona quando os dois decks têm BPM");
+
+        // Ja comeca valendo se o crossfader estiver numa ponta.
+        smartFaderFollow ((mixerPanel.getCrossfader() + 1.0) * 0.5);
+    }
+
+    announce (s);
+}
+
+void MainComponent::smartFaderFollow (double t)
+{
+    if (! smartFader)
+        return;
+
+    auto& from = smartFrom == 0 ? engineA : engineB;
+    auto& to   = smartFrom == 0 ? engineB : engineA;
+    auto& fromPanel = smartFrom == 0 ? deckA : deckB;
+    auto& toPanel   = smartFrom == 0 ? deckB : deckA;
+    const bool atEnd = t <= 0.02 || t >= 0.98;
+
+    // No meio da passagem: o BPM das duas faixas vai do BPM da que sai ao da que entra.
+    if (smartArmed && from.isLoaded() && to.isLoaded() && from.getBeats().known() && to.getBeats().known())
+    {
+        const double p = juce::jlimit (0.0, 1.0, smartFrom == 0 ? t : 1.0 - t);
+        const double target = smartFromBpm + (smartToBpm * smartScale - smartFromBpm) * p;
+        auto pct = [] (double bpm, double base) { return juce::jlimit (-8.0, 8.0, (bpm / base - 1.0) * 100.0); };
+
+        fromPanel.setTempoFromController (pct (target, from.getBeats().bpm));
+        toPanel.setTempoFromController (pct (target / smartScale, to.getBeats().bpm));
+    }
+
+    // Numa ponta: a passagem acabou (ou nem comecou). Guarda o ponto de partida da proxima.
+    if (atEnd)
+    {
+        smartFrom = t < 0.5 ? 0 : 1;
+        const auto& on  = smartFrom == 0 ? engineA : engineB;
+        const auto& off = smartFrom == 0 ? engineB : engineA;
+        smartArmed = on.getBeats().known() && off.getBeats().known();
+
+        if (smartArmed)
+        {
+            smartFromBpm = on.currentBpm();
+            smartToBpm = off.currentBpm();
+
+            // 128 com 64: usa o dobro ou a metade, o que ficar mais perto.
+            smartScale = 1.0;
+
+            for (double f : { 2.0, 0.5 })
+                if (std::abs (std::log (smartToBpm * f / smartFromBpm)) < std::abs (std::log (smartToBpm * smartScale / smartFromBpm)))
+                    smartScale = f;
+        }
+    }
 }
 }

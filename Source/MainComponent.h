@@ -82,6 +82,14 @@ namespace cafdj
         bool hasPhonesOutput() const;
         /** O deck que esta tocando (com os dois tocando, o que mais se ouve nas caixas); -1 = nenhum. */
         int playingDeck();
+
+        // Smart Fader: ao passar o crossfader de um lado para o outro, o BPM vai junto
+        // (a faixa que entra comeca no BPM da que sai e volta aos poucos para o seu).
+        void toggleSmartFader();
+        void smartFaderFollow (double t);
+        bool smartFader = false, smartArmed = false;
+        int smartFrom = 0;              // deck que estava no ar quando a passagem comecou
+        double smartFromBpm = 0.0, smartToBpm = 0.0, smartScale = 1.0;
         int tapDeck = -1;
         double lastTapMs = 0.0;
         int timerTicks = 0;

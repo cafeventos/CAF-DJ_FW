@@ -104,6 +104,9 @@ void MixerPanel::applyCrossfader()
 
     a.setCrossfadeGain ((float) ga);
     b.setCrossfadeGain ((float) gb);
+
+    if (onCrossfaderMoved)
+        onCrossfaderMoved (t);
 }
 
 MixerPanel* MixerPanel::current()   { return currentMixer; }

@@ -870,6 +870,7 @@ ConfigPanel::ControllerPage::ControllerPage()
         addAndMakeVisible (box);
     };
 
+    option (durationBox, T ("Informar a duração da faixa ao carregá-la"), Settings::speakDurationOnLoad(), [] (bool v) { Settings::setSpeakDurationOnLoad (v); });
     option (trackEndBox, T ("Avisar quando a faixa termina"), Settings::speakTrackEnd(), [] (bool v) { Settings::setSpeakTrackEnd (v); });
     option (thirtyBox,   T ("Avisar quando faltam 30 segundos"), Settings::speakThirtySeconds(), [] (bool v) { Settings::setSpeakThirtySeconds (v); });
     option (bpmBox,      T ("Avisos de BPM (detectado depois de carregar, ou não detectado)"), Settings::speakBpmNotices(), [] (bool v) { Settings::setSpeakBpmNotices (v); });
@@ -898,7 +899,7 @@ ConfigPanel::ControllerPage::ControllerPage()
     int order = 1;
 
     for (juce::Component* c : std::initializer_list<juce::Component*> { &curveBox, &speechBox, &invertTempoBox, &vinylBox, &jogPosBox,
-                                                                        &trackEndBox, &thirtyBox, &bpmBox, &loopBox })
+                                                                        &durationBox, &trackEndBox, &thirtyBox, &bpmBox, &loopBox })
         c->setExplicitFocusOrder (order++);
 
     invertTempoBox.setButtonText (T ("Inverter o sentido do fader de tempo"));
@@ -941,7 +942,7 @@ void ConfigPanel::ControllerPage::resized()
     curveBox.setBounds (curveRow);
     r.removeFromTop (6);
 
-    for (auto* box : { &speechBox, &invertTempoBox, &vinylBox, &jogPosBox, &trackEndBox, &thirtyBox, &bpmBox, &loopBox })
+    for (auto* box : { &speechBox, &invertTempoBox, &vinylBox, &jogPosBox, &durationBox, &trackEndBox, &thirtyBox, &bpmBox, &loopBox })
     {
         box->setBounds (r.removeFromTop (30));
         r.removeFromTop (1);
@@ -986,7 +987,7 @@ ConfigPanel::ConfigPanel()
     }
 
     showSection (0, false, false);
-    setSize (760, 500);
+    setSize (760, 540);
 }
 
 void ConfigPanel::addSection (const juce::String& name, juce::Component* page)

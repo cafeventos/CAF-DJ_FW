@@ -13,6 +13,8 @@ namespace cafdj
         /** O mixer em uso (a secao Controladora aplica a curva do crossfader na hora). */
         static MixerPanel* current();
         void reapplyCrossfaderCurve()       { applyCrossfader(); }
+        /** Avisado sempre que o crossfader muda: 0 = todo no A, 1 = todo no B (usado pelo Smart Fader). */
+        std::function<void (double)> onCrossfaderMoved;
 
         MixerPanel (DeckEngine& engineA, DeckEngine& engineB, const AudioMeter& meter);
 
