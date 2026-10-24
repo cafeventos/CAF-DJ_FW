@@ -850,6 +850,20 @@ ConfigPanel::ControllerPage::ControllerPage()
     speechBox.onClick = [this] { Settings::setControllerSpeech (speechBox.getToggleState()); };
     addAndMakeVisible (speechBox);
 
+    // Avisos falados opcionais.
+    auto option = [this] (CafCheckBox& box, const juce::String& text, bool value, std::function<void (bool)> store)
+    {
+        box.setButtonText (text);
+        box.setToggleState (value, juce::dontSendNotification);
+        box.onClick = [&box, store] { store (box.getToggleState()); };
+        addAndMakeVisible (box);
+    };
+
+    option (trackEndBox, T ("Avisar quando a faixa termina"), Settings::speakTrackEnd(), [] (bool v) { Settings::setSpeakTrackEnd (v); });
+    option (thirtyBox,   T ("Avisar quando faltam 30 segundos"), Settings::speakThirtySeconds(), [] (bool v) { Settings::setSpeakThirtySeconds (v); });
+    option (bpmBox,      T ("Avisos de BPM (detectado depois de carregar, ou não detectado)"), Settings::speakBpmNotices(), [] (bool v) { Settings::setSpeakBpmNotices (v); });
+    option (loopBox,     T ("Falar Loop In e Loop Out"), Settings::speakLoopInOut(), [] (bool v) { Settings::setSpeakLoopInOut (v); });
+
     invertTempoBox.setButtonText (T ("Inverter o fader de tempo (Numark, Hercules e Mappers)"));
     invertTempoBox.setHelpText (T ("Marque se o fader de tempo acelerar para o lado errado"));
     invertTempoBox.setToggleState (Settings::controllerTempoInverted(), juce::dontSendNotification);
@@ -885,11 +899,14 @@ void ConfigPanel::ControllerPage::resized()
     auto r = getLocalBounds().reduced (20);
     statusLabel.setBounds (r.removeFromTop (30));
     r.removeFromTop (8);
-    speechBox.setBounds (r.removeFromTop (34));
-    r.removeFromTop (4);
-    invertTempoBox.setBounds (r.removeFromTop (34));
-    r.removeFromTop (16);
-    infoLabel.setBounds (r.removeFromTop (80));
+    for (auto* box : { &speechBox, &invertTempoBox, &trackEndBox, &thirtyBox, &bpmBox, &loopBox })
+    {
+        box->setBounds (r.removeFromTop (32));
+        r.removeFromTop (2);
+    }
+
+    r.removeFromTop (8);
+    infoLabel.setBounds (r);
 }
 
 //==============================================================================
@@ -927,7 +944,7 @@ ConfigPanel::ConfigPanel()
     }
 
     showSection (0, false, false);
-    setSize (760, 440);
+    setSize (760, 500);
 }
 
 void ConfigPanel::addSection (const juce::String& name, juce::Component* page)

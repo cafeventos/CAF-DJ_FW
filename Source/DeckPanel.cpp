@@ -69,6 +69,10 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
     cueButton.setHelpText (hint (T ("Parado, marca o cue. Tocando, volta ao cue"), keys.cue));
     addAndMakeVisible (cueButton);
 
+    // Na janela principal, a barra de espaco e o tap (Enter aciona os botoes).
+    for (auto* b : { &loadButton, &playButton, &cueButton })
+        b->spaceActivates = false;
+
     loadButton.onClick = [this] { chooseFile(); };
     playButton.onClick = [this] { togglePlay(); };
     cueButton.onClick  = [this] { cue(); };
@@ -237,7 +241,9 @@ void DeckPanel::loopIn()
         loop.exit();
 
     pendingLoopIn = engine.getPosition();
-    announce (T ("Loop In ") + letter);
+
+    if (Settings::speakLoopInOut())
+        announce (T ("Loop In ") + letter);
 }
 
 void DeckPanel::loopOut()
@@ -267,7 +273,10 @@ void DeckPanel::loopOut()
     }
 
     if (engine.getLoop().activate (pendingLoopIn, engine.getPosition(), true, false))
-        announce (T ("Loop ") + letter + ", " + secondsText (length));
+    {
+        if (Settings::speakLoopInOut())
+            announce (T ("Loop ") + letter + ", " + secondsText (length));
+    }
     else
         announce (T ("Não consegui criar o loop"));
 
@@ -499,7 +508,8 @@ void DeckPanel::scaleBpm (double factor)
 
     if (! b.known())
     {
-        announce (name + T (": BPM ainda não detectado. Use o tap"));
+        if (Settings::speakBpmNotices())
+            announce (name + T (": BPM ainda não detectado. Use o tap"));
         return;
     }
 
@@ -515,7 +525,8 @@ void DeckPanel::nudgeGrid (double milliseconds)
 
     if (! b.known())
     {
-        announce (name + T (": BPM ainda não detectado. Use o tap"));
+        if (Settings::speakBpmNotices())
+            announce (name + T (": BPM ainda não detectado. Use o tap"));
         return;
     }
 
@@ -540,7 +551,8 @@ void DeckPanel::toggleMetronome (bool hasHeadphoneOutput)
 {
     if (! engine.getBeats().known())
     {
-        announce (name + T (": BPM ainda não detectado. Use o tap"));
+        if (Settings::speakBpmNotices())
+            announce (name + T (": BPM ainda não detectado. Use o tap"));
         return;
     }
 
@@ -561,7 +573,8 @@ void DeckPanel::syncTo (const DeckEngine& other, const juce::String& otherLetter
 
     if (! engine.isLoaded() || ! mine.known())
     {
-        announce (name + T (": BPM ainda não detectado. Use o tap"));
+        if (Settings::speakBpmNotices())
+            announce (name + T (": BPM ainda não detectado. Use o tap"));
         return;
     }
 
@@ -662,15 +675,15 @@ bool DeckPanel::loadFile (const juce::File& file)
 
                 if (! result.known())
                 {
-                    if (tagBpm <= 0.0)
+                    if (tagBpm <= 0.0 && Settings::speakBpmNotices())
                         announce (safe->name + T (": não consegui detectar o BPM. Use o tap"), false);
                     return;
                 }
 
                 safe->engine.setBeats (result);
 
-                // O BPM da tag ja foi falado ao carregar; o da analise e falado agora.
-                if (tagBpm <= 0.0)
+                // O BPM da tag ja foi falado ao carregar; o da analise e falado agora (se o aviso estiver ligado).
+                if (tagBpm <= 0.0 && Settings::speakBpmNotices())
                     announce (safe->name + ": " + Beats::bpmText (result.bpm), false);
             });
         }
@@ -695,6 +708,14 @@ void DeckPanel::autoStop()
 
 void DeckPanel::togglePlay()
 {
+    // Cue seguro (tocando a partir do cue): Play faz a musica continuar ao soltar o Cue.
+    if (cuePreviewing)
+    {
+        playDuringPreview = true;
+        updatePlayButton();
+        return;
+    }
+
     if (! engine.isLoaded())
     {
         announce (name + T (" vazio. Carregue uma faixa primeiro."));
@@ -723,11 +744,19 @@ void DeckPanel::togglePlay()
 
 void DeckPanel::cue()
 {
+    // Como num CDJ:
+    // - tocando: volta para o ponto de cue e pausa;
+    // - pausado fora do ponto de cue: marca o cue ali;
+    // - pausado: enquanto o Cue estiver apertado, toca a partir do cue; ao soltar, volta e pausa
+    //   (apertando Play durante isso, a musica continua tocando ao soltar o Cue).
     if (! engine.isLoaded())
     {
         announce (name + T (" vazio."));
         return;
     }
+
+    if (cuePreviewing)
+        return;     // tecla segurada: o teclado repete, mas e o mesmo toque
 
     if (engine.isPlaying() && automixing && ! Settings::autoCafCueStops())
     {
@@ -738,22 +767,47 @@ void DeckPanel::cue()
 
     if (engine.isPlaying())
     {
-        // Tocando: volta para o ponto de cue e pausa.
         userStopped = true;
         engine.stop();
         engine.setPosition (engine.getCuePoint());
-        announce (T ("Cue ") + letter + T (": voltou para ") + timeShort (engine.getCuePoint()));
 
         if (onUserStop)
             onUserStop();
     }
     else
     {
-        // Parado: marca o cue onde a faixa esta agora.
-        engine.setCuePoint (engine.getPosition());
-        announce (T ("Cue ") + letter + T (" marcado em ") + timeShort (engine.getCuePoint()));
+        if (std::abs (engine.getPosition() - engine.getCuePoint()) > 0.01)
+            engine.setCuePoint (engine.getPosition());
+        else
+            engine.setPosition (engine.getCuePoint());
+
+        cuePreviewing = true;
+        playDuringPreview = false;
+        userStopped = false;
+        engine.play();
     }
 
+    updatePlayButton();
+    refresh();
+}
+
+void DeckPanel::cueReleased()
+{
+    if (! cuePreviewing)
+        return;
+
+    cuePreviewing = false;
+
+    // Play apertado enquanto o Cue estava seguro: a musica segue.
+    if (playDuringPreview)
+    {
+        playDuringPreview = false;
+        return;
+    }
+
+    userStopped = true;
+    engine.stop();
+    engine.setPosition (engine.getCuePoint());
     updatePlayButton();
     refresh();
 }
@@ -979,7 +1033,9 @@ void DeckPanel::refresh (bool updateText)
         && engine.getRemaining() <= 30.0 && ! warnedThirtySeconds)
     {
         warnedThirtySeconds = true;
-        announce (name + T (": faltam 30 segundos"), false);
+
+        if (Settings::speakThirtySeconds())
+            announce (name + T (": faltam 30 segundos"), false);
     }
 }
 
@@ -987,7 +1043,7 @@ void DeckPanel::playStateChanged()
 {
     updatePlayButton();
 
-    if (! engine.isPlaying() && engine.hasFinished() && ! userStopped && ! automixing)
+    if (! engine.isPlaying() && engine.hasFinished() && ! userStopped && ! automixing && Settings::speakTrackEnd())
         announce (name + T (": a faixa terminou"), false);
 }
 

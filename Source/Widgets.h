@@ -12,9 +12,12 @@ namespace cafdj
     public:
         using juce::TextButton::TextButton;
 
+        /** Na janela principal, a barra de espaco e o tap (o Enter continua acionando o botao). */
+        bool spaceActivates = true;
+
         bool keyPressed (const juce::KeyPress& key) override
         {
-            if (key.isKeyCode (juce::KeyPress::spaceKey) && ! key.getModifiers().isAnyModifierKeyDown())
+            if (spaceActivates && key.isKeyCode (juce::KeyPress::spaceKey) && ! key.getModifiers().isAnyModifierKeyDown())
             {
                 if (isEnabled())
                     triggerClick();

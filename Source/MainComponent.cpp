@@ -187,6 +187,7 @@ MainComponent::MainComponent()
 
     for (auto* b : { &helpButton, &settingsButton, &configButton, &autoCafButton })
     {
+        b->spaceActivates = false;     // a barra de espaco e o tap
         b->setColour (juce::TextButton::buttonColourId, Brasil::azul);
         b->setColour (juce::TextButton::textColourOffId, Brasil::branco);
     }
@@ -764,6 +765,42 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         return true;
     }
 
+    // Barra de espaco: tap no deck que esta tocando (bata no ritmo, 4 vezes ou mais).
+    if (code == juce::KeyPress::spaceKey && ! mods.isAnyModifierKeyDown())
+    {
+        const double now = juce::Time::getMillisecondCounterHiRes();
+
+        // Durante uma sequencia de batidas, o deck nao muda.
+        if (tapDeck < 0 || now - lastTapMs > 2000.0)
+            tapDeck = playingDeck();
+
+        lastTapMs = now;
+
+        if (tapDeck < 0)
+            announce (T ("Nenhum deck tocando. O tap acerta o BPM da música que está tocando"));
+        else
+            (tapDeck == 0 ? deckA : deckB).tap();
+
+        return true;
+    }
+
+    // Ctrl+B: metronomo do deck que esta tocando.
+    if ((code == 'B' || code == 'b') && mods.isCtrlDown() && ! mods.isAltDown() && ! mods.isShiftDown())
+    {
+        int d = playingDeck();
+
+        // Nada tocando: desliga o metronomo que estiver ligado.
+        if (d < 0)
+            d = engineA.isMetronomeOn() ? 0 : (engineB.isMetronomeOn() ? 1 : -1);
+
+        if (d < 0)
+            announce (T ("Nenhum deck tocando"));
+        else
+            (d == 0 ? deckA : deckB).toggleMetronome (hasPhonesOutput());
+
+        return true;
+    }
+
     // BPM em dobro: Alt+F (Deck A) e Alt+B (Deck B).
     // Ajuste fino do grid, 5 ms por toque: Alt+Z e Alt+X (Deck A), Alt+N e Alt+M (Deck B),
     // as mesmas teclas do tempo: a da esquerda adianta as batidas, a da direita atrasa.
@@ -794,8 +831,6 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         if (c == 'n') { deckB.resetTempo(); return true; }
         if (c == 'f') { deckA.scaleBpm (0.5); return true; }                          // BPM A pela metade
         if (c == 'b') { deckB.scaleBpm (0.5); return true; }                          // BPM B pela metade
-        if (c == 't') { deckA.toggleMetronome (hasPhonesOutput()); return true; }     // metronomo A
-        if (c == 'y') { deckB.toggleMetronome (hasPhonesOutput()); return true; }     // metronomo B
         if (c == 'q') { deckA.unload();     return true; }   // tira o disco do Deck A
         if (c == 'p') { deckB.unload();     return true; }   // tira o disco do Deck B
     }
@@ -833,8 +868,6 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         // BPM, tap e sync
         case 'f': deckA.speakBpm();                       return true;
         case 'b': deckB.speakBpm();                       return true;
-        case 't': deckA.tap();                            return true;
-        case 'y': deckB.tap();                            return true;
         case 'r': deckA.syncTo (engineB, "B");            return true;
         case 'u': deckB.syncTo (engineA, "A");            return true;
 
@@ -906,7 +939,7 @@ juce::String MainComponent::helpText()
         "DECK A (mão esquerda)\n"
         "Ctrl+L: carregar faixa no Deck A (botão Deck A)\n"
         "Q: Play A, tocar ou pausar\n"
-        "W: Cue A. Parado, marca o cue. Tocando, volta ao cue e pausa.\n"
+        "W: Cue A, como num CDJ. Tocando: volta ao cue e pausa. Pausado: marca o cue onde a faixa está e toca enquanto W estiver apertado; ao soltar, volta e pausa (apertando Q junto, a música continua)\n"
         "A: voltar 5 segundos\n"
         "S: avançar 5 segundos\n"
         "D: falar o status do deck\n"
@@ -919,7 +952,7 @@ juce::String MainComponent::helpText()
         "DECK B (mão direita)\n"
         "Alt+L: carregar faixa no Deck B (botão Deck B)\n"
         "P: Play B, tocar ou pausar\n"
-        "O: Cue B\n"
+        "O: Cue B (igual ao Cue A)\n"
         "J: voltar 5 segundos\n"
         "K: avançar 5 segundos\n"
         "L: falar o status do deck\n"
@@ -953,8 +986,8 @@ juce::String MainComponent::helpText()
         "BPM, TAP, METRÔNOMO E SYNC\n"
         "Ao carregar, o CAF-DJ descobre o BPM e o grid (onde caem as batidas) da faixa, sem travar nada, e fala o BPM\n"
         "F: fala o BPM do Deck A. B: fala o BPM do Deck B (o atual e o original, se o tempo foi mudado)\n"
-        "T: tap no Deck A; Y: tap no Deck B. Bata no ritmo da música, pelo menos 4 vezes: o CAF-DJ acerta o BPM e o grid e liga o metrônomo\n"
-        "Shift+T e Shift+Y: metrônomo do Deck A e do Deck B (On / Off). Toca no fone, no grid da faixa; mais agudo no primeiro tempo do compasso\n"
+        "Barra de espaço: tap no deck que está tocando (com os dois tocando, o que mais se ouve). Bata no ritmo, pelo menos 4 vezes: o CAF-DJ acerta o BPM e o grid e liga o metrônomo. Na janela principal, os botões são acionados com Enter\n"
+        "Ctrl+B: metrônomo do deck que está tocando (On / Off). Toca no fone, no grid da faixa; mais agudo no primeiro tempo do compasso\n"
         "Shift+F e Shift+B: BPM pela metade. Alt+F e Alt+B: BPM em dobro\n"
         "Alt+Z e Alt+X: grid do Deck A 5 milissegundos mais cedo ou mais tarde. Alt+N e Alt+M: o mesmo no Deck B. Use ouvindo o metrônomo contra o bumbo\n"
         "R: Sync A (o Deck A acompanha o BPM do B). U: Sync B (o B acompanha o A). Por enquanto iguala o andamento, ainda não alinha a batida\n"
@@ -982,8 +1015,8 @@ juce::String MainComponent::helpText()
         "BEAT FX: LEVEL/DEPTH muda a intensidade; BEAT esquerda e direita mudam o tempo do Eco\n"
         "Faders de volume, crossfader, tempo, EQ de três bandas, knob de filtro de cada canal\n"
         "Botão CUE do fone de cada canal e knob de mixagem do fone\n"
-        "Jog: tocando, empurra ou segura o andamento; parado, anda pela faixa. Shift+jog anda mais rápido\n"
-        "A fala da controladora pode ser desligada em Config, seção Controladora\n"
+        "Jog: tocando, empurra ou segura o andamento; parado, anda pela faixa e fala a posição quando para. Shift+jog: busca rápida pela faixa, tocando ou parada\n"
+        "Em Config, seção Controladora: ligar ou desligar a fala da controladora e os avisos de fim de faixa, 30 segundos, BPM e Loop In / Loop Out\n"
         "\n"
         "NUMARK MIXTRACK PRO E HERCULES DJ CONSOLE RMX 2\n"
         "Funcionam ao conectar o cabo: Play, Cue, fone, Load, faders, EQ, crossfader, jog, hot cues, loops, efeitos e biblioteca\n"
@@ -1044,6 +1077,30 @@ juce::String MainComponent::helpText()
 void MainComponent::showHelp()
 {
     openDialog (new HelpViewer (helpText()), T ("Ajuda do CAF-DJ"), this);
+}
+
+int MainComponent::playingDeck()
+{
+    const bool a = engineA.isPlaying(), b = engineB.isPlaying();
+
+    if (a && ! b) return 0;
+    if (b && ! a) return 1;
+    if (! a && ! b) return -1;
+
+    // Os dois tocando: o que mais se ouve nas caixas (volume e crossfader).
+    return engineB.getMasterGain() > engineA.getMasterGain() ? 1 : 0;
+}
+
+bool MainComponent::keyStateChanged (bool)
+{
+    // Cue seguro: ao soltar W (Deck A) ou O (Deck B), a musica volta ao ponto de cue e pausa.
+    if (deckA.isCuePreviewing() && ! juce::KeyPress::isKeyCurrentlyDown ('W'))
+        deckA.cueReleased();
+
+    if (deckB.isCuePreviewing() && ! juce::KeyPress::isKeyCurrentlyDown ('O'))
+        deckB.cueReleased();
+
+    return false;
 }
 
 bool MainComponent::hasPhonesOutput() const
@@ -1153,6 +1210,19 @@ void MainComponent::setupController()
     };
 
     a.tap       = [deck] (int d)                       { deck (d).tap(); };
+    a.cueRelease = [deck] (int d)                      { deck (d).cueReleased(); };
+    a.search    = [eng] (int d, int delta)
+    {
+        // Shift + jog: busca rapida pela faixa, tocando ou parado.
+        auto& e = eng (d);
+        if (e.isLoaded()) e.setPosition (e.getPosition() + delta * 0.25);
+    };
+    a.positionText = [eng] (int d) -> juce::String
+    {
+        const double p = juce::jmax (0.0, eng (d).getPosition());
+        const int tenths = (int) (p * 10.0);
+        return juce::String (tenths / 600) + ":" + juce::String ((tenths / 10) % 60).paddedLeft ('0', 2) + "," + juce::String (tenths % 10);
+    };
     a.sync      = [this, deck] (int d)                 { deck (d).syncTo (d == 0 ? engineB : engineA, d == 0 ? "B" : "A"); };
     a.metronome = [this, deck] (int d)                 { deck (d).toggleMetronome (hasPhonesOutput()); };
     a.scaleBpm  = [deck] (int d, double f)             { deck (d).scaleBpm (f); };

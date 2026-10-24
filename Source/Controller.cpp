@@ -441,9 +441,11 @@ void ControllerHub::handle (juce::MidiInput* source, const juce::MidiMessage& m)
 void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
 {
     const auto* raw = m.getRawData();
-    const int status = raw[0];
+    // Nota desligada (0x80) conta como nota com valor 0 (soltar o Cue, por exemplo).
+    const bool noteOff = (raw[0] & 0xF0) == 0x80;
+    const int status = noteOff ? (0x90 | (raw[0] & 0x0F)) : raw[0];
     const int data1  = raw[1];
-    const int value  = raw[2];
+    const int value  = noteOff ? 0 : raw[2];
     const int type   = status & 0xF0;
     const int chan   = status & 0x0F;
     const bool pressed = type == 0x90 && value > 0;
@@ -457,6 +459,14 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
         if (data1 == 0x3F)                           // SHIFT
         {
             shift[deck] = value > 0;
+            return;
+        }
+
+        // Soltou o CUE: como no CDJ, a musica volta ao cue e pausa (se nao apertou Play junto).
+        if (data1 == 0x0C && ! pressed && ! quietTime)
+        {
+            if (act.cueRelease) act.cueRelease (deck);
+            updateLights (false);
             return;
         }
 
@@ -550,8 +560,26 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
         // Jogs: relativos, centro em 64.
         if (data1 == 0x21 || data1 == 0x22 || data1 == 0x23 || data1 == 0x29)
         {
-            if (act.jog && ! quietTime)
-                act.jog (deck, (value - 64) * (data1 == 0x29 ? 8 : 1));   // SHIFT + jog: busca rapida
+            if (quietTime)
+                return;
+
+            const int delta = value - 64;
+            const bool playing = act.isPlaying && act.isPlaying (deck);
+
+            if (data1 == 0x29)
+            {
+                // SHIFT + jog: busca rapida pela faixa (tocando ou parada).
+                if (act.search) act.search (deck, delta);
+            }
+            else if (act.jog)
+            {
+                act.jog (deck, delta);
+            }
+
+            // Parado (ou na busca rapida): fala onde a faixa esta quando o jog para.
+            if ((! playing || data1 == 0x29) && act.positionText)
+                say ("jog" + deckLetter (deck), act.positionText (deck));
+
             return;
         }
 
@@ -1036,9 +1064,15 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
         v = (((it != st.msb.end() ? it->second : 0) << 7) | value) / 16383.0;
     }
 
-    // Botoes: so ao apertar.
+    // Botoes: so ao apertar (o Cue tambem ao soltar, como no CDJ).
     if (e.style == Style::button)
     {
+        if (value == 0 && e.act == Act::cue && ! quiet && act.cueRelease)
+        {
+            act.cueRelease (d);
+            return;
+        }
+
         if (value == 0 || quiet)
             return;
 
@@ -1143,7 +1177,11 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
 
         switch (e.act)
         {
-            case Act::jog:      if (act.jog) act.jog (d, delta); break;
+            case Act::jog:
+                if (act.jog) act.jog (d, delta);
+                if (act.isPlaying && ! act.isPlaying (d) && act.positionText)
+                    say ("jog" + L, act.positionText (d));
+                break;
             case Act::browse:   if (act.browse) announce (act.browse (delta)); break;
 
             case Act::trim:

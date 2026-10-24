@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.17.1 - protótipo
+Versão 0.18 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -86,7 +86,7 @@ da janela. F1 abre esta lista dentro do programa.
 DECK A (mão esquerda)
 Ctrl+L: carregar faixa no Deck A (botão Deck A)
 Q: Play A, tocar ou pausar
-W: Cue A. Parado, marca o cue. Tocando, volta ao cue e pausa.
+W: Cue A, como num CDJ (veja "Novidades da 0.18").
 A: voltar 5 segundos
 S: avançar 5 segundos
 D: falar o status do deck
@@ -177,11 +177,11 @@ grid (onde caem as batidas), e fala: "Deck A: 128 BPM". Isso fica guardado:
 na próxima vez, o BPM já vem no aviso de carregar. A tecla L também fala o BPM.
 F e B: falam o BPM do Deck A e do Deck B (o atual e, se o tempo foi mudado, o
     original).
-T e Y: tap no Deck A e no Deck B. Com a faixa tocando, bata no ritmo, pelo
-    menos 4 vezes. Quando você parar de bater, o CAF-DJ fala o BPM medido e
+Barra de espaço: tap no deck que está tocando (com os dois tocando, o que
+    mais se ouve nas caixas). Bata no ritmo, pelo menos 4 vezes. Quando você parar de bater, o CAF-DJ fala o BPM medido e
     liga o metrônomo. O tap acerta o BPM e também o grid (as batidas ficam onde
     você bateu).
-Shift+T e Shift+Y: metrônomo do Deck A e do Deck B (On / Off). Um "tic" no
+Ctrl+B: metrônomo do deck que está tocando (On / Off). Um "tic" no
     fone em cada batida do grid, mais agudo no primeiro tempo do compasso. O
     público não ouve. Sem saída de fone, ele vai para as caixas, e o CAF-DJ
     avisa.
@@ -441,6 +441,21 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.18:
+- Cue como num CDJ (W e O, e o CUE da controladora): tocando, volta ao cue e
+  pausa; pausado, marca o cue onde a faixa está e toca enquanto o Cue estiver
+  apertado; ao soltar, volta e pausa. Apertando Play junto, a música continua.
+  O Cue não fala mais a posição.
+- Barra de espaço: tap no deck que está tocando. Na janela principal, os
+  botões passam a ser acionados com Enter (nas outras janelas, Espaço continua
+  valendo). Ctrl+B: metrônomo do deck que está tocando.
+- Jog parado: fala a posição da faixa quando o jog para ("1:23,4"), para você
+  achar o ponto do cue. Shift + jog: busca rápida, tocando ou parada, também
+  falando a posição.
+- Config, seção Controladora: caixas para ligar e desligar os avisos de fim de
+  faixa, de 30 segundos, de BPM (detectado depois de carregar ou não
+  detectado) e de Loop In / Loop Out.
 
 Novidades da 0.17.1:
 - Faixas da Beatport (ou com BPM e tom nas tags): o aviso de carregar fala o

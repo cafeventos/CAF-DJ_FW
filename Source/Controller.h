@@ -47,7 +47,11 @@ namespace cafdj
         std::function<juce::String()> browseEnter, browseUp;
 
         // BPM
-        std::function<void (int deck)> tap, sync, metronome;
+        std::function<void (int deck)> tap, sync, metronome, cueRelease;
+        /** Shift + jog: busca rapida. */
+        std::function<void (int deck, int delta)> search;
+        /** Posicao da faixa para falar: "1:23,4". */
+        std::function<juce::String (int deck)> positionText;
         std::function<void (int deck, double factor)> scaleBpm;
         std::function<void (int deck, double milliseconds)> nudgeGrid;
 

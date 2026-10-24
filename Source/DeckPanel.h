@@ -23,6 +23,9 @@ namespace cafdj
         void chooseFile();
         void togglePlay();
         void cue();
+        /** Soltou o Cue (teclado ou controladora). */
+        void cueReleased();
+        bool isCuePreviewing() const                { return cuePreviewing; }
         void seek (double deltaSeconds);
         void nudgeTempo (double deltaPercent);
         void resetTempo();
@@ -116,6 +119,7 @@ namespace cafdj
         double pendingLoopIn = -1.0;
         juce::Array<double> tapTimes, tapPositions;
         double gridShiftMs = 0.0;
+        bool cuePreviewing = false, playDuringPreview = false;
     public:
         /** Atraso da placa de som (o MainComponent atualiza), para o tap cair na batida certa. */
         static double outputLatencySeconds;

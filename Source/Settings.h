@@ -51,6 +51,12 @@ namespace cafdj
         bool controllerSpeech();
         void setControllerSpeech (bool);
 
+        // Avisos falados opcionais (secao Controladora). Padrao: todos ligados.
+        bool speakTrackEnd();          void setSpeakTrackEnd (bool);         // "a faixa terminou"
+        bool speakThirtySeconds();     void setSpeakThirtySeconds (bool);    // "faltam 30 segundos"
+        bool speakBpmNotices();        void setSpeakBpmNotices (bool);       // BPM detectado depois de carregar, ou nao detectado
+        bool speakLoopInOut();         void setSpeakLoopInOut (bool);        // "Loop In A", "Loop A, 2 segundos"
+
         /** Inverter o fader de tempo da Numark, da Hercules e dos mapeamentos do usuario. Padrao: nao. */
         bool controllerTempoInverted();
         void setControllerTempoInverted (bool);

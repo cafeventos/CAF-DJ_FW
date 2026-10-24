@@ -29,6 +29,8 @@ namespace cafdj
         void paint (juce::Graphics&) override;
         void resized() override;
         bool keyPressed (const juce::KeyPress& key) override;
+        /** Soltar W ou O (Cue segurado, como no CDJ). */
+        bool keyStateChanged (bool isKeyDown) override;
 
         static juce::String helpText();
 
@@ -78,6 +80,10 @@ namespace cafdj
         void setupController();
         juce::String headMixText (double value) const;
         bool hasPhonesOutput() const;
+        /** O deck que esta tocando (com os dois tocando, o que mais se ouve nas caixas); -1 = nenhum. */
+        int playingDeck();
+        int tapDeck = -1;
+        double lastTapMs = 0.0;
         int timerTicks = 0;
 
         // Diagnostico do audio (Shift+F2): quanto cada bloco leva e se a placa ficou esperando.

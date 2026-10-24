@@ -180,7 +180,7 @@ namespace cafdj
         private:
             void timerCallback() override;
             juce::Label statusLabel, infoLabel;
-            CafCheckBox speechBox, invertTempoBox;
+            CafCheckBox speechBox, invertTempoBox, trackEndBox, thirtyBox, bpmBox, loopBox;
         };
 
         /** Lista que fala a linha atual e chama acoes no Enter e no Delete. */
