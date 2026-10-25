@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.24 - protótipo
+Versão 0.25 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -46,7 +46,7 @@ O QUE ESTA VERSÃO FAZ
 - Crossfader.
 - Fala pelo próprio NVDA (voz e linha braille), sem depender da voz do Windows.
 - Aviso falado quando faltam 30 segundos para a faixa acabar.
-- Tela Áudio (F2): tipo de driver, placa, Master, Fones, taxa e buffer, com
+- Seção Áudio do Config (F3): tipo de driver, placa, Master, Fones, taxa e buffer, com
   cada mudança falada pelo NVDA. O botão Default volta tudo ao padrão do Windows.
   A escolha fica salva para a próxima vez.
 
@@ -60,8 +60,8 @@ Três partes, nas cores do Brasil:
   crossfader.
 - Deck B, à direita, em amarelo: forma de onda, botões Deck B, Play B, Cue B,
   tempo e os efeitos Filtro B, Eco B e Reverb B.
-Embaixo: Ajuda (F1) e Config (F3). O Áudio (F2) e o Auto-CAF (F4, e Shift+F4
-para saber quanto falta) ficam dentro do Config. F5 abre a Biblioteca.
+Embaixo: Ajuda (F1) e Config (F3). O Áudio e o Auto-CAF ficam dentro do
+Config (Shift+F4 diz quanto falta para a lista do Auto-CAF acabar). F5 abre a Biblioteca.
 
 A forma de onda é para quem tem baixa visão: mostra a faixa inteira, a posição
 atual (linha mais grossa), o ponto de cue (linha com triângulo) e os hot cues
@@ -137,10 +137,10 @@ Ctrl+I: backspin no Deck B
 O vinil "volta girando" ao contrário por 1 segundo e para sozinho, sem aviso
 falado. Depois, o deck fica parado no ponto onde o vinil parou.
 
-AUTO-CAF (F4): MIXAGEM AUTOMÁTICA
+AUTO-CAF (CONFIG, F3, SEÇÃO AUTO-CAF): MIXAGEM AUTOMÁTICA
 1. Na primeira vez, o Explorer abre sozinho. Escolha várias faixas de uma vez
    (Ctrl ou Shift com as setas e a Barra de Espaço) e confirme.
-2. Na janela do Auto-CAF, "Adicionar faixas" abre o Explorer de novo; as
+2. Na seção Auto-CAF, "Adicionar" abre o Explorer de novo; as
    faixas novas vão para o fim da lista. Na lista, as setas falam cada faixa
    e Delete remove a faixa escolhida. A caixa "Aleatório" embaralha a ordem.
 3. "Criar" fecha a janela com a lista pronta.
@@ -224,13 +224,13 @@ escrito como "Am", "A min", "8A", "4m" (Open Key) e outros.
 
 PRÉ-ESCUTA (FONE)
 Com uma placa de som de 4 saídas ou mais, como a da DDJ-FLX4, o master e o
-fone saem por pares de canais diferentes. Na tela Áudio (F2), depois da caixa
+fone saem por pares de canais diferentes. Na seção Áudio do Config, depois da caixa
 Placa, a caixa Master e a caixa Fones escolhem o par de cada um ("1 e 2",
 "3 e 4"...). O padrão é master nos canais 1 e 2 e fones nos canais 3 e 4. A
 troca vale na hora, sem reabrir a placa. Se os dois estiverem no mesmo par,
 o fone fica desligado. O fone recebe o deck com pré-escuta
 ligada antes do volume e do crossfader: dá para ouvir a próxima faixa com o
-fader baixo, sem o público ouvir. A tela Áudio (F2) diz quantas saídas a placa
+fader baixo, sem o público ouvir. A seção Áudio do Config diz quantas saídas a placa
 escolhida tem, e fala esse resumo assim que é aberta.
 
 CONTROLADORA PIONEER DDJ-FLX4
@@ -374,8 +374,6 @@ C: centralizar o crossfader
 
 GERAL
 F1: ajuda com os atalhos
-F2: Config, já na seção Áudio (placa, Master, Fones, latência, Testar som e
-    Default)
 F3: tela Config. À esquerda há um menu de seções: Biblioteca, Auto-CAF,
     Opções do Auto-CAF, Sampler, Efeitos, Controladora, Mappers, Aparência,
     Áudio e Avançado. Setas para cima e para baixo escolhem a seção, e Tab
@@ -386,8 +384,7 @@ F3: tela Config. À esquerda há um menu de seções: Biblioteca, Auto-CAF,
     carregar nova faixa e pôr a agulha onde o som começa ao carregar nova
     faixa (pula o silêncio do início; o cue também fica ali; ligado por
     padrão). Espaço marca e desmarca.
-    Seção Auto-CAF: a lista de faixas e o Play da mixagem automática (o mesmo
-    que o F4 abre).
+    Seção Auto-CAF: a lista de faixas e o Play da mixagem automática.
     Seção Opções do Auto-CAF: tempo de transição (padrão 3 segundos; com 0, cada faixa
     toca inteira e a próxima começa logo em seguida), Aleatório marcado ao
     criar uma lista, recomeçar a lista quando ela terminar (embaralhada de
@@ -465,6 +462,17 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.25:
+- F2 e F4 sozinhos ficaram livres (o Áudio e o Auto-CAF estão no Config, F3).
+  Shift+F2, Shift+F4 e Ctrl+F4 continuam como antes.
+- Controladora "muda" depois do boot: se ela ficar 5 segundos sem mandar
+  nada, o CAF-DJ reabre a ligação com ela sozinho, uma vez (como religar o
+  cabo). Na seção Avançado há também o botão "Reconectar controladoras".
+- Seção Controladora: "Informar o BPM da faixa ao carregá-la" e a nova
+  "Informar o tom da faixa ao carregá-la".
+- Nomes mais curtos: Trocar (Biblioteca), Adicionar e Remover (Auto-CAF) e a
+  lista Samples (Sampler).
 
 Novidades da 0.24:
 - Config: o Tab agora entra nas seções Áudio e Auto-CAF e chega no Aplicar.

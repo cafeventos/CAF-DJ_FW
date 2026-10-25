@@ -24,11 +24,11 @@ AutoCafPanel::AutoCafPanel (AutoCaf& autoCaf, bool openExplorerNow)
     list.setOutlineThickness (1);
     addAndMakeVisible (list);
 
-    addButton.setButtonText (T ("Adicionar faixas"));
+    addButton.setButtonText ("Adicionar");
     addButton.setHelpText (T ("Abre o Explorer. Dá para escolher várias faixas de uma vez com Ctrl ou Shift."));
     addButton.onClick = [this] { addTracks(); };
 
-    removeButton.setButtonText (T ("Remover faixa"));
+    removeButton.setButtonText ("Remover");
     removeButton.setHelpText (T ("Remove a faixa escolhida na lista. Atalho na lista: Delete"));
     removeButton.onClick = [this] { removeSelected(); };
 

@@ -271,7 +271,7 @@ void MainComponent::activateWindowAndFocus (bool firstTime)
             if (auto* device = safe->deviceManager.getCurrentAudioDevice())
                 if (device->getActiveOutputChannels().countNumberOfSetBits() >= 4
                     && Settings::masterPair() == Settings::phonesPair())
-                    welcome << T (" Atenção: fones desligados, estão no mesmo par do master. Ajuste em F2.");
+                    welcome << T (" Atenção: fones desligados, estão no mesmo par do master. Ajuste no Config, seção Áudio.");
 
             announce (welcome, false);
         });
@@ -393,7 +393,7 @@ juce::String MainComponent::audioDiagnosis (bool reset)
     juce::String s = T ("Diagnóstico do áudio. ");
 
     if (totalBlocks.load() == 0)
-        s << T ("O áudio não está rodando. Confira a tela Áudio, F2.");
+        s << T ("O áudio não está rodando. Confira o Config, seção Áudio.");
     else
         s << T ("Cada bloco tem ") << ms (blockBudgetMs.load())
           << T (". O mais demorado levou ") << ms (worstBlockMs.load())
@@ -662,13 +662,15 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     if (key.getKeyCode() == juce::KeyPress::F1Key)  { showHelp();          return true; }
     if (key.getKeyCode() == juce::KeyPress::F2Key)
     {
-        // Shift+F2: diagnostico do audio (e zera a contagem).
+        // Shift+F2: diagnostico do audio (e zera a contagem). F2 sozinho fica livre para o futuro
+        // (o Audio esta no Config, F3).
         if (mods.isShiftDown())
+        {
             announce (audioDiagnosis (true));
-        else
-            showAudioSettings();
+            return true;
+        }
 
-        return true;
+        return false;
     }
     if (key.getKeyCode() == juce::KeyPress::F3Key)  { showConfig();        return true; }
     if (key.getKeyCode() == juce::KeyPress::F5Key)  { showLibrary();       return true; }
@@ -688,7 +690,7 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
                 announce (T ("Função Off"));
         }
         else
-            showAutoCaf();
+            return false;       // F4 sozinho fica livre para o futuro (o Auto-CAF esta no Config, F3)
 
         return true;
     }
@@ -1074,17 +1076,15 @@ juce::String MainComponent::helpText()
         "GERAL\n"
         "F1: esta ajuda\n"
         "Shift+F2: diagnóstico do áudio (se o som picotar, aperte e conte o que ele falou). Fica guardado em diagnostico.txt, na pasta CAF-DJ do AppData\n"
-        "F2: Config, na seção Áudio: tipo de driver, Placa, Master e Fones (par de canais de cada um: 1 e 2, 3 e 4...), taxa, buffer e botão Default\n"
         "F3: tela Config. No menu, setas para cima e para baixo escolhem a seção (Biblioteca, Auto-CAF, Opções do Auto-CAF, Sampler, Efeitos, Controladora, Mappers, Aparência, Áudio, Avançado) e Tab vai para os controles. Ctrl+Tab também troca de seção\n"
         "F5: Biblioteca. Setas andam, Enter entra na pasta, Backspace volta, Ctrl+L carrega no Deck A, Alt+L no Deck B\n"
-        "F4: Config, na seção Auto-CAF, a mixagem automática\n"
         "Shift+F4: fala a faixa do Auto-CAF e quanto falta para a lista acabar (ou Função Off)\n"
         "Ctrl+F4: desliga o Auto-CAF sem abrir a janela; a música continua\n"
         "Pausar ou dar cue no deck que está tocando desliga o Auto-CAF: o DJ assumiu. Em Config, seção Auto-CAF, dá para bloquear o Cue durante a mixagem\n"
         "\n"
         "AUTO-CAF\n"
         "Na primeira vez, o Explorer abre sozinho: escolha várias faixas com Ctrl ou Shift e confirme\n"
-        "Adicionar faixas: abre o Explorer de novo; as faixas vão para o fim da lista\n"
+        "Adicionar: abre o Explorer de novo; as faixas vão para o fim da lista\n"
         "Na lista, as setas falam cada faixa e Delete remove a faixa escolhida\n"
         "Criar: fecha a janela com a lista pronta\n"
         "Abrindo o Auto-CAF de novo, o botão Play começa a mixagem automática\n"

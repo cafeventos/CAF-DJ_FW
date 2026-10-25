@@ -229,7 +229,10 @@ void ControllerHub::timerCallback()
     }
 
     if (ticks % (2000 / timerMs) == 0)
+    {
         scanDevices();
+        reopenSilentInputs();
+    }
 
     flushSpeech();
 }
@@ -903,6 +906,9 @@ juce::String ControllerHub::midiReport() const
 
         s << d.name << (open ? T (", aberta") : T (", não aberta"));
 
+        if (auto st = midiStats.find (d.name); st != midiStats.end() && st->second.reopened > 0)
+            s << T (", reaberta sozinha por estar muda");
+
         if (dev != nullptr)
             s << ", " << (int) dev->map.size() << T (" controles no mapa") << (dev->output != nullptr ? T (", luzes ok") : T (", sem saída para as luzes"));
 
@@ -998,6 +1004,48 @@ std::vector<MapEntry> ControllerHub::buildMap (const juce::String& deviceName)
     }
 
     return map;
+}
+
+void ControllerHub::reopenSilentInputs()
+{
+    for (auto& o : others)
+    {
+        if (o->simulated || o->reopened || o->input == nullptr || nowMs() - o->openedAt < 5000.0)
+            continue;
+
+        auto it = midiStats.find (o->name);
+
+        if (it != midiStats.end() && it->second.received > 0)
+        {
+            o->reopened = true;     // esta funcionando: nao mexe mais
+            continue;
+        }
+
+        o->reopened = true;
+
+        for (auto& d : juce::MidiInput::getAvailableDevices())
+        {
+            if (d.name != o->name)
+                continue;
+
+            o->input->stop();
+            o->input.reset();
+            o->input = juce::MidiInput::openDevice (d.identifier, this);
+
+            if (o->input != nullptr)
+            {
+                o->input->start();
+                ++midiStats[o->name].reopened;
+            }
+
+            break;
+        }
+    }
+
+    // Nao conseguiu reabrir: sai da lista, e a busca de 2 em 2 segundos tenta de novo.
+    others.erase (std::remove_if (others.begin(), others.end(),
+                                  [] (const std::unique_ptr<OtherDevice>& o) { return ! o->simulated && o->input == nullptr; }),
+                  others.end());
 }
 
 void ControllerHub::reconnectOthers()
@@ -1106,6 +1154,7 @@ void ControllerHub::openOther (const juce::MidiDeviceInfo& info)
     }
 
     dev->input->start();
+    dev->openedAt = nowMs();
 
     // Ao conectar, as mesas costumam mandar a posicao dos controles: sem falas por 2 segundos.
     quietUntil = nowMs() + 2000.0;

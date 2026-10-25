@@ -581,7 +581,7 @@ ConfigPanel::LibraryPage::LibraryPage()
     folderBox.onChange = [this] { folderChosen(); };
     addAndMakeVisible (folderBox);
 
-    browseButton.setButtonText (T ("Escolher outra pasta"));
+    browseButton.setButtonText ("Trocar");
     browseButton.onClick = [this] { browse(); };
     browseButton.setColour (juce::TextButton::buttonColourId, Brasil::azul);
     browseButton.setColour (juce::TextButton::textColourOffId, Brasil::branco);
@@ -762,6 +762,19 @@ ConfigPanel::AdvancedPage::AdvancedPage()
     };
     addAndMakeVisible (loopMidiBox);
 
+    // O mesmo que tirar e religar o cabo, para a controladora que nao responde.
+    reconnectButton.setButtonText (T ("Reconectar controladoras"));
+    reconnectButton.setHelpText (T ("Fecha e abre de novo a ligação com as controladoras, como tirar e religar o cabo"));
+    reconnectButton.onClick = []
+    {
+        if (auto* hub = ControllerHub::current())
+        {
+            hub->reconnectOthers();
+            announce (T ("Controladoras reconectadas"));
+        }
+    };
+    addAndMakeVisible (reconnectButton);
+
     infoLabel.setText (T ("O loopMIDI cria portas MIDI virtuais (usadas, por exemplo, com o rekordbox). ")
                        + T ("Com ele aberto, algumas controladoras, como a Numark Mixtrack Pro, conectam mas não mandam nenhum comando.\n")
                        + T ("Marcado: o CAF-DJ fecha o loopMIDI ao abrir e o abre de novo ao sair."), juce::dontSendNotification);
@@ -779,6 +792,8 @@ void ConfigPanel::AdvancedPage::resized()
 {
     auto r = getLocalBounds().reduced (20);
     loopMidiBox.setBounds (r.removeFromTop (54));
+    r.removeFromTop (8);
+    reconnectButton.setBounds (r.removeFromTop (40).removeFromLeft (300));
     r.removeFromTop (12);
     infoLabel.setBounds (r.removeFromTop (110));
 }
@@ -932,7 +947,8 @@ ConfigPanel::ControllerPage::ControllerPage()
     option (durationBox, T ("Informar a duração da faixa ao carregá-la"), Settings::speakDurationOnLoad(), [] (bool v) { Settings::setSpeakDurationOnLoad (v); });
     option (trackEndBox, T ("Avisar quando a faixa termina"), Settings::speakTrackEnd(), [] (bool v) { Settings::setSpeakTrackEnd (v); });
     option (thirtyBox,   T ("Avisar quando faltam 30 segundos"), Settings::speakThirtySeconds(), [] (bool v) { Settings::setSpeakThirtySeconds (v); });
-    option (bpmBox,      T ("Avisos de BPM (detectado depois de carregar, ou não detectado)"), Settings::speakBpmNotices(), [] (bool v) { Settings::setSpeakBpmNotices (v); });
+    option (bpmBox,      T ("Informar o BPM da faixa ao carregá-la (e quando a detecção terminar)"), Settings::speakBpmNotices(), [] (bool v) { Settings::setSpeakBpmNotices (v); });
+    option (keyBox,      T ("Informar o tom da faixa ao carregá-la"), Settings::speakKeyOnLoad(), [] (bool v) { Settings::setSpeakKeyOnLoad (v); });
     option (loopBox,     T ("Falar Loop In e Loop Out"), Settings::speakLoopInOut(), [] (bool v) { Settings::setSpeakLoopInOut (v); });
     option (vinylBox,    T ("Vinyl mode: com a faixa parada, o jog toca o som enquanto gira"), Settings::vinylMode(), [] (bool v) { Settings::setVinylMode (v); });
     option (jogPosBox,   T ("Falar a posição ao girar o jog com a faixa parada"), Settings::speakJogPosition(), [] (bool v) { Settings::setSpeakJogPosition (v); });
@@ -958,7 +974,7 @@ ConfigPanel::ControllerPage::ControllerPage()
     int order = 1;
 
     for (juce::Component* c : std::initializer_list<juce::Component*> { &curveBox, &speechBox, &invertTempoBox, &vinylBox, &jogPosBox,
-                                                                        &durationBox, &trackEndBox, &thirtyBox, &bpmBox, &loopBox })
+                                                                        &durationBox, &bpmBox, &keyBox, &trackEndBox, &thirtyBox, &loopBox })
         c->setExplicitFocusOrder (order++);
 
     invertTempoBox.setButtonText (T ("Inverter o sentido do fader de tempo"));
@@ -1001,7 +1017,7 @@ void ConfigPanel::ControllerPage::resized()
     curveBox.setBounds (curveRow);
     r.removeFromTop (6);
 
-    for (auto* box : { &speechBox, &invertTempoBox, &vinylBox, &jogPosBox, &durationBox, &trackEndBox, &thirtyBox, &bpmBox, &loopBox })
+    for (auto* box : { &speechBox, &invertTempoBox, &vinylBox, &jogPosBox, &durationBox, &bpmBox, &keyBox, &trackEndBox, &thirtyBox, &loopBox })
     {
         box->setBounds (r.removeFromTop (30));
         r.removeFromTop (1);

@@ -628,7 +628,8 @@ public:
         expectEquals (toPct, 8.0, "passou do limite de 8%");
     }
 
-private:
+public:
+    // Tambem usados pelos testes do Config.
     static void synchsafe (juce::MemoryBlock& m, int v)
     {
         const juce::uint8 b[4] = { (juce::uint8) ((v >> 21) & 0x7f), (juce::uint8) ((v >> 14) & 0x7f), (juce::uint8) ((v >> 7) & 0x7f), (juce::uint8) (v & 0x7f) };
@@ -863,6 +864,84 @@ public:
             expectEquals (config.describeSection (ConfigPanel::controller), juce::String ("Controladora, 6 de 10"));
             expectEquals (config.describeSection (ConfigPanel::audio), juce::String::fromUTF8 ("Áudio, 9 de 10"));
             expectEquals (config.describeSection (ConfigPanel::advanced), juce::String::fromUTF8 ("Avançado, 10 de 10"));
+        }
+
+        beginTest ("Nomes curtos pedidos pelo DJ: Trocar, Adicionar, Remover, Samples");
+        {
+            auto texts = [&] (ConfigPanel::Section section)
+            {
+                ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, section);
+                juce::StringArray found;
+                juce::KeyboardFocusTraverser traverser;
+
+                for (auto* c : traverser.getAllComponents (&config))
+                {
+                    if (auto* button = dynamic_cast<juce::Button*> (c))
+                        found.add (button->getButtonText());
+
+                    found.add (c->getTitle());
+                }
+
+                return found;
+            };
+
+            expect (texts (ConfigPanel::library).contains ("Trocar"), "Biblioteca sem o botao Trocar");
+            const auto ac = texts (ConfigPanel::autoCaf);
+            expect (ac.contains ("Adicionar") && ac.contains ("Remover"), "Auto-CAF: " + ac.joinIntoString (", "));
+            expect (texts (ConfigPanel::sampler).contains ("Samples"), "Sampler sem a lista Samples");
+        }
+
+        beginTest ("Caixas da Controladora, marcadas e desmarcadas pela tela, valem no carregar");
+        {
+            // Faixa com BPM e tom na tag (como as da Beatport).
+            const auto track = writeTone ("com_tag.wav", 8.0);
+            {
+                juce::MemoryBlock data;
+                track.loadFileAsData (data);
+                auto tag = BeatTests::id3 (3, { BeatTests::frame ("TBPM", 0, BeatTests::latin ("124"), 3),
+                                                BeatTests::frame ("TKEY", 0, BeatTests::latin ("Am"), 3) });
+                data.append ("id3 ", 4);
+                auto size = (juce::uint32) tag.getSize();
+                data.append (&size, 4);
+                data.append (tag.getData(), tag.getSize());
+                auto riff = (juce::uint32) data.getSize() - 8;
+                data.copyFrom (&riff, 4, 4);
+                track.replaceWithData (data.getData(), data.getSize());
+            }
+
+            auto setBox = [&] (const juce::String& startOfText, bool on)
+            {
+                ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, ConfigPanel::controller);
+                juce::KeyboardFocusTraverser traverser;
+                bool found = false;
+
+                for (auto* c : traverser.getAllComponents (&config))
+                    if (auto* box = dynamic_cast<juce::ToggleButton*> (c))
+                        if (box->getButtonText().startsWith (startOfText))
+                        {
+                            box->setToggleState (on, juce::sendNotificationSync);
+                            found = true;
+                        }
+
+                expect (found, "caixa nao encontrada: " + startOfText);
+            };
+
+            const auto duration = juce::String::fromUTF8 ("Informar a duração"), bpm = juce::String ("Informar o BPM"), key = juce::String ("Informar o tom");
+
+            for (bool on : { false, true })
+            {
+                setBox (duration, on);
+                setBox (bpm, on);
+                setBox (key, on);
+                spoken().clear();
+                deckA.loadFromLibrary (track);
+                const auto said = spokenText();
+                const juce::String state = on ? "marcadas" : "desmarcadas";
+                expect (anySpokenContains ("carregado"), "nao falou o carregamento: " + said);
+                expect (anySpokenContains (juce::String::fromUTF8 ("Duração")) == on, "duracao com as caixas " + state + ": " + said);
+                expect (anySpokenContains ("124 BPM") == on, "BPM com as caixas " + state + ": " + said);
+                expect (anySpokenContains (juce::String::fromUTF8 ("Lá menor")) == on, "tom com as caixas " + state + ": " + said);
+            }
         }
 
         beginTest ("O Tab chega nos controles das secoes Audio e Auto-CAF, e no Aplicar");

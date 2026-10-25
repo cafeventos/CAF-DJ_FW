@@ -141,7 +141,13 @@ namespace cafdj
             std::map<int, int> lastLight;
             DeviceState state;
             bool simulated = false;         // criada pelos testes, sem cabo
+            double openedAt = 0.0;
+            bool reopened = false;          // ja foi reaberta uma vez por estar muda
         };
+
+        /** Depois do boot, o Windows as vezes entrega uma entrada MIDI "muda" (so volta religando o cabo).
+            Uma controladora que ficou 5 s sem mandar nada e reaberta uma vez, em silencio. */
+        void reopenSilentInputs();
 
         void process (OtherDevice* other, juce::MidiInput* source, const juce::MidiMessage&);
 
@@ -157,7 +163,7 @@ namespace cafdj
         std::vector<MapEntry> flx4UserMap;
         DeviceState flx4State;
 
-        struct MidiStats { int received = 0, recognised = 0, lastStatus = 0, lastData1 = 0, lastValue = 0; bool sourceUnknown = false; };
+        struct MidiStats { int received = 0, recognised = 0, lastStatus = 0, lastData1 = 0, lastValue = 0, reopened = 0; bool sourceUnknown = false; };
         std::map<juce::String, MidiStats> midiStats;
 
         std::map<juce::String, bool> userMapCache;

@@ -184,12 +184,16 @@ void DeckPanel::loadFromLibrary (const juce::File& file)
         if (cues == 1)     s << T (". 1 hot cue");
         else if (cues > 1) s << ". " << cues << T (" hot cues");
 
-        if (engine.getBeats().known())
-            s << ". " << Beats::bpmText (engine.getBeats().bpm);
-        else if (engine.getTags().bpm > 0.0)
-            s << ". " << Beats::bpmText (engine.getTags().bpm);
+        if (Settings::speakBpmNotices())
+        {
+            if (engine.getBeats().known())
+                s << ". " << Beats::bpmText (engine.getBeats().bpm);
+            else if (engine.getTags().bpm > 0.0)
+                s << ". " << Beats::bpmText (engine.getTags().bpm);
+        }
 
-        s << keyText();
+        if (Settings::speakKeyOnLoad())
+            s << keyText();
 
         announce (s);
     }

@@ -38,7 +38,10 @@ ConfigPanel::SpeakingList::SpeakingList()
 void ConfigPanel::SpeakingList::speakCurrent()
 {
     if (getNumRows() == 0)
-        announce (emptyText);
+    {
+        if (emptyText.isNotEmpty())
+            announce (emptyText);
+    }
     else if (getSelectedRow() >= 0)
         announce (getNameForRow (getSelectedRow()));
 }
@@ -97,8 +100,8 @@ ConfigPanel::SamplerPage::SamplerPage()
     styleInfo (infoLabel);
     addAndMakeVisible (infoLabel);
 
-    list.setTitle (T ("Sons do sampler"));
-    list.emptyText = T ("Nenhum som. Use o botão Carregar");
+    // So "Samples": o NVDA ja fala que e uma lista (e, vazia, que nao tem itens).
+    list.setTitle ("Samples");
     list.rows = [this] { return files.size(); };
     list.text = [this] (int row) { return rowText (row); };
     list.onDelete = [this] (int) { removeSelected(); };
@@ -444,7 +447,7 @@ void ConfigPanel::SamplerPage::removeSelected()
 
     if (! juce::isPositiveAndBelow (row, files.size()))
     {
-        announce (files.isEmpty() ? list.emptyText : T ("Escolha um som na lista primeiro."));
+        announce (files.isEmpty() ? T ("Nenhum som na lista. Use o botão Carregar") : T ("Escolha um som na lista primeiro."));
         return;
     }
 

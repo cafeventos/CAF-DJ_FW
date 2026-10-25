@@ -196,6 +196,7 @@ namespace cafdj
         private:
             juce::Label infoLabel;
             CafCheckBox loopMidiBox;
+            CafButton reconnectButton;
         };
 
         /** Secao Controladora: estado e fala dos controles. */
@@ -209,7 +210,7 @@ namespace cafdj
         private:
             void timerCallback() override;
             juce::Label statusLabel, infoLabel;
-            CafCheckBox speechBox, invertTempoBox, durationBox, trackEndBox, thirtyBox, bpmBox, loopBox, vinylBox, jogPosBox;
+            CafCheckBox speechBox, invertTempoBox, durationBox, keyBox, trackEndBox, thirtyBox, bpmBox, loopBox, vinylBox, jogPosBox;
             juce::Label curveLabel;
             CafSelector curveBox;
         };
