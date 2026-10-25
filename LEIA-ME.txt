@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.25 - protótipo
+Versão 0.25.1 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -394,7 +394,7 @@ F3: tela Config. À esquerda há um menu de seções: Biblioteca, Auto-CAF,
     Seção Sampler: a lista dos sons, na ordem dos lugares ("Página 1, pad 3:
     Buzina, 3 segundos"). Carregar abre o Explorer e copia os sons escolhidos
     para a pasta. Depois do primeiro som aparecem:
-    - Lugar: com Tab a partir da lista; escolha a página e o pad do som
+    - Posição do Sample: com Tab a partir da lista; escolha a página e o pad do som
       escolhido (ou Automático, em ordem alfabética). Se outro som estava
       naquele lugar, ele vai para o automático, e o CAF-DJ avisa.
     - Renomear e Remover (manda para a Lixeira). Na lista, Enter renomeia e
@@ -464,6 +464,7 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 O QUE TESTAR E CONTAR
 
 Novidades da 0.25:
+- (0.25.1) Sampler: a caixa Lugar do som agora se chama Posição do Sample.
 - F2 e F4 sozinhos ficaram livres (o Áudio e o Auto-CAF estão no Config, F3).
   Shift+F2, Shift+F4 e Ctrl+F4 continuam como antes.
 - Controladora "muda" depois do boot: se ela ficar 5 segundos sem mandar

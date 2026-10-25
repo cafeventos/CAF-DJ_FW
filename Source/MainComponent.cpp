@@ -1064,7 +1064,7 @@ juce::String MainComponent::helpText()
         "Shift+Menos e Shift+Igual: diminuir e aumentar o volume do sampler\n"
         "Menos é a tecla do hífen e Igual a do sinal de mais, no teclado principal (as do teclado numérico também valem)\n"
         "Na FLX4, o botão SAMPLER apertado de novo troca de página\n"
-        "Config, seção Sampler: Carregar copia os sons para a pasta Samples; Lugar escolhe a página e o pad de cada som; Renomear (Enter na lista) e Remover (Delete na lista)\n"
+        "Config, seção Sampler: Carregar copia os sons para a pasta Samples; Posição do Sample escolhe a página e o pad de cada som; Renomear (Enter na lista) e Remover (Delete na lista)\n"
         "\n"
         "MIXER\n"
         "1 e 2: diminuir e aumentar o volume A\n"

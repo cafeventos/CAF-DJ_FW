@@ -108,7 +108,7 @@ ConfigPanel::SamplerPage::SamplerPage()
     list.onEnter = [this] (int) { startRename(); };
     addAndMakeVisible (list);
 
-    slotLabel.setText ("Lugar", juce::dontSendNotification);
+    slotLabel.setText (T ("Posição do Sample"), juce::dontSendNotification);
     slotLabel.setColour (juce::Label::textColourId, Brasil::azul);
     addChildComponent (slotLabel);
 
@@ -118,7 +118,7 @@ ConfigPanel::SamplerPage::SamplerPage()
         for (int i = 0; i < Sampler::slots; ++i)
             options.add (Sampler::slotName (i));
 
-        slotBox.setTitle (T ("Lugar do som"));
+        slotBox.setTitle (T ("Posição do Sample"));
         slotBox.setOptions (options, 0);
         slotBox.onChange = [this] { slotChosen(); };
         addChildComponent (slotBox);
@@ -279,7 +279,7 @@ void ConfigPanel::SamplerPage::refresh (int selectRow)
 
     const auto folder = sampler != nullptr ? sampler->folder() : juce::File();
     infoLabel.setText (T ("Pasta: ") + folder.getFullPathName() + "\n"
-                       + T ("4 páginas de 8 pads. A caixa Lugar escolhe o pad de cada som; os outros entram em ordem alfabética.\n")
+                       + T ("4 páginas de 8 pads. A caixa Posição do Sample escolhe o pad de cada som; os outros entram em ordem alfabética.\n")
                        + T ("Na lista: Enter renomeia, Delete remove. Ctrl+Page Down troca a página."), juce::dontSendNotification);
 
     // Lugar, Renomear e Remover so aparecem quando ha pelo menos um som.
@@ -501,7 +501,7 @@ void ConfigPanel::SamplerPage::resized()
     r.removeFromBottom (8);
 
     auto slotRow = r.removeFromBottom (36);
-    slotLabel.setBounds (slotRow.removeFromLeft (110));
+    slotLabel.setBounds (slotRow.removeFromLeft (170));
     slotBox.setBounds (slotRow);
     r.removeFromBottom (8);
     list.setBounds (r);
