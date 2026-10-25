@@ -21,6 +21,7 @@
 #include "AudioMemory.h"
 #include "AutoCaf.h"
 #include "Dialogs.h"
+#include "AutoCafPanel.h"
 
 using namespace cafdj;
 
@@ -862,6 +863,39 @@ public:
             expectEquals (config.describeSection (ConfigPanel::controller), juce::String ("Controladora, 6 de 10"));
             expectEquals (config.describeSection (ConfigPanel::audio), juce::String::fromUTF8 ("Áudio, 9 de 10"));
             expectEquals (config.describeSection (ConfigPanel::advanced), juce::String::fromUTF8 ("Avançado, 10 de 10"));
+        }
+
+        beginTest ("O Tab chega nos controles das secoes Audio e Auto-CAF, e no Aplicar");
+        for (auto section : { ConfigPanel::audio, ConfigPanel::autoCaf })
+        {
+            ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, section);
+            juce::KeyboardFocusTraverser traverser;
+            int inside = 0;
+            bool apply = false;
+
+            for (auto* c : traverser.getAllComponents (&config))
+            {
+                if (c->findParentComponentOfClass<AudioSettingsPanel>() != nullptr || c->findParentComponentOfClass<AutoCafPanel>() != nullptr)
+                    ++inside;
+
+                if (auto* button = dynamic_cast<juce::Button*> (c))
+                    if (button->getButtonText() == "Aplicar")
+                        apply = true;
+            }
+
+            expect (inside >= 3, config.describeSection (section) + ": o Tab chega em " + juce::String (inside) + " controles");
+            expect (apply, config.describeSection (section) + ": o Tab nao chega no Aplicar");
+        }
+
+        beginTest ("Dentro do Config, o Tab entra nas secoes Audio e Auto-CAF");
+        {
+            AudioSettingsPanel audio (dm, testRoot().getChildFile ("audio2.xml"));
+            audio.embedInConfig();
+            expect (! audio.isKeyboardFocusContainer() && ! audio.isFocusContainer(), "Audio continua fechado para o Tab");
+
+            AutoCafPanel list (autoCaf, false);
+            list.embedInConfig();
+            expect (! list.isKeyboardFocusContainer() && ! list.isFocusContainer(), "Auto-CAF continua fechado para o Tab");
         }
     }
 };

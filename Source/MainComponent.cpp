@@ -206,6 +206,13 @@ MainComponent::MainComponent()
     AudioMemory::applyRouting (deviceManager);
     deviceManager.addChangeListener (this);
 
+    // Logo depois do boot a placa USB pode ainda estar acordando: confere de novo daqui a pouco.
+    juce::Timer::callAfterDelay (4000, [safe = juce::Component::SafePointer<MainComponent> (this)]
+    {
+        if (safe != nullptr)
+            safe->checkPreferredCard();
+    });
+
     startTimerHz (16);
     // Opcao do Config, secao Avancado: o loopMIDI aberto impede algumas controladoras de mandar comandos.
     if (Settings::stopLoopMidi() && platform::stopLoopMidi() > 0)
@@ -430,6 +437,8 @@ juce::String MainComponent::audioDiagnosis (bool reset)
 
         s << ".";
     }
+
+    s << T (" Escolha da placa: ") << AudioMemory::lastDecision() << ".";
 
     // Knobs MASTER e fone da controladora (Numark, Hercules): a FLX4 controla os dela na propria placa.
     {

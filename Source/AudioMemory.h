@@ -16,8 +16,9 @@ namespace cafdj
         /** "Linha (2- DDJ-FLX4)" -> "Linha (DDJ-FLX4)". */
         juce::String normalise (const juce::String& deviceName);
 
-        /** Guarda a configuracao atual (chamado ao mudar algo na tela Audio). */
-        void remember (juce::AudioDeviceManager&);
+        /** Guarda a configuracao da placa atual (chamado ao mudar algo na secao Audio).
+            chosenByUser = true quando o DJ escolheu a placa: ela vira a preferida. */
+        void remember (juce::AudioDeviceManager&, bool chosenByUser = false);
 
         /** Aplica o master e os fones guardados para a placa atual (ou o padrao, 1 e 2 / 3 e 4). */
         void applyRouting (juce::AudioDeviceManager&);
@@ -31,6 +32,9 @@ namespace cafdj
 
         /** A regra da escolha, separada para os testes: devolve o indice da placa a usar, ou -1. */
         int pickCard (const std::vector<CardInfo>& cards, const juce::XmlElement& memory, const juce::String& currentType);
+
+        /** A ultima escolha de placa e o motivo (para o Shift+F2). */
+        juce::String lastDecision();
 
         /** A placa e de uma controladora ligada? ("Alto-falantes (MixTrack Pro)" com a entrada MIDI "MixTrack Pro".) */
         bool belongsToController (const juce::String& cardName);

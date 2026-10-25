@@ -17,8 +17,12 @@ namespace cafdj
         ~AudioSettingsPanel() override;
 
         void focusFirst()       { typeBox.grabKeyboardFocus(); }
-        /** Dentro do Config: o Aplicar do proprio Config fecha a janela. */
-        void hideCloseButton()  { closeButton.setVisible (false); }
+        /** Dentro do Config: o Aplicar do proprio Config fecha a janela, e o Tab passa por aqui. */
+        void embedInConfig()
+        {
+            closeButton.setVisible (false);
+            setFocusContainerType (FocusContainerType::none);
+        }
         void resized() override;
         void paint (juce::Graphics&) override;
 

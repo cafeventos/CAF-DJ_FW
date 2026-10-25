@@ -95,7 +95,7 @@ juce::String normalise (const juce::String& name)
     return out.trim();
 }
 
-void remember (juce::AudioDeviceManager& dm)
+void remember (juce::AudioDeviceManager& dm, bool chosenByUser)
 {
     auto* device = dm.getCurrentAudioDevice();
 
@@ -118,7 +118,15 @@ void remember (juce::AudioDeviceManager& dm)
     p->setAttribute ("master", Settings::masterPair());
     p->setAttribute ("fones", Settings::phonesPair());
 
-    // A ultima placa configurada e a preferida.
+    // So quando o DJ escolheu a placa (na caixa Placa, Tipo ou no Default): ela vira a preferida.
+    // Mudar a taxa, o buffer ou os pares so guarda os ajustes desta placa.
+    if (! chosenByUser)
+    {
+        memoryFile().getParentDirectory().createDirectory();
+        root->writeTo (memoryFile());
+        return;
+    }
+
     root->setAttribute ("preferida", name);
     root->setAttribute ("tipoPreferido", dm.getCurrentAudioDeviceType());
     p->setAttribute ("usada", (double) juce::Time::currentTimeMillis());
@@ -203,9 +211,25 @@ int pickCard (const std::vector<CardInfo>& cards, const juce::XmlElement& memory
     return best;
 }
 
+namespace { juce::String decision = juce::String::fromUTF8 ("ainda não escolheu"); }
+
+juce::String lastDecision()     { return decision; }
+
 juce::String restorePreferred (juce::AudioDeviceManager& dm)
 {
     auto root = load();
+
+    // Arquivo da 0.23: fechar o Config marcava, sem querer, a placa da controladora como "nao usar".
+    // Apaga essas marcas uma vez; as escolhas feitas daqui em diante valem.
+    if (root->getIntAttribute ("versao", 1) < 2)
+    {
+        for (auto* p : root->getChildWithTagNameIterator ("placa"))
+            p->removeAttribute ("automatica");
+
+        root->setAttribute ("versao", 2);
+        memoryFile().getParentDirectory().createDirectory();
+        root->writeTo (memoryFile());
+    }
 
     std::vector<CardInfo> cards;
 
@@ -213,17 +237,26 @@ juce::String restorePreferred (juce::AudioDeviceManager& dm)
         cards.push_back ({ cardName, typeName, realName, belongsToController (cardName) });
 
     const int best = pickCard (cards, *root, dm.getCurrentAudioDeviceType());
+    const auto when = juce::Time::getCurrentTime().toString (false, true, true, true);
 
     if (best < 0)
+    {
+        decision = when + juce::String::fromUTF8 (", nenhuma placa conhecida ligada (") + juce::String ((int) cards.size()) + " placas no Windows)";
         return {};
+    }
 
     const auto bestCard = cards[(size_t) best].name;
     const auto bestType = cards[(size_t) best].type;
     const auto bestReal = cards[(size_t) best].realName;
 
+    const juce::String why = cards[(size_t) best].controller ? juce::String (", placa da controladora") : juce::String::fromUTF8 (", a usada por último");
+
     if (auto* device = dm.getCurrentAudioDevice())
         if (normalise (device->getName()) == bestCard)
+        {
+            decision = when + ", " + bestCard + why + juce::String::fromUTF8 (" (já estava nela)");
             return {};
+        }
 
     if (dm.getCurrentAudioDeviceType() != bestType)
         dm.setCurrentAudioDeviceType (bestType, true);
@@ -239,9 +272,15 @@ juce::String restorePreferred (juce::AudioDeviceManager& dm)
         setup.bufferSize = p->getIntAttribute ("buffer", setup.bufferSize);
     }
 
-    if (dm.setAudioDeviceSetup (setup, true).isNotEmpty())
-        return {};
+    const auto error = dm.setAudioDeviceSetup (setup, true);
 
+    if (error.isNotEmpty())
+    {
+        decision = when + ", tentou " + bestCard + why + ", mas o Windows recusou: " + error;
+        return {};
+    }
+
+    decision = when + ", trocou para " + bestCard + why;
     applyRouting (dm);
     return bestCard;
 }

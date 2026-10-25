@@ -174,8 +174,8 @@ void AudioSettingsPanel::save()
         xml->writeTo (file);
     }
 
-    // Lembra tudo desta placa, para ela voltar igual na proxima vez.
-    AudioMemory::remember (dm);
+    // A memoria das placas NAO e gravada aqui: fechar o Config nao e escolher a placa atual.
+    // (Era isso que fazia o CAF-DJ "preferir" o falante do notebook a placa da Mixtrack.)
 }
 
 void AudioSettingsPanel::changeListenerCallback (juce::ChangeBroadcaster*)
@@ -295,7 +295,7 @@ void AudioSettingsPanel::typeChosen()
         dm.setCurrentAudioDeviceType (name, true);
     }
     AudioMemory::applyRouting (dm);
-    AudioMemory::remember (dm);
+    AudioMemory::remember (dm, true);
     refresh();
     announce (T ("Ativo: ") + describe (dm), false);
 }
@@ -319,7 +319,7 @@ void AudioSettingsPanel::deviceChosen()
 
     // Placa ja conhecida: master e fones voltam como estavam nela.
     AudioMemory::applyRouting (dm);
-    AudioMemory::remember (dm);
+    AudioMemory::remember (dm, true);      // o DJ escolheu esta placa
     refresh();
 }
 
@@ -395,7 +395,7 @@ void AudioSettingsPanel::restoreDefaults()
 
     Settings::setMasterPair (0);
     Settings::setPhonesPair (1);
-    AudioMemory::remember (dm);
+    AudioMemory::remember (dm, true);
 
     file.deleteFile();
     refresh();
@@ -1026,9 +1026,9 @@ ConfigPanel::ConfigPanel (juce::AudioDeviceManager& deviceManager, const juce::F
 
     // A ordem aqui tem que ser a mesma do enum Section.
     auto* autoCafPanel = new AutoCafPanel (autoCafEngine, openAutoCafExplorer && startSection == autoCaf);
-    autoCafPanel->hideCloseButton();
+    autoCafPanel->embedInConfig();
     auto* audioPanel = new AudioSettingsPanel (deviceManager, audioSettingsFile);
-    audioPanel->hideCloseButton();
+    audioPanel->embedInConfig();
 
     addSection (T ("Biblioteca"),           new LibraryPage());
     addSection ("Auto-CAF",                 autoCafPanel);

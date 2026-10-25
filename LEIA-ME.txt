@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.23 - protótipo
+Versão 0.24 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -465,6 +465,14 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.24:
+- Config: o Tab agora entra nas seções Áudio e Auto-CAF e chega no Aplicar.
+- Placa da controladora: fechar o Config não "escolhe" mais a placa que está
+  tocando (era isso que fazia o som ficar no notebook mesmo com a Mixtrack
+  ligada). As marcas erradas gravadas pela 0.23 são apagadas sozinhas.
+- Depois do boot, o CAF-DJ confere de novo a placa alguns segundos depois de
+  abrir, e o Shift+F2 diz qual placa ele escolheu e por quê.
 
 Novidades da 0.23:
 - Tela principal mais limpa: só Ajuda e Config. O Áudio (F2) e o Auto-CAF
