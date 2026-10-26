@@ -944,6 +944,8 @@ ConfigPanel::ControllerPage::ControllerPage()
     option (bpmBox,      T ("Informar o BPM da faixa ao carregá-la (e quando a detecção terminar)"), Settings::speakBpmNotices(), [] (bool v) { Settings::setSpeakBpmNotices (v); });
     option (keyBox,      T ("Informar o tom da faixa ao carregá-la"), Settings::speakKeyOnLoad(), [] (bool v) { Settings::setSpeakKeyOnLoad (v); });
     option (folderBox,   T ("Informar o número de itens ao entrar numa pasta"), Settings::speakFolderCount(), [] (bool v) { Settings::setSpeakFolderCount (v); });
+    option (faderStartBox, T ("Fader start: subir o volume a partir do zero dá Play; descer até o zero volta ao cue"), Settings::faderStart(), [] (bool v) { Settings::setFaderStart (v); });
+    option (quantizeLoopBox, T ("Quantize nos loops e no Beat Jump: tudo cai nas batidas da faixa"), Settings::loopQuantize(), [] (bool v) { Settings::setLoopQuantize (v); });
     option (loopBox,     T ("Falar Loop In e Loop Out"), Settings::speakLoopInOut(), [] (bool v) { Settings::setSpeakLoopInOut (v); });
     option (vinylBox,    T ("Vinyl mode: com a faixa parada, o jog toca o som enquanto gira"), Settings::vinylMode(), [] (bool v) { Settings::setVinylMode (v); });
     option (jogPosBox,   T ("Falar a posição ao girar o jog com a faixa parada"), Settings::speakJogPosition(), [] (bool v) { Settings::setSpeakJogPosition (v); });
@@ -969,7 +971,7 @@ ConfigPanel::ControllerPage::ControllerPage()
     int order = 1;
 
     for (juce::Component* c : std::initializer_list<juce::Component*> { &curveBox, &speechBox, &invertTempoBox, &vinylBox, &jogPosBox,
-                                                                        &durationBox, &bpmBox, &keyBox, &folderBox, &trackEndBox, &thirtyBox, &loopBox })
+                                                                        &durationBox, &bpmBox, &keyBox, &folderBox, &faderStartBox, &quantizeLoopBox, &trackEndBox, &thirtyBox, &loopBox })
         c->setExplicitFocusOrder (order++);
 
     invertTempoBox.setButtonText (T ("Inverter o sentido do fader de tempo"));
@@ -1012,7 +1014,7 @@ void ConfigPanel::ControllerPage::resized()
     curveBox.setBounds (curveRow);
     r.removeFromTop (6);
 
-    for (auto* box : { &speechBox, &invertTempoBox, &vinylBox, &jogPosBox, &durationBox, &bpmBox, &keyBox, &folderBox, &trackEndBox, &thirtyBox, &loopBox })
+    for (auto* box : { &speechBox, &invertTempoBox, &vinylBox, &jogPosBox, &durationBox, &bpmBox, &keyBox, &folderBox, &faderStartBox, &quantizeLoopBox, &trackEndBox, &thirtyBox, &loopBox })
     {
         box->setBounds (r.removeFromTop (30));
         r.removeFromTop (1);

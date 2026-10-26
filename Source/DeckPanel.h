@@ -54,6 +54,7 @@ namespace cafdj
         void reloopExit();
         void reloopAndStop();
         void loopResize (double factor);
+        /** Loop pelos pads. Com o Quantize dos loops ligado (e BPM conhecido), o valor e em batidas. */
         void autoLoop (double seconds);
 
         // BPM e grid
@@ -68,6 +69,14 @@ namespace cafdj
         void toggleMetronome (bool hasHeadphoneOutput);
         /** Ajuste fino do grid: as batidas ficam alguns milissegundos mais cedo (-) ou mais tarde (+). */
         void nudgeGrid (double milliseconds);
+        /** Esquece o BPM e o grid guardados (inclusive os do tap) e analisa a faixa de novo.
+            waitForResult = true: na hora, sem thread (para os testes). */
+        void reanalyseBpm (bool waitForResult = false);
+        /** "Doubles": carrega a mesma faixa do outro deck, no mesmo ponto e no mesmo tempo
+            (e ja tocando, se o outro estiver tocando). */
+        void cloneFrom (const DeckEngine& other, double otherTempoPercent, const juce::String& otherLetter);
+        double tempoPercent() const                 { return tempoSlider.getValue(); }
+
         /** Ajusta o tempo para o BPM deste deck ficar igual ao do outro. */
         void syncTo (const DeckEngine& other, const juce::String& otherLetter);
 

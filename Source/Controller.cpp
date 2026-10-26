@@ -679,6 +679,7 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
         {
             case 0x13:                                   // fader de volume
                 if (act.setVolume) say ("vol" + L, act.setVolume (deck, v));
+                volumeMoved (deck, v, nowMs() < quietUntil, flx4State);
                 break;
 
             case 0x00:                                   // tempo: para baixo acelera (padrao Pioneer)
@@ -842,9 +843,23 @@ void ControllerHub::handleBeatFx (int status, int note, int value)
             break;
         }
 
+        case 0x66:      // SHIFT + BEAT esquerda (codigo provavel; tambem vale o Shift segurado com o 0x4A)
+            if (act.reanalyse)
+                for (int d : beatFxDecks())
+                    act.reanalyse (d);
+            break;
+
         case 0x4A:      // BEAT esquerda / direita: tempo do Eco
         case 0x4B:
         {
+            // SHIFT + BEAT esquerda: analisa o BPM de novo (como no VirtualDJ).
+            if (note == 0x4A && (shift[0] || shift[1]) && act.reanalyse)
+            {
+                for (int d : beatFxDecks())
+                    act.reanalyse (d);
+                break;
+            }
+
             if (fxSelected != 1 || ! act.nudgeEchoTime)
             {
                 announce (juce::String::fromUTF8 ("BEAT muda o tempo do Eco"));
@@ -1028,16 +1043,50 @@ void ControllerHub::loadButton (int deck, bool pressed, DeviceState& st)
     if (st.loadDownAt[deck] < 0.0)
         return;     // soltou sem ter apertado (ao conectar, por exemplo)
 
-    const double held = nowMs() - st.loadDownAt[deck];
+    const double now = nowMs();
+    const double held = now - st.loadDownAt[deck];
     st.loadDownAt[deck] = -1.0;
 
     if (held >= 500.0)
     {
+        st.lastLoadAt[deck] = -1.0;
         if (act.unload) act.unload (deck);
+        return;
     }
-    else if (act.load)
+
+    // Dois toques rapidos seguidos: copia a faixa do outro deck ("doubles", como no VirtualDJ).
+    if (st.lastLoadAt[deck] >= 0.0 && now - st.lastLoadAt[deck] < 450.0)
     {
-        act.load (deck);
+        st.lastLoadAt[deck] = -1.0;
+        if (act.cloneDeck) act.cloneDeck (deck);
+        return;
+    }
+
+    st.lastLoadAt[deck] = now;
+    if (act.load) act.load (deck);
+}
+
+void ControllerHub::volumeMoved (int deck, double v, bool quiet, DeviceState& st)
+{
+    const double before = st.lastVolume[deck];
+    st.lastVolume[deck] = v;
+
+    // Ao conectar (a mesa informa a posicao de tudo) ou com a opcao desligada: so guarda onde esta.
+    if (quiet || before < 0.0 || ! Settings::faderStart())
+        return;
+
+    constexpr double zero = 0.02;
+    const bool wasZero = before <= zero, isZero = v <= zero;
+    const bool playing = act.isPlaying && act.isPlaying (deck);
+    const bool loaded = act.isLoaded && act.isLoaded (deck);
+
+    if (wasZero && ! isZero && loaded && ! playing)
+    {
+        if (act.togglePlay) act.togglePlay (deck);
+    }
+    else if (! wasZero && isZero && playing)
+    {
+        if (act.cue) act.cue (deck);       // tocando, o Cue volta ao ponto de cue e pausa
     }
 }
 
@@ -1346,6 +1395,8 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             case Act::smartFader:   if (act.smartFader) act.smartFader(); break;
             case Act::tempoReset:   if (act.resetTempo) act.resetTempo (d); break;
             case Act::unload:       if (act.unload) act.unload (d); break;
+            case Act::reanalyse:    if (act.reanalyse) act.reanalyse (d); break;
+            case Act::cloneDeck:    if (act.cloneDeck) act.cloneDeck (d); break;
             case Act::effectsOff:
                 if (act.setEffect)
                     for (int dd = 0; dd < 2; ++dd)
@@ -1441,7 +1492,10 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
     // Faders e knobs comuns.
     switch (e.act)
     {
-        case Act::volume:       if (act.setVolume) say ("vol" + L, act.setVolume (d, v)); break;
+        case Act::volume:
+            if (act.setVolume) say ("vol" + L, act.setVolume (d, v));
+            volumeMoved (d, v, quiet, st);
+            break;
 
         case Act::tempo:
         {

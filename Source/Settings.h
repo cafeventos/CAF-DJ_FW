@@ -61,6 +61,8 @@ namespace cafdj
         bool speakTrackEnd();          void setSpeakTrackEnd (bool);         // "a faixa terminou"
         bool speakThirtySeconds();     void setSpeakThirtySeconds (bool);    // "faltam 30 segundos"
         bool speakBpmNotices();        void setSpeakBpmNotices (bool);       // BPM detectado depois de carregar, ou nao detectado
+        bool faderStart();             void setFaderStart (bool);            // subir o fader do zero da Play; descer ao zero volta ao cue
+        bool loopQuantize();           void setLoopQuantize (bool);          // loops e Beat Jump nas batidas da faixa
         bool speakFolderCount();       void setSpeakFolderCount (bool);      // "atuais2024, 105 itens" ao entrar na pasta
         bool speakKeyOnLoad();         void setSpeakKeyOnLoad (bool);        // ". Tom Lá menor, 8A" ao carregar
         bool speakDurationOnLoad();    void setSpeakDurationOnLoad (bool);   // ". Duração 3 minutos..." ao carregar

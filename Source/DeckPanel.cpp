@@ -233,6 +233,27 @@ void DeckPanel::hotCue (int index, bool erase)
     refresh();
 }
 
+namespace
+{
+    /** Quantize: a batida do grid mais perto desta posicao (segundos da faixa). */
+    double nearestBeat (const TrackBeats& b, double position)
+    {
+        const double period = b.period();
+        return b.anchor + std::round ((position - b.anchor) / period) * period;
+    }
+
+    juce::String beatsText (double beats)
+    {
+        if (std::abs (beats - std::round (beats)) < 0.01)
+        {
+            const int n = juce::roundToInt (beats);
+            return juce::String (n) + (n == 1 ? T (" batida") : T (" batidas"));
+        }
+
+        return juce::String (beats, 2).replaceCharacter ('.', ',') + T (" de batida");
+    }
+}
+
 void DeckPanel::loopIn()
 {
     if (! engine.isLoaded())
@@ -247,6 +268,10 @@ void DeckPanel::loopIn()
         loop.exit();
 
     pendingLoopIn = engine.getPosition();
+
+    // Quantize: o Loop In cai em cima da batida mais perto.
+    if (Settings::loopQuantize() && engine.getBeats().known())
+        pendingLoopIn = juce::jmax (0.0, nearestBeat (engine.getBeats(), pendingLoopIn));
 
     if (Settings::speakLoopInOut())
         announce (T ("Loop In ") + letter);
@@ -275,6 +300,28 @@ void DeckPanel::loopOut()
     {
         announce (T ("Loop maior que 32 segundos, ") + letter + T (". Marque o Loop In de novo"));
         pendingLoopIn = -1.0;
+        return;
+    }
+
+    // Quantize: o loop tem sempre um numero inteiro de batidas (o fim cai na batida mais perto).
+    if (Settings::loopQuantize() && engine.getBeats().known())
+    {
+        const double period = engine.getBeats().period();
+        const double beats = juce::jmax (1.0, std::round (length / period));
+        const double end = pendingLoopIn + beats * period;
+        const double now = engine.getPosition();
+
+        // Se o fim ja passou (apertou um pouco depois da batida), volta para o inicio do loop na hora.
+        if (engine.getLoop().activate (pendingLoopIn, end, false, end <= now))
+        {
+            if (Settings::speakLoopInOut())
+                announce (T ("Loop ") + letter + ", " + beatsText (beats));
+        }
+        else
+            announce (T ("Não consegui criar o loop"));
+
+        pendingLoopIn = -1.0;
+        refresh();
         return;
     }
 
@@ -370,9 +417,11 @@ void DeckPanel::autoLoop (double seconds)
     }
 
     auto& loop = engine.getLoop();
+    const bool quantized = Settings::loopQuantize() && engine.getBeats().known();
+    const double length = quantized ? seconds * engine.getBeats().period() : seconds;   // com Quantize, o valor e em batidas
 
     // O mesmo pad de novo, com o loop ligado: sai do loop.
-    if (loop.isActive() && std::abs (loop.length() - seconds) < 0.01)
+    if (loop.isActive() && std::abs (loop.length() - length) < 0.01)
     {
         loop.exit();
         announce (T ("Loop ") + letter + " Off");
@@ -380,10 +429,13 @@ void DeckPanel::autoLoop (double seconds)
     }
 
     const double now = engine.getPosition();
+    const double start = quantized ? juce::jmax (0.0, nearestBeat (engine.getBeats(), now)) : now;
+    const double end = start + length;
 
     // Ja repetindo outro loop: o novo comeca daqui mesmo e volta na hora certa.
+    // Com Quantize, o loop comeca na batida mais perto; se o fim ja passou, volta para o inicio na hora.
     // Loop pelos pads: o som ja mostra o loop, nao precisa falar o tamanho.
-    if (! loop.activate (now, now + seconds, false, loop.isRepeating()))
+    if (! loop.activate (start, end, false, loop.isRepeating() || end <= now))
         announce (T ("Não consegui criar o loop"));
 
     pendingLoopIn = -1.0;
@@ -605,6 +657,10 @@ void DeckPanel::jump (double seconds)
 {
     if (! engine.isLoaded())
         return;
+
+    // Quantize: o Beat Jump e em batidas (1, 2, 4, 8...), e nao em segundos.
+    if (Settings::loopQuantize() && engine.getBeats().known())
+        seconds *= engine.getBeats().period();
 
     engine.setPosition (engine.getPosition() + seconds);
 
@@ -933,6 +989,87 @@ juce::String DeckPanel::toggleHeadphoneCue (bool hasHeadphoneOutput)
         s << T (". Atenção: a placa de som escolhida não tem saída separada para o fone.");
 
     return s;
+}
+
+void DeckPanel::reanalyseBpm (bool waitForResult)
+{
+    if (! engine.isLoaded())
+    {
+        announce (name + T (" vazio."));
+        return;
+    }
+
+    const auto file = engine.getFile();
+    announce (T ("Analisando o BPM, ") + letter);
+    clearTaps();
+    gridShiftMs = 0.0;
+
+    // A analise de agora ignora a tag e o que estava guardado (inclusive o tap).
+    auto apply = [] (DeckPanel& panel, const TrackBeats& result)
+    {
+        if (! result.known())
+        {
+            announce (panel.name + T (": não consegui detectar o BPM. Use o tap"));
+            return;
+        }
+
+        panel.engine.setBeats (result);       // guarda no lugar do antigo
+        announce (panel.name + ": " + Beats::bpmText (result.bpm));
+    };
+
+    if (waitForResult)
+    {
+        apply (*this, Beats::analyseNow (file, 0.0));
+        return;
+    }
+
+    juce::Component::SafePointer<DeckPanel> safe (this);
+
+    Beats::analyse (file, 0.0, [safe, file, apply] (TrackBeats result)
+    {
+        if (safe != nullptr && safe->engine.getFile() == file)
+            apply (*safe, result);
+    });
+}
+
+void DeckPanel::cloneFrom (const DeckEngine& other, double otherTempoPercent, const juce::String& otherLetter)
+{
+    if (engine.isPlaying())
+    {
+        announce (name + T (" está tocando. Pause antes de copiar a faixa."));
+        return;
+    }
+
+    if (! other.isLoaded())
+    {
+        announce (T ("Deck ") + otherLetter + T (" vazio. Nada para copiar"));
+        return;
+    }
+
+    if (! loadFile (other.getFile()))
+    {
+        announce (T ("Não consegui copiar a faixa"));
+        return;
+    }
+
+    // Mesmo andamento e mesmo grid (e a mesma faixa: o BPM e o mesmo).
+    tempoSlider.setValue (otherTempoPercent, juce::sendNotificationSync);
+
+    if (other.getBeats().known())
+        engine.setBeats (other.getBeats());
+
+    // Mesmo ponto: lido agora, logo antes do Play, para as duas ficarem juntas.
+    engine.setPosition (other.getPosition());
+
+    if (other.isPlaying())
+    {
+        userStopped = false;
+        engine.play();
+    }
+
+    updatePlayButton();
+    refresh();
+    announce (name + T (": cópia do Deck ") + otherLetter);
 }
 
 void DeckPanel::jumpToStart()

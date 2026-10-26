@@ -133,6 +133,10 @@ bool speakThirtySeconds()                   { return file()->getBoolValue ("spea
 void setSpeakThirtySeconds (bool on)        { file()->setValue ("speakThirtySeconds", on); file()->saveIfNeeded(); }
 bool speakBpmNotices()                      { return file()->getBoolValue ("speakBpmNotices", true); }
 void setSpeakBpmNotices (bool on)           { file()->setValue ("speakBpmNotices", on); file()->saveIfNeeded(); }
+bool faderStart()                           { return file()->getBoolValue ("faderStart", false); }
+void setFaderStart (bool on)                { file()->setValue ("faderStart", on); file()->saveIfNeeded(); }
+bool loopQuantize()                         { return file()->getBoolValue ("loopQuantize", false); }
+void setLoopQuantize (bool on)              { file()->setValue ("loopQuantize", on); file()->saveIfNeeded(); }
 bool speakFolderCount()                     { return file()->getBoolValue ("speakFolderCount", true); }
 void setSpeakFolderCount (bool on)          { file()->setValue ("speakFolderCount", on); file()->saveIfNeeded(); }
 bool speakKeyOnLoad()                       { return file()->getBoolValue ("speakKeyOnLoad", true); }

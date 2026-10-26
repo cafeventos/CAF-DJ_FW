@@ -809,6 +809,13 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         return true;
     }
 
+    // Ctrl+Shift+F e Ctrl+Shift+B: analisa de novo o BPM do Deck A e do Deck B.
+    if ((code == 'F' || code == 'f' || code == 'B' || code == 'b') && mods.isCtrlDown() && mods.isShiftDown() && ! mods.isAltDown())
+    {
+        ((code == 'F' || code == 'f') ? deckA : deckB).reanalyseBpm();
+        return true;
+    }
+
     // Ctrl+F: Smart Fader liga e desliga.
     if ((code == 'F' || code == 'f') && mods.isCtrlDown() && ! mods.isAltDown() && ! mods.isShiftDown())
     {
@@ -1034,6 +1041,7 @@ juce::String MainComponent::helpText()
         "F: fala o BPM do Deck A. B: fala o BPM do Deck B (o atual e o original, se o tempo foi mudado)\n"
         "Barra de espaço: tap no deck que está tocando (com os dois tocando, o que mais se ouve). Bata no ritmo, pelo menos 4 vezes: o CAF-DJ acerta o BPM e o grid e liga o metrônomo. Na janela principal, os botões são acionados com Enter\n"
         "Ctrl+B: metrônomo do deck que está tocando (On / Off). Toca no fone, no grid da faixa; mais agudo no primeiro tempo do compasso\n"
+        "Ctrl+Shift+F e Ctrl+Shift+B: analisa de novo o BPM do Deck A e do Deck B (esquece o BPM guardado e o do tap)\n"
         "Ctrl+F: Smart Fader (On / Off). Ao passar o crossfader de um lado para o outro, o BPM das duas faixas vai mudando junto: a que entra começa no BPM da que sai e volta aos poucos para o seu\n"
         "Shift+F e Shift+B: BPM pela metade. Alt+F e Alt+B: BPM em dobro\n"
         "Alt+Z e Alt+X: grid do Deck A 5 milissegundos mais cedo ou mais tarde. Alt+N e Alt+M: o mesmo no Deck B. Use ouvindo o metrônomo contra o bumbo\n"
@@ -1206,6 +1214,12 @@ void MainComponent::setupController()
     a.load       = [this] (int d) { loadFromLibrary (d); };
     a.unload     = [deck] (int d) { deck (d).unload(); };
     a.resetTempo = [deck] (int d) { deck (d).resetTempo(); };
+    a.reanalyse  = [deck] (int d) { deck (d).reanalyseBpm(); };
+    a.cloneDeck  = [this, deck] (int d)
+    {
+        auto& other = deck (1 - d);
+        (d == 0 ? deckA : deckB).cloneFrom (d == 0 ? engineB : engineA, other.tempoPercent(), d == 0 ? "B" : "A");
+    };
 
     a.toggleHeadphoneCue = [this, deck] (int d) { return deck (d).toggleHeadphoneCue (hasPhonesOutput()); };
     a.setVolume  = [this] (int d, double v)     { return mixerPanel.setVolumeFromController (d, v * 100.0); };

@@ -142,6 +142,7 @@ namespace
     {
         juce::StringArray calls;
         juce::String volumeText = "Volume A 100";
+        bool playing = false;       // o que isPlaying responde (fader start)
 
         void add (const juce::String& s)    { calls.add (s); }
         bool has (const juce::String& s) const { return calls.contains (s); }
@@ -183,7 +184,9 @@ namespace
             a.samplerRelease = [r] (int slot)            { r->add ("solto " + juce::String (slot)); };
             a.hasSample    = [] (int)                    { return true; };
             a.reloadSampler = []                         { return 8; };
-            a.isPlaying    = [] (int)                    { return false; };
+            a.isPlaying    = [r] (int)                   { return r->playing; };
+            a.reanalyse    = [r] (int d)                 { r->add ("reanalisar " + juce::String (d)); };
+            a.cloneDeck    = [r] (int d)                 { r->add ("copiar " + juce::String (d)); };
             a.isLoaded     = [] (int)                    { return true; };
             return a;
         }
@@ -348,6 +351,57 @@ public:
             hub.simulateMessage (device, releaseA);
             expect (rec.calls == juce::StringArray ({ "tirar 0" }), device + ", segurado: " + rec.text());
         }
+
+        beginTest ("Load duas vezes seguidas: copia a faixa do outro deck (doubles)");
+        for (auto device : { flx, numark })
+        {
+            const bool isFlx = device == flx;
+            const auto down = isFlx ? note (0x96, 0x47) : note (0x90, 0x34);       // Load B
+            const auto up = isFlx ? note (0x96, 0x47, 0) : note (0x90, 0x34, 0);
+
+            juce::Thread::sleep (500);      // longe do toque anterior
+            rec.calls.clear();
+            hub.simulateMessage (device, down);
+            hub.simulateMessage (device, up);
+            juce::Thread::sleep (150);
+            hub.simulateMessage (device, down);
+            hub.simulateMessage (device, up);
+            expect (rec.calls == juce::StringArray ({ "carregar 1", "copiar 1" }), device + ": " + rec.text());
+        }
+
+        beginTest ("DDJ-FLX4: Shift + BEAT esquerda analisa o BPM de novo");
+        rec.calls.clear();
+        hub.simulateMessage (flx, note (0x90, 0x3F));         // segura o SHIFT do Deck A
+        hub.simulateMessage (flx, note (0x94, 0x4A));
+        hub.simulateMessage (flx, note (0x90, 0x3F, 0));
+        expect (rec.calls == juce::StringArray ({ "reanalisar 0", "reanalisar 1" }), "com Shift: " + rec.text());
+        rec.calls.clear();
+        hub.simulateMessage (flx, note (0x94, 0x66));
+        expect (rec.calls == juce::StringArray ({ "reanalisar 0", "reanalisar 1" }), "codigo com Shift: " + rec.text());
+
+        beginTest ("Fader start: so com a opcao marcada");
+        for (bool on : { false, true })
+        {
+            Settings::setFaderStart (on);
+            rec.playing = false;
+            rec.calls.clear();
+            hub.simulateMessage (numark, note (0xB0, 0x08, 0));       // fader A no zero
+            hub.simulateMessage (numark, note (0xB0, 0x08, 60));      // sobe: Play
+            rec.playing = true;
+            hub.simulateMessage (numark, note (0xB0, 0x08, 100));     // continua subindo: nada
+            hub.simulateMessage (numark, note (0xB0, 0x08, 0));       // desce ao zero: Cue
+
+            juce::StringArray actions;
+            for (auto& c : rec.calls)
+                if (! c.startsWith ("volume"))
+                    actions.add (c);
+
+            const juce::StringArray expected = on ? juce::StringArray ({ "play 0", "cue 0" }) : juce::StringArray();
+            expect (actions == expected, juce::String (on ? "marcada: " : "desmarcada: ") + actions.joinIntoString (" | "));
+        }
+
+        Settings::setFaderStart (false);
+        rec.playing = false;
 
         beginTest ("Mappers: o que o usuario ensina vale mais que o mapa pronto");
         ControllerMap::setUserMap (numark, { { 0x90, 0x3b, "cue_A" } });
@@ -1417,6 +1471,98 @@ public:
     }
 };
 
+//==============================================================================
+// 11. Quantize nos loops e no Beat Jump, BPM de novo e doubles
+//==============================================================================
+class QuantizeTests : public juce::UnitTest
+{
+public:
+    QuantizeTests() : juce::UnitTest ("Quantize, BPM de novo e doubles", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        juce::AudioFormatManager formats;
+        registerAudioFormats (formats);
+        juce::TimeSliceThread thread ("quantize");
+        thread.startThread();
+
+        {
+            DeckEngine a (formats, thread), b (formats, thread);
+            a.output().prepareToPlay (512, 44100.0);
+            b.output().prepareToPlay (512, 44100.0);
+            const DeckKeys keys { "Q", "W", "Ctrl+L", "A", "S", "D", "Z", "X", "1", "2" };
+            DeckPanel deckA ("A", a, keys, Palette::deckA()), deckB ("B", b, keys, Palette::deckB());
+            const auto track = writeKick ("quantize128.wav", 128.0, 0.1, 30.0);
+            deckA.loadFromLibrary (track);
+
+            // Grid conhecido para a conta: 120 BPM (uma batida a cada 0,5 s), a primeira em 0,1 s.
+            TrackBeats grid;
+            grid.bpm = 120.0;
+            grid.anchor = 0.1;
+            a.setBeats (grid);
+            auto& loop = a.getLoop();
+
+            beginTest ("Loop In e Loop Out caem nas batidas, com numero inteiro de batidas");
+            Settings::setLoopQuantize (true);
+            a.setPosition (2.03);       // batida mais perto: 2,1
+            deckA.loopIn();
+            a.setPosition (3.0);        // 0,9 s depois: 2 batidas, fim em 3,1
+            deckA.loopOut();
+            expect (std::abs (loop.loopStart() - 2.1) < 0.002 && std::abs (loop.loopEnd() - 3.1) < 0.002,
+                    "loop de " + juce::String (loop.loopStart(), 3) + " a " + juce::String (loop.loopEnd(), 3));
+            loop.cancel();
+
+            beginTest ("Loop pelos pads: em batidas, comecando na batida");
+            a.setPosition (5.07);       // batida mais perto: 5,1
+            deckA.autoLoop (4.0);       // 4 batidas = 2 s
+            expect (std::abs (loop.loopStart() - 5.1) < 0.002 && std::abs (loop.length() - 2.0) < 0.002,
+                    "loop de " + juce::String (loop.loopStart(), 3) + ", " + juce::String (loop.length(), 3) + " s");
+            loop.cancel();
+
+            beginTest ("Beat Jump em batidas");
+            a.setPosition (5.0);
+            deckA.jump (2.0);           // 2 batidas = 1 s
+            expect (std::abs (a.getPosition() - 6.0) < 0.01, "pulou para " + juce::String (a.getPosition(), 3));
+
+            beginTest ("Sem o Quantize, como antes: em segundos, de onde esta");
+            Settings::setLoopQuantize (false);
+            a.setPosition (5.07);
+            deckA.autoLoop (2.0);
+            expect (std::abs (loop.loopStart() - 5.07) < 0.002 && std::abs (loop.length() - 2.0) < 0.002,
+                    "loop de " + juce::String (loop.loopStart(), 3) + ", " + juce::String (loop.length(), 3) + " s");
+            loop.cancel();
+
+            beginTest ("Analisar o BPM de novo apaga o errado (inclusive o do tap)");
+            TrackBeats wrong;
+            wrong.bpm = 100.0;
+            wrong.fromTap = true;
+            a.setBeats (wrong);
+            spoken().clear();
+            deckA.reanalyseBpm (true);
+            expect (std::abs (a.getBeats().bpm - 128.0) < 0.6 && ! a.getBeats().fromTap, "BPM depois: " + juce::String (a.getBeats().bpm, 2));
+            expect (anySpokenContains ("Deck A: 128"), "falou: " + spokenText());
+
+            beginTest ("Doubles: o outro deck recebe a mesma faixa, no mesmo ponto e no mesmo tempo");
+            deckA.setTempoFromController (3.0);
+            deckA.togglePlay();
+            pull (a, 1.0);
+            deckB.cloneFrom (a, deckA.tempoPercent(), "A");
+            expect (b.isLoaded() && b.getFile() == a.getFile(), "nao copiou a faixa");
+            expect (std::abs (deckB.tempoPercent() - 3.0) < 0.01, "tempo " + juce::String (deckB.tempoPercent(), 2));
+            expect (std::abs (b.getPosition() - a.getPosition()) < 0.05,
+                    "A em " + juce::String (a.getPosition(), 3) + ", B em " + juce::String (b.getPosition(), 3));
+            expect (b.isPlaying(), "B nao comecou a tocar junto");
+
+            a.stop();
+            b.stop();
+            a.output().releaseResources();
+            b.output().releaseResources();
+        }
+
+        thread.stopThread (2000);
+    }
+};
+
 static MapTests mapTests;
 static ControllerTests controllerTests;
 static DeckSpeechTests deckSpeechTests;
@@ -1427,6 +1573,7 @@ static AudioCardTests audioCardTests;
 static ConfigTests configTests;
 static SamplerTests samplerTests;
 static M4aTests m4aTests;
+static QuantizeTests quantizeTests;
 
 //==============================================================================
 class ConsoleRunner : public juce::UnitTestRunner

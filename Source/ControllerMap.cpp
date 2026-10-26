@@ -53,6 +53,8 @@ namespace
             button ("sync" + s,       "Sync" + n,                    Act::sync, d);
             button ("temporeset" + s, T ("Tempo no original") + n,   Act::tempoReset, d);
             button ("unload" + s,     T ("Tirar a faixa do deck") + n, Act::unload, d);
+            button ("reanalyse" + s,  T ("Analisar o BPM de novo") + n, Act::reanalyse, d);
+            button ("clone" + s,      T ("Copiar a faixa do outro deck") + n, Act::cloneDeck, d);
             button ("metronome" + s,  T ("Metrônomo") + n,           Act::metronome, d);
             button ("bpmhalf" + s,    T ("BPM pela metade") + n,     Act::bpmHalf, d);
             button ("bpmdouble" + s,  T ("BPM em dobro") + n,        Act::bpmDouble, d);

@@ -56,6 +56,10 @@ namespace cafdj
         std::function<void (int deck)> resetTempo;
         /** Tira a faixa do deck (segurar o Load por meio segundo). Nao tira a que esta tocando. */
         std::function<void (int deck)> unload;
+        /** Analisa o BPM da faixa de novo. */
+        std::function<void (int deck)> reanalyse;
+        /** "Doubles" (Load duas vezes seguidas): a faixa do outro deck, no mesmo ponto. */
+        std::function<void (int deck)> cloneDeck;
         /** Uma controladora acabou de ser ligada (o CAF-DJ confere se deve usar a placa de som dela). */
         std::function<void()> controllerConnected;
         /** Shift + jog: busca rapida. */
@@ -134,6 +138,8 @@ namespace cafdj
             bool killed[2][3] = {};
             double eqBefore[2][3] = { { 0.5, 0.5, 0.5 }, { 0.5, 0.5, 0.5 } };
             double loadDownAt[2] = { -1.0, -1.0 };     // quando o Load foi apertado (segurar = tirar a faixa)
+            double lastLoadAt[2] = { -1.0, -1.0 };     // ultimo Load rapido (dois seguidos = copiar o outro deck)
+            double lastVolume[2] = { -1.0, -1.0 };     // fader start: onde o fader de volume estava (-1 = ainda nao sabe)
         };
 
         struct Light { int status, data1, onValue; int what, deck, param; };
@@ -160,6 +166,8 @@ namespace cafdj
 
         /** Load apertado e solto: rapido carrega, segurado por meio segundo tira a faixa do deck. */
         void loadButton (int deck, bool pressed, DeviceState&);
+        /** Fader start (opcao da Controladora): subir o fader do zero da Play; descer ate o zero volta ao cue. */
+        void volumeMoved (int deck, double value01, bool quiet, DeviceState&);
 
         void openOther (const juce::MidiDeviceInfo&);
         void closeOther (OtherDevice&, bool speak);
