@@ -305,6 +305,12 @@ public:
         hub.simulateMessage (rmx, note (0x90, 0x32));
         expect (rec.calls == juce::StringArray ({ "play 0", "play 1" }), "RMX 2 fez: " + rec.text());
 
+        beginTest ("Hercules RMX 2: SOURCE e o tap de cada deck");
+        rec.calls.clear();
+        hub.simulateMessage (rmx, note (0x90, 0x2b));
+        hub.simulateMessage (rmx, note (0x90, 0x3c));
+        expect (rec.calls == juce::StringArray ({ "tap 0", "tap 1" }), "RMX 2 SOURCE fez: " + rec.text());
+
         beginTest ("DDJ-FLX4: Play, crossfader de 14 bits e pads de Beat Loop");
         rec.calls.clear();
         hub.simulateMessage (flx, note (0x90, 0x0B));
@@ -1512,6 +1518,23 @@ public:
             expect (std::abs (loop.loopStart() - 2.1) < 0.002 && std::abs (loop.loopEnd() - 3.1) < 0.002,
                     "loop de " + juce::String (loop.loopStart(), 3) + " a " + juce::String (loop.loopEnd(), 3));
             loop.cancel();
+
+            beginTest ("Loop manual: tamanho musical mais perto (1, 2, 4, 8, 16 ou 32 batidas)");
+            {
+                struct Case { double out; double beats; };
+                // Loop In em 2,1; o LOOP OUT depois de 3, 5, 6, 7 e 12 batidas.
+                for (auto c : { Case { 2.1 + 3 * 0.5, 4 }, Case { 2.1 + 5 * 0.5, 4 }, Case { 2.1 + 6 * 0.5, 4 },
+                                Case { 2.1 + 7 * 0.5, 8 }, Case { 2.1 + 12 * 0.5, 8 }, Case { 2.1 + 13 * 0.5, 16 } })
+                {
+                    a.setPosition (2.1);
+                    deckA.loopIn();
+                    a.setPosition (c.out);
+                    deckA.loopOut();
+                    expect (std::abs (loop.length() - c.beats * 0.5) < 0.002,
+                            juce::String ((c.out - 2.1) / 0.5, 0) + " batidas viraram " + juce::String (loop.length() / 0.5, 2));
+                    loop.cancel();
+                }
+            }
 
             beginTest ("Loop pelos pads: em batidas, comecando na batida");
             a.setPosition (5.07);       // batida mais perto: 5,1

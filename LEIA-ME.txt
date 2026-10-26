@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.31.1 - protótipo
+Versão 0.32 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -475,6 +475,14 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.32:
+- Quantize ligado: o loop manual (Loop In e Loop Out) fica com o tamanho
+  musical mais perto: 1, 2, 4, 8, 16 ou 32 batidas (de 3 a 6 batidas vira 4,
+  de 7 a 12 vira 8...).
+- Hercules RMX 2: o botão SOURCE de cada deck é o tap. Ao conectar, a RMX 2
+  informa a posição de todos os faders e knobs (o volume, o tempo e o EQ já
+  começam como estão na mesa).
 
 Novidades da 0.31:
 - Analisar o BPM de novo: um atalho só, Ctrl+Shift+B, que analisa as faixas

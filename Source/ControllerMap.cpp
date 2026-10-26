@@ -220,6 +220,10 @@ namespace
             m.push_back (e (C, c.fxMix, Act::echoTime, d, 0, Style::relative));
         }
 
+        // SOURCE de cada deck: tap (como o parceiro de testes ensinou no Mappers).
+        m.push_back (e (N, 0x2b, Act::tap, 0));
+        m.push_back (e (N, 0x3c, Act::tap, 1));
+
         m.push_back (e (C, 0x44, Act::masterVolume, 0, 0, Style::msb14));
         m.push_back (e (C, 0x45, Act::masterVolume, 0, 0, Style::lsb14));
         m.push_back (e (C, 0x46, Act::headMix, 0, 0, Style::msb14));

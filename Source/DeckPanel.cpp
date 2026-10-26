@@ -242,6 +242,20 @@ namespace
         return b.anchor + std::round ((position - b.anchor) / period) * period;
     }
 
+    /** Loop manual com Quantize: o tamanho "musical" mais perto (1, 2, 4, 8, 16 ou 32 batidas).
+        Apertou depois de 3 a 6 batidas: 4. De 7 a 12: 8. De 13 a 24: 16. Mais: 32. */
+    double musicalBeats (double rawBeats)
+    {
+        const int n = juce::roundToInt (rawBeats);
+
+        if (n <= 1)  return 1.0;
+        if (n == 2)  return 2.0;
+        if (n <= 6)  return 4.0;
+        if (n <= 12) return 8.0;
+        if (n <= 24) return 16.0;
+        return 32.0;
+    }
+
     juce::String beatsText (double beats)
     {
         if (std::abs (beats - std::round (beats)) < 0.01)
@@ -310,7 +324,7 @@ void DeckPanel::loopOut()
     if (Settings::loopQuantize() && engine.getBeats().known())
     {
         const double period = engine.getBeats().period();
-        const double beats = juce::jmax (1.0, std::round (length / period));
+        const double beats = musicalBeats (length / period);
         const double end = pendingLoopIn + beats * period;
         const double now = engine.getPosition();
 

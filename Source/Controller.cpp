@@ -1217,6 +1217,11 @@ void ControllerHub::openOther (const juce::MidiDeviceInfo& info)
     }
     else if (dev->model == "Hercules DJ Console RMX 2")
     {
+        // Pede a posicao de todos os faders e knobs (mensagem da definicao do VirtualDJ para a RMX2):
+        // assim o volume, o tempo e o EQ ja comecam como estao na mesa.
+        if (dev->output != nullptr)
+            dev->output->sendMessageNow (juce::MidiMessage (0xB0, 0x7F, 0x00));
+
         const int play[2] = { 0x21, 0x32 }, cue[2] = { 0x22, 0x33 }, pfl[2] = { 0x2e, 0x3f },
                   hc[2] = { 0x09, 0x19 }, kill[2] = { 0x28, 0x39 };
 
