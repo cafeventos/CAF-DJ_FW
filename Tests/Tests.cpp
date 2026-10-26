@@ -1537,6 +1537,23 @@ public:
                 }
             }
 
+            beginTest ("Registro dos loops (loops.txt) com o antes, o depois e a fala");
+            {
+                const auto logFile = Settings::dataFolder().getChildFile ("loops.txt");
+                logFile.deleteFile();
+                a.setPosition (2.1);
+                deckA.loopIn();
+                a.setPosition (3.1);
+                deckA.loopOut();
+                deckA.reloopExit();
+                const auto lines = juce::StringArray::fromLines (logFile.loadFileAsString().trim());
+                expect (lines.size() == 3, "linhas: " + juce::String (lines.size()));
+                expect (lines[0].contains ("LOOP IN") && lines[0].contains ("inicio pendente 2,10 s"), lines[0]);
+                expect (lines[1].contains ("LOOP OUT") && lines[1].contains ("loop 2,10 s a 3,10 s"), lines[1]);
+                expect (lines[2].contains ("RELOOP/EXIT") && lines[2].contains ("falou: Loop A Off"), lines[2]);
+                loop.cancel();
+            }
+
             beginTest ("Loop pelos pads: em batidas, comecando na batida");
             a.setPosition (5.07);       // batida mais perto: 5,1
             spoken().clear();

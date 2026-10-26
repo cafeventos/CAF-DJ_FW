@@ -132,6 +132,18 @@ namespace cafdj
         std::unique_ptr<juce::FileChooser> chooser;
         bool warnedThirtySeconds = false;
         double pendingLoopIn = -1.0;
+
+        /** Registro dos loops (%APPDATA%\\CAF-DJ\\loops.txt): cada Loop In, Loop Out, Reloop e pad de loop,
+            com o estado antes e depois e o que foi falado. Para achar problemas que so acontecem as vezes. */
+        struct LoopLog
+        {
+            LoopLog (DeckPanel& p, const juce::String& action);
+            ~LoopLog();
+            DeckPanel& panel;
+            juce::String action, before;
+            int spokenBefore;
+        };
+        juce::String loopState() const;
         juce::Array<double> tapTimes, tapPositions;
         double gridShiftMs = 0.0;
         bool cuePreviewing = false, playDuringPreview = false;

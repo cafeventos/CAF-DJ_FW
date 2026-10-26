@@ -269,8 +269,52 @@ namespace
     }
 }
 
+juce::String DeckPanel::loopState() const
+{
+    auto secs = [] (double s) { return juce::String (s, 2).replaceCharacter ('.', ',') + " s"; };
+    const auto& loop = engine.getLoop();
+    juce::String s = "pos " + secs (engine.getPosition())
+                   + ", inicio pendente " + (pendingLoopIn >= 0.0 ? secs (pendingLoopIn) : juce::String ("-"))
+                   + ", loop ";
+
+    if (! loop.hasLoop() && ! loop.isActive())
+        s << "nenhum";
+    else
+        s << secs (loop.loopStart()) << " a " << secs (loop.loopEnd())
+          << (loop.isRepeating() ? " repetindo" : loop.isActive() ? " ligado (ainda nao voltou)" : " guardado");
+
+    return s;
+}
+
+DeckPanel::LoopLog::LoopLog (DeckPanel& p, const juce::String& a)
+    : panel (p), action (a), before (p.loopState()), spokenBefore (announcementCount())
+{
+}
+
+DeckPanel::LoopLog::~LoopLog()
+{
+    const auto beats = panel.engine.getBeats();
+    juce::String line;
+    line << juce::Time::getCurrentTime().formatted ("%d/%m %H:%M:%S") << "  Deck " << panel.letter << "  " << action
+         << "  | antes: " << before << "  | depois: " << panel.loopState()
+         << "  | falou: " << (announcementCount() != spokenBefore ? lastAnnouncement() : juce::String ("(nada)"))
+         << "  | quantize " << (Settings::loopQuantize() ? "sim" : "nao")
+         << ", BPM " << (beats.known() ? juce::String (beats.bpm, 1) : juce::String ("?"))
+         << ", falar loop in/out " << (Settings::speakLoopInOut() ? "sim" : "NAO")
+         << ", tocando " << (panel.engine.isPlaying() ? "sim" : "nao") << "\r\n";
+
+    auto f = Settings::dataFolder().getChildFile ("loops.txt");
+
+    if (f.getSize() > 300 * 1024)
+        f.deleteFile();     // nao deixa crescer sem fim
+
+    f.appendText (line, false, false, nullptr);
+}
+
 void DeckPanel::loopIn()
 {
+    LoopLog log (*this, "LOOP IN");
+
     if (! engine.isLoaded())
     {
         announce (name + T (" vazio."));
@@ -294,6 +338,7 @@ void DeckPanel::loopIn()
 
 void DeckPanel::loopOut()
 {
+    LoopLog log (*this, "LOOP OUT");
     if (! engine.isLoaded())
         return;
 
@@ -357,6 +402,7 @@ void DeckPanel::loopOut()
 
 void DeckPanel::reloopExit()
 {
+    LoopLog log (*this, "RELOOP/EXIT");
     if (! engine.isLoaded())
         return;
 
@@ -381,6 +427,7 @@ void DeckPanel::reloopExit()
 
 void DeckPanel::reloopAndStop()
 {
+    LoopLog log (*this, "SHIFT + RELOOP");
     if (! engine.isLoaded())
         return;
 
@@ -407,6 +454,7 @@ void DeckPanel::reloopAndStop()
 
 void DeckPanel::loopResize (double factor)
 {
+    LoopLog log (*this, factor < 1.0 ? "LOOP PELA METADE" : "LOOP EM DOBRO");
     if (! engine.isLoaded())
         return;
 
@@ -428,6 +476,7 @@ void DeckPanel::loopResize (double factor)
 
 void DeckPanel::autoLoop (double seconds)
 {
+    LoopLog log (*this, "PAD DE LOOP " + juce::String (seconds, 2));
     if (! engine.isLoaded())
     {
         announce (name + T (" vazio."));

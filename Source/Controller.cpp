@@ -529,6 +529,24 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
     {
         const int deck = chan;
 
+        // Registro dos loops: cada mensagem dos botoes de loop que chega da mesa (apertar e soltar).
+        if (data1 == 0x10 || data1 == 0x11 || data1 == 0x4D || data1 == 0x50 || data1 == 0x51 || data1 == 0x53)
+        {
+            const char* names[] = { "LOOP IN", "LOOP OUT", "RELOOP", "SHIFT+RELOOP", "CALL esquerda", "CALL direita" };
+            const int codes[] = { 0x10, 0x11, 0x4D, 0x50, 0x51, 0x53 };
+            juce::String button;
+
+            for (int i = 0; i < 6; ++i)
+                if (codes[i] == data1)
+                    button = names[i];
+
+            auto f = Settings::dataFolder().getChildFile ("loops.txt");
+            f.appendText (juce::Time::getCurrentTime().formatted ("%d/%m %H:%M:%S") + "  Deck " + deckLetter (deck)
+                          + "  MIDI da FLX4: " + button + (pressed ? " apertado" : " solto")
+                          + (quietTime ? " (ignorado: logo depois de conectar)" : "")
+                          + (shift[deck] ? " com Shift" : "") + "\r\n", false, false, nullptr);
+        }
+
         if (data1 == 0x3F)                           // SHIFT
         {
             shift[deck] = value > 0;

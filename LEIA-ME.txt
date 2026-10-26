@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.34 - protótipo
+Versão 0.34.1 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -477,6 +477,10 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 O QUE TESTAR E CONTAR
 
 Novidades da 0.34:
+- (0.34.1) Registro dos loops, para achar problemas: o arquivo loops.txt, na
+  pasta %APPDATA%\CAF-DJ, guarda cada aperto dos botões de loop que chega da
+  FLX4 e cada Loop In, Loop Out, Reloop e pad de loop, com o estado antes e
+  depois e o que foi falado.
 - Tom pelo som: faixas sem o tom gravado na tag (Beatport, rekordbox, Mixed
   In Key) têm o tom estimado pelo CAF-DJ ao carregar, sem travar nada. Quando
   a análise termina, ele fala "Deck A: Tom Lá menor, 8A" (se a opção "Informar

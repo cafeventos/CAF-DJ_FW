@@ -14,6 +14,10 @@ namespace cafdj
         interrupt = true corta a fala anterior (para comandos do DJ, que precisam ser imediatos). */
     void announce (const juce::String& text, bool interrupt = true);
 
+    /** A ultima fala e quantas houve desde que o programa abriu (para os registros de diagnostico). */
+    juce::String lastAnnouncement();
+    int announcementCount();
+
     /** So para os testes automaticos: tudo o que seria falado vai para esta funcao (e nada para o NVDA). */
     void setSpeechListener (std::function<void (const juce::String&)> listener);
 

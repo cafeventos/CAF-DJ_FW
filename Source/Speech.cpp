@@ -79,7 +79,15 @@ bool isNvdaConnected()
    #endif
 }
 
-namespace { std::function<void (const juce::String&)> speechListener; }
+namespace
+{
+    std::function<void (const juce::String&)> speechListener;
+    juce::String lastSpoken;
+    std::atomic<int> spokenCount { 0 };
+}
+
+juce::String lastAnnouncement()     { return lastSpoken; }
+int announcementCount()             { return spokenCount.load(); }
 
 void setSpeechListener (std::function<void (const juce::String&)> listener)
 {
@@ -89,6 +97,8 @@ void setSpeechListener (std::function<void (const juce::String&)> listener)
 void announce (const juce::String& text, bool interrupt)
 {
     DBG ("[fala] " << text);
+    lastSpoken = text;
+    ++spokenCount;
 
     if (speechListener)
     {
