@@ -1,3 +1,4 @@
+#include "AudioFormats.h"
 #include "AutoCaf.h"
 #include "Settings.h"
 #include "Speech.h"
@@ -8,7 +9,7 @@ namespace cafdj
 TrackDurations::TrackDurations()
     : juce::Thread ("CAF-DJ duracao das faixas")
 {
-    formats.registerBasicFormats();
+    registerAudioFormats (formats);
 }
 
 TrackDurations::~TrackDurations()

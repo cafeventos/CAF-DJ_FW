@@ -1,3 +1,4 @@
+#include "AudioFormats.h"
 #include "MainComponent.h"
 #include "Speech.h"
 #include "Dialogs.h"
@@ -136,7 +137,7 @@ MainComponent::MainComponent()
       deckB ("B", engineB, keysB, Palette::deckB()),
       mixerPanel (engineA, engineB, meter)
 {
-    formatManager.registerBasicFormats();
+    registerAudioFormats (formatManager);
     readAheadThread.startThread (juce::Thread::Priority::high);
 
 

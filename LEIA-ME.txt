@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.27 - protótipo
+Versão 0.28 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -473,6 +473,12 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.28:
+- Músicas M4A (as compradas no iTunes) tocam nos decks, no sampler e no
+  Auto-CAF, pelo decodificador do próprio Windows (nada a instalar). Também
+  abre .aac e .mp4 de áudio. Arquivos .m4p (com a proteção FairPlay da Apple,
+  de compras antigas) não abrem: baixe de novo pela sua conta da Apple.
 
 Novidades da 0.27:
 - Sampler (Config, seção Sampler):

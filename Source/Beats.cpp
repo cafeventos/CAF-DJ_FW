@@ -1,3 +1,4 @@
+#include "AudioFormats.h"
 #include "Beats.h"
 #include "Settings.h"
 #include "BPMDetect.h"
@@ -42,7 +43,7 @@ TrackBeats analyseNow (const juce::File& track, double knownBpm)
     {
         TrackBeats result;
         juce::AudioFormatManager formats;
-        formats.registerBasicFormats();
+        registerAudioFormats (formats);
         std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (track));
 
         if (reader == nullptr || reader->sampleRate <= 0.0)

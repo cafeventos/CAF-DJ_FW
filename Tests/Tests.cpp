@@ -19,6 +19,8 @@
 #include "SmartFader.h"
 #include "Theme.h"
 #include "AudioMemory.h"
+#include "AudioFormats.h"
+#include <thread>
 #include "AutoCaf.h"
 #include "Dialogs.h"
 #include "AutoCafPanel.h"
@@ -375,7 +377,7 @@ public:
     void runTest() override
     {
         juce::AudioFormatManager formats;
-        formats.registerBasicFormats();
+        registerAudioFormats (formats);
         juce::TimeSliceThread thread ("leitura");
         thread.startThread();
 
@@ -484,7 +486,7 @@ public:
         }
 
         juce::AudioFormatManager fm;
-        fm.registerBasicFormats();
+        registerAudioFormats (fm);
         juce::TimeSliceThread thread ("loop");
         thread.startThread();
         juce::AudioTransportSource transport;
@@ -726,7 +728,7 @@ public:
 
         beginTest ("Curvas do crossfader");
         juce::AudioFormatManager formats;
-        formats.registerBasicFormats();
+        registerAudioFormats (formats);
         juce::TimeSliceThread thread ("mixer");
         DeckEngine a (formats, thread), b (formats, thread);
         AudioMeter meter;
@@ -858,7 +860,7 @@ public:
     {
         beginTest ("Secoes do Config na ordem, com Auto-CAF e Audio dentro");
         juce::AudioFormatManager formats;
-        formats.registerBasicFormats();
+        registerAudioFormats (formats);
         juce::TimeSliceThread thread ("config");
         DeckEngine a (formats, thread), b (formats, thread);
         const DeckKeys keys { "Q", "W", "Ctrl+L", "A", "S", "D", "Z", "X", "1", "2" };
@@ -1206,7 +1208,7 @@ public:
         beginTest ("Secao Sampler: Loop, Sync, Modo dos pads e Quantize na tela");
         {
             juce::AudioFormatManager formats;
-            formats.registerBasicFormats();
+            registerAudioFormats (formats);
             juce::TimeSliceThread thread ("sampler ui");
             DeckEngine a (formats, thread), b (formats, thread);
             const DeckKeys keys { "Q", "W", "Ctrl+L", "A", "S", "D", "Z", "X", "1", "2" };
@@ -1242,6 +1244,129 @@ public:
     }
 };
 
+//==============================================================================
+// 10. M4A (musicas do iTunes), pelo Media Foundation do Windows
+//==============================================================================
+class M4aTests : public juce::UnitTest
+{
+public:
+    M4aTests() : juce::UnitTest ("M4A do iTunes", "CAF-DJ") {}
+
+    /** Quantas vezes por segundo o sinal cruza o zero subindo: a frequencia do tom. */
+    static double frequencyOf (const juce::AudioBuffer<float>& b, int channel, int from, int to, double rate)
+    {
+        int crossings = 0;
+
+        for (int i = from + 1; i < to; ++i)
+            if (b.getSample (channel, i - 1) < 0.0f && b.getSample (channel, i) >= 0.0f)
+                ++crossings;
+
+        return crossings * rate / (to - from);
+    }
+
+    void runTest() override
+    {
+        const auto file = juce::File (CAFDJ_TEST_FILES).getChildFile ("tom_440_880.m4a");
+
+        beginTest ("O arquivo de teste existe");
+        expect (file.existsAsFile(), "faltou " + file.getFullPathName());
+
+       #if ! JUCE_WINDOWS
+        logMessage ("  (M4A so e testado no Windows, onde fica o Media Foundation)");
+        return;
+       #else
+        juce::AudioFormatManager formats;
+        registerAudioFormats (formats);
+
+        beginTest ("Abre o M4A: taxa, canais e duracao");
+        std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (file));
+        expect (reader != nullptr, "o M4A nao abriu");
+
+        if (reader == nullptr)
+            return;
+
+        expectEquals ((int) reader->sampleRate, 44100);
+        expectEquals ((int) reader->numChannels, 2);
+        const double seconds = reader->lengthInSamples / reader->sampleRate;
+        expect (std::abs (seconds - 3.0) < 0.1, "duracao " + juce::String (seconds, 3));
+
+        beginTest ("O som sai certo: 440 Hz na esquerda e 880 Hz na direita");
+        const int total = (int) reader->lengthInSamples;
+        juce::AudioBuffer<float> all (2, total);
+        all.clear();
+        reader->read (&all, 0, total, 0, true, true);
+        const double rate = reader->sampleRate;
+        const double left = frequencyOf (all, 0, (int) (0.5 * rate), (int) (2.5 * rate), rate);
+        const double right = frequencyOf (all, 1, (int) (0.5 * rate), (int) (2.5 * rate), rate);
+        expect (std::abs (left - 440.0) < 5.0, "esquerda " + juce::String (left, 1) + " Hz");
+        expect (std::abs (right - 880.0) < 5.0, "direita " + juce::String (right, 1) + " Hz");
+        expect (all.getRMSLevel (0, (int) (0.5 * rate), (int) (2.0 * rate)) > 0.02f, "som baixo demais");
+
+        beginTest ("Pular para o meio da faixa (como o Cue e os hot cues fazem)");
+        {
+            std::unique_ptr<juce::AudioFormatReader> jumper (formats.createReaderFor (file));
+            const int at = (int) (1.5 * rate), n = 4096;
+            juce::AudioBuffer<float> piece (2, n);
+            jumper->read (&piece, 0, n, at, true, true);
+            float worst = 0.0f;
+
+            for (int ch = 0; ch < 2; ++ch)
+                for (int i = 0; i < n; ++i)
+                    worst = juce::jmax (worst, std::abs (piece.getSample (ch, i) - all.getSample (ch, at + i)));
+
+            expect (worst < 0.02f, "depois do pulo, o som difere ate " + juce::String (worst, 4));
+
+            // E volta para o comeco.
+            juce::AudioBuffer<float> start (2, n);
+            jumper->read (&start, 0, n, (int) (0.2 * rate), true, true);
+            float worstStart = 0.0f;
+
+            for (int i = 0; i < n; ++i)
+                worstStart = juce::jmax (worstStart, std::abs (start.getSample (0, i) - all.getSample (0, (int) (0.2 * rate) + i)));
+
+            expect (worstStart < 0.02f, "voltando ao comeco, difere ate " + juce::String (worstStart, 4));
+        }
+
+        beginTest ("Leitura em pedacos pequenos, em outra thread (como o deck le)");
+        {
+            std::unique_ptr<juce::AudioFormatReader> threaded (formats.createReaderFor (file));
+            juce::AudioBuffer<float> got (2, total);
+            got.clear();
+
+            std::thread worker ([&]
+            {
+                for (int pos = 0; pos < total; pos += 441)
+                    threaded->read (&got, pos, juce::jmin (441, total - pos), pos, true, true);
+            });
+            worker.join();
+
+            float worst = 0.0f;
+
+            for (int i = 0; i < total; ++i)
+                worst = juce::jmax (worst, std::abs (got.getSample (0, i) - all.getSample (0, i)));
+
+            expect (worst < 0.001f, "em pedacos, o som difere ate " + juce::String (worst, 4) + " (buraco ou repeticao)");
+        }
+
+        beginTest ("O deck carrega a faixa M4A");
+        {
+            juce::TimeSliceThread thread ("m4a");
+            thread.startThread();
+            {
+                DeckEngine engine (formats, thread);
+                const DeckKeys keys { "Q", "W", "Ctrl+L", "A", "S", "D", "Z", "X", "1", "2" };
+                DeckPanel deck ("A", engine, keys, Palette::deckA());
+                spoken().clear();
+                deck.loadFromLibrary (file);
+                expect (engine.isLoaded(), "o deck nao carregou: " + spokenText());
+                expect (std::abs (engine.getLength() - 3.0) < 0.1, "duracao no deck " + juce::String (engine.getLength(), 2));
+            }
+            thread.stopThread (2000);
+        }
+       #endif
+    }
+};
+
 static MapTests mapTests;
 static ControllerTests controllerTests;
 static DeckSpeechTests deckSpeechTests;
@@ -1251,6 +1376,7 @@ static MixerTests mixerTests;
 static AudioCardTests audioCardTests;
 static ConfigTests configTests;
 static SamplerTests samplerTests;
+static M4aTests m4aTests;
 
 //==============================================================================
 class ConsoleRunner : public juce::UnitTestRunner

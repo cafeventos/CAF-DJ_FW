@@ -1,4 +1,5 @@
 // Secoes Sampler e Mappers da tela Config.
+#include "AudioFormats.h"
 #include "Dialogs.h"
 #include "Settings.h"
 #include "Speech.h"
@@ -335,7 +336,7 @@ void ConfigPanel::SamplerPage::refresh (int selectRow)
     // Duracao de cada som (le so o cabecalho do arquivo).
     durations.clearQuick();
     juce::AudioFormatManager formats;
-    formats.registerBasicFormats();
+    registerAudioFormats (formats);
 
     for (auto& f : files)
     {
@@ -375,7 +376,7 @@ void ConfigPanel::SamplerPage::loadFiles()
         return;
 
     chooser = std::make_unique<juce::FileChooser> (T ("Sampler: escolha os sons"), Settings::musicFolder(),
-                                                   "*.mp3;*.wav;*.flac;*.ogg;*.aif;*.aiff;*.m4a;*.wma");
+                                                   "*.mp3;*.wav;*.flac;*.ogg;*.aif;*.aiff;*.m4a;*.aac;*.mp4;*.wma");
 
     chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles
                               | juce::FileBrowserComponent::canSelectMultipleItems,

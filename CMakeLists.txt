@@ -67,7 +67,8 @@ set(CAFDJ_SOURCES
     Source/Tags.cpp
     Source/Sampler.cpp
     Source/Library.cpp
-    Source/Speech.cpp)
+    Source/Speech.cpp
+    Source/AudioFormats.cpp)
 
 target_sources(CAFDJ PRIVATE Source/Main.cpp ${CAFDJ_SOURCES})
 
@@ -108,6 +109,8 @@ juce_add_console_app(CAFDJTests
 juce_generate_juce_header(CAFDJTests)
 target_sources(CAFDJTests PRIVATE Tests/Tests.cpp ${CAFDJ_SOURCES})
 target_include_directories(CAFDJTests PRIVATE Source)
+# Arquivos de teste (um M4A pequeno, por exemplo), lidos direto da pasta do codigo.
+target_compile_definitions(CAFDJTests PRIVATE CAFDJ_TEST_FILES="${CMAKE_CURRENT_SOURCE_DIR}/Tests/arquivos")
 
 target_compile_definitions(CAFDJTests PRIVATE
     JUCE_DISPLAY_SPLASH_SCREEN=0

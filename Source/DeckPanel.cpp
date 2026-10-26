@@ -140,7 +140,7 @@ void DeckPanel::chooseFile()
 {
     chooser = std::make_unique<juce::FileChooser> (T ("Carregar faixa no ") + name,
                                                    Settings::musicFolder(),
-                                                   "*.mp3;*.wav;*.flac;*.ogg;*.aif;*.aiff;*.m4a;*.wma");
+                                                   "*.mp3;*.wav;*.flac;*.ogg;*.aif;*.aiff;*.m4a;*.aac;*.mp4;*.wma");
 
     chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
                           [this] (const juce::FileChooser& fc)

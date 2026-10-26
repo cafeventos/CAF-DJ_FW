@@ -8,7 +8,7 @@ namespace cafdj
 //==============================================================================
 bool LibraryBrowser::isAudioFile (const juce::File& f)
 {
-    return f.hasFileExtension ("mp3;wav;flac;ogg;aif;aiff;m4a;wma");
+    return f.hasFileExtension ("mp3;wav;flac;ogg;aif;aiff;m4a;aac;mp4;wma");
 }
 
 void LibraryBrowser::ensureScanned()

@@ -1,3 +1,4 @@
+#include "AudioFormats.h"
 #include "Sampler.h"
 #include "Settings.h"
 #include "Speech.h"
@@ -171,7 +172,7 @@ Sampler::Sampler()
 {
     currentSampler = this;
     streamDelay.fill (-1);
-    formats.registerBasicFormats();
+    registerAudioFormats (formats);
     // Tom e volume voltam ao padrao sempre que o CAF-DJ abre (tom original, volume 80%).
     lastVolume = volume.load();
     diskThread.startThread (juce::Thread::Priority::high);
@@ -204,7 +205,7 @@ juce::File Sampler::folder() const
 juce::Array<juce::File> Sampler::folderFiles() const
 {
     auto files = folder().findChildFiles (juce::File::findFiles | juce::File::ignoreHiddenFiles, false,
-                                          "*.wav;*.mp3;*.flac;*.ogg;*.aif;*.aiff;*.m4a;*.wma");
+                                          "*.wav;*.mp3;*.flac;*.ogg;*.aif;*.aiff;*.m4a;*.aac;*.mp4;*.wma");
     std::sort (files.begin(), files.end(), [] (const juce::File& x, const juce::File& y)
                { return x.getFileName().compareNatural (y.getFileName()) < 0; });
     return files;
