@@ -1353,6 +1353,20 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
     // Botoes: so ao apertar (o Cue tambem ao soltar, como no CDJ).
     if (e.style == Style::button)
     {
+        // Registro dos loops: os botoes de loop de qualquer controladora (apertar e soltar).
+        if (e.act == Act::loopIn || e.act == Act::loopOut || e.act == Act::reloop || e.act == Act::autoLoop
+            || e.act == Act::loopHalf || e.act == Act::loopDouble)
+        {
+            const char* name = e.act == Act::loopIn ? "LOOP IN" : e.act == Act::loopOut ? "LOOP OUT"
+                             : e.act == Act::reloop ? "RELOOP" : e.act == Act::autoLoop ? "PAD DE LOOP"
+                             : e.act == Act::loopHalf ? "LOOP PELA METADE" : "LOOP EM DOBRO";
+            auto f = Settings::dataFolder().getChildFile ("loops.txt");
+            f.appendText (juce::Time::getCurrentTime().formatted ("%d/%m %H:%M:%S") + "  Deck " + L
+                          + "  MIDI da controladora: " + name + " (" + ControllerMap::describeMidi (status, data1) + ")"
+                          + (value > 0 ? " apertado" : " solto") + (quiet ? " (ignorado: logo depois de conectar)" : "")
+                          + (e.user ? ", mapeamento do usuario" : "") + "\r\n", false, false, nullptr);
+        }
+
         if (e.act == Act::load && ! quiet)
         {
             loadButton (d, value > 0, st);
