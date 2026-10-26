@@ -210,6 +210,7 @@ namespace
         {
             // Volta um pouco antes (os quadros do AAC): o que vier antes do ponto e descartado pelo laco acima.
             const auto target = juce::jmax ((juce::int64) 0, sample - 4096);
+            seekTarget = target;
             PROPVARIANT pos;
             InitPropVariantFromInt64 ((LONGLONG) ((double) target * 1.0e7 / sampleRate), &pos);
             const auto hr = reader->SetCurrentPosition (GUID_NULL, pos);
@@ -261,8 +262,13 @@ namespace
 
                         // Depois de um pulo, a posicao vem do tempo do quadro; seguindo em frente, emenda
                         // exatamente no fim do trecho anterior (sem buraco nem repeticao por arredondamento).
-                        if (afterSeek || chunkStart < 0)
+                        if (afterSeek && seekTarget <= 0)
                             chunkStart = (juce::int64) std::llround ((double) timestamp * sampleRate / 1.0e7);
+                        else if (afterSeek && seekTarget > 0)
+                            // Depois de um pulo, o decodificador AAC do Windows entrega o primeiro quadro com o
+                            // tempo do quadro anterior (medido: exatamente um quadro, 1024 amostras, adiantado).
+                            // O quadro que sai e o seguinte ao do tempo informado.
+                            chunkStart = (juce::int64) std::llround ((double) timestamp * sampleRate / 1.0e7) + frames;
                         else
                             chunkStart += chunkFrames;
 
@@ -288,6 +294,7 @@ namespace
         juce::int64 chunkStart = -1;
         int chunkFrames = 0;
         bool atEnd = false, ok = false, afterSeek = true;
+        juce::int64 seekTarget = 0;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MediaFoundationReader)
     };
