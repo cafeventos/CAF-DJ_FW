@@ -1,5 +1,6 @@
 #include "DeckEngine.h"
 #include "Speech.h"
+#include "KeyDetect.h"
 
 namespace cafdj
 {
@@ -42,6 +43,7 @@ bool DeckEngine::load (const juce::File& file)
 
     // BPM e tom das tags do arquivo, e o BPM e grid guardados desta faixa (se ja foi analisada antes).
     tags = Tags::read (file);
+    detectedKey = tags.key.isEmpty() ? KeyDetect::cached (file) : juce::String();
     TrackBeats b;
     Beats::load (file, b);
 
@@ -64,6 +66,7 @@ void DeckEngine::unload()
     currentFile = juce::File();
     hotCues.fill (-1.0);
     tags = TrackTags();
+    detectedKey.clear();
     beatBpm.store (0.0);
     beatAnchor.store (0.0);
     metronome.store (false);

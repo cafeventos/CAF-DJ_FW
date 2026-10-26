@@ -102,6 +102,9 @@ namespace cafdj
         void setBeats (const TrackBeats& b);
         /** BPM e tom gravados no arquivo (tags da Beatport, Rekordbox, Mixed In Key...). */
         const TrackTags& getTags() const            { return tags; }
+        /** O tom da faixa: o da tag; sem tag, o estimado pelo som (KeyDetect). Vazio = desconhecido. */
+        juce::String getKey() const                 { return tags.key.isNotEmpty() ? tags.key : detectedKey; }
+        void setDetectedKey (const juce::String& k) { detectedKey = k; }
 
         /** BPM que esta saindo agora (com o tempo e o empurrao do jog). */
         double currentBpm() const                   { return beatBpm.load() * playRatio.load(); }
@@ -148,6 +151,7 @@ namespace cafdj
         std::atomic<double> beatBpm { 0.0 }, beatAnchor { 0.0 };
         std::atomic<bool> beatFromTap { false }, metronome { false };
         TrackTags tags;
+        juce::String detectedKey;
         bool scrubbing = false;
         double scrubPosition = 0.0, scrubUntilMs = 0.0;
 

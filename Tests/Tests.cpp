@@ -20,6 +20,7 @@
 #include "Theme.h"
 #include "AudioMemory.h"
 #include "AudioFormats.h"
+#include "KeyDetect.h"
 #include <thread>
 #include "AutoCaf.h"
 #include "Dialogs.h"
@@ -1682,6 +1683,64 @@ public:
     }
 };
 
+//==============================================================================
+// 13. Deteccao do tom pelo som
+//==============================================================================
+class KeyTests : public juce::UnitTest
+{
+public:
+    KeyTests() : juce::UnitTest ("Tom pelo som", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        beginTest ("Acordes de La menor, Do maior, Fa sustenido menor e Mi bemol maior");
+
+        // Notas MIDI: 57 = La2, 60 = Do3 ... (baixo na oitava de baixo, acorde em cima).
+        struct Case { const char* name; std::vector<std::vector<int>> chords; const char* expected; };
+        const Case cases[] = {
+            { "tom_am.wav",  { { 45, 57, 60, 64 }, { 50, 62, 65, 69 }, { 52, 64, 67, 71 }, { 45, 57, 60, 64 } }, "Am" },    // Am Dm Em Am
+            { "tom_c.wav",   { { 48, 60, 64, 67 }, { 53, 65, 69, 72 }, { 55, 67, 71, 74 }, { 48, 60, 64, 67 } }, "C" },     // C F G C
+            { "tom_fsm.wav", { { 42, 54, 57, 61 }, { 47, 59, 62, 66 }, { 49, 61, 64, 68 }, { 42, 54, 57, 61 } }, "F#m" },   // F#m Bm C#m F#m
+            { "tom_eb.wav",  { { 51, 63, 67, 70 }, { 56, 68, 72, 75 }, { 58, 70, 74, 77 }, { 51, 63, 67, 70 } }, "D#" },    // Eb Ab Bb Eb
+        };
+
+        for (auto& c : cases)
+        {
+            auto file = testRoot().getChildFile (c.name);
+            file.deleteFile();
+            {
+                juce::WavAudioFormat fmt;
+                std::unique_ptr<juce::AudioFormatWriter> w (fmt.createWriterFor (new juce::FileOutputStream (file), 44100, 2, 16, {}, 0));
+                const int n = 36 * 44100, chordLength = 3 * 44100;
+                juce::AudioBuffer<float> b (2, n);
+
+                for (int i = 0; i < n; ++i)
+                {
+                    const auto& chord = c.chords[(size_t) ((i / chordLength) % (int) c.chords.size())];
+                    const double t = i / 44100.0;
+                    double v = 0.0;
+
+                    for (int note : chord)
+                        for (int h = 1; h <= 5; ++h)
+                            v += std::sin (juce::MathConstants<double>::twoPi * 440.0 * std::pow (2.0, (note - 69) / 12.0) * h * t) / h;
+
+                    b.setSample (0, i, (float) (0.05 * v));
+                    b.setSample (1, i, (float) (0.05 * v));
+                }
+
+                w->writeFromAudioSampleBuffer (b, 0, n);
+            }
+
+            const auto key = KeyDetect::analyseNow (file);
+            expectEquals (key, juce::String (c.expected), c.name);
+        }
+
+        beginTest ("O tom estimado sai na fala como o da tag");
+        expectEquals (Tags::keyForSpeech ("F#m"), juce::String::fromUTF8 ("Fá sustenido menor, 11A"));
+        expectEquals (Tags::keyForSpeech ("D#"), juce::String::fromUTF8 ("Mi bemol maior, 5B"));
+    }
+};
+
 static MapTests mapTests;
 static ControllerTests controllerTests;
 static DeckSpeechTests deckSpeechTests;
@@ -1694,6 +1753,7 @@ static SamplerTests samplerTests;
 static M4aTests m4aTests;
 static QuantizeTests quantizeTests;
 static SyncTests syncTests;
+static KeyTests keyTests;
 
 //==============================================================================
 class ConsoleRunner : public juce::UnitTestRunner

@@ -2,6 +2,7 @@
 #include "MainComponent.h"
 #include "HotCues.h"
 #include "Beats.h"
+#include "KeyDetect.h"
 #include "Settings.h"
 
 namespace cafdj
@@ -59,6 +60,7 @@ namespace cafdj
             mainWindow = nullptr;
             HotCues::shutdown();
             Beats::shutdown();
+            KeyDetect::shutdown();
             Settings::shutdown();
         }
 

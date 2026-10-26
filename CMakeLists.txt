@@ -68,7 +68,8 @@ set(CAFDJ_SOURCES
     Source/Sampler.cpp
     Source/Library.cpp
     Source/Speech.cpp
-    Source/AudioFormats.cpp)
+    Source/AudioFormats.cpp
+    Source/KeyDetect.cpp)
 
 target_sources(CAFDJ PRIVATE Source/Main.cpp ${CAFDJ_SOURCES})
 
@@ -94,6 +95,7 @@ target_link_libraries(CAFDJ
         juce::juce_audio_formats
         juce::juce_audio_basics
         juce::juce_gui_basics
+        juce::juce_dsp
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_warning_flags)
@@ -133,5 +135,6 @@ target_link_libraries(CAFDJTests
         juce::juce_audio_formats
         juce::juce_audio_basics
         juce::juce_gui_basics
+        juce::juce_dsp
     PUBLIC
         juce::juce_recommended_config_flags)

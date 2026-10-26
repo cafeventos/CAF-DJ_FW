@@ -3,6 +3,7 @@
 #include "Settings.h"
 #include "Beats.h"
 #include "Tags.h"
+#include "KeyDetect.h"
 
 namespace cafdj
 {
@@ -468,8 +469,8 @@ double DeckPanel::outputLatencySeconds = 0.0;
 
 juce::String DeckPanel::keyText() const
 {
-    // Tom da tag do arquivo: ". Tom Lá menor, 8A"
-    const auto& key = engine.getTags().key;
+    // Tom da tag do arquivo (ou estimado pelo som): ". Tom Lá menor, 8A"
+    const auto key = engine.getKey();
 
     if (key.isEmpty())
         return {};
@@ -792,6 +793,23 @@ bool DeckPanel::loadFile (const juce::File& file)
         clearTaps();
         updatePlayButton();
         refresh();
+
+        // Tom: sem tag (e sem analise guardada), estima pelo som, sem travar nada.
+        if (engine.getKey().isEmpty())
+        {
+            juce::Component::SafePointer<DeckPanel> safe (this);
+
+            KeyDetect::analyse (file, [safe, file] (juce::String key)
+            {
+                if (safe == nullptr || safe->engine.getFile() != file || key.isEmpty())
+                    return;
+
+                safe->engine.setDetectedKey (key);
+
+                if (Settings::speakKeyOnLoad())
+                    announce (safe->name + ":" + safe->keyText().fromFirstOccurrenceOf (".", false, false), false);
+            });
+        }
 
         // BPM e grid: se a faixa ainda nao foi analisada, analisa sem travar nada.
         // Com BPM na tag do arquivo, a analise so procura onde caem as batidas (o BPM e o da tag).

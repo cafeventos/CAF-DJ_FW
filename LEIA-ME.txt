@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.33 - protótipo
+Versão 0.34 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -475,6 +475,14 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.34:
+- Tom pelo som: faixas sem o tom gravado na tag (Beatport, rekordbox, Mixed
+  In Key) têm o tom estimado pelo CAF-DJ ao carregar, sem travar nada. Quando
+  a análise termina, ele fala "Deck A: Tom Lá menor, 8A" (se a opção "Informar
+  o tom da faixa ao carregá-la" estiver marcada). O resultado fica guardado:
+  da próxima vez, o tom já sai junto com o carregamento. O tom da tag continua
+  valendo mais. A estimativa acerta a maioria das faixas, mas não todas.
 
 Novidades da 0.33:
 - Sync com as batidas alinhadas: além de igualar o BPM, os bumbos das duas
