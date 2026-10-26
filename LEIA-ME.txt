@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.30 - protótipo
+Versão 0.31 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -476,8 +476,18 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 O QUE TESTAR E CONTAR
 
+Novidades da 0.31:
+- Analisar o BPM de novo: um atalho só, Ctrl+Shift+B, que analisa as faixas
+  carregadas (uma ou as duas). O Shift + seta esquerda do BEAT FX da FLX4 faz
+  o mesmo. (O Ctrl+Shift+F ficou livre.)
+- Quantize ligado: os pads de Beat Loop falam o tamanho ("Loop A, 4 batidas").
+- Beat Jump com o deck parado fala quanto pulou e onde ficou ("Mais 8
+  batidas, 0:04").
+- LOOP OUT com um loop já ligado avisa "Loop A já está ligado", em vez de
+  pedir o Loop In.
+
 Novidades da 0.30:
-- Analisar o BPM de novo: Ctrl+Shift+F (Deck A) e Ctrl+Shift+B (Deck B), ou
+- Analisar o BPM de novo (na 0.31 virou um atalho só, Ctrl+Shift+B), ou
   Shift + seta esquerda do BEAT FX na FLX4 (se não responder, ensine no
   Mappers a ação "Analisar o BPM de novo"). Esquece o BPM guardado,
   inclusive o do tap, e analisa a faixa outra vez.

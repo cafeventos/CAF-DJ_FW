@@ -284,7 +284,10 @@ void DeckPanel::loopOut()
 
     if (pendingLoopIn < 0.0)
     {
-        announce (T ("Marque o Loop In primeiro, ") + letter);
+        if (engine.getLoop().isActive())
+            announce (T ("Loop ") + letter + T (" já está ligado. Reloop sai do loop"));
+        else
+            announce (T ("Marque o Loop In primeiro, ") + letter);
         return;
     }
 
@@ -437,6 +440,8 @@ void DeckPanel::autoLoop (double seconds)
     // Loop pelos pads: o som ja mostra o loop, nao precisa falar o tamanho.
     if (! loop.activate (start, end, false, loop.isRepeating() || end <= now))
         announce (T ("Não consegui criar o loop"));
+    else if (quantized)
+        announce (T ("Loop ") + letter + ", " + beatsText (seconds));     // em segundos, o som ja basta (pedido do DJ)
 
     pendingLoopIn = -1.0;
     refresh();
@@ -659,7 +664,12 @@ void DeckPanel::jump (double seconds)
         return;
 
     // Quantize: o Beat Jump e em batidas (1, 2, 4, 8...), e nao em segundos.
-    if (Settings::loopQuantize() && engine.getBeats().known())
+    const bool inBeats = Settings::loopQuantize() && engine.getBeats().known();
+    const double amount = seconds;
+    const juce::String amountText = (amount >= 0.0 ? T ("Mais ") : T ("Menos "))
+                                    + (inBeats ? beatsText (std::abs (amount)) : secondsText (std::abs (amount)));
+
+    if (inBeats)
         seconds *= engine.getBeats().period();
 
     engine.setPosition (engine.getPosition() + seconds);
@@ -669,8 +679,9 @@ void DeckPanel::jump (double seconds)
 
     refresh();
 
+    // Parado: diz quanto pulou e onde ficou ("Mais 8 batidas, 0:04"). Tocando, o som ja mostra.
     if (! engine.isPlaying())
-        announce (timeShort (engine.getPosition()));
+        announce (amountText + ", " + timeShort (engine.getPosition()));
 }
 
 juce::String DeckPanel::setTrimFromController (double value01)
@@ -991,7 +1002,7 @@ juce::String DeckPanel::toggleHeadphoneCue (bool hasHeadphoneOutput)
     return s;
 }
 
-void DeckPanel::reanalyseBpm (bool waitForResult)
+void DeckPanel::reanalyseBpm (bool waitForResult, bool speakStart)
 {
     if (! engine.isLoaded())
     {
@@ -1000,7 +1011,9 @@ void DeckPanel::reanalyseBpm (bool waitForResult)
     }
 
     const auto file = engine.getFile();
-    announce (T ("Analisando o BPM, ") + letter);
+
+    if (speakStart)
+        announce (T ("Analisando o BPM, ") + letter);
     clearTaps();
     gridShiftMs = 0.0;
 

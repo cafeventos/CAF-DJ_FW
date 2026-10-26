@@ -58,6 +58,8 @@ namespace cafdj
         std::function<void (int deck)> unload;
         /** Analisa o BPM da faixa de novo. */
         std::function<void (int deck)> reanalyse;
+        /** Analisa de novo o BPM de todos os decks com faixa (Shift + BEAT esquerda da FLX4). */
+        std::function<void()> reanalyseAll;
         /** "Doubles" (Load duas vezes seguidas): a faixa do outro deck, no mesmo ponto. */
         std::function<void (int deck)> cloneDeck;
         /** Uma controladora acabou de ser ligada (o CAF-DJ confere se deve usar a placa de som dela). */

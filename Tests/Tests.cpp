@@ -186,6 +186,7 @@ namespace
             a.reloadSampler = []                         { return 8; };
             a.isPlaying    = [r] (int)                   { return r->playing; };
             a.reanalyse    = [r] (int d)                 { r->add ("reanalisar " + juce::String (d)); };
+            a.reanalyseAll = [r]                         { r->add ("reanalisar todos"); };
             a.cloneDeck    = [r] (int d)                 { r->add ("copiar " + juce::String (d)); };
             a.isLoaded     = [] (int)                    { return true; };
             return a;
@@ -374,10 +375,10 @@ public:
         hub.simulateMessage (flx, note (0x90, 0x3F));         // segura o SHIFT do Deck A
         hub.simulateMessage (flx, note (0x94, 0x4A));
         hub.simulateMessage (flx, note (0x90, 0x3F, 0));
-        expect (rec.calls == juce::StringArray ({ "reanalisar 0", "reanalisar 1" }), "com Shift: " + rec.text());
+        expect (rec.calls == juce::StringArray ({ "reanalisar todos" }), "com Shift: " + rec.text());
         rec.calls.clear();
         hub.simulateMessage (flx, note (0x94, 0x66));
-        expect (rec.calls == juce::StringArray ({ "reanalisar 0", "reanalisar 1" }), "codigo com Shift: " + rec.text());
+        expect (rec.calls == juce::StringArray ({ "reanalisar todos" }), "codigo com Shift: " + rec.text());
 
         beginTest ("Fader start: so com a opcao marcada");
         for (bool on : { false, true })
@@ -1514,15 +1515,22 @@ public:
 
             beginTest ("Loop pelos pads: em batidas, comecando na batida");
             a.setPosition (5.07);       // batida mais perto: 5,1
+            spoken().clear();
             deckA.autoLoop (4.0);       // 4 batidas = 2 s
+            expect (anySpokenContains ("Loop A, 4 batidas"), "o pad nao falou as batidas: " + spokenText());
             expect (std::abs (loop.loopStart() - 5.1) < 0.002 && std::abs (loop.length() - 2.0) < 0.002,
                     "loop de " + juce::String (loop.loopStart(), 3) + ", " + juce::String (loop.length(), 3) + " s");
             loop.cancel();
 
             beginTest ("Beat Jump em batidas");
             a.setPosition (5.0);
+            spoken().clear();
             deckA.jump (2.0);           // 2 batidas = 1 s
             expect (std::abs (a.getPosition() - 6.0) < 0.01, "pulou para " + juce::String (a.getPosition(), 3));
+            expect (anySpokenContains ("Mais 2 batidas, 0:06"), "parado, falou: " + spokenText());
+            spoken().clear();
+            deckA.jump (-1.0);
+            expect (anySpokenContains ("Menos 1 batida, 0:05"), "parado, falou: " + spokenText());
 
             beginTest ("Sem o Quantize, como antes: em segundos, de onde esta");
             Settings::setLoopQuantize (false);

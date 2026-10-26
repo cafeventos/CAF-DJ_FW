@@ -844,19 +844,16 @@ void ControllerHub::handleBeatFx (int status, int note, int value)
         }
 
         case 0x66:      // SHIFT + BEAT esquerda (codigo provavel; tambem vale o Shift segurado com o 0x4A)
-            if (act.reanalyse)
-                for (int d : beatFxDecks())
-                    act.reanalyse (d);
+            if (act.reanalyseAll) act.reanalyseAll();
             break;
 
         case 0x4A:      // BEAT esquerda / direita: tempo do Eco
         case 0x4B:
         {
             // SHIFT + BEAT esquerda: analisa o BPM de novo (como no VirtualDJ).
-            if (note == 0x4A && (shift[0] || shift[1]) && act.reanalyse)
+            if (note == 0x4A && (shift[0] || shift[1]) && act.reanalyseAll)
             {
-                for (int d : beatFxDecks())
-                    act.reanalyse (d);
+                act.reanalyseAll();
                 break;
             }
 

@@ -49,6 +49,8 @@ namespace cafdj
         void showAudioSettings();
         void showConfig (int section = 0, const juce::String& extra = {});
         void checkPreferredCard();
+        /** Ctrl+Shift+B (e Shift + BEAT esquerda da FLX4): analisa de novo o BPM das faixas carregadas. */
+        void reanalyseAll();
         void showAutoCaf();
         void showLibrary();
         void loadFromLibrary (int deck);

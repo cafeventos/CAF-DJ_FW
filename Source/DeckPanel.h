@@ -71,7 +71,7 @@ namespace cafdj
         void nudgeGrid (double milliseconds);
         /** Esquece o BPM e o grid guardados (inclusive os do tap) e analisa a faixa de novo.
             waitForResult = true: na hora, sem thread (para os testes). */
-        void reanalyseBpm (bool waitForResult = false);
+        void reanalyseBpm (bool waitForResult = false, bool speakStart = true);
         /** "Doubles": carrega a mesma faixa do outro deck, no mesmo ponto e no mesmo tempo
             (e ja tocando, se o outro estiver tocando). */
         void cloneFrom (const DeckEngine& other, double otherTempoPercent, const juce::String& otherLetter);
