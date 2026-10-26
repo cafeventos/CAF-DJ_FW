@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.35 - protótipo
+Versão 0.36 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -475,6 +475,12 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.36:
+- Shift+F2: quando o som de um deck passa de 150%, o diagnóstico diz a hora
+  do maior pico e o que estava ligado naquele instante (efeitos, EQ
+  aumentado, filtro, backspin, jog, loop). Exemplo: "O pico de 963% foi às
+  08:40:12, com Eco ligado e grave em +6 dB".
 
 Novidades da 0.35:
 - Loop que "não pegava": quando o fim do loop estava logo à frente, a música

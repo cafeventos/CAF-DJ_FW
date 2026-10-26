@@ -57,6 +57,9 @@ namespace cafdj
         /** Comeca o backspin. Devolve quantos segundos da faixa ele "volta". */
         double startBackspin (double tempoRatio);
         bool isBackspinning() const             { return backspinActive.load(); }
+        /** Para o diagnostico: o dB de cada banda do EQ e a posicao do filtro (-1 a +1, 0 = desligado). */
+        float getEqDb (Band b) const            { return eqDb[b].load(); }
+        float getFilterSweep() const            { return sweep.load(); }
 
         /** Zera a memoria dos filtros, do eco e do reverb (usado se aparecer um valor invalido no som). */
         void resetState();

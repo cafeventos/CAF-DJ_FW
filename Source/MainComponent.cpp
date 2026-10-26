@@ -438,6 +438,7 @@ juce::String MainComponent::audioDiagnosis (bool reset)
             s << T (", loop ligado");
 
         s << ".";
+        s << peakCause (d);
     }
 
     s << T (" Escolha da placa: ") << AudioMemory::lastDecision() << ".";
@@ -476,6 +477,7 @@ juce::String MainComponent::audioDiagnosis (bool reset)
             deckPeak[d].store (0.0f);
             deckTrimmedPeak[d].store (0.0f);
             deckOutPeak[d].store (0.0f);
+            peakMoment[d].atMs.store (0);
         }
     }
 
@@ -519,7 +521,37 @@ void MainComponent::renderAudio (const juce::AudioSourceChannelInfo& bufferToFil
         renderClicks (d, pos0, engines[d]->getPosition(), n);
 
         // Diagnostico: o som que sai da faixa (ja com EQ e efeitos)...
-        deckPeak[d].store (juce::jmax (deckPeak[d].load(), buf.getMagnitude (0, n)));
+        {
+            const float blockPeak = buf.getMagnitude (0, n);
+
+            if (blockPeak > deckPeak[d].load())
+            {
+                deckPeak[d].store (blockPeak);
+
+                // ...e o que estava ligado nesse instante (so quando o pico e novo: quase nunca).
+                if (blockPeak > 1.5f)
+                {
+                    auto& pm = peakMoment[d];
+                    auto& fx = engines[d]->getEffects();
+                    int mask = 0;
+
+                    for (int i = 0; i < DeckEffects::numEffects; ++i)
+                        if (fx.isOn ((DeckEffects::Effect) i))
+                            mask |= 1 << i;
+
+                    pm.atMs.store (juce::Time::currentTimeMillis());
+                    pm.effects.store (mask);
+
+                    for (int b = 0; b < 3; ++b)
+                        pm.eqDb[b].store (fx.getEqDb ((DeckEffects::Band) b));
+
+                    pm.filter.store (fx.getFilterSweep());
+                    pm.backspin.store (fx.isBackspinning());
+                    pm.scrubbing.store (engines[d]->isScrubbing());
+                    pm.looping.store (engines[d]->getLoop().isRepeating());
+                }
+            }
+        }
 
         // Protecao: se aparecer um valor invalido, o deck nao fica mudo para sempre.
         if (hasInvalid (buf, 2, n))
@@ -1498,5 +1530,52 @@ void MainComponent::reanalyseAll()
     // Cada deck fala o seu resultado quando terminar.
     if (a) deckA.reanalyseBpm (false, ! b);
     if (b) deckB.reanalyseBpm (false, ! a);
+}
+
+juce::String MainComponent::peakCause (int d) const
+{
+    const auto& pm = peakMoment[d];
+    const float eq[3] = { pm.eqDb[0].load(), pm.eqDb[1].load(), pm.eqDb[2].load() };
+    return describePeak (deckPeak[d].load(), pm.atMs.load(), pm.effects.load(), eq, pm.filter.load(),
+                         pm.backspin.load(), pm.scrubbing.load(), pm.looping.load());
+}
+
+juce::String MainComponent::describePeak (float peak, juce::int64 atMs, int effects, const float* eqDb, float filter,
+                                          bool backspin, bool scrubbing, bool looping)
+{
+    // So para picos acima de 150%: "O pico de 963% foi as 08:40:12, com Eco ligado e grave em +6 dB."
+    if (atMs == 0 || peak <= 1.5f)
+        return {};
+
+    juce::StringArray what;
+
+    for (int i = 0; i < DeckEffects::numEffects; ++i)
+        if ((effects & (1 << i)) != 0)
+            what.add (DeckEffects::nameOf ((DeckEffects::Effect) i) + T (" ligado"));
+
+    const char* bands[3] = { "agudo", "médio", "grave" };
+
+    for (int b = 0; b < 3; ++b)
+        if (eqDb[b] > 0.5f)
+            what.add (T (bands[b]) + T (" em +") + juce::String (juce::roundToInt (eqDb[b])) + " dB");
+
+    if (std::abs (filter) > 0.02f)
+        what.add (T ("filtro em ") + juce::String (juce::roundToInt (filter * 100.0f)) + "%");
+
+    if (backspin)   what.add (T ("o backspin ligado"));
+    if (scrubbing)  what.add (T ("o jog tocando o som (vinyl mode)"));
+    if (looping)    what.add (T ("um loop repetindo"));
+
+    juce::String s;
+    s << T (" O pico de ") << juce::roundToInt (peak * 100.0f) << T ("% foi às ") << juce::Time (atMs).formatted ("%H:%M:%S");
+
+    if (what.isEmpty())
+        s << T (", sem efeitos nem EQ aumentado: o próprio arquivo é alto.");
+    else if (what.size() == 1)
+        s << T (", com ") << what[0] << ".";
+    else
+        s << T (", com ") << what.joinIntoString (", ", 0, what.size() - 1) << " e " << what[what.size() - 1] << ".";
+
+    return s;
 }
 }

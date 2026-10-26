@@ -7,6 +7,7 @@
 
 #include <JuceHeader.h>
 #include "Settings.h"
+#include "MainComponent.h"
 #include "Speech.h"
 #include "Controller.h"
 #include "ControllerMap.h"
@@ -877,6 +878,19 @@ public:
         mixer.reapplyCrossfaderCurve();
         expect (std::abs (gains (-0.96).second - 0.5f) < 0.05f && std::abs (gains (-0.5).second - 1.0f) < 0.01f, "Corte");
         Settings::setCrossfaderCurve (1);
+
+        beginTest ("Shift+F2: o que estava ligado na hora do maior pico");
+        {
+            const auto at = juce::Time (2026, 9, 26, 8, 40, 12).toMilliseconds();
+            const float flat[3] = { 0.0f, 0.0f, 0.0f }, boosted[3] = { 0.0f, 0.0f, 6.0f };
+            expect (MainComponent::describePeak (1.2f, at, 0, flat, 0.0f, false, false, false).isEmpty(), "pico normal nao precisa de explicacao");
+            expectEquals (MainComponent::describePeak (9.63f, at, 0b010, boosted, 0.0f, false, false, false),
+                          juce::String::fromUTF8 (" O pico de 963% foi às 08:40:12, com Eco ligado e grave em +6 dB."));
+            expectEquals (MainComponent::describePeak (2.0f, at, 0, flat, 0.0f, true, false, false),
+                          juce::String::fromUTF8 (" O pico de 200% foi às 08:40:12, com o backspin ligado."));
+            expectEquals (MainComponent::describePeak (3.0f, at, 0, flat, 0.0f, false, false, false),
+                          juce::String::fromUTF8 (" O pico de 300% foi às 08:40:12, sem efeitos nem EQ aumentado: o próprio arquivo é alto."));
+        }
 
         beginTest ("O crossfader avisa o Smart Fader");
         double last = -1.0;

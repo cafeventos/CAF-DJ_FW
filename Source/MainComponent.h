@@ -111,6 +111,23 @@ namespace cafdj
         void renderClicks (int deck, double pos0, double pos1, int n);
 
         std::atomic<float> deckPeak[2] { 0.0f, 0.0f }, deckTrimmedPeak[2] { 0.0f, 0.0f }, deckOutPeak[2] { 0.0f, 0.0f };
+
+        // O que estava acontecendo no deck na hora do maior pico (para o Shift+F2 dizer a causa).
+        struct PeakMoment
+        {
+            std::atomic<juce::int64> atMs { 0 };
+            std::atomic<int> effects { 0 };         // bit 0 Filtro, 1 Eco, 2 Reverb
+            std::atomic<float> eqDb[3] { 0.0f, 0.0f, 0.0f };
+            std::atomic<float> filter { 0.0f };
+            std::atomic<bool> backspin { false }, scrubbing { false }, looping { false };
+        };
+        PeakMoment peakMoment[2];
+        juce::String peakCause (int deck) const;
+    public:
+        /** O texto do Shift+F2 sobre o maior pico do deck (separado para os testes). */
+        static juce::String describePeak (float peak, juce::int64 atMs, int effects, const float* eqDb, float filter,
+                                          bool backspin, bool scrubbing, bool looping);
+    private:
         double lastCallbackMs = 0.0;
         juce::String audioDiagnosis (bool reset);
 
