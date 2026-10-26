@@ -181,7 +181,7 @@ namespace cafdj
             void paint (juce::Graphics&) override;
         private:
             juce::Label infoLabel;
-            CafNumberField fadeField { T ("Tempo de transição"), 0, 60, T ("segundo"), T ("segundos") };
+            CafNumberField fadeField { "Intervalo", 0, 60, T ("segundo"), T ("segundos") };
             CafCheckBox shuffleBox, repeatBox, folderBox, cueBox;
         };
 
@@ -210,7 +210,7 @@ namespace cafdj
         private:
             void timerCallback() override;
             juce::Label statusLabel, infoLabel;
-            CafCheckBox speechBox, invertTempoBox, durationBox, keyBox, trackEndBox, thirtyBox, bpmBox, loopBox, vinylBox, jogPosBox;
+            CafCheckBox speechBox, invertTempoBox, durationBox, keyBox, folderBox, trackEndBox, thirtyBox, bpmBox, loopBox, vinylBox, jogPosBox;
             juce::Label curveLabel;
             CafSelector curveBox;
         };

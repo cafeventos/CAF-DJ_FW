@@ -46,15 +46,20 @@ AutoCafPanel::AutoCafPanel (AutoCaf& autoCaf, bool openExplorerNow)
     closeButton.setButtonText (T ("Aplicar"));
     closeButton.onClick = [this] { closeParentDialog (*this); };
 
+    // Ordem do Tab: lista, Adicionar, Remover, Aleatorio, Criar (ou Play), Limpar lista, Aplicar.
     int order = 1;
     list.setExplicitFocusOrder (order++);
+    addButton.setExplicitFocusOrder (order++);
+    removeButton.setExplicitFocusOrder (order++);
     shuffleBox.setExplicitFocusOrder (order++);
+    mainButton.setExplicitFocusOrder (order++);
+    clearButton.setExplicitFocusOrder (order++);
+    closeButton.setExplicitFocusOrder (order++);
 
     for (auto* b : { &mainButton, &addButton, &removeButton, &clearButton, &closeButton })
     {
         b->setColour (juce::TextButton::buttonColourId, Brasil::azul);
         b->setColour (juce::TextButton::textColourOffId, Brasil::branco);
-        b->setExplicitFocusOrder (order++);
         addAndMakeVisible (b);
     }
 
@@ -325,21 +330,22 @@ void AutoCafPanel::paint (juce::Graphics& g)
 
 void AutoCafPanel::resized()
 {
+    // Na tela, na mesma ordem do Tab: Adicionar, Remover, Aleatorio / Criar, Limpar lista (, Aplicar).
     auto r = getLocalBounds().reduced (12);
-    auto head = r.removeFromTop (32);
-    shuffleBox.setBounds (head.removeFromRight (180));
-    statusLabel.setBounds (head);
+    statusLabel.setBounds (r.removeFromTop (32));
     r.removeFromTop (6);
 
     auto bottom = r.removeFromBottom (44);
     auto top = r.removeFromBottom (54).withTrimmedBottom (10);
 
     const int w = top.getWidth() / 3;
-    mainButton.setBounds (top.removeFromLeft (w).reduced (4, 0));
     addButton.setBounds (top.removeFromLeft (w).reduced (4, 0));
-    removeButton.setBounds (top.reduced (4, 0));
+    removeButton.setBounds (top.removeFromLeft (w).reduced (4, 0));
+    shuffleBox.setBounds (top.reduced (4, 0));
 
-    clearButton.setBounds (bottom.removeFromLeft (bottom.getWidth() / 2).reduced (4, 0));
+    const int third = bottom.getWidth() / 3;
+    mainButton.setBounds (bottom.removeFromLeft (third).reduced (4, 0));
+    clearButton.setBounds (bottom.removeFromLeft (third).reduced (4, 0));
     closeButton.setBounds (bottom.reduced (4, 0));
 
     r.removeFromBottom (10);

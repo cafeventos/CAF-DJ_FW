@@ -107,7 +107,12 @@ juce::String LibraryBrowser::enter()
     if (entries.isEmpty())
         s << T ("vazia");
     else
-        s << entries.size() << (entries.size() == 1 ? T (" item. ") : T (" itens. ")) << nameOf (0);
+    {
+        if (Settings::speakFolderCount())
+            s << entries.size() << (entries.size() == 1 ? T (" item. ") : T (" itens. "));
+
+        s << nameOf (0);
+    }
 
     return s;
 }

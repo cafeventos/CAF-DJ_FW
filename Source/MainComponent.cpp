@@ -1033,7 +1033,7 @@ juce::String MainComponent::helpText()
         "BROWSE: girar anda pela biblioteca e fala cada item; Shift+girar anda de 10 em 10. Apertar entra na pasta; Shift+apertar volta\n"
         "TRIM de cada canal: centro 0 dB, esquerda até o mudo, direita até +9 dB\n"
         "Pads, modo HOT CUE: pad vazio marca em silêncio, pad marcado pula, Shift+pad apaga (\"Pad A3 vazio\"). 8 por faixa, guardados para a próxima vez\n"
-        "Pads, modo SAMPLER: tocam os sons da pasta Samples (dentro da pasta das músicas; com a Biblioteca em D:\\, fica D:\\Samples), até 8 arquivos. Playbacks longos também. Shift+pad para o som\n"
+        "Pads, modo SAMPLER: tocam os sons da pasta Samples (dentro da pasta das músicas; com a Biblioteca em D:\\, fica D:\\Samples), até 8 arquivos. Playbacks longos também. O mesmo pad para o som\n"
         "Pads, modo BEAT JUMP: voltam e avançam 1, 2, 4 e 8 segundos; com Shift, 4 vezes mais\n"
         "Pads, modo BEAT LOOP: loop a partir de onde a faixa está, de 1/4 a 32 segundos; o mesmo pad de novo sai do loop\n"
         "LOOP IN marca o começo, LOOP OUT marca o fim e já repete. RELOOP/EXIT sai do loop ou volta ao último loop. Shift+RELOOP volta ao loop parado\n"
@@ -1193,7 +1193,7 @@ void MainComponent::setupController()
     // Os pads tocam a pagina atual do sampler.
     a.sampler  = [this] (int pad, bool stop)
     {
-        // O proprio pad toca e para (Shift + pad tambem para).
+        // O proprio pad toca e para.
         const int slot = sampler.slotForPad (pad);
         if (stop) sampler.stop (slot); else sampler.toggle (slot);
     };

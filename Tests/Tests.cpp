@@ -22,6 +22,7 @@
 #include "AutoCaf.h"
 #include "Dialogs.h"
 #include "AutoCafPanel.h"
+#include "Library.h"
 
 using namespace cafdj;
 
@@ -173,6 +174,9 @@ namespace
             a.setHeadMix   = [r] (double v)              { r->add ("headmix " + juce::String (v, 2)); return juce::String(); };
             a.setMasterVolume = [r] (double v)           { r->add ("master " + juce::String (v, 2)); return juce::String(); };
             a.setPhonesVolume = [r] (double v)           { r->add ("fones " + juce::String (v, 2)); return juce::String(); };
+            a.sampler      = [r] (int slot, bool stop)   { r->add ("sampler " + juce::String (slot) + (stop ? " parar" : "")); };
+            a.hasSample    = [] (int)                    { return true; };
+            a.reloadSampler = []                         { return 8; };
             a.isPlaying    = [] (int)                    { return false; };
             a.isLoaded     = [] (int)                    { return true; };
             return a;
@@ -305,6 +309,12 @@ public:
         rec.calls.clear();
         hub.simulateMessage (flx, note (0x97, 0x63));     // Shift + Beat Jump (Beat Loop), pad 4: 2 segundos
         expect (rec.has ("autoloop 0 2.00"), "FLX4 Beat Loop: " + rec.text());
+
+        beginTest ("DDJ-FLX4: o pad do sampler toca e para; Shift + pad nao faz nada");
+        rec.calls.clear();
+        hub.simulateMessage (flx, note (0x97, 0x32));     // pad 3, modo Sampler
+        hub.simulateMessage (flx, note (0x98, 0x32));     // Shift + pad 3
+        expect (rec.calls == juce::StringArray ({ "sampler 2" }), "sampler fez: " + rec.text());
 
         beginTest ("Mappers: o que o usuario ensina vale mais que o mapa pronto");
         ControllerMap::setUserMap (numark, { { 0x90, 0x3b, "cue_A" } });
@@ -889,6 +899,63 @@ public:
             const auto ac = texts (ConfigPanel::autoCaf);
             expect (ac.contains ("Adicionar") && ac.contains ("Remover"), "Auto-CAF: " + ac.joinIntoString (", "));
             expect (texts (ConfigPanel::sampler).contains ("Samples"), "Sampler sem a lista Samples");
+        }
+
+        beginTest ("Auto-CAF: Tab na ordem Adicionar, Remover, Aleatorio, Criar, Limpar lista, Aplicar");
+        {
+            ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, ConfigPanel::autoCaf);
+            juce::KeyboardFocusTraverser traverser;
+            juce::StringArray order;
+
+            for (auto* c : traverser.getAllComponents (&config))
+                if (auto* button = dynamic_cast<juce::Button*> (c))
+                    if (button->findParentComponentOfClass<AutoCafPanel>() != nullptr || button->getButtonText() == "Aplicar")
+                        order.add (button->getButtonText());
+
+            const juce::StringArray expected { "Adicionar", "Remover", juce::String::fromUTF8 ("Aleatório"), "Criar", "Limpar lista", "Aplicar" };
+            expect (order == expected, "ordem do Tab: " + order.joinIntoString (", "));
+        }
+
+        beginTest ("Opcoes do Auto-CAF com os nomes curtos");
+        {
+            ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, ConfigPanel::autoCafOptions);
+            juce::KeyboardFocusTraverser traverser;
+            juce::StringArray found;
+
+            for (auto* c : traverser.getAllComponents (&config))
+            {
+                found.add (c->getTitle());
+
+                if (auto* button = dynamic_cast<juce::Button*> (c))
+                    found.add (button->getButtonText());
+            }
+
+            for (auto name : { "Intervalo", "Aleatório no início", "Lista em loop", "Lembrar última pasta usada" })
+                expect (found.contains (juce::String::fromUTF8 (name)), juce::String::fromUTF8 (name) + " nao encontrado: " + found.joinIntoString (", "));
+        }
+
+        beginTest ("Ao entrar numa pasta, o numero de itens so com a caixa marcada");
+        {
+            auto music = testRoot().getChildFile ("musica");
+            auto folder = music.getChildFile ("atuais2024");
+            folder.createDirectory();
+
+            for (auto name : { "a.wav", "b.wav", "c.wav" })
+                folder.getChildFile (name).replaceWithText ("x");
+
+            Settings::setMusicFolder (music);
+
+            for (bool on : { true, false })
+            {
+                Settings::setSpeakFolderCount (on);
+                LibraryBrowser library;
+                library.setIndex (0);
+                const auto said = library.enter();
+                expect (said.contains ("3 itens") == on, "caixa " + juce::String (on ? "marcada" : "desmarcada") + ": " + said);
+                expect (said.startsWith ("atuais2024") && said.contains ("a"), "falou: " + said);
+            }
+
+            Settings::setSpeakFolderCount (true);
         }
 
         beginTest ("Caixas da Controladora, marcadas e desmarcadas pela tela, valem no carregar");

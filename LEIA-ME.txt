@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.25.1 - protótipo
+Versão 0.26 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -286,8 +286,8 @@ o modo ("Hot Cue, A", "Sampler, B, 5 sons").
   O primeiro toque no botão SAMPLER relê a pasta e fala a página ("Sampler,
   página 1: 5 sons"); os toques seguintes trocam de página (1, 2, 3, 4, 1...).
   Os pads de um deck e do outro tocam a mesma página.
-  O pad toca do começo; apertando o mesmo pad de novo, o som para (Shift + pad
-  também para). Pads com som ficam acesos.
+  O pad toca do começo; apertando o mesmo pad de novo, o som para.
+  Pads com som ficam acesos.
 - BEAT JUMP: pula para trás e para frente: 1, 2, 4 e 8 segundos (pads da
   esquerda voltam, da direita avançam). Com Shift, 4 vezes mais. Por enquanto
   em segundos, porque o CAF-DJ ainda não detecta o BPM.
@@ -385,12 +385,11 @@ F3: tela Config. À esquerda há um menu de seções: Biblioteca, Auto-CAF,
     faixa (pula o silêncio do início; o cue também fica ali; ligado por
     padrão). Espaço marca e desmarca.
     Seção Auto-CAF: a lista de faixas e o Play da mixagem automática.
-    Seção Opções do Auto-CAF: tempo de transição (padrão 3 segundos; com 0, cada faixa
-    toca inteira e a próxima começa logo em seguida), Aleatório marcado ao
-    criar uma lista, recomeçar a lista quando ela terminar (embaralhada de
-    novo), Cue desliga Auto-CAF e lembrar a última pasta usada no Auto-CAF.
-    No campo do tempo: setas mudam de 1 em 1, Page Up e Page Down de 5 em 5,
-    ou digite o número.
+    Seção Opções do Auto-CAF: Intervalo (tempo da transição entre as faixas;
+    padrão 3 segundos; com 0, cada faixa toca inteira e a próxima começa logo
+    em seguida; setas mudam de 1 em 1, Page Up e Page Down de 5 em 5, ou
+    digite o número), Aleatório no início, Lista em loop (recomeça,
+    embaralhada de novo), Cue desliga Auto-CAF e Lembrar última pasta usada.
     Seção Sampler: a lista dos sons, na ordem dos lugares ("Página 1, pad 3:
     Buzina, 3 segundos"). Carregar abre o Explorer e copia os sons escolhidos
     para a pasta. Depois do primeiro som aparecem:
@@ -462,6 +461,15 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.26:
+- Sampler: Shift + pad não para mais o som (o próprio pad já para); a
+  combinação fica livre.
+- Controladora: nova opção "Informar o número de itens ao entrar numa pasta".
+- Auto-CAF: botões na ordem Adicionar, Remover, Aleatório, Criar, Limpar lista
+  e Aplicar.
+- Opções do Auto-CAF: Intervalo, Aleatório no início, Lista em loop e Lembrar
+  última pasta usada, sem as instruções longas.
 
 Novidades da 0.25:
 - (0.25.1) Sampler: a caixa Lugar do som agora se chama Posição do Sample.

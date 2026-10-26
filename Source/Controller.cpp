@@ -783,10 +783,13 @@ void ControllerHub::handlePad (int deck, int note, bool shifted)
             samplerLoaded = true;
         }
 
-        if (! shifted && act.hasSample && ! act.hasSample (slot))
+        // O proprio pad toca e para. Shift + pad nao faz nada no sampler (fica livre).
+        if (shifted)
+            ;
+        else if (act.hasSample && ! act.hasSample (slot))
             announce ((act.samplerPadName ? act.samplerPadName (slot) : "Pad " + juce::String (slot + 1)) + " vazio");
         else if (act.sampler)
-            act.sampler (slot, shifted);
+            act.sampler (slot, false);
     }
     else if (note >= beatLoopFirst && note < beatLoopFirst + 8)
     {

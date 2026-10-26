@@ -858,16 +858,15 @@ ConfigPanel::AutoCafPage::AutoCafPage()
     setTitle ("Auto-CAF");
 
     fadeField.setValue (Settings::autoCafFadeSeconds());
-    fadeField.setHelpText (T ("Setas mudam de 1 em 1, ou digite o número. Com 0, cada faixa toca inteira."));
     fadeField.onChange = [this] { Settings::setAutoCafFadeSeconds (fadeField.getValue()); };
     addAndMakeVisible (fadeField);
 
-    shuffleBox.setButtonText (T ("Aleatório marcado ao criar uma lista"));
+    shuffleBox.setButtonText (T ("Aleatório no início"));
     shuffleBox.setToggleState (Settings::autoCafShuffle(), juce::dontSendNotification);
     shuffleBox.onClick = [this] { Settings::setAutoCafShuffle (shuffleBox.getToggleState()); };
     addAndMakeVisible (shuffleBox);
 
-    repeatBox.setButtonText (T ("Recomeçar a lista quando ela terminar"));
+    repeatBox.setButtonText (T ("Lista em loop"));
     repeatBox.setToggleState (Settings::autoCafRepeat(), juce::dontSendNotification);
     repeatBox.onClick = [this] { Settings::setAutoCafRepeat (repeatBox.getToggleState()); };
     addAndMakeVisible (repeatBox);
@@ -878,16 +877,11 @@ ConfigPanel::AutoCafPage::AutoCafPage()
     cueBox.onClick = [this] { Settings::setAutoCafCueStops (cueBox.getToggleState()); };
     addAndMakeVisible (cueBox);
 
-    folderBox.setButtonText (T ("Lembrar a última pasta usada no Auto-CAF"));
+    folderBox.setButtonText (T ("Lembrar última pasta usada"));
     folderBox.setToggleState (Settings::autoCafRememberFolder(), juce::dontSendNotification);
     folderBox.onClick = [this] { Settings::setAutoCafRememberFolder (folderBox.getToggleState()); };
     addAndMakeVisible (folderBox);
 
-    infoLabel.setText (T ("Tempo de transição: 3 segundos é o padrão. Com 0, cada faixa toca até o fim\n")
-                       + T ("e a próxima começa logo em seguida, sem sobrepor."), juce::dontSendNotification);
-    infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
-    infoLabel.setJustificationType (juce::Justification::topLeft);
-    addAndMakeVisible (infoLabel);
 
     fadeField.setExplicitFocusOrder (1);
     shuffleBox.setExplicitFocusOrder (2);
@@ -901,7 +895,7 @@ void ConfigPanel::AutoCafPage::paint (juce::Graphics& g)
     g.fillAll (Brasil::branco);
     g.setColour (Brasil::azul);
     g.setFont (juce::FontOptions (16.0f));
-    g.drawText (T ("Tempo de transição"), 20, 14, 300, 22, juce::Justification::centredLeft);
+    g.drawText ("Intervalo", 20, 14, 300, 22, juce::Justification::centredLeft);
 }
 
 void ConfigPanel::AutoCafPage::resized()
@@ -949,6 +943,7 @@ ConfigPanel::ControllerPage::ControllerPage()
     option (thirtyBox,   T ("Avisar quando faltam 30 segundos"), Settings::speakThirtySeconds(), [] (bool v) { Settings::setSpeakThirtySeconds (v); });
     option (bpmBox,      T ("Informar o BPM da faixa ao carregá-la (e quando a detecção terminar)"), Settings::speakBpmNotices(), [] (bool v) { Settings::setSpeakBpmNotices (v); });
     option (keyBox,      T ("Informar o tom da faixa ao carregá-la"), Settings::speakKeyOnLoad(), [] (bool v) { Settings::setSpeakKeyOnLoad (v); });
+    option (folderBox,   T ("Informar o número de itens ao entrar numa pasta"), Settings::speakFolderCount(), [] (bool v) { Settings::setSpeakFolderCount (v); });
     option (loopBox,     T ("Falar Loop In e Loop Out"), Settings::speakLoopInOut(), [] (bool v) { Settings::setSpeakLoopInOut (v); });
     option (vinylBox,    T ("Vinyl mode: com a faixa parada, o jog toca o som enquanto gira"), Settings::vinylMode(), [] (bool v) { Settings::setVinylMode (v); });
     option (jogPosBox,   T ("Falar a posição ao girar o jog com a faixa parada"), Settings::speakJogPosition(), [] (bool v) { Settings::setSpeakJogPosition (v); });
@@ -974,7 +969,7 @@ ConfigPanel::ControllerPage::ControllerPage()
     int order = 1;
 
     for (juce::Component* c : std::initializer_list<juce::Component*> { &curveBox, &speechBox, &invertTempoBox, &vinylBox, &jogPosBox,
-                                                                        &durationBox, &bpmBox, &keyBox, &trackEndBox, &thirtyBox, &loopBox })
+                                                                        &durationBox, &bpmBox, &keyBox, &folderBox, &trackEndBox, &thirtyBox, &loopBox })
         c->setExplicitFocusOrder (order++);
 
     invertTempoBox.setButtonText (T ("Inverter o sentido do fader de tempo"));
@@ -1017,7 +1012,7 @@ void ConfigPanel::ControllerPage::resized()
     curveBox.setBounds (curveRow);
     r.removeFromTop (6);
 
-    for (auto* box : { &speechBox, &invertTempoBox, &vinylBox, &jogPosBox, &durationBox, &bpmBox, &keyBox, &trackEndBox, &thirtyBox, &loopBox })
+    for (auto* box : { &speechBox, &invertTempoBox, &vinylBox, &jogPosBox, &durationBox, &bpmBox, &keyBox, &folderBox, &trackEndBox, &thirtyBox, &loopBox })
     {
         box->setBounds (r.removeFromTop (30));
         r.removeFromTop (1);
