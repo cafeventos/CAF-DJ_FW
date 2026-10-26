@@ -105,23 +105,28 @@ void DeckLoop::setFile (const juce::File& f)
         std::swap (old, memory);
         publish();
     }
+
+    const juce::ScopedLock rl (readerLock);
+    loopReader.reset();
     file = f;
 }
 
 bool DeckLoop::fillMemory (double start, double end, juce::AudioBuffer<float>& dest)
 {
-    auto* reader = formats.createReaderFor (file);
+    const juce::ScopedLock rl (readerLock);
+
+    if (loopReader == nullptr)
+        loopReader.reset (formats.createReaderFor (file));
+
+    auto* reader = loopReader.get();
 
     if (reader == nullptr || end <= start)
-    {
-        delete reader;
         return false;
-    }
 
     // Le o trecho pelo mesmo caminho que o leitor da faixa usa (o mesmo conversor de taxa),
     // para o som da memoria ser identico ao da faixa: a volta do loop fica sem emenda.
     const double ratio = reader->sampleRate / rate;          // amostras do arquivo por amostra da placa
-    juce::AudioFormatReaderSource source (reader, true);
+    juce::AudioFormatReaderSource source (reader, false);      // o leitor continua guardado
     juce::ResamplingAudioSource resampler (&source, false, 2);
     resampler.setResamplingRatio (ratio);
 
@@ -199,6 +204,18 @@ bool DeckLoop::activate (double start, double end, bool closeAtCurrentPosition, 
 
         if (jumpNow)
             jumpTo = (double) endSample / rate;
+
+        // A faixa ja passou do fim enquanto o trecho era lido (ou o DJ apertou depois da batida):
+        // comeca a repetir agora, no ponto do loop em que a musica estaria. Sem isso, o loop
+        // ficava esperando um fim que ja tinha passado e nunca voltava.
+        const auto readPos = transport.getNextReadPosition();
+
+        if (! jumpNow && ! closeAtCurrentPosition && memLength > 0 && readPos >= endSample)
+        {
+            wrapping = true;
+            memPos = (int) ((readPos - startSample) % memLength);
+            jumpTo = (double) endSample / rate;
+        }
 
         publish();
     }

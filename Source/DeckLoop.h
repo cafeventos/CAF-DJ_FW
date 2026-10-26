@@ -59,6 +59,11 @@ namespace cafdj
         juce::AudioTransportSource& transport;
         juce::AudioFormatManager& formats;
         juce::File file;
+
+        // Leitor do arquivo guardado entre um loop e outro: abrir de novo a cada loop (e, no MP3,
+        // percorrer o arquivo ate o ponto) demorava ate 2 segundos.
+        std::unique_ptr<juce::AudioFormatReader> loopReader;
+        juce::CriticalSection readerLock;
         double rate = 44100.0;
 
         mutable juce::SpinLock lock;

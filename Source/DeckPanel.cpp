@@ -16,7 +16,9 @@ namespace
 
     juce::String secondsText (double s)
     {
-        juce::String n = juce::String (s, s < 1.0 ? 2 : (s < 10.0 ? 1 : 0)).replaceCharacter ('.', ',');
+        // (Com 0 casas, o juce::String usaria todas: "15,9953". Por isso, de 10 s para cima, arredonda.)
+        juce::String n = s >= 10.0 ? juce::String (juce::roundToInt (s))
+                                   : juce::String (s, s < 1.0 ? 2 : 1).replaceCharacter ('.', ',');
 
         if (n.containsChar (','))
             n = n.trimCharactersAtEnd ("0").trimCharactersAtEnd (",");
@@ -374,8 +376,11 @@ void DeckPanel::loopOut()
         const double end = pendingLoopIn + beats * period;
         const double now = engine.getPosition();
 
-        // Se o fim ja passou (apertou um pouco depois da batida), volta para o inicio do loop na hora.
-        if (engine.getLoop().activate (pendingLoopIn, end, false, end <= now))
+        // Se o fim ja passou (apertou um pouco depois da batida, ou a leitura demorou), o DeckLoop
+        // comeca a repetir na hora, no ponto certo da batida.
+        juce::ignoreUnused (now);
+
+        if (engine.getLoop().activate (pendingLoopIn, end, false, false))
         {
             if (Settings::speakLoopInOut())
                 announce (T ("Loop ") + letter + ", " + beatsText (beats));
@@ -466,10 +471,19 @@ void DeckPanel::loopResize (double factor)
         return;
     }
 
+    // Com o Quantize, o tamanho em batidas ("Loop A, 32 batidas"); sem ele, em segundos.
+    auto sizeText = [this, &loop]
+    {
+        if (Settings::loopQuantize() && engine.getBeats().known())
+            return beatsText (std::round (loop.length() / engine.getBeats().period() * 4.0) / 4.0);
+
+        return secondsText (loop.length());
+    };
+
     if (loop.resize (factor))
-        announce (T ("Loop ") + letter + ", " + secondsText (loop.length()));
+        announce (T ("Loop ") + letter + ", " + sizeText());
     else
-        announce (T ("Limite do loop, ") + letter + ", " + secondsText (loop.length()));
+        announce (T ("Limite do loop, ") + letter + ", " + sizeText());
 
     refresh();
 }
@@ -502,7 +516,7 @@ void DeckPanel::autoLoop (double seconds)
     // Ja repetindo outro loop: o novo comeca daqui mesmo e volta na hora certa.
     // Com Quantize, o loop comeca na batida mais perto; se o fim ja passou, volta para o inicio na hora.
     // Loop pelos pads: o som ja mostra o loop, nao precisa falar o tamanho.
-    if (! loop.activate (start, end, false, loop.isRepeating() || end <= now))
+    if (! loop.activate (start, end, false, loop.isRepeating()))
         announce (T ("Não consegui criar o loop"));
     else if (quantized)
         announce (T ("Loop ") + letter + ", " + beatsText (seconds));     // em segundos, o som ja basta (pedido do DJ)

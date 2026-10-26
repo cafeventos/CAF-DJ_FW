@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.34.2 - protótipo
+Versão 0.35 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -475,6 +475,16 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.35:
+- Loop que "não pegava": quando o fim do loop estava logo à frente, a música
+  passava dele enquanto o CAF-DJ lia o trecho, e o loop ficava esperando para
+  sempre (o Reloop falava "Loop Off" de um loop que nunca tocou). Agora ele
+  começa a repetir na hora, no ponto certo da batida. Achado pelo loops.txt.
+- Criar loops ficou mais rápido: o arquivo fica aberto entre um loop e outro.
+- Metade e dobro do loop (CUE/LOOP CALL) falam o tamanho em batidas com o
+  Quantize ligado ("Loop A, 32 batidas"), e os segundos saem arredondados
+  ("16 segundos", e não "15,9953 segundos").
 
 Novidades da 0.34:
 - (0.34.1) Registro dos loops, para achar problemas: o arquivo loops.txt, na
