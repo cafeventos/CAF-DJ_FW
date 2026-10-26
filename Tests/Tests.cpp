@@ -1314,7 +1314,29 @@ public:
                 for (int i = 0; i < n; ++i)
                     worst = juce::jmax (worst, std::abs (piece.getSample (ch, i) - all.getSample (ch, at + i)));
 
-            expect (worst < 0.02f, "depois do pulo, o som difere ate " + juce::String (worst, 4));
+            // Se nao bater, mede o deslocamento (em amostras), para saber o que corrigir.
+            int bestLag = 0;
+            float bestDiff = 1.0e9f;
+
+            for (int lag = -6000; lag <= 6000; ++lag)
+            {
+                if (at + lag < 0 || at + lag + n > total)
+                    continue;
+
+                float d = 0.0f;
+
+                for (int i = 0; i < n; i += 4)
+                    d += std::abs (piece.getSample (0, i) - all.getSample (0, at + lag + i));
+
+                if (d < bestDiff)
+                {
+                    bestDiff = d;
+                    bestLag = lag;
+                }
+            }
+
+            expect (worst < 0.02f, "depois do pulo, o som difere ate " + juce::String (worst, 4)
+                                   + "; deslocamento medido " + juce::String (bestLag) + " amostras");
 
             // E volta para o comeco.
             juce::AudioBuffer<float> start (2, n);
