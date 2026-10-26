@@ -28,7 +28,16 @@ jobs:
         run: cmake -S . -B build -A x64
 
       - name: Compilar
-        run: cmake --build build --config Release --parallel
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --parallel 2>&1 | Tee-Object -FilePath build.log
+          $code = $LASTEXITCODE
+          # Erros de compilacao viram anotacoes (legiveis pela API do GitHub).
+          Select-String -Path build.log -Pattern 'error (C|LNK)\d+' | Select-Object -First 30 | ForEach-Object {
+            $msg = $_.Line.Trim() -replace '%','%25'
+            Write-Output "::error::$msg"
+          }
+          if ($code -ne 0) { exit $code }
 
       - name: Testes automaticos
         timeout-minutes: 10
@@ -36,8 +45,14 @@ jobs:
         run: |
           $exe = Get-ChildItem 'build/CAFDJTests_artefacts' -Recurse -Filter '*.exe' | Select-Object -First 1
           if (-not $exe) { throw 'Programa de testes nao encontrado' }
-          & $exe.FullName
-          if ($LASTEXITCODE -ne 0) { throw "Algum teste falhou: o CAF-DJ nao sera publicado" }
+          & $exe.FullName 2>&1 | Tee-Object -FilePath testes.log
+          $code = $LASTEXITCODE
+          # Testes que falharam viram anotacoes; o resumo tambem.
+          Select-String -Path testes.log -Pattern '!!!|verificacoes certas' | Select-Object -First 40 | ForEach-Object {
+            $msg = $_.Line.Trim() -replace '%','%25'
+            if ($_.Line -match '!!!') { Write-Output "::error::$msg" } else { Write-Output "::notice::$msg" }
+          }
+          if ($code -ne 0) { throw "Algum teste falhou: o CAF-DJ nao sera publicado" }
 
       - name: Montar a pasta do programa
         shell: pwsh
