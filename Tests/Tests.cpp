@@ -1527,10 +1527,10 @@ public:
             spoken().clear();
             deckA.jump (2.0);           // 2 batidas = 1 s
             expect (std::abs (a.getPosition() - 6.0) < 0.01, "pulou para " + juce::String (a.getPosition(), 3));
-            expect (anySpokenContains ("Mais 2 batidas, 0:06"), "parado, falou: " + spokenText());
+            expect (spoken() == juce::StringArray ({ "Mais 2 batidas" }), "parado, falou: " + spokenText());
             spoken().clear();
             deckA.jump (-1.0);
-            expect (anySpokenContains ("Menos 1 batida, 0:05"), "parado, falou: " + spokenText());
+            expect (spoken() == juce::StringArray ({ "Menos 1 batida" }), "parado, falou: " + spokenText());
 
             beginTest ("Sem o Quantize, como antes: em segundos, de onde esta");
             Settings::setLoopQuantize (false);

@@ -679,9 +679,9 @@ void DeckPanel::jump (double seconds)
 
     refresh();
 
-    // Parado: diz quanto pulou e onde ficou ("Mais 8 batidas, 0:04"). Tocando, o som ja mostra.
+    // Parado: diz so quanto pulou ("Mais 8 batidas"). Tocando, o som ja mostra.
     if (! engine.isPlaying())
-        announce (amountText + ", " + timeShort (engine.getPosition()));
+        announce (amountText);
 }
 
 juce::String DeckPanel::setTrimFromController (double value01)

@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.31 - protótipo
+Versão 0.31.1 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -481,8 +481,7 @@ Novidades da 0.31:
   carregadas (uma ou as duas). O Shift + seta esquerda do BEAT FX da FLX4 faz
   o mesmo. (O Ctrl+Shift+F ficou livre.)
 - Quantize ligado: os pads de Beat Loop falam o tamanho ("Loop A, 4 batidas").
-- Beat Jump com o deck parado fala quanto pulou e onde ficou ("Mais 8
-  batidas, 0:04").
+- Beat Jump com o deck parado fala quanto pulou ("Mais 8 batidas").
 - LOOP OUT com um loop já ligado avisa "Loop A já está ligado", em vez de
   pedir o Loop In.
 
