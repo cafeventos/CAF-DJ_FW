@@ -51,6 +51,8 @@ namespace
             button ("benddown" + s,   T ("Frear um pouco") + n,      Act::bendDown, d);
             button ("tap" + s,        "Tap" + n,                     Act::tap, d);
             button ("sync" + s,       "Sync" + n,                    Act::sync, d);
+            button ("temporeset" + s, T ("Tempo no original") + n,   Act::tempoReset, d);
+            button ("unload" + s,     T ("Tirar a faixa do deck") + n, Act::unload, d);
             button ("metronome" + s,  T ("Metrônomo") + n,           Act::metronome, d);
             button ("bpmhalf" + s,    T ("BPM pela metade") + n,     Act::bpmHalf, d);
             button ("bpmdouble" + s,  T ("BPM em dobro") + n,        Act::bpmDouble, d);

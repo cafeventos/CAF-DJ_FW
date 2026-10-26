@@ -52,6 +52,10 @@ namespace cafdj
         // BPM
         std::function<void (int deck)> tap, sync, metronome, cueRelease;
         std::function<void()> smartFader;
+        /** Tempo de volta ao original (0%), por exemplo depois do Sync. */
+        std::function<void (int deck)> resetTempo;
+        /** Tira a faixa do deck (segurar o Load por meio segundo). Nao tira a que esta tocando. */
+        std::function<void (int deck)> unload;
         /** Uma controladora acabou de ser ligada (o CAF-DJ confere se deve usar a placa de som dela). */
         std::function<void()> controllerConnected;
         /** Shift + jog: busca rapida. */
@@ -129,6 +133,7 @@ namespace cafdj
             bool deleteMode[2] = { false, false };
             bool killed[2][3] = {};
             double eqBefore[2][3] = { { 0.5, 0.5, 0.5 }, { 0.5, 0.5, 0.5 } };
+            double loadDownAt[2] = { -1.0, -1.0 };     // quando o Load foi apertado (segurar = tirar a faixa)
         };
 
         struct Light { int status, data1, onValue; int what, deck, param; };
@@ -152,6 +157,9 @@ namespace cafdj
         void reopenSilentInputs();
 
         void process (OtherDevice* other, juce::MidiInput* source, const juce::MidiMessage&);
+
+        /** Load apertado e solto: rapido carrega, segurado por meio segundo tira a faixa do deck. */
+        void loadButton (int deck, bool pressed, DeviceState&);
 
         void openOther (const juce::MidiDeviceInfo&);
         void closeOther (OtherDevice&, bool speak);

@@ -1038,7 +1038,8 @@ juce::String MainComponent::helpText()
         "Shift+F e Shift+B: BPM pela metade. Alt+F e Alt+B: BPM em dobro\n"
         "Alt+Z e Alt+X: grid do Deck A 5 milissegundos mais cedo ou mais tarde. Alt+N e Alt+M: o mesmo no Deck B. Use ouvindo o metrônomo contra o bumbo\n"
         "R: Sync A (o Deck A acompanha o BPM do B). U: Sync B (o B acompanha o A). Por enquanto iguala o andamento, ainda não alinha a batida\n"
-        "Na FLX4: BEAT SYNC faz o Sync; Shift+BEAT SYNC é o tap. Na Numark e na Hercules: o botão Sync\n"
+        "Na FLX4: BEAT SYNC faz o Sync; Shift+BEAT SYNC volta o tempo ao original (0%). Na Numark e na Hercules: o botão Sync\n"
+        "Load da controladora: um toque carrega a faixa; segurando meio segundo, tira a faixa do deck parado\n"
         "O BPM, o grid e as suas correções ficam guardados por faixa\n"
         "Tags do arquivo (Beatport e outros): o CAF-DJ usa o BPM da tag e fala o tom, em português e na roda Camelot (por exemplo, Lá menor, 8A)\n"
         "\n"
@@ -1203,6 +1204,8 @@ void MainComponent::setupController()
     a.backspin   = [deck] (int d) { deck (d).backspin(); };
     a.toStart    = [deck] (int d) { deck (d).jumpToStart(); };
     a.load       = [this] (int d) { loadFromLibrary (d); };
+    a.unload     = [deck] (int d) { deck (d).unload(); };
+    a.resetTempo = [deck] (int d) { deck (d).resetTempo(); };
 
     a.toggleHeadphoneCue = [this, deck] (int d) { return deck (d).toggleHeadphoneCue (hasPhonesOutput()); };
     a.setVolume  = [this] (int d, double v)     { return mixerPanel.setVolumeFromController (d, v * 100.0); };

@@ -571,7 +571,7 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
             case 0x51: if (act.loopResize) act.loopResize (deck, 0.5); break;           // CUE/LOOP CALL esquerda: metade
             case 0x53: if (act.loopResize) act.loopResize (deck, 2.0); break;           // CUE/LOOP CALL direita: dobro
             case 0x58: if (act.sync) act.sync (deck); break;                            // BEAT SYNC: acompanha o outro deck
-            case 0x60: if (act.tap) act.tap (deck); break;                              // SHIFT + BEAT SYNC: tap
+            case 0x60: if (act.resetTempo) act.resetTempo (deck); break;                // SHIFT + BEAT SYNC: tempo no original
 
             default: break;
         }
@@ -583,11 +583,19 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
     // ----- Botoes de carregar faixa e BROWSE (apertar) -----
     if (type == 0x90 && chan == 6)
     {
-        if (! pressed || quietTime)
+        if (quietTime)
             return;
 
-        if (data1 == 0x46 && act.load) act.load (0);
-        if (data1 == 0x47 && act.load) act.load (1);
+        // LOAD: rapido carrega; segurado por meio segundo, tira a faixa do deck.
+        if (data1 == 0x46 || data1 == 0x47)
+        {
+            loadButton (data1 == 0x46 ? 0 : 1, pressed, flx4State);
+            return;
+        }
+
+        if (! pressed)
+            return;
+
         if (data1 == 0x41 && act.browseEnter) announce (act.browseEnter());   // entra na pasta
         if (data1 == 0x42 && act.browseUp) announce (act.browseUp());         // SHIFT: volta uma pasta
         return;
@@ -1009,6 +1017,30 @@ std::vector<MapEntry> ControllerHub::buildMap (const juce::String& deviceName)
     return map;
 }
 
+void ControllerHub::loadButton (int deck, bool pressed, DeviceState& st)
+{
+    if (pressed)
+    {
+        st.loadDownAt[deck] = nowMs();
+        return;
+    }
+
+    if (st.loadDownAt[deck] < 0.0)
+        return;     // soltou sem ter apertado (ao conectar, por exemplo)
+
+    const double held = nowMs() - st.loadDownAt[deck];
+    st.loadDownAt[deck] = -1.0;
+
+    if (held >= 500.0)
+    {
+        if (act.unload) act.unload (deck);
+    }
+    else if (act.load)
+    {
+        act.load (deck);
+    }
+}
+
 void ControllerHub::reopenSilentInputs()
 {
     for (auto& o : others)
@@ -1252,6 +1284,12 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
     // Botoes: so ao apertar (o Cue tambem ao soltar, como no CDJ).
     if (e.style == Style::button)
     {
+        if (e.act == Act::load && ! quiet)
+        {
+            loadButton (d, value > 0, st);
+            return;
+        }
+
         if (value == 0 && e.act == Act::cue && ! quiet && act.cueRelease)
         {
             act.cueRelease (d);
@@ -1306,6 +1344,8 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                 break;
 
             case Act::smartFader:   if (act.smartFader) act.smartFader(); break;
+            case Act::tempoReset:   if (act.resetTempo) act.resetTempo (d); break;
+            case Act::unload:       if (act.unload) act.unload (d); break;
             case Act::effectsOff:
                 if (act.setEffect)
                     for (int dd = 0; dd < 2; ++dd)

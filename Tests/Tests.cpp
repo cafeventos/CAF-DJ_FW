@@ -177,6 +177,8 @@ namespace
             a.setHeadMix   = [r] (double v)              { r->add ("headmix " + juce::String (v, 2)); return juce::String(); };
             a.setMasterVolume = [r] (double v)           { r->add ("master " + juce::String (v, 2)); return juce::String(); };
             a.setPhonesVolume = [r] (double v)           { r->add ("fones " + juce::String (v, 2)); return juce::String(); };
+            a.resetTempo   = [r] (int d)                 { r->add ("tempo original " + juce::String (d)); };
+            a.unload       = [r] (int d)                 { r->add ("tirar " + juce::String (d)); };
             a.sampler      = [r] (int slot, bool shift)  { r->add ("sampler " + juce::String (slot) + (shift ? " shift" : "")); };
             a.samplerRelease = [r] (int slot)            { r->add ("solto " + juce::String (slot)); };
             a.hasSample    = [] (int)                    { return true; };
@@ -320,6 +322,32 @@ public:
         hub.simulateMessage (flx, note (0x97, 0x32, 0));  // soltou (modo Segurar)
         hub.simulateMessage (flx, note (0x98, 0x32));     // Shift + pad 3 (para, no modo Stutter)
         expect (rec.calls == juce::StringArray ({ "sampler 2", "solto 2", "sampler 2 shift" }), "sampler fez: " + rec.text());
+
+        beginTest ("DDJ-FLX4: Shift + BEAT SYNC volta o tempo ao original; Shift + CUE vai ao inicio");
+        rec.calls.clear();
+        hub.simulateMessage (flx, note (0x90, 0x60));
+        hub.simulateMessage (flx, note (0x91, 0x48));
+        expect (rec.calls == juce::StringArray ({ "tempo original 0", "inicio 1" }), "FLX4 fez: " + rec.text());
+
+        beginTest ("Load: toque rapido carrega; segurado por meio segundo, tira a faixa");
+        for (auto device : { flx, numark })
+        {
+            const bool isFlx = device == flx;
+            const auto loadA = isFlx ? note (0x96, 0x46) : note (0x90, 0x4b);
+            const auto releaseA = isFlx ? note (0x96, 0x46, 0) : note (0x90, 0x4b, 0);
+
+            rec.calls.clear();
+            hub.simulateMessage (device, loadA);
+            expect (rec.calls.isEmpty(), device + ": carregou antes de soltar: " + rec.text());
+            hub.simulateMessage (device, releaseA);
+            expect (rec.calls == juce::StringArray ({ "carregar 0" }), device + ", toque rapido: " + rec.text());
+
+            rec.calls.clear();
+            hub.simulateMessage (device, loadA);
+            juce::Thread::sleep (550);
+            hub.simulateMessage (device, releaseA);
+            expect (rec.calls == juce::StringArray ({ "tirar 0" }), device + ", segurado: " + rec.text());
+        }
 
         beginTest ("Mappers: o que o usuario ensina vale mais que o mapa pronto");
         ControllerMap::setUserMap (numark, { { 0x90, 0x3b, "cue_A" } });

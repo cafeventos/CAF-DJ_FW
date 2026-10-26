@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.28 - protótipo
+Versão 0.29 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -204,8 +204,9 @@ R: Sync A, o Deck A acompanha o BPM do Deck B. U: Sync B, o B acompanha o A.
     metade. Por enquanto o Sync iguala o andamento; alinhar a batida vem na
     próxima etapa. O fader de tempo agora tem passos de 0,01%, para o Sync
     acertar o BPM.
-Na FLX4: BEAT SYNC faz o Sync; Shift+BEAT SYNC é o tap. Na Numark e na
-    Hercules: o botão Sync. No Mappers há também Tap, Sync, Metrônomo, BPM
+Na FLX4: BEAT SYNC faz o Sync; Shift+BEAT SYNC volta o tempo ao original
+    (0%). Na Numark e na Hercules: o botão Sync. No Mappers há também Tap, Sync,
+    Tempo no original, Tirar a faixa do deck, Metrônomo, BPM
     pela metade, em dobro e Grid mais cedo e mais tarde, para qualquer
     controladora.
 A detecção acerta bem em música de batida marcada. Em andamento solto, pode
@@ -262,6 +263,7 @@ pastas, depois as faixas, em ordem alfabética.
   faixa; na tela, as pastas aparecem em negrito). Shift + girar anda de 10 em 10.
 - Apertar o BROWSE: entra na pasta. Shift + apertar: volta para a pasta de cima.
 - Load A e Load B carregam a faixa escolhida (nunca no deck que está tocando).
+  Segurando o Load por meio segundo, a faixa sai do deck (só com ele parado).
 - F5 abre a mesma lista pelo teclado: setas andam, Enter entra na pasta,
   Backspace volta, Ctrl+L carrega no Deck A e Alt+L no Deck B. A janela fica
   aberta e acompanha o BROWSE.
@@ -473,6 +475,14 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.29:
+- DDJ-FLX4: Shift + BEAT SYNC volta o tempo ao original (0%), para desfazer
+  o Sync. O tap continua na Barra de Espaço (e pode ser ensinado no Mappers).
+- Segurar o Load por meio segundo tira a faixa do deck parado (todas as
+  controladoras). Um toque rápido carrega, como antes.
+- Mappers: novas ações "Tempo no original" e "Tirar a faixa do deck".
+- (Shift + CUE, na FLX4, já levava ao início da faixa.)
 
 Novidades da 0.28:
 - Músicas M4A (as compradas no iTunes) tocam nos decks, no sampler e no
