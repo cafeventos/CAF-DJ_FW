@@ -664,12 +664,55 @@ void DeckPanel::syncTo (const DeckEngine& other, const juce::String& otherLetter
     const double pct = percentFor (target);
     tempoSlider.setValue (juce::jlimit (-8.0, 8.0, pct), juce::sendNotificationSync);
 
+    // Batidas alinhadas: os bumbos das duas faixas caem juntos.
+    const double scale = other.currentBpm() > 0.0 ? target / other.currentBpm() : 1.0;   // 2 = esta faixa no dobro do BPM da outra
+    alignBeatsWith (other, scale);
+
     juce::String s = T ("Sync ") + letter + ": " + Beats::bpmText (before) + T (" para ") + Beats::bpmText (engine.currentBpm());
 
     if (std::abs (pct) > 8.0)
         s << T (". Atenção: passou da faixa de 8% do tempo, ficou no limite");
 
     announce (s);
+}
+
+double DeckPanel::beatPhaseOffset (const DeckEngine& other, double scale) const
+{
+    // Em que ponto da batida cada faixa esta (0 = em cima da batida, 0,5 = no meio).
+    auto frac = [] (double x) { return x - std::floor (x); };
+    const auto mine = engine.getBeats();
+    const auto theirs = other.getBeats();
+    const double theirBeats = (other.getPosition() - theirs.anchor) / theirs.period();
+    const double theirPhase = frac (theirBeats * scale);
+    const double myPhase = frac ((engine.getPosition() - mine.anchor) / mine.period());
+
+    // Diferenca mais curta, entre -meia e +meia batida, em segundos desta faixa.
+    double diff = theirPhase - myPhase;
+
+    if (diff >= 0.5)  diff -= 1.0;
+    if (diff < -0.5)  diff += 1.0;
+
+    return diff * mine.period();
+}
+
+void DeckPanel::alignBeatsWith (const DeckEngine& other, double scale)
+{
+    if (! engine.getBeats().known() || ! other.getBeats().known() || ! other.isLoaded())
+        return;
+
+    const double offset = beatPhaseOffset (other, scale);
+
+    // Parado: ja fica no ponto certo. Tocando: alcanca aos poucos (ou pula, se estiver longe demais).
+    if (! engine.isPlaying() || ! engine.startCatchUp (offset))
+    {
+        double target = engine.getPosition() + offset;
+
+        if (target < 0.0)
+            target += engine.getBeats().period();
+
+        engine.setPosition (target);
+        refresh();
+    }
 }
 
 void DeckPanel::jump (double seconds)

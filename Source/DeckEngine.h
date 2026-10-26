@@ -73,6 +73,14 @@ namespace cafdj
         void nudge (double percent);
         void decayNudge();
 
+        /** Sync tocando: alcanca (ou espera) o outro deck acelerando ou freando de leve por um instante,
+            sem pular. trackSeconds > 0 = adiantar. Devolve false se precisaria de mais de 3 s
+            (quem chamou pula direto). */
+        bool startCatchUp (double trackSeconds);
+        /** Chamado pela tela, 16 vezes por segundo: termina o "alcancar" na hora certa. */
+        void updateCatchUp();
+        bool isCatchingUp() const                   { return catchUp != 0.0; }
+
         /** Backspin: o deck para e o que acabou de tocar volta girando ao contrario. */
         void backspin();
 
@@ -134,6 +142,7 @@ namespace cafdj
         std::atomic<float> masterGain { 0.8f };
         std::atomic<bool> headphoneCue { false };
         double pitchBend = 0.0;
+        double catchUp = 0.0, catchUpEndMs = 0.0;        // Sync tocando: % a mais (ou a menos) por um instante
         double tempoRatio = 1.0;
         std::atomic<double> playRatio { 1.0 };
         std::atomic<double> beatBpm { 0.0 }, beatAnchor { 0.0 };

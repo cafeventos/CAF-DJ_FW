@@ -77,6 +77,12 @@ namespace cafdj
         void cloneFrom (const DeckEngine& other, double otherTempoPercent, const juce::String& otherLetter);
         double tempoPercent() const                 { return tempoSlider.getValue(); }
 
+        /** Quanto esta faixa precisa andar (segundos da faixa, entre -meia e +meia batida) para as batidas
+            cairem junto com as do outro deck. scale = 2: esta faixa tem o dobro do BPM da outra. */
+        double beatPhaseOffset (const DeckEngine& other, double scale = 1.0) const;
+        /** Alinha as batidas com as do outro deck (o BPM ja deve estar igual). */
+        void alignBeatsWith (const DeckEngine& other, double scale = 1.0);
+
         /** Ajusta o tempo para o BPM deste deck ficar igual ao do outro. */
         void syncTo (const DeckEngine& other, const juce::String& otherLetter);
 

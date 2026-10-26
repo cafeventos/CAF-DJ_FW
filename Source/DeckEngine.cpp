@@ -257,9 +257,37 @@ void DeckEngine::decayNudge()
     applyRatio();
 }
 
+bool DeckEngine::startCatchUp (double trackSeconds)
+{
+    if (std::abs (trackSeconds) < 0.001)
+        return true;
+
+    // Ate 10% mais rapido (ou mais lento), por pelo menos 0,6 s: como empurrar o prato de leve.
+    constexpr double maxPercent = 10.0, minSeconds = 0.6, maxSeconds = 3.0;
+    double seconds = std::abs (trackSeconds) / (tempoRatio * maxPercent / 100.0);
+
+    if (seconds > maxSeconds)
+        return false;
+
+    seconds = juce::jmax (minSeconds, seconds);
+    catchUp = trackSeconds / (tempoRatio * seconds) * 100.0;
+    catchUpEndMs = juce::Time::getMillisecondCounterHiRes() + seconds * 1000.0;
+    applyRatio();
+    return true;
+}
+
+void DeckEngine::updateCatchUp()
+{
+    if (catchUp != 0.0 && juce::Time::getMillisecondCounterHiRes() >= catchUpEndMs)
+    {
+        catchUp = 0.0;
+        applyRatio();
+    }
+}
+
 void DeckEngine::applyRatio()
 {
-    const double ratio = juce::jmax (0.05, tempoRatio * (1.0 + pitchBend / 100.0));
+    const double ratio = juce::jmax (0.05, tempoRatio * (1.0 + (pitchBend + catchUp) / 100.0));
     playRatio.store (ratio);
     resampler.setResamplingRatio (ratio);
 }

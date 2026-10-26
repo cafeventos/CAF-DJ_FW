@@ -977,6 +977,8 @@ void MainComponent::timerCallback()
     engineB.decayNudge();
     engineA.updateScrub();
     engineB.updateScrub();
+    engineA.updateCatchUp();
+    engineB.updateCatchUp();
 }
 
 juce::String MainComponent::helpText()

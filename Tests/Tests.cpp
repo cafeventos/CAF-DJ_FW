@@ -1594,6 +1594,94 @@ public:
     }
 };
 
+//==============================================================================
+// 12. Sync que alinha as batidas
+//==============================================================================
+class SyncTests : public juce::UnitTest
+{
+public:
+    SyncTests() : juce::UnitTest ("Sync com batidas alinhadas", "CAF-DJ") {}
+
+    /** Os dois decks tocando juntos, no ritmo real (o Sync tocando alcanca o outro aos poucos). */
+    static void pullBoth (DeckEngine& a, DeckEngine& b, double seconds)
+    {
+        juce::AudioBuffer<float> buf (2, 512);
+        const int blocks = (int) (seconds * 44100.0 / 512.0);
+        const double start = juce::Time::getMillisecondCounterHiRes();
+
+        for (int i = 0; i < blocks; ++i)
+        {
+            for (auto* e : { &a, &b })
+            {
+                buf.clear();
+                juce::AudioSourceChannelInfo info (&buf, 0, 512);
+                e->output().getNextAudioBlock (info);
+                e->updateCatchUp();
+            }
+
+            const double due = start + (i + 1) * 512.0 * 1000.0 / 44100.0;
+            const double now = juce::Time::getMillisecondCounterHiRes();
+
+            if (due > now)
+                juce::Thread::sleep ((int) (due - now));
+        }
+    }
+
+    void runTest() override
+    {
+        juce::AudioFormatManager formats;
+        registerAudioFormats (formats);
+        juce::TimeSliceThread thread ("sync");
+        thread.startThread();
+
+        {
+            DeckEngine a (formats, thread), b (formats, thread);
+            a.output().prepareToPlay (512, 44100.0);
+            b.output().prepareToPlay (512, 44100.0);
+            const DeckKeys keys { "Q", "W", "Ctrl+L", "A", "S", "D", "Z", "X", "1", "2" };
+            DeckPanel deckA ("A", a, keys, Palette::deckA()), deckB ("B", b, keys, Palette::deckB());
+            deckA.loadFromLibrary (writeKick ("sync128.wav", 128.0, 0.1, 40.0));
+            deckB.loadFromLibrary (writeKick ("sync124.wav", 124.0, 0.25, 40.0));
+
+            TrackBeats ga, gb;
+            ga.bpm = 128.0; ga.anchor = 0.1;
+            gb.bpm = 124.0; gb.anchor = 0.25;
+            a.setBeats (ga);
+            b.setBeats (gb);
+
+            beginTest ("Deck tocando: alcanca o outro aos poucos, sem pular");
+            deckA.togglePlay();
+            b.setPosition (3.37);       // fora da batida de proposito
+            deckB.togglePlay();
+            pullBoth (a, b, 0.4);
+            const double before = deckB.beatPhaseOffset (a);
+            deckB.syncTo (a, "A");
+            expect (b.isCatchingUp() || std::abs (before) < 0.002, "nao comecou a alcancar (estava a " + juce::String (before, 3) + " s)");
+            // O BPM do fader (o "alcancar" acelera so por um instante, por cima disso).
+            const double faderBpm = b.getBeats().bpm * (1.0 + deckB.tempoPercent() / 100.0);
+            expect (std::abs (faderBpm - a.currentBpm()) < 0.05, "BPM do fader depois do Sync: " + juce::String (faderBpm, 2));
+            pullBoth (a, b, 3.5);
+            const double after = deckB.beatPhaseOffset (a);
+            expect (std::abs (after) < 0.012, "batidas a " + juce::String (after * 1000.0, 1) + " ms (antes " + juce::String (before * 1000.0, 1) + " ms)");
+            expect (std::abs (b.currentBpm() - a.currentBpm()) < 0.05, "BPM nao voltou ao do Sync: " + juce::String (b.currentBpm(), 2));
+
+            beginTest ("Deck parado: ja fica no ponto certo, pronto para entrar");
+            deckB.togglePlay();         // pausa
+            b.setPosition (7.81);
+            deckB.syncTo (a, "A");
+            const double paused = deckB.beatPhaseOffset (a);
+            expect (std::abs (paused) < 0.012, "parado, batidas a " + juce::String (paused * 1000.0, 1) + " ms");
+
+            a.stop();
+            b.stop();
+            a.output().releaseResources();
+            b.output().releaseResources();
+        }
+
+        thread.stopThread (2000);
+    }
+};
+
 static MapTests mapTests;
 static ControllerTests controllerTests;
 static DeckSpeechTests deckSpeechTests;
@@ -1605,6 +1693,7 @@ static ConfigTests configTests;
 static SamplerTests samplerTests;
 static M4aTests m4aTests;
 static QuantizeTests quantizeTests;
+static SyncTests syncTests;
 
 //==============================================================================
 class ConsoleRunner : public juce::UnitTestRunner

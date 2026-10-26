@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.32 - protótipo
+Versão 0.33 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -475,6 +475,14 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.33:
+- Sync com as batidas alinhadas: além de igualar o BPM, os bumbos das duas
+  faixas passam a cair juntos. Com o deck tocando, ele alcança o outro aos
+  poucos (acelera ou freia de leve por menos de 3 segundos, sem pular); com o
+  deck parado, ele já fica no ponto certo, pronto para entrar. Precisa do BPM
+  e do grid das duas faixas (se o grid estiver deslocado, acerte com o tap ou
+  com Alt+Z/X e Alt+N/M).
 
 Novidades da 0.32:
 - Quantize ligado: o loop manual (Loop In e Loop Out) fica com o tamanho
