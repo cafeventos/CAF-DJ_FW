@@ -82,6 +82,11 @@ namespace cafdj
 
         // --- Sampler ---
         /** Lugares escolhidos para os sons ("arquivo<TAB>lugar" por linha). */
+        // Sampler: sons com Loop e com Sync (um nome de arquivo por linha), modo dos pads e Quantize.
+        juce::String samplerLoops();   void setSamplerLoops (const juce::String&);
+        juce::String samplerSyncs();   void setSamplerSyncs (const juce::String&);
+        int samplerMode();             void setSamplerMode (int);      // 0 liga e desliga, 1 segurar, 2 stutter
+        bool samplerQuantize();        void setSamplerQuantize (bool);
         juce::String samplerPads();
         void setSamplerPads (const juce::String&);
         /** Volume do sampler, 0 a 1. Padrao: 0,8. */

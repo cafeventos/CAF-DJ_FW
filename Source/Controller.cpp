@@ -598,6 +598,8 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
     {
         if (pressed && ! quietTime)
             handlePad ((chan - 7) / 2, data1, (chan - 7) % 2 == 1);
+        else if (! pressed && ! quietTime && data1 >= samplerFirst && data1 < samplerFirst + 8 && act.samplerRelease)
+            act.samplerRelease (data1 - samplerFirst);      // modo Segurar: soltou o pad, o som para
         return;
     }
 
@@ -783,13 +785,11 @@ void ControllerHub::handlePad (int deck, int note, bool shifted)
             samplerLoaded = true;
         }
 
-        // O proprio pad toca e para. Shift + pad nao faz nada no sampler (fica livre).
-        if (shifted)
-            ;
-        else if (act.hasSample && ! act.hasSample (slot))
+        // O que o pad faz depende do modo (Config, secao Sampler). Shift + pad so para no modo Stutter.
+        if (! shifted && act.hasSample && ! act.hasSample (slot))
             announce ((act.samplerPadName ? act.samplerPadName (slot) : "Pad " + juce::String (slot + 1)) + " vazio");
         else if (act.sampler)
-            act.sampler (slot, false);
+            act.sampler (slot, shifted);
     }
     else if (note >= beatLoopFirst && note < beatLoopFirst + 8)
     {
@@ -1255,6 +1255,12 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
         if (value == 0 && e.act == Act::cue && ! quiet && act.cueRelease)
         {
             act.cueRelease (d);
+            return;
+        }
+
+        if (value == 0 && e.act == Act::sample && ! quiet && act.samplerRelease)
+        {
+            act.samplerRelease (e.param);
             return;
         }
 

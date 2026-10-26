@@ -158,6 +158,25 @@ void analyse (const juce::File& track, double knownBpm, std::function<void (Trac
     });
 }
 
+double secondsToNextBeat (double position, const TrackBeats& beats, double currentBpm, double lateTolerance)
+{
+    if (! beats.known() || currentBpm <= 0.0)
+        return -1.0;
+
+    const double period = beats.period();
+    double phase = std::fmod (position - beats.anchor, period);
+
+    if (phase < 0.0)
+        phase += period;
+
+    const double speed = currentBpm / beats.bpm;
+
+    if (phase / speed < lateTolerance)
+        return 0.0;
+
+    return (period - phase) / speed;
+}
+
 juce::String bpmText (double bpm)
 {
     if (bpm <= 0.0)

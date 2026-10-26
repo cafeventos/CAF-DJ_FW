@@ -23,7 +23,9 @@ namespace cafdj
         // Pads
         std::function<void (int deck, int pad, bool erase)> hotCue;
         std::function<void (int deck, double seconds)> beatJump;
-        std::function<void (int slot, bool stop)> sampler;
+        /** Pad do sampler apertado (shifted = com Shift) e solto (para o modo Segurar). */
+        std::function<void (int slot, bool shifted)> sampler;
+        std::function<void (int slot)> samplerRelease;
         /** Rele a pasta Samples; devolve quantos sons carregou. */
         std::function<int()> reloadSampler;
         /** Sampler: 0 = pagina, 1 = tom, 2 = volume, 3 = tom original. Devolve o texto falado. */

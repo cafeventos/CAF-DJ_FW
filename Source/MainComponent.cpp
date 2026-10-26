@@ -193,6 +193,7 @@ MainComponent::MainComponent()
 
     // Sons do sampler (pasta Samples dentro da pasta das musicas).
     sampler.reload();
+    sampler.secondsToNextBeat = [this] { return secondsToNextBeat(); };
 
     // Abre o audio com a configuracao salva da ultima vez (se houver).
     auto saved = juce::XmlDocument::parse (settingsFile());
@@ -704,15 +705,23 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         if (mods.isAltDown() && ! mods.isCtrlDown())  { deckB.chooseFile(); return true; }
     }
 
-    // Sampler: Ctrl+1 a Ctrl+8 tocam a pagina atual. Parado, toca; tocando, para.
-    if (mods.isCtrlDown() && ! mods.isAltDown() && ! mods.isShiftDown() && code >= '1' && code <= '8')
+    // Sampler: Ctrl+1 a Ctrl+8 sao os pads da pagina atual (o que fazem depende do modo).
+    // Ctrl+Shift+numero e o Shift + pad (para o som no modo Stutter).
+    if (mods.isCtrlDown() && ! mods.isAltDown() && code >= '1' && code <= '8')
     {
-        const int slot = sampler.slotForPad (code - '1');
+        const int pad = code - '1';
+        const int slot = sampler.slotForPad (pad);
 
         if (! sampler.hasSound (slot))
-            announce (Sampler::slotName (slot) + T (" vazio"));
-        else
-            sampler.toggle (slot);
+        {
+            if (! mods.isShiftDown())
+                announce (Sampler::slotName (slot) + T (" vazio"));
+        }
+        else if (! keyPadDown[(size_t) pad])      // a tecla segurada se repete: so o primeiro toque vale
+        {
+            keyPadDown[(size_t) pad] = true;
+            sampler.press (slot, mods.isShiftDown());
+        }
 
         return true;
     }
@@ -943,6 +952,16 @@ void MainComponent::timerCallback()
 
     // A forma de onda anda 16 vezes por segundo; os textos so 4 vezes, para nao pesar.
     const bool updateText = (++timerTicks % 4) == 0;
+
+    // Sync do sampler: os loops acompanham o BPM da faixa que esta tocando.
+    if (updateText)
+    {
+        const int d = playingDeck();
+        const auto& e = d == 0 ? engineA : engineB;
+
+        if (d >= 0 && e.getBeats().known())
+            sampler.updateSync (e.currentBpm());
+    }
     deckA.refresh (updateText);
     deckB.refresh (updateText);
     autoCaf.update();
@@ -1057,7 +1076,7 @@ juce::String MainComponent::helpText()
         "Esc cancela. Delete apaga o mapeamento da função. O que você ensina vale mais que o mapa pronto\n"
         "\n"
         "SAMPLER PELO TECLADO (32 sons, 4 páginas de 8)\n"
-        "Ctrl+1 a Ctrl+8: toca o som do pad da página atual; apertando de novo, para\n"
+        "Ctrl+1 a Ctrl+8: pads do sampler da página atual, conforme o Modo dos pads (no padrão, toca e o mesmo atalho para). Ctrl+Shift+número: para o som no modo Stutter\n"
         "Ctrl+Page Down e Ctrl+Page Up: próxima página e página anterior do sampler\n"
         "Alt+Menos: baixa o tom do sampler 1 semitom; Alt+Igual: sobe 1 semitom; Alt+0: tom original\n"
         "O tom muda sem mudar a velocidade do playback\n"
@@ -1106,6 +1125,18 @@ void MainComponent::showHelp()
     openDialog (new HelpViewer (helpText()), T ("Ajuda do CAF-DJ"), this);
 }
 
+double MainComponent::secondsToNextBeat()
+{
+    // Quantize do sampler: a proxima batida do deck que esta tocando (o mais alto, se forem dois).
+    const int d = playingDeck();
+
+    if (d < 0)
+        return -1.0;
+
+    const auto& e = d == 0 ? engineA : engineB;
+    return Beats::secondsToNextBeat (e.getPosition(), e.getBeats(), e.currentBpm());
+}
+
 int MainComponent::playingDeck()
 {
     const bool a = engineA.isPlaying(), b = engineB.isPlaying();
@@ -1126,6 +1157,14 @@ bool MainComponent::keyStateChanged (bool)
 
     if (deckB.isCuePreviewing() && ! juce::KeyPress::isKeyCurrentlyDown ('O'))
         deckB.cueReleased();
+
+    // Sampler: soltou Ctrl+numero (o modo Segurar para o som).
+    for (int pad = 0; pad < Sampler::pageSize; ++pad)
+        if (keyPadDown[(size_t) pad] && ! juce::KeyPress::isKeyCurrentlyDown ('1' + pad))
+        {
+            keyPadDown[(size_t) pad] = false;
+            sampler.release (sampler.slotForPad (pad));
+        }
 
     return false;
 }
@@ -1191,12 +1230,9 @@ void MainComponent::setupController()
     a.hotCue   = [deck] (int d, int pad, bool erase)     { deck (d).hotCue (pad, erase); };
     a.beatJump = [deck] (int d, double seconds)          { deck (d).jump (seconds); };
     // Os pads tocam a pagina atual do sampler.
-    a.sampler  = [this] (int pad, bool stop)
-    {
-        // O proprio pad toca e para.
-        const int slot = sampler.slotForPad (pad);
-        if (stop) sampler.stop (slot); else sampler.toggle (slot);
-    };
+    // O pad do sampler: o que ele faz depende do modo (Liga e desliga, Segurar, Stutter).
+    a.sampler        = [this] (int pad, bool shifted) { sampler.press (sampler.slotForPad (pad), shifted); };
+    a.samplerRelease = [this] (int pad)               { sampler.release (sampler.slotForPad (pad)); };
     a.reloadSampler = [this]                             { return sampler.reload(); };
     a.hasSample     = [this] (int pad)                   { return sampler.hasSound (sampler.slotForPad (pad)); };
     a.samplerPadName = [this] (int pad)                  { return Sampler::slotName (sampler.slotForPad (pad)); };

@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.26 - protótipo
+Versão 0.27 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -348,8 +348,9 @@ Se o tempo acelerar para o lado errado, marque "Inverter o fader de tempo"
 em Config, seção Controladora. Para trocar qualquer botão, use a seção Mappers.
 
 SAMPLER PELO TECLADO
-Ctrl+1 a Ctrl+8: toca o som do pad 1 a 8 da página atual; apertando de novo,
-    para.
+Ctrl+1 a Ctrl+8: os pads 1 a 8 da página atual, conforme o Modo dos pads
+    (Config, seção Sampler). No padrão, toca e, apertando de novo, para.
+    Ctrl+Shift+1 a 8: o Shift + pad (para o som no modo Stutter).
 Ctrl+Page Down e Ctrl+Page Up: próxima página e página anterior do sampler.
 Alt+Menos: baixa o tom do sampler em 1 semitom; Alt+Igual sobe 1 semitom;
     até 6 semitons para cada lado.
@@ -399,6 +400,17 @@ F3: tela Config. À esquerda há um menu de seções: Biblioteca, Auto-CAF,
     - Renomear e Remover (manda para a Lixeira). Na lista, Enter renomeia e
       Delete remove. Ao renomear: digite o nome e aperte Enter; Esc cancela.
     Não é preciso numerar os nomes: o lugar escolhido fica guardado.
+    - Loop e Sync, do som escolhido na lista. Loop: o som repete até você
+      parar. Sync: o som acompanha o BPM da faixa que está tocando, sem mudar
+      o tom (sons de até 10 segundos). O BPM do som vem da tag do arquivo ou
+      da duração (um loop de 1,875 segundo vira 4 batidas a 128). A lista fala
+      "loop" e "sync, 128 BPM" em cada som que tem a opção.
+    - Modo dos pads, para todos os sons: Liga e desliga (padrão: o pad toca e
+      o mesmo pad para), Segurar (toca enquanto o pad estiver apertado) ou
+      Stutter (cada toque recomeça do início; Shift + pad para).
+    - Quantize, para todos os sons: o som espera a próxima batida da faixa
+      que está tocando. Apertou logo depois da batida? Toca na hora. Sem
+      faixa tocando, toca na hora.
     Seção Controladora: mostra as controladoras conectadas e tem:
     - Curva do crossfader: Suave (as faixas se misturam aos poucos; no centro,
       as duas a 70%), Completa (padrão; no centro, as duas no volume cheio) ou
@@ -461,6 +473,13 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.27:
+- Sampler (Config, seção Sampler):
+  - Loop por som: repete até você parar.
+  - Sync por som: acompanha o BPM da faixa que está tocando, sem mudar o tom.
+  - Quantize: o som espera a próxima batida da faixa que está tocando.
+  - Modo dos pads: Liga e desliga, Segurar ou Stutter.
 
 Novidades da 0.26:
 - Sampler: Shift + pad não para mais o som (o próprio pad já para); a

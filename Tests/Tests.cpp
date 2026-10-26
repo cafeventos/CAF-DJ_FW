@@ -23,6 +23,7 @@
 #include "Dialogs.h"
 #include "AutoCafPanel.h"
 #include "Library.h"
+#include "Sampler.h"
 
 using namespace cafdj;
 
@@ -174,7 +175,8 @@ namespace
             a.setHeadMix   = [r] (double v)              { r->add ("headmix " + juce::String (v, 2)); return juce::String(); };
             a.setMasterVolume = [r] (double v)           { r->add ("master " + juce::String (v, 2)); return juce::String(); };
             a.setPhonesVolume = [r] (double v)           { r->add ("fones " + juce::String (v, 2)); return juce::String(); };
-            a.sampler      = [r] (int slot, bool stop)   { r->add ("sampler " + juce::String (slot) + (stop ? " parar" : "")); };
+            a.sampler      = [r] (int slot, bool shift)  { r->add ("sampler " + juce::String (slot) + (shift ? " shift" : "")); };
+            a.samplerRelease = [r] (int slot)            { r->add ("solto " + juce::String (slot)); };
             a.hasSample    = [] (int)                    { return true; };
             a.reloadSampler = []                         { return 8; };
             a.isPlaying    = [] (int)                    { return false; };
@@ -310,11 +312,12 @@ public:
         hub.simulateMessage (flx, note (0x97, 0x63));     // Shift + Beat Jump (Beat Loop), pad 4: 2 segundos
         expect (rec.has ("autoloop 0 2.00"), "FLX4 Beat Loop: " + rec.text());
 
-        beginTest ("DDJ-FLX4: o pad do sampler toca e para; Shift + pad nao faz nada");
+        beginTest ("DDJ-FLX4: pad do sampler, Shift + pad e soltar o pad chegam ao sampler");
         rec.calls.clear();
         hub.simulateMessage (flx, note (0x97, 0x32));     // pad 3, modo Sampler
-        hub.simulateMessage (flx, note (0x98, 0x32));     // Shift + pad 3
-        expect (rec.calls == juce::StringArray ({ "sampler 2" }), "sampler fez: " + rec.text());
+        hub.simulateMessage (flx, note (0x97, 0x32, 0));  // soltou (modo Segurar)
+        hub.simulateMessage (flx, note (0x98, 0x32));     // Shift + pad 3 (para, no modo Stutter)
+        expect (rec.calls == juce::StringArray ({ "sampler 2", "solto 2", "sampler 2 shift" }), "sampler fez: " + rec.text());
 
         beginTest ("Mappers: o que o usuario ensina vale mais que o mapa pronto");
         ControllerMap::setUserMap (numark, { { 0x90, 0x3b, "cue_A" } });
@@ -1046,6 +1049,199 @@ public:
     }
 };
 
+//==============================================================================
+// 9. Sampler: modos, Loop, Quantize e Sync
+//==============================================================================
+class SamplerTests : public juce::UnitTest
+{
+public:
+    SamplerTests() : juce::UnitTest ("Sampler", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        auto music = testRoot().getChildFile ("musica_sampler");
+        auto folder = music.getChildFile ("Samples");
+        folder.createDirectory();
+        writeTone ("../" + juce::String ("tmp_curto.wav"), 0.5).moveFileTo (folder.getChildFile ("01 curto.wav"));
+        writeTone ("../" + juce::String ("tmp_loop.wav"), 2.0).moveFileTo (folder.getChildFile ("02 loop.wav"));
+        Settings::setMusicFolder (music);
+        Settings::setSamplerLoops ({});
+        Settings::setSamplerSyncs ({});
+        Settings::setSamplerMode (0);
+        Settings::setSamplerQuantize (false);
+
+        Sampler sampler;
+        expectEquals (sampler.reload(), 2);
+        sampler.prepareToPlay (512, 44100.0);
+        const auto shortFile = folder.getChildFile ("01 curto.wav"), loopFile = folder.getChildFile ("02 loop.wav");
+
+        // Toca 'seconds' segundos; devolve todas as amostras do canal esquerdo.
+        auto render = [&sampler] (double seconds)
+        {
+            std::vector<float> all;
+            juce::AudioBuffer<float> out (2, 512);
+
+            for (int b = 0; b < (int) (seconds * 44100 / 512); ++b)
+            {
+                out.clear();
+                sampler.mixInto (out, 0, 512, 2, 44100.0);
+
+                for (int i = 0; i < 512; ++i)
+                    all.push_back (out.getSample (0, i));
+            }
+
+            return all;
+        };
+
+        auto loud = [] (const std::vector<float>& v, size_t from, size_t to)
+        {
+            float peak = 0.0f;
+
+            for (size_t i = from; i < juce::jmin (to, v.size()); ++i)
+                peak = juce::jmax (peak, std::abs (v[i]));
+
+            return peak > 0.05f;
+        };
+
+        beginTest ("Liga e desliga: o pad toca e o mesmo pad para; Shift + pad nao faz nada");
+        sampler.press (0, false);
+        expect (sampler.isPlaying (0), "nao tocou");
+        sampler.press (0, false);
+        expect (! sampler.isPlaying (0), "o mesmo pad nao parou");
+        sampler.press (0, true);
+        expect (! sampler.isPlaying (0), "Shift + pad tocou no modo Liga e desliga");
+
+        beginTest ("Sem Loop o som acaba sozinho; com Loop repete ate parar");
+        sampler.press (0, false);
+        render (1.0);
+        expect (! sampler.isPlaying (0), "o som curto nao acabou");
+
+        Sampler::setLoop (shortFile, true);
+        sampler.refreshOptions();
+        sampler.press (0, false);
+        const auto looped = render (1.6);
+        expect (sampler.isPlaying (0) && loud (looped, 60000, 70000), "o Loop nao repetiu o som");
+        sampler.press (0, false);
+        expect (! sampler.isPlaying (0), "o Loop nao parou no pad");
+        Sampler::setLoop (shortFile, false);
+        sampler.refreshOptions();
+
+        beginTest ("Segurar: toca so enquanto o pad estiver apertado");
+        Sampler::setMode (Sampler::Mode::hold);
+        sampler.press (1, false);
+        render (0.2);
+        expect (sampler.isPlaying (1), "nao tocou ao apertar");
+        sampler.release (1);
+        expect (! sampler.isPlaying (1), "nao parou ao soltar");
+
+        beginTest ("Stutter: cada toque recomeca; Shift + pad para");
+        Sampler::setMode (Sampler::Mode::stutter);
+        sampler.press (1, false);
+        render (0.3);
+        sampler.press (1, false);
+        expect (sampler.isPlaying (1), "parou com o segundo toque");
+        sampler.release (1);
+        expect (sampler.isPlaying (1), "parou ao soltar no Stutter");
+        sampler.press (1, true);
+        expect (! sampler.isPlaying (1), "Shift + pad nao parou no Stutter");
+        Sampler::setMode (Sampler::Mode::toggle);
+
+        beginTest ("Quantize: o som espera a proxima batida");
+        Sampler::setQuantize (true);
+        sampler.secondsToNextBeat = [] { return 0.25; };
+        sampler.press (0, false);
+        const auto q = render (0.6);
+        size_t first = 0;
+
+        while (first < q.size() && std::abs (q[first]) < 1.0e-6f)
+            ++first;
+
+        expect (std::abs ((double) first - 0.25 * 44100.0) <= 2.0, "comecou na amostra " + juce::String ((int) first) + ", esperado " + juce::String ((int) (0.25 * 44100)));
+        sampler.stop (0);
+
+        sampler.secondsToNextBeat = [] { return -1.0; };      // nenhuma faixa tocando: toca na hora
+        sampler.press (0, false);
+        const auto now = render (0.1);
+        expect (loud (now, 0, 2000), "sem batida, nao tocou na hora");
+        sampler.stop (0);
+        Sampler::setQuantize (false);
+        sampler.secondsToNextBeat = nullptr;
+
+        beginTest ("Conta da proxima batida (usada pelo Quantize)");
+        {
+            TrackBeats grid;
+            grid.bpm = 120.0;          // uma batida a cada 0,5 s
+            grid.anchor = 0.1;
+            expect (std::abs (Beats::secondsToNextBeat (0.35, grid, 120.0) - 0.25) < 1.0e-9, "meio da batida");
+            expect (std::abs (Beats::secondsToNextBeat (0.35, grid, 132.0) - 0.25 / 1.1) < 1.0e-9, "com o tempo do deck 10% mais rapido");
+            expectEquals (Beats::secondsToNextBeat (0.12, grid, 120.0), 0.0, "logo depois da batida deve tocar na hora");
+            expect (std::abs (Beats::secondsToNextBeat (0.05, grid, 120.0) - 0.05) < 1.0e-9, "antes da ancora");
+            expectEquals (Beats::secondsToNextBeat (0.3, TrackBeats(), 120.0), -1.0, "sem grid");
+        }
+
+        beginTest ("Sync: o loop acompanha o BPM da faixa");
+        expect (std::abs (sampler.bpmOf (1) - 120.0) < 0.01, "BPM do loop de 2 s: " + juce::String (sampler.bpmOf (1), 2));
+        Sampler::setSync (loopFile, true);
+        Sampler::setLoop (loopFile, true);
+        sampler.refreshOptions();
+        sampler.updateSync (128.0);
+
+        for (int i = 0; i < 300 && std::abs (sampler.playLengthSeconds (1) - 2.0) < 0.001; ++i)
+            juce::Thread::sleep (10);
+
+        expect (std::abs (sampler.playLengthSeconds (1) - 2.0 * 120.0 / 128.0) < 0.01,
+                "o loop ficou com " + juce::String (sampler.playLengthSeconds (1), 3) + " s (esperado 1,875 s a 128 BPM)");
+
+        sampler.updateSync (64.0);         // 64 e a metade de 128: o loop fica no mesmo andamento
+        juce::Thread::sleep (300);
+        expect (std::abs (sampler.playLengthSeconds (1) - 1.875) < 0.01, "metade do BPM mudou o loop");
+
+        sampler.press (1, false);
+        const auto synced = render (2.5);
+        expect (sampler.isPlaying (1) && loud (synced, 90000, 100000), "o loop com Sync nao tocou");
+        sampler.stop (1);
+        Sampler::setSync (loopFile, false);
+        Sampler::setLoop (loopFile, false);
+
+        beginTest ("Secao Sampler: Loop, Sync, Modo dos pads e Quantize na tela");
+        {
+            juce::AudioFormatManager formats;
+            formats.registerBasicFormats();
+            juce::TimeSliceThread thread ("sampler ui");
+            DeckEngine a (formats, thread), b (formats, thread);
+            const DeckKeys keys { "Q", "W", "Ctrl+L", "A", "S", "D", "Z", "X", "1", "2" };
+            DeckPanel deckA ("A", a, keys, Palette::deckA()), deckB ("B", b, keys, Palette::deckB());
+            AudioMeter meter;
+            MixerPanel mixer (a, b, meter);
+            AutoCaf autoCaf (deckA, deckB, a, b, mixer);
+            juce::AudioDeviceManager dm;
+            ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, ConfigPanel::sampler);
+            juce::KeyboardFocusTraverser traverser;
+            juce::StringArray found;
+
+            for (auto* c : traverser.getAllComponents (&config))
+            {
+                found.add (c->getTitle());
+
+                if (auto* button = dynamic_cast<juce::Button*> (c))
+                {
+                    found.add (button->getButtonText());
+
+                    // Marcar Loop pela tela vale para o som escolhido na lista.
+                    if (button->getButtonText() == "Loop")
+                        button->setToggleState (true, juce::sendNotificationSync);
+                }
+            }
+
+            for (auto name : { "Samples", "Loop", "Sync", "Modo dos pads", "Quantize" })
+                expect (found.contains (name), juce::String (name) + " nao encontrado: " + found.joinIntoString (", "));
+
+            expect (Sampler::loopOf (shortFile), "marcar Loop na tela nao valeu para o som escolhido");
+            Sampler::setLoop (shortFile, false);
+        }
+    }
+};
+
 static MapTests mapTests;
 static ControllerTests controllerTests;
 static DeckSpeechTests deckSpeechTests;
@@ -1054,6 +1250,7 @@ static BeatTests beatTests;
 static MixerTests mixerTests;
 static AudioCardTests audioCardTests;
 static ConfigTests configTests;
+static SamplerTests samplerTests;
 
 //==============================================================================
 class ConsoleRunner : public juce::UnitTestRunner

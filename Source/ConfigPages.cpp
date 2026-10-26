@@ -124,6 +124,38 @@ ConfigPanel::SamplerPage::SamplerPage()
         addChildComponent (slotBox);
     }
 
+    // Do som escolhido na lista.
+    loopBox.setButtonText ("Loop");
+    loopBox.setHelpText (T ("O som escolhido repete até você parar"));
+    loopBox.onClick = [this] { optionChosen(); };
+    addChildComponent (loopBox);
+
+    syncBox.setButtonText ("Sync");
+    syncBox.setHelpText (T ("O som escolhido acompanha o BPM da faixa que está tocando (sons de até 10 segundos)"));
+    syncBox.onClick = [this] { optionChosen(); };
+    addChildComponent (syncBox);
+
+    // De todos os sons.
+    modeLabel.setText (T ("Modo dos pads"), juce::dontSendNotification);
+    modeLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    addAndMakeVisible (modeLabel);
+    modeBox.setTitle (T ("Modo dos pads"));
+    modeBox.setOptions ({ T ("Liga e desliga: o pad toca e o mesmo pad para"),
+                          T ("Segurar: toca enquanto o pad estiver apertado"),
+                          T ("Stutter: cada toque recomeça; Shift + pad para") }, (int) Sampler::mode());
+    modeBox.onChange = [this]
+    {
+        Sampler::setMode ((Sampler::Mode) modeBox.getSelectedIndex());
+        announce (modeBox.describe());
+    };
+    addAndMakeVisible (modeBox);
+
+    quantizeBox.setButtonText ("Quantize");
+    quantizeBox.setHelpText (T ("O som espera a próxima batida da faixa que está tocando"));
+    quantizeBox.setToggleState (Sampler::quantize(), juce::dontSendNotification);
+    quantizeBox.onClick = [this] { Sampler::setQuantize (quantizeBox.getToggleState()); };
+    addAndMakeVisible (quantizeBox);
+
     loadButton.setButtonText ("Carregar");
     loadButton.setHelpText (T ("Abre o Explorer. Dá para escolher vários sons de uma vez com Ctrl ou Shift. Eles são copiados para a pasta Samples."));
     loadButton.onClick = [this] { loadFiles(); };
@@ -156,10 +188,14 @@ ConfigPanel::SamplerPage::SamplerPage()
 
     list.setExplicitFocusOrder (1);
     slotBox.setExplicitFocusOrder (2);
-    loadButton.setExplicitFocusOrder (3);
-    renameButton.setExplicitFocusOrder (4);
-    removeButton.setExplicitFocusOrder (5);
-    nameEditor.setExplicitFocusOrder (6);
+    loopBox.setExplicitFocusOrder (3);
+    syncBox.setExplicitFocusOrder (4);
+    loadButton.setExplicitFocusOrder (5);
+    renameButton.setExplicitFocusOrder (6);
+    removeButton.setExplicitFocusOrder (7);
+    modeBox.setExplicitFocusOrder (8);
+    quantizeBox.setExplicitFocusOrder (9);
+    nameEditor.setExplicitFocusOrder (10);
 
     // Ao andar pela lista, a caixa Lugar mostra o lugar do som escolhido.
     list.onSelectionChanged = [this] (int) { syncSlotBox(); };
@@ -196,6 +232,17 @@ juce::String ConfigPanel::SamplerPage::rowText (int row) const
     if (slot >= 0 && Sampler::chosenSlot (files[row]) == slot)
         s << T (", lugar escolhido");
 
+    if (Sampler::loopOf (files[row]))
+        s << ", loop";
+
+    if (Sampler::syncOf (files[row]))
+    {
+        s << ", sync";
+
+        if (auto* sampler = Sampler::current(); sampler != nullptr && slot >= 0 && sampler->bpmOf (slot) > 0.0)
+            s << ", " << juce::String (juce::roundToInt (sampler->bpmOf (slot))) << " BPM";
+    }
+
     return s;
 }
 
@@ -211,6 +258,25 @@ void ConfigPanel::SamplerPage::syncSlotBox()
     slotBox.onChange = nullptr;
     slotBox.setOptions (slotBox.getItems(), Sampler::chosenSlot (files[row]) + 1);
     slotBox.onChange = cb;
+
+    loopBox.setToggleState (Sampler::loopOf (files[row]), juce::dontSendNotification);
+    syncBox.setToggleState (Sampler::syncOf (files[row]), juce::dontSendNotification);
+}
+
+void ConfigPanel::SamplerPage::optionChosen()
+{
+    const int row = list.getSelectedRow();
+
+    if (! juce::isPositiveAndBelow (row, files.size()))
+        return;
+
+    Sampler::setLoop (files[row], loopBox.getToggleState());
+    Sampler::setSync (files[row], syncBox.getToggleState());
+
+    if (auto* sampler = Sampler::current())
+        sampler->refreshOptions();
+
+    list.refreshRows();
 }
 
 void ConfigPanel::SamplerPage::slotChosen()
@@ -287,6 +353,8 @@ void ConfigPanel::SamplerPage::refresh (int selectRow)
     removeButton.setVisible (! files.isEmpty());
     slotBox.setVisible (! files.isEmpty());
     slotLabel.setVisible (! files.isEmpty());
+    loopBox.setVisible (! files.isEmpty());
+    syncBox.setVisible (! files.isEmpty());
 
     list.refreshRows();
 
@@ -493,12 +561,24 @@ void ConfigPanel::SamplerPage::resized()
         r.removeFromBottom (8);
     }
 
+    // De baixo para cima: modo dos pads e Quantize (todos os sons), botoes, Loop e Sync, posicao, lista.
+    auto global = r.removeFromBottom (36);
+    quantizeBox.setBounds (global.removeFromRight (160));
+    modeLabel.setBounds (global.removeFromLeft (150));
+    modeBox.setBounds (global.reduced (4, 0));
+    r.removeFromBottom (8);
+
     auto buttons = r.removeFromBottom (40);
     const int w = buttons.getWidth() / 3;
     loadButton.setBounds (buttons.removeFromLeft (w).reduced (4, 0));
     renameButton.setBounds (buttons.removeFromLeft (w).reduced (4, 0));
     removeButton.setBounds (buttons.reduced (4, 0));
     r.removeFromBottom (8);
+
+    auto options = r.removeFromBottom (32);
+    loopBox.setBounds (options.removeFromLeft (options.getWidth() / 2));
+    syncBox.setBounds (options);
+    r.removeFromBottom (6);
 
     auto slotRow = r.removeFromBottom (36);
     slotLabel.setBounds (slotRow.removeFromLeft (170));

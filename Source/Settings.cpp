@@ -156,6 +156,14 @@ void setStartAtSound (bool on)              { file()->setValue ("startAtSound", 
 bool controllerTempoInverted()              { return file()->getBoolValue ("controllerTempoInverted", false); }
 void setControllerTempoInverted (bool on)   { file()->setValue ("controllerTempoInverted", on); file()->saveIfNeeded(); }
 
+juce::String samplerLoops()                 { return file()->getValue ("samplerLoops"); }
+void setSamplerLoops (const juce::String& v){ file()->setValue ("samplerLoops", v); file()->saveIfNeeded(); }
+juce::String samplerSyncs()                 { return file()->getValue ("samplerSyncs"); }
+void setSamplerSyncs (const juce::String& v){ file()->setValue ("samplerSyncs", v); file()->saveIfNeeded(); }
+int samplerMode()                           { return juce::jlimit (0, 2, file()->getIntValue ("samplerMode", 0)); }
+void setSamplerMode (int m)                 { file()->setValue ("samplerMode", m); file()->saveIfNeeded(); }
+bool samplerQuantize()                      { return file()->getBoolValue ("samplerQuantize", false); }
+void setSamplerQuantize (bool on)           { file()->setValue ("samplerQuantize", on); file()->saveIfNeeded(); }
 juce::String samplerPads()                  { return file()->getValue ("samplerPads"); }
 void setSamplerPads (const juce::String& v) { file()->setValue ("samplerPads", v); file()->saveIfNeeded(); }
 float samplerVolume()                       { return (float) file()->getDoubleValue ("samplerVolume", 0.8); }

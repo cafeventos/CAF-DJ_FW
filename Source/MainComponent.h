@@ -83,6 +83,9 @@ namespace cafdj
         bool hasPhonesOutput() const;
         /** O deck que esta tocando (com os dois tocando, o que mais se ouve nas caixas); -1 = nenhum. */
         int playingDeck();
+        std::array<bool, 8> keyPadDown {};     // Ctrl+1 a Ctrl+8 segurados (modo Segurar do sampler)
+        /** Quantize do sampler: segundos ate a proxima batida da faixa que esta tocando (-1 = nenhuma). */
+        double secondsToNextBeat();
 
         // Smart Fader: ao passar o crossfader de um lado para o outro, o BPM vai junto
         // (a faixa que entra comeca no BPM da que sai e volta aos poucos para o seu).

@@ -32,6 +32,11 @@ namespace cafdj
         /** A mesma analise, na hora (demora um pouco: nao usar na thread da interface). */
         TrackBeats analyseNow (const juce::File& track, double knownBpm = 0.0);
 
+        /** Segundos (no tempo real) ate a proxima batida do grid, com a faixa na posicao 'position'
+            (segundos da faixa) tocando a 'currentBpm'. Se acabou de passar uma batida (menos de
+            'lateTolerance' segundos), devolve 0: tocar na hora ainda soa no tempo. -1 = sem grid. */
+        double secondsToNextBeat (double position, const TrackBeats& beats, double currentBpm, double lateTolerance = 0.04);
+
         /** "128 BPM", "127,5 BPM". */
         juce::String bpmText (double bpm);
     }
