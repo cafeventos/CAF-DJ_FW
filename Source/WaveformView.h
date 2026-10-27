@@ -22,6 +22,8 @@ namespace cafdj
 
         void setFile (const juce::File& file);
         void clear()            { thumbnail.clear(); repaint(); }
+        /** O mesmo desenho da faixa, para o grid com zoom. */
+        juce::AudioThumbnail& getThumbnail()    { return thumbnail; }
 
         void paint (juce::Graphics&) override;
         void mouseDown (const juce::MouseEvent&) override;

@@ -23,6 +23,9 @@ namespace cafdj
                      3 e 4 = volume master menos e mais (Ctrl ou Alt).
         BPM:         A = aumenta, B = baixa (0,1% por toque), 0 = tempo original, 8 = metade e 9 = dobro do BPM
                      detectado (quando a analise errou), M = metronomo do deck.
+        Grid:        1 e 2 = o 1 do compasso uma batida antes e depois, 3 = "batida 1 aqui", 9 = fala o compasso
+                     e a batida, 0 = analisa o BPM do deck de novo, M = metronomo (para ajustar ouvindo).
+                     O ajuste fino (5 ms) fica nas Ctrl+setas e Alt+setas, em qualquer modo.
         Avanco:      A = avanca 5 segundos, V = volta 5 segundos, 0 = inicio da faixa.
         Sync:        S = sync do deck; D = desliga o sync do deck que esta tocando (o tempo volta ao original
                      devagar, sem tranco).
@@ -31,12 +34,12 @@ namespace cafdj
                      Alt+S = duracao.
 
         Atalhos diretos (Shift + letra, como no MallMuzik): S Sampler, L Loop, B BPM, V Volume, H Hot Cue,
-        Q Equalizador, E Efeitos, A Avanco, R Gravacao.
+        Q Equalizador, E Efeitos, A Avanco, R Gravacao, G Grid.
 
         A logica fica aqui, separada da janela, para os testes automaticos. */
     namespace KeyModes
     {
-        enum Mode { loop = 0, hotCue, sampler, eq, effects, volume, bpm, seek, sync, record, count };
+        enum Mode { loop = 0, hotCue, sampler, eq, effects, volume, bpm, grid, seek, sync, record, count };
 
         /** Modo em que o programa abre (sempre o mesmo). */
         constexpr int startMode = effects;
@@ -52,6 +55,7 @@ namespace cafdj
                 case effects: return "Efeitos";
                 case volume:  return "Volume";
                 case bpm:     return "BPM";
+                case grid:    return "Grid";
                 case seek:    return T ("Avanço");
                 case sync:    return "Sync";
                 case record:  return T ("Gravação");
@@ -82,6 +86,7 @@ namespace cafdj
                 case 'E': return effects;
                 case 'A': return seek;
                 case 'R': return record;
+                case 'G': return grid;
                 default:  return -1;
             }
         }
@@ -101,7 +106,8 @@ namespace cafdj
                 tempoNudge, tempoReset, bpmScale, metronome,
                 seekBy, toStart,
                 syncDeck, syncOff,      // syncOff: o deck e o que esta tocando (decidido na janela)
-                recordStart, recordStop, recordTime
+                recordStart, recordStop, recordTime,
+                downbeatShift, downbeatHere, gridPosition, reanalyse
             };
 
             Kind kind = none;
@@ -139,7 +145,7 @@ namespace cafdj
 
             // Modos de letras: BPM, Avanco e Sync. Numeros sem funcao nesses modos nao fazem nada;
             // letras sem funcao seguem para os atalhos de sempre (Ctrl+L carrega, Ctrl+E backspin...).
-            if (mode == bpm || mode == seek || mode == sync || mode == record)
+            if (mode == bpm || mode == grid || mode == seek || mode == sync || mode == record)
             {
                 if (shift)
                     return isDigit ? make (Command::swallow) : c;
@@ -151,6 +157,15 @@ namespace cafdj
                     if (digit == 0)    return make (Command::tempoReset);
                     if (digit == 8)    return make (Command::bpmScale, 0, 0.5);
                     if (digit == 9)    return make (Command::bpmScale, 0, 2.0);
+                    if (upper == 'M')  return make (Command::metronome);
+                }
+                else if (mode == grid)
+                {
+                    if (digit == 1)    return make (Command::downbeatShift, 0, -1.0);
+                    if (digit == 2)    return make (Command::downbeatShift, 0, 1.0);
+                    if (digit == 3)    return make (Command::downbeatHere);
+                    if (digit == 9)    return make (Command::gridPosition);
+                    if (digit == 0)    return make (Command::reanalyse);
                     if (upper == 'M')  return make (Command::metronome);
                 }
                 else if (mode == seek)
@@ -181,7 +196,7 @@ namespace cafdj
 
             // Modos de letras: BPM, Avanco e Sync. Numeros sem funcao nesses modos nao fazem nada;
             // letras sem funcao seguem para os atalhos de sempre (Ctrl+L carrega, Ctrl+E backspin...).
-            if (mode == bpm || mode == seek || mode == sync || mode == record)
+            if (mode == bpm || mode == grid || mode == seek || mode == sync || mode == record)
             {
                 if (shift)
                     return isDigit ? make (Command::swallow) : c;
@@ -193,6 +208,15 @@ namespace cafdj
                     if (digit == 0)    return make (Command::tempoReset);
                     if (digit == 8)    return make (Command::bpmScale, 0, 0.5);
                     if (digit == 9)    return make (Command::bpmScale, 0, 2.0);
+                    if (upper == 'M')  return make (Command::metronome);
+                }
+                else if (mode == grid)
+                {
+                    if (digit == 1)    return make (Command::downbeatShift, 0, -1.0);
+                    if (digit == 2)    return make (Command::downbeatShift, 0, 1.0);
+                    if (digit == 3)    return make (Command::downbeatHere);
+                    if (digit == 9)    return make (Command::gridPosition);
+                    if (digit == 0)    return make (Command::reanalyse);
                     if (upper == 'M')  return make (Command::metronome);
                 }
                 else if (mode == seek)

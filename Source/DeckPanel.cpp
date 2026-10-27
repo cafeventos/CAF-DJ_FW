@@ -35,7 +35,9 @@ namespace
 DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, const DeckKeys& keys, const Palette& p)
     : letter (deckLetter), name (T ("Deck ") + deckLetter), engine (deckEngine), palette (p),
       waveform (deckEngine, { p.button, p.text, p.thumb,
-                             deckLetter == "A" ? Brasil::azul : juce::Colour (0xffc8102e) })
+                             deckLetter == "A" ? Brasil::azul : juce::Colour (0xffc8102e) }),
+      gridView (deckEngine, waveform.getThumbnail(),
+                { p.button, p.text, p.text.withAlpha (0.55f), Brasil::amarelo, deckLetter == "A" ? Brasil::azul : juce::Colour (0xffc8102e) })
 {
     // O painel inteiro e um grupo: o NVDA anuncia "Deck A, agrupamento" ao entrar nele.
     setTitle (name);
@@ -57,6 +59,7 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
     addAndMakeVisible (timeLabel);
 
     addAndMakeVisible (waveform);
+    addAndMakeVisible (gridView);
 
     // Nomes curtos e objetivos: "Deck A", "Play A", "Cue A".
     loadButton.setButtonText (name);
@@ -762,6 +765,66 @@ void DeckPanel::scaleBpm (double factor)
     b.fromTap = true;
     engine.setBeats (b);
     announce (T ("BPM ") + letter + ", " + (factor > 1.0 ? T ("dobro: ") : T ("metade: ")) + Beats::bpmText (engine.currentBpm()));
+}
+
+void DeckPanel::shiftDownbeat (int beatsToMove)
+{
+    auto b = engine.getBeats();
+
+    if (! b.known())
+    {
+        announce (name + T (": BPM ainda não detectado. Use o tap"));
+        return;
+    }
+
+    // As batidas ficam no mesmo lugar; muda so qual delas e o 1 do compasso.
+    b.anchor += beatsToMove * b.period();
+    b.fromTap = true;
+    engine.setBeats (b);
+    refresh();
+    announce (T ("Compasso ") + letter + (beatsToMove < 0 ? T (", uma batida antes") : T (", uma batida depois")));
+}
+
+void DeckPanel::downbeatHere()
+{
+    auto b = engine.getBeats();
+
+    if (! engine.isLoaded() || ! b.known())
+    {
+        announce (engine.isLoaded() ? name + T (": BPM ainda não detectado. Use o tap") : name + T (" vazio."));
+        return;
+    }
+
+    // Tocando, o DJ aperta quando ouve a batida: desconta o atraso da placa (como no tap).
+    double here = engine.getPosition();
+
+    if (engine.isPlaying())
+        here = juce::jmax (0.0, here - outputLatencySeconds * engine.getPlayRatio());
+
+    b.anchor = here;
+    b.fromTap = true;
+    engine.setBeats (b);
+    gridShiftMs = 0.0;
+    refresh();
+    announce (T ("Batida 1 aqui, ") + letter);
+}
+
+void DeckPanel::speakGridPosition()
+{
+    const auto b = engine.getBeats();
+
+    if (! engine.isLoaded() || ! b.known())
+    {
+        announce (engine.isLoaded() ? name + T (": BPM ainda não detectado. Use o tap") : name + T (" vazio."));
+        return;
+    }
+
+    const auto p = GridView::positionOf (b, engine.getPosition());
+
+    if (p.bar < 1)
+        announce (T ("Antes do primeiro compasso, ") + letter);
+    else
+        announce (T ("Compasso ") + juce::String (p.bar) + T (", batida ") + juce::String (p.beatInBar));
 }
 
 void DeckPanel::nudgeGrid (double milliseconds)
@@ -1550,6 +1613,7 @@ void DeckPanel::refresh (bool updateText)
     }
 
     waveform.repaint();
+    gridView.repaint();
 
     if (! updateText)
         return;
@@ -1595,14 +1659,16 @@ void DeckPanel::paint (juce::Graphics& g)
 
 void DeckPanel::resized()
 {
-    auto area = getLocalBounds().reduced (24);
+    auto area = getLocalBounds().reduced (18);
 
     titleLabel.setBounds (area.removeFromTop (40));
     trackLabel.setBounds (area.removeFromTop (30));
     timeLabel.setBounds (area.removeFromTop (30));
-    area.removeFromTop (8);
-    waveform.setBounds (area.removeFromTop (80));
-    area.removeFromTop (14);
+    area.removeFromTop (6);
+    waveform.setBounds (area.removeFromTop (64));
+    area.removeFromTop (4);
+    gridView.setBounds (area.removeFromTop (52));     // grid com zoom em volta da agulha
+    area.removeFromTop (10);
 
     loadButton.setBounds (area.removeFromTop (56));
     area.removeFromTop (12);

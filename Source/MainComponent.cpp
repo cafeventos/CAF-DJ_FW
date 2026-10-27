@@ -194,7 +194,7 @@ MainComponent::MainComponent()
     helpButton.setExplicitFocusOrder (4);
     configButton.setExplicitFocusOrder (5);
 
-    setSize (1180, 620);
+    setSize (1180, 680);     // 680: cabe o grid com zoom (notebook de 768 de altura ainda cabe)
 
     // Sons do sampler (pasta Samples dentro da pasta das musicas).
     sampler.reload();
@@ -1021,6 +1021,10 @@ bool MainComponent::handleModeKey (int key, const juce::ModifierKeys& mods)
             if (cmd.deck == 0) deckA.syncTo (engineB, "B");
             else               deckB.syncTo (engineA, "A");
             break;
+        case C::downbeatShift: deck.shiftDownbeat ((int) cmd.amount); break;
+        case C::downbeatHere:  deck.downbeatHere();       break;
+        case C::gridPosition:  deck.speakGridPosition();  break;
+        case C::reanalyse:     deck.reanalyseBpm();       break;
         case C::recordStart: recordStart(); break;
         case C::recordStop:  recordStop();  break;
         case C::recordTime:  announce (recordStatus()); break;
@@ -1215,8 +1219,8 @@ juce::String MainComponent::helpText()
         "\n"
         "MODOS DO TECLADO (F11)\n"
         "F11: próximo modo. Shift+F11: modo anterior. Ctrl+F11: fala o modo atual. O CAF-DJ sempre abre no modo Efeitos\n"
-        "Os modos são Loop, Hot Cue, Sampler, Equalizador, Efeitos, Volume, BPM, Avanço, Sync e Gravação\n"
-        "Atalhos diretos: Shift+S Sampler, Shift+L Loop, Shift+B BPM, Shift+V Volume, Shift+H Hot Cue, Shift+Q Equalizador, Shift+E Efeitos, Shift+A Avanço, Shift+R Gravação\n"
+        "Os modos são Loop, Hot Cue, Sampler, Equalizador, Efeitos, Volume, BPM, Grid, Avanço, Sync e Gravação\n"
+        "Atalhos diretos: Shift+S Sampler, Shift+L Loop, Shift+B BPM, Shift+V Volume, Shift+H Hot Cue, Shift+Q Equalizador, Shift+E Efeitos, Shift+A Avanço, Shift+R Gravação, Shift+G Grid\n"
         "Em todos os modos: Ctrl age no Deck A e Alt no Deck B. Os números e letras sozinhos não mudam o som (um dedo escapando não liga efeito nem muda volume)\n"
         "Modo Loop: 1 = loop de 1 batida, 2 = 2 batidas, 3 = Loop In e, no segundo toque, Loop Out, 4 = 1 compasso, 5 = 2 compassos, 6 = 4 compassos, 7 = Reloop, 8 = metade do loop ligado, 9 = dobro do loop ligado, 0 = sai do loop. A mesma tecla de novo sai do loop. Precisa do BPM\n"
         "Modo Hot Cue: 1 a 9 e 0 = hot cues 1 a 10. Vazio marca (\"Marcado 3\"); marcado pula para o ponto e já toca. Com Shift junto (Ctrl+Shift ou Alt+Shift), apaga (\"Apagado 3\")\n"
@@ -1225,6 +1229,7 @@ juce::String MainComponent::helpText()
         "Modo Efeitos: 1 = Filtro LP, 2 = Filtro HP (tira o grave), 3 = Eco, 4 = Reverb, 5 = Flanger, 6 = Phaser, 7 = Loop Out (loop de 1 batida onde a música está e o som some em 6 batidas; no fim, o deck para), 0 = desliga os efeitos do deck. O Filtro LP e o Filtro HP chegam e saem devagar, como girar o knob\n"
         "Modo Volume: Ctrl+1 e Ctrl+2 = diminuir e aumentar o volume A; Alt+1 e Alt+2 = o mesmo no B; Ctrl+3 e Ctrl+4 = diminuir e aumentar o volume master\n"
         "Modo BPM: A = aumenta o tempo 0,1%, B = baixa 0,1%, 0 = tempo original. 8 e 9 = metade e dobro do BPM detectado (quando a análise errou), M = metrônomo do deck\n"
+        "Modo Grid (Shift+G): 1 e 2 = o 1 do compasso uma batida antes e depois, 3 = batida 1 aqui (marca o começo do compasso onde a agulha está; tocando, aperte quando ouvir o 1), 9 = fala o compasso e a batida, 0 = analisa o BPM do deck de novo, M = metrônomo. O ajuste fino fica nas Ctrl+setas e Alt+setas. Na tela, embaixo da forma de onda, o grid aparece com zoom: uma linha por batida e uma linha amarela com o número no 1 de cada compasso\n"
         "Modo Avanço: A = avança 5 segundos, V = volta 5 segundos, 0 = início da faixa\n"
         "Modo Gravação (Shift+R), só com Alt: Alt+I inicia a gravação, Alt+P para e salva, Alt+S fala a duração. Com a opção do Config, seção Gravação, marcada, o Alt+I deixa a gravação esperando: ela começa de verdade no Play. Grava em WAV o que sai nas caixas\n"
         "Modo Sync: Ctrl+S = Sync A (o Deck A acompanha o BPM e a batida do B), Alt+S = Sync B. Ctrl+D = desliga o sync do deck que está tocando: o tempo volta ao original em 4 segundos, sem tranco\n"

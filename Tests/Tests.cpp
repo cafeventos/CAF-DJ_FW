@@ -30,6 +30,7 @@
 #include "Sampler.h"
 #include "KeyModes.h"
 #include "Recorder.h"
+#include "GridView.h"
 #include "DeckEffects.h"
 
 using namespace cafdj;
@@ -1909,7 +1910,7 @@ public:
                 names.add (KeyModes::name (m));
             }
 
-            expectEquals (names.joinIntoString (", "), juce::String (T ("Volume, BPM, Avanço, Sync, Gravação, Loop, Hot Cue, Sampler, Equalizador, Efeitos")));
+            expectEquals (names.joinIntoString (", "), juce::String (T ("Volume, BPM, Grid, Avanço, Sync, Gravação, Loop, Hot Cue, Sampler, Equalizador, Efeitos")));
             expectEquals (KeyModes::step (KeyModes::loop, -1), (int) KeyModes::record, "Shift+F11 no Loop vai para Gravacao");
             expectEquals (KeyModes::step (99, 0), (int) KeyModes::effects, "modo invalido vira Efeitos");
             expectEquals ((int) KeyModes::startMode, (int) KeyModes::effects, "o programa abre no modo Efeitos");
@@ -1920,7 +1921,7 @@ public:
             const std::pair<char, int> direct[] = { { 'S', KeyModes::sampler }, { 'L', KeyModes::loop }, { 'B', KeyModes::bpm },
                                                     { 'V', KeyModes::volume }, { 'H', KeyModes::hotCue }, { 'Q', KeyModes::eq },
                                                     { 'E', KeyModes::effects }, { 'A', KeyModes::seek }, { 'e', KeyModes::effects },
-                                                    { 'R', KeyModes::record } };
+                                                    { 'R', KeyModes::record }, { 'G', KeyModes::grid } };
             for (auto& d : direct)
                 expectEquals (KeyModes::directMode (d.first), d.second, juce::String ("Shift+") + d.first);
 
@@ -1937,6 +1938,28 @@ public:
         same (KeyModes::resolveKey (KeyModes::bpm, '3', true, false, false), C::swallow, 0, 0, 0.0, "Ctrl+3 nao faz nada");
         same (KeyModes::resolveKey (KeyModes::bpm, 'L', true, false, false), C::none, 0, 0, 0.0, "Ctrl+L continua carregando");
         same (KeyModes::resolveKey (KeyModes::bpm, 'B', true, false, true), C::none, 0, 0, 0.0, "Ctrl+Shift+B continua analisando");
+
+        beginTest ("Modo Grid: 1 e 2 mudam o 1 do compasso, 3 batida 1 aqui, 9 fala, 0 analisa, M metronomo");
+        same (KeyModes::resolveKey (KeyModes::grid, '1', true, false, false), C::downbeatShift, 0, 0, -1.0, "Ctrl+1");
+        same (KeyModes::resolveKey (KeyModes::grid, '2', false, true, false), C::downbeatShift, 1, 0, 1.0, "Alt+2");
+        same (KeyModes::resolveKey (KeyModes::grid, '3', true, false, false), C::downbeatHere, 0, 0, 0.0, "Ctrl+3");
+        same (KeyModes::resolveKey (KeyModes::grid, '9', false, true, false), C::gridPosition, 1, 0, 0.0, "Alt+9");
+        same (KeyModes::resolveKey (KeyModes::grid, '0', true, false, false), C::reanalyse, 0, 0, 0.0, "Ctrl+0");
+        same (KeyModes::resolveKey (KeyModes::grid, 'M', true, false, false), C::metronome, 0, 0, 0.0, "Ctrl+M");
+        same (KeyModes::resolveKey (KeyModes::grid, '5', true, false, false), C::swallow, 0, 0, 0.0, "Ctrl+5 nao faz nada");
+
+        beginTest ("Grid: compasso e batida de cada posicao");
+        {
+            TrackBeats b;
+            b.bpm = 120.0;          // batida a cada 0,5 s
+            b.anchor = 1.0;         // o 1 do primeiro compasso em 1 s
+            auto at = [&b] (double t) { const auto p = GridView::positionOf (b, t); return juce::String (p.bar) + "." + juce::String (p.beatInBar); };
+            expectEquals (at (1.0), juce::String ("1.1"));
+            expectEquals (at (1.6), juce::String ("1.2"));
+            expectEquals (at (2.99), juce::String ("1.4"));
+            expectEquals (at (3.0), juce::String ("2.1"));
+            expectEquals (at (0.6), juce::String ("0.4"), "antes da ancora: compasso 0");
+        }
 
         beginTest ("Modo Avanco: A avanca, V volta, 0 inicio");
         same (KeyModes::resolveKey (KeyModes::seek, 'A', true, false, false), C::seekBy, 0, 0, 1.0, "Ctrl+A");
@@ -2273,6 +2296,47 @@ public:
                 expect (lastPeak < 0.001f, "o som nao sumiu: " + juce::String (lastPeak, 4) + " (no comeco " + juce::String (firstPeak, 4) + ")");
                 deckA.refresh();
                 expect (! a.isPlaying() && ! loop.isActive() && ! a.getEffects().isOn (DeckEffects::loopOut), "o deck deveria parar e sair do loop");
+            }
+
+            beginTest ("Modo Grid no deck: o 1 do compasso anda, batida 1 aqui e a fala do compasso");
+            {
+                TrackBeats grid;
+                grid.bpm = 120.0;
+                grid.anchor = 0.1;
+                a.setBeats (grid);
+                a.stop();
+                a.setPosition (2.35);       // batida 5 a partir de 0,1 = compasso 2, batida 1? (0,1 + 4*0,5 = 2,1)
+                spoken().clear();
+                deckA.speakGridPosition();
+                expect (spoken() == juce::StringArray ({ "Compasso 2, batida 1" }), "falou: " + spokenText());
+
+                deckA.shiftDownbeat (-1);
+                expect (std::abs (a.getBeats().anchor - (-0.4)) < 1.0e-6, "ancora " + juce::String (a.getBeats().anchor, 3));
+                spoken().clear();
+                deckA.speakGridPosition();
+                expect (spoken() == juce::StringArray ({ "Compasso 2, batida 2" }), "depois de uma batida antes: " + spokenText());
+
+                a.setPosition (7.3);
+                deckA.downbeatHere();
+                expect (std::abs (a.getBeats().anchor - 7.3) < 1.0e-6 && std::abs (a.getBeats().bpm - 120.0) < 1.0e-9,
+                        "batida 1 aqui: ancora " + juce::String (a.getBeats().anchor, 3));
+                spoken().clear();
+                deckA.speakGridPosition();
+                expect (spoken() == juce::StringArray ({ "Compasso 1, batida 1" }), "falou: " + spokenText());
+            }
+
+            // Foto da tela do deck (so quando pedido: CAFDJ_FOTO=pasta), para conferir o desenho do grid.
+            if (auto foto = juce::SystemStats::getEnvironmentVariable ("CAFDJ_FOTO", {}); foto.isNotEmpty())
+            {
+                a.setPosition (9.0);
+                deckA.setBounds (0, 0, 435, 610);
+                deckA.refresh();
+                juce::Thread::sleep (1500);     // a forma de onda e calculada em outra thread
+                auto img = deckA.createComponentSnapshot (deckA.getLocalBounds(), true, 1.0f);
+                juce::File out (foto + "/deck.png");
+                out.deleteFile();
+                juce::FileOutputStream os (out);
+                juce::PNGImageFormat().writeImageToStream (img, os);
             }
 
             beginTest ("EQ zerado e efeitos desligados de uma vez");

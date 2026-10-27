@@ -4,6 +4,7 @@
 #include "Theme.h"
 #include "Widgets.h"
 #include "WaveformView.h"
+#include "GridView.h"
 
 namespace cafdj
 {
@@ -86,6 +87,12 @@ namespace cafdj
         /** Dobro (2) ou metade (0,5) do BPM. */
         void scaleBpm (double factor);
         void toggleMetronome (bool hasHeadphoneOutput);
+        /** Modo Grid: o 1 do compasso passa para a batida anterior (-1) ou para a seguinte (+1). */
+        void shiftDownbeat (int beats);
+        /** Modo Grid: "a batida 1 e aqui" (o 1 do compasso fica onde a agulha esta). */
+        void downbeatHere();
+        /** Modo Grid: fala onde a agulha esta ("Compasso 12, batida 3"). */
+        void speakGridPosition();
         /** Ajuste fino do grid: as batidas ficam alguns milissegundos mais cedo (-) ou mais tarde (+). */
         void nudgeGrid (double milliseconds);
         /** Esquece o BPM e o grid guardados (inclusive os do tap) e analisa a faixa de novo.
@@ -148,6 +155,7 @@ namespace cafdj
         CafButton loadButton, playButton, cueButton;
         juce::Slider tempoSlider;
         WaveformView waveform;
+        GridView gridView;
         juce::Label effectsLabel, eqLabel;
         CafButton effectButtons[DeckEffects::numEffects];
 
