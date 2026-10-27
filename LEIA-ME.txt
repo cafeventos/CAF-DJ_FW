@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.41 - protótipo
+Versão 0.42 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -148,8 +148,8 @@ Modo Efeitos: 1 = Filtro LP, 2 = Filtro HP (tira o grave, som de radinho),
   Loop Out: faz um loop de 1 batida onde a música está e o som vai sumindo
   em 6 batidas; no fim, o deck para. Ligando de novo antes do fim, cancela.
 Modo Volume: Ctrl+1 e Ctrl+2 = diminuir e aumentar o volume A;
-  Ctrl+9 e Ctrl+0 = diminuir e aumentar o volume B (Alt+1 e Alt+2 também
-  mudam o B).
+  Alt+1 e Alt+2 = o mesmo no Deck B; Ctrl+3 e Ctrl+4 = diminuir e aumentar
+  o volume master ("Master 80%").
 Modo BPM: Ctrl+A aumenta e Ctrl+B baixa o tempo do Deck A (0,1% por
   toque); Ctrl+0 volta o tempo ao original. Alt+A, Alt+B e Alt+0 no Deck B.
   Ctrl+8 e Ctrl+9 (Alt no B): metade e dobro do BPM detectado, quando a
@@ -399,7 +399,8 @@ O tom e o volume valem para todos os sons do sampler e voltam ao padrão
 (tom original, volume 80%) sempre que o CAF-DJ abre.
 
 MIXER
-Volume: no modo Volume do teclado (F11), Ctrl+1 e Ctrl+2 (A), Ctrl+9 e Ctrl+0 (B)
+Volume: no modo Volume do teclado (F11), Ctrl+1 e Ctrl+2 (A), Alt+1 e Alt+2 (B),
+Ctrl+3 e Ctrl+4 (master)
 G: crossfader para o lado A
 H: crossfader para o lado B
 C: centralizar o crossfader
@@ -504,6 +505,11 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.42:
+- Modo Volume: Alt+1 e Alt+2 mudam o volume do Deck B (seguindo a regra
+  Ctrl = A, Alt = B); Ctrl+3 e Ctrl+4 baixam e sobem o volume master.
+  Ctrl+9 e Ctrl+0 saíram.
 
 Novidades da 0.41:
 - Load duas vezes (doubles): o primeiro toque não carrega nem abre mais o

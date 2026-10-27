@@ -1949,12 +1949,15 @@ public:
         same (KeyModes::resolveKey (KeyModes::effects, 'A', true, false, false), C::none, 0, 0, 0.0, "Ctrl+A no Efeitos");
         same (KeyModes::resolveKey (KeyModes::loop, 'S', false, true, false), C::none, 1, 0, 0.0, "Alt+S no Loop");
 
-        beginTest ("Modo Volume: Ctrl+1/2 no A, Ctrl+9/0 no B (e Alt+1/2 no B)");
+        beginTest ("Modo Volume: 1 e 2 no deck (Ctrl = A, Alt = B), 3 e 4 no master");
         same (KeyModes::resolve (KeyModes::volume, 1, true, false, false), C::volumeNudge, 0, 0, -1.0, "Ctrl+1");
         same (KeyModes::resolve (KeyModes::volume, 2, true, false, false), C::volumeNudge, 0, 0, 1.0, "Ctrl+2");
-        same (KeyModes::resolve (KeyModes::volume, 9, true, false, false), C::volumeNudge, 1, 0, -1.0, "Ctrl+9");
-        same (KeyModes::resolve (KeyModes::volume, 0, true, false, false), C::volumeNudge, 1, 0, 1.0, "Ctrl+0");
+        same (KeyModes::resolve (KeyModes::volume, 1, false, true, false), C::volumeNudge, 1, 0, -1.0, "Alt+1");
         same (KeyModes::resolve (KeyModes::volume, 2, false, true, false), C::volumeNudge, 1, 0, 1.0, "Alt+2");
+        same (KeyModes::resolve (KeyModes::volume, 3, true, false, false), C::masterNudge, 0, 0, -1.0, "Ctrl+3");
+        same (KeyModes::resolve (KeyModes::volume, 4, true, false, false), C::masterNudge, 0, 0, 1.0, "Ctrl+4");
+        same (KeyModes::resolve (KeyModes::volume, 9, true, false, false), C::swallow, 0, 0, 0.0, "Ctrl+9 saiu");
+        same (KeyModes::resolve (KeyModes::volume, 0, true, false, false), C::swallow, 0, 0, 0.0, "Ctrl+0 saiu");
         same (KeyModes::resolve (KeyModes::volume, 5, true, false, false), C::swallow, 0, 0, 0.0, "Ctrl+5");
 
         beginTest ("Modo Loop: Ctrl = Deck A, Alt = Deck B, mesma ordem do MallMuzik");

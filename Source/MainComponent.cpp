@@ -32,7 +32,7 @@ namespace
     // Volume: no modo Volume (F11), Ctrl+1 e Ctrl+2 (Deck A), Ctrl+9 e Ctrl+0 (Deck B).
     // Avanco e tempo: nos modos Avanco e BPM (F11), Ctrl (Deck A) ou Alt (Deck B) + V/A e B/A.
     const DeckKeys keysA { "Q", "W", "Ctrl+L", "Ctrl+V", "Ctrl+A", "D", "modo BPM, Ctrl+B", "Ctrl+A", "Ctrl+1", "Ctrl+2" };
-    const DeckKeys keysB { "P", "O", "Alt+L", "Alt+V", "Alt+A", "L", "modo BPM, Alt+B", "Alt+A", "Ctrl+9", "Ctrl+0" };
+    const DeckKeys keysB { "P", "O", "Alt+L", "Alt+V", "Alt+A", "L", "modo BPM, Alt+B", "Alt+A", "Alt+1", "Alt+2" };
 
     constexpr double seekStep    = 5.0;   // segundos
     constexpr double tempoStep   = 0.1;   // porcento
@@ -1000,6 +1000,14 @@ bool MainComponent::handleModeKey (int key, const juce::ModifierKeys& mods)
             }
             break;
         case C::volumeNudge: mixerPanel.nudgeVolume (cmd.deck, cmd.amount * volumeStep); break;
+        case C::masterNudge:
+        {
+            // Mesma curva do knob master da controladora (posicao ao quadrado).
+            const double knob = juce::jlimit (0.0, 1.0, std::sqrt ((double) masterVolume.load()) + cmd.amount * volumeStep / 100.0);
+            masterVolume.store ((float) (knob * knob));
+            announce (T ("Master ") + juce::String (juce::roundToInt (knob * 100.0)) + "%");
+            break;
+        }
         case C::tempoNudge:  deck.nudgeTempo (cmd.amount * tempoStep); break;
         case C::tempoReset:  deck.resetTempo();             break;
         case C::bpmScale:    deck.scaleBpm (cmd.amount);    break;
@@ -1139,7 +1147,7 @@ juce::String MainComponent::helpText()
         "Modo Sampler: Ctrl+1 a Ctrl+8 tocam os pads (veja Sampler pelo teclado). Alt+9: sampler no master e no fone, ou só no fone. Alt+0: tom do sampler original\n"
         "Modo Equalizador (passos de 3 dB; no fim da escala, corte total): 1 e 2 = agudo menos e mais, 3 e 4 = médio, 5 e 6 = grave, 0 = EQ do deck zerado\n"
         "Modo Efeitos: 1 = Filtro LP, 2 = Filtro HP (tira o grave), 3 = Eco, 4 = Reverb, 5 = Flanger, 6 = Phaser, 7 = Loop Out (loop de 1 batida onde a música está e o som some em 6 batidas; no fim, o deck para), 0 = desliga os efeitos do deck. O Filtro LP e o Filtro HP chegam e saem devagar, como girar o knob\n"
-        "Modo Volume: Ctrl+1 e Ctrl+2 = diminuir e aumentar o volume A; Ctrl+9 e Ctrl+0 = diminuir e aumentar o volume B (Alt+1 e Alt+2 também mudam o B)\n"
+        "Modo Volume: Ctrl+1 e Ctrl+2 = diminuir e aumentar o volume A; Alt+1 e Alt+2 = o mesmo no B; Ctrl+3 e Ctrl+4 = diminuir e aumentar o volume master\n"
         "Modo BPM: A = aumenta o tempo 0,1%, B = baixa 0,1%, 0 = tempo original. 8 e 9 = metade e dobro do BPM detectado (quando a análise errou), M = metrônomo do deck\n"
         "Modo Avanço: A = avança 5 segundos, V = volta 5 segundos, 0 = início da faixa\n"
         "Modo Sync: Ctrl+S = Sync A (o Deck A acompanha o BPM e a batida do B), Alt+S = Sync B. Ctrl+D = desliga o sync do deck que está tocando: o tempo volta ao original em 4 segundos, sem tranco\n"
@@ -1206,7 +1214,7 @@ juce::String MainComponent::helpText()
         "Config, seção Sampler: Carregar copia os sons para a pasta Samples; Posição do Sample escolhe a página e o pad de cada som; Renomear (Enter na lista) e Remover (Delete na lista)\n"
         "\n"
         "MIXER\n"
-        "Volume A e B: no modo Volume (F11), Ctrl+1 e Ctrl+2 (A), Ctrl+9 e Ctrl+0 (B)\n"
+        "Volume A e B: no modo Volume (F11), Ctrl+1 e Ctrl+2 (A), Alt+1 e Alt+2 (B); master: Ctrl+3 e Ctrl+4\n"
         "G: crossfader para o lado A\n"
         "H: crossfader para o lado B\n"
         "C: centralizar o crossfader\n"

@@ -19,8 +19,8 @@ namespace cafdj
         Equalizador: 1 e 2 = agudo menos e mais, 3 e 4 = medio, 5 e 6 = grave, 0 = EQ zerado.
         Efeitos:     1 = Filtro LP, 2 = Filtro HP, 3 = Eco, 4 = Reverb, 5 = Flanger, 6 = Phaser,
                      7 = Loop Out, 0 = desliga os efeitos do deck.
-        Volume:      Ctrl+1 e Ctrl+2 = volume A menos e mais; Ctrl+9 e Ctrl+0 = volume B menos e mais
-                     (pedido do DJ: as mesmas teclas de antes, com Ctrl). Alt+1 e Alt+2 tambem valem para o B.
+        Volume:      1 e 2 = volume do deck menos e mais (Ctrl+1/2 no A, Alt+1/2 no B);
+                     3 e 4 = volume master menos e mais (Ctrl ou Alt).
         BPM:         A = aumenta, B = baixa (0,1% por toque), 0 = tempo original, 8 = metade e 9 = dobro do BPM
                      detectado (quando a analise errou), M = metronomo do deck.
         Avanco:      A = avanca 5 segundos, V = volta 5 segundos, 0 = inicio da faixa.
@@ -92,7 +92,7 @@ namespace cafdj
                 eqNudge, eqReset,
                 effect, effectsOff,
                 samplerPitchReset, samplerOutput,
-                volumeNudge,
+                volumeNudge, masterNudge,
                 tempoNudge, tempoReset, bpmScale, metronome,
                 seekBy, toStart,
                 syncDeck, syncOff       // syncOff: o deck e o que esta tocando (decidido na janela)
@@ -274,15 +274,12 @@ namespace cafdj
                     if (shift)
                         return make (Command::swallow);
 
-                    // Ctrl+1/2 = Deck A; Ctrl+9/0 = Deck B (as teclas antigas do volume, agora com Ctrl).
-                    if (ctrl && (digit == 9 || digit == 0))
-                    {
-                        c.deck = 1;
-                        return make (Command::volumeNudge, 0, digit == 9 ? -1.0 : 1.0);
-                    }
-
+                    // 1 e 2 = volume do deck (Ctrl = A, Alt = B); 3 e 4 = volume master (Ctrl ou Alt).
                     if (digit == 1 || digit == 2)
                         return make (Command::volumeNudge, 0, digit == 1 ? -1.0 : 1.0);
+
+                    if (digit == 3 || digit == 4)
+                        return make (Command::masterNudge, 0, digit == 3 ? -1.0 : 1.0);
 
                     return make (Command::swallow);
 
