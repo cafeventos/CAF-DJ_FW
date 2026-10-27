@@ -305,6 +305,7 @@ void MainComponent::prepareToPlay (int samplesPerBlockExpected, double sampleRat
     masterBuffer.setSize (2, juce::jmax (512, samplesPerBlockExpected * 2));
     clickBuffer.setSize (2, juce::jmax (512, samplesPerBlockExpected * 2));
     samplerBuffer.setSize (2, juce::jmax (512, samplesPerBlockExpected * 2));
+    recordBuffer.setSize (2, juce::jmax (512, samplesPerBlockExpected * 2));
     sampler.prepareToPlay (samplesPerBlockExpected, sampleRate);
 
     lastGain[0] = engineA.getMasterGain();
@@ -617,6 +618,20 @@ void MainComponent::renderAudio (const juce::AudioSourceChannelInfo& bufferToFil
         invalidFixes.fetch_add (1);
     }
 
+    // Gravacao: o som do master ANTES do knob master (o knob e so para as caixas), com um limitador
+    // proprio. Assim o arquivo sai sempre no mesmo nivel, em qualquer controladora e com o knob baixo.
+    if (recorder.getState() != Recorder::State::idle)
+    {
+        if (recordBuffer.getNumSamples() < n)
+            recordBuffer.setSize (2, n, false, false, true);
+
+        for (int ch = 0; ch < 2; ++ch)
+            recordBuffer.copyFrom (ch, 0, masterBuffer, ch, 0, n);
+
+        applyLimiter (recordBuffer, n, recordLimiterGain, lastRecordLimiterGain);
+        recorder.process (recordBuffer, n, engineA.isPlaying() || engineB.isPlaying());
+    }
+
     // Volume master (knob da controladora; a FLX4 controla o dela direto na placa).
     // Vem antes do limitador: com o master baixo, o limitador nem precisa agir (som sem distorcer).
     const float mv = masterVolume.load();
@@ -624,31 +639,8 @@ void MainComponent::renderAudio (const juce::AudioSourceChannelInfo& bufferToFil
     lastMasterVolume = mv;
 
     // Limitador: dois decks somados (e efeitos) podem passar do maximo da placa e estourar.
-    // Abaixa o volume so o necessario, e volta devagar.
-    {
-        const float peak = masterBuffer.getMagnitude (0, n);
-        const float ceiling = 0.97f;
-
-        if (peak * limiterGain > ceiling)
-        {
-            limiterGain = ceiling / peak;
-            limiterBlocks.fetch_add (1);
-        }
-        else
-        {
-            limiterGain = juce::jmin (1.0f, limiterGain + (1.0f - limiterGain) * 0.02f + 0.0005f);
-        }
-
-        masterBuffer.applyGainRamp (0, n, lastLimiterGain, limiterGain);
-        lastLimiterGain = limiterGain;
-
-        // Seguranca final: nunca passa do maximo.
-        for (int ch = 0; ch < 2; ++ch)
-            juce::FloatVectorOperations::clip (masterBuffer.getWritePointer (ch), masterBuffer.getReadPointer (ch), -1.0f, 1.0f, n);
-    }
-
-    // Gravacao: exatamente o que vai para as caixas.
-    recorder.process (masterBuffer, n, engineA.isPlaying() || engineB.isPlaying());
+    if (applyLimiter (masterBuffer, n, limiterGain, lastLimiterGain))
+        limiterBlocks.fetch_add (1);
 
     // Par de saidas escolhido na tela Audio (Master e Fones). Se a placa nao tiver
     // o par do master, ele volta para os canais 1 e 2.
@@ -706,6 +698,33 @@ void MainComponent::renderAudio (const juce::AudioSourceChannelInfo& bufferToFil
     meter.level.store (peak);
 }
 
+bool MainComponent::applyLimiter (juce::AudioBuffer<float>& buffer, int n, float& gain, float& lastGain)
+{
+    // Abaixa o volume so o necessario, e volta devagar.
+    const float peak = buffer.getMagnitude (0, n);
+    const float ceiling = 0.97f;
+    bool limited = false;
+
+    if (peak * gain > ceiling)
+    {
+        gain = ceiling / peak;
+        limited = true;
+    }
+    else
+    {
+        gain = juce::jmin (1.0f, gain + (1.0f - gain) * 0.02f + 0.0005f);
+    }
+
+    buffer.applyGainRamp (0, n, lastGain, gain);
+    lastGain = gain;
+
+    // Seguranca final: nunca passa do maximo.
+    for (int ch = 0; ch < juce::jmin (2, buffer.getNumChannels()); ++ch)
+        juce::FloatVectorOperations::clip (buffer.getWritePointer (ch), buffer.getReadPointer (ch), -1.0f, 1.0f, n);
+
+    return limited;
+}
+
 void MainComponent::releaseResources()
 {
     engineA.output().releaseResources();
@@ -720,7 +739,25 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     if (mods.isAltDown() && key.getKeyCode() >= juce::KeyPress::F1Key && key.getKeyCode() <= juce::KeyPress::F12Key)
         return false;
 
-    if (key.getKeyCode() == juce::KeyPress::F1Key)  { showHelp();          return true; }
+    if (key.getKeyCode() == juce::KeyPress::F1Key)
+    {
+        // F1: fala so os atalhos do modo atual. F1 duas vezes seguidas: a lista completa de atalhos.
+        const double now = juce::Time::getMillisecondCounterHiRes();
+
+        if (now - lastF1Ms < 600.0)
+        {
+            lastF1Ms = 0.0;
+            silenceSpeech();
+            showHelp();
+        }
+        else
+        {
+            lastF1Ms = now;
+            announce (KeyModes::help (keyMode));
+        }
+
+        return true;
+    }
     if (key.getKeyCode() == juce::KeyPress::F2Key)
     {
         // Shift+F2: diagnostico do audio (e zera a contagem). F2 sozinho fica livre para o futuro
@@ -1231,7 +1268,7 @@ juce::String MainComponent::helpText()
         "Modo BPM: A = aumenta o tempo 0,1%, B = baixa 0,1%, 0 = tempo original. 8 e 9 = metade e dobro do BPM detectado (quando a análise errou), M = metrônomo do deck\n"
         "Modo Grid (Shift+G): 1 e 2 = o 1 do compasso uma batida antes e depois, 3 = batida 1 aqui (marca o começo do compasso onde a agulha está; tocando, aperte quando ouvir o 1), 9 = fala o compasso e a batida, 0 = analisa o BPM do deck de novo, M = metrônomo. O ajuste fino fica nas Ctrl+setas e Alt+setas. Na tela, embaixo da forma de onda, o grid aparece com zoom: uma linha por batida e uma linha amarela com o número no 1 de cada compasso\n"
         "Modo Avanço: A = avança 5 segundos, V = volta 5 segundos, 0 = início da faixa\n"
-        "Modo Gravação (Shift+R), só com Alt: Alt+I inicia a gravação, Alt+P para e salva, Alt+S fala a duração. Com a opção do Config, seção Gravação, marcada, o Alt+I deixa a gravação esperando: ela começa de verdade no Play. Grava em WAV o que sai nas caixas\n"
+        "Modo Gravação (Shift+R), só com Alt: Alt+I inicia a gravação, Alt+P para e salva, Alt+S fala a duração. Com a opção do Config, seção Gravação, marcada, o Alt+I deixa a gravação esperando: ela começa de verdade no Play. Grava em WAV o som do master, sem depender do knob master da controladora (ele fica só para as caixas)\n"
         "Modo Sync: Ctrl+S = Sync A (o Deck A acompanha o BPM e a batida do B), Alt+S = Sync B. Ctrl+D = desliga o sync do deck que está tocando: o tempo volta ao original em 4 segundos, sem tranco\n"
         "\n"
         "BACKSPIN (o vinil volta girando ao contrário e para)\n"
@@ -1302,7 +1339,7 @@ juce::String MainComponent::helpText()
         "C: centralizar o crossfader\n"
         "\n"
         "GERAL\n"
-        "F1: esta ajuda\n"
+        "F1: fala só os atalhos do modo atual. F1 duas vezes seguidas: esta lista completa (o botão Ajuda também abre)\n"
         "Shift+F2: diagnóstico do áudio (se o som picotar, aperte e conte o que ele falou). Fica guardado em diagnostico.txt, na pasta CAF-DJ do AppData\n"
         "F3: tela Config. No menu, setas para cima e para baixo escolhem a seção (Biblioteca, Auto-CAF, Opções do Auto-CAF, Sampler, Efeitos, Controladora, Mappers, Aparência, Gravação, Áudio, Avançado) e Tab vai para os controles. Ctrl+Tab também troca de seção\n"
         "F5: Biblioteca. Setas andam, Enter entra na pasta, Backspace volta, Ctrl+L carrega no Deck A, Alt+L no Deck B\n"

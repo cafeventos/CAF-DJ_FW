@@ -1961,6 +1961,29 @@ public:
             expectEquals (at (0.6), juce::String ("0.4"), "antes da ancora: compasso 0");
         }
 
+        beginTest ("F1: cada modo tem a sua ajuda falada");
+        for (int m = 0; m < KeyModes::count; ++m)
+            expect (KeyModes::help (m).startsWith (KeyModes::name (m)), "ajuda do modo " + KeyModes::name (m) + ": " + KeyModes::help (m));
+
+        beginTest ("Limitador da gravacao e do master: nunca passa do maximo");
+        {
+            juce::AudioBuffer<float> loud (2, 512);
+            for (int i = 0; i < 512; ++i)
+                for (int ch = 0; ch < 2; ++ch)
+                    loud.setSample (ch, i, 2.0f * std::sin (i * 0.05f));
+
+            float gain = 1.0f, last = 1.0f;
+            expect (MainComponent::applyLimiter (loud, 512, gain, last), "deveria limitar");
+            expect (loud.getMagnitude (0, 512) <= 1.0f && gain < 0.6f, "pico " + juce::String (loud.getMagnitude (0, 512), 3));
+
+            juce::AudioBuffer<float> quiet (2, 512);
+            quiet.clear();
+            quiet.setSample (0, 10, 0.3f);
+            float g2 = 1.0f, l2 = 1.0f;
+            expect (! MainComponent::applyLimiter (quiet, 512, g2, l2) && std::abs (quiet.getSample (0, 10) - 0.3f) < 1.0e-6f,
+                    "som normal nao muda");
+        }
+
         beginTest ("Modo Avanco: A avanca, V volta, 0 inicio");
         same (KeyModes::resolveKey (KeyModes::seek, 'A', true, false, false), C::seekBy, 0, 0, 1.0, "Ctrl+A");
         same (KeyModes::resolveKey (KeyModes::seek, 'V', false, true, false), C::seekBy, 1, 0, -1.0, "Alt+V");

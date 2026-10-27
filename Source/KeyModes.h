@@ -65,6 +65,35 @@ namespace cafdj
             return {};
         }
 
+        /** O que o F1 fala: so os atalhos do modo (Ctrl = Deck A, Alt = Deck B). */
+        inline juce::String help (int mode)
+        {
+            switch (mode)
+            {
+                case loop:    return T ("Loop. Ctrl Deck A, Alt Deck B. 1: 1 batida. 2: 2 batidas. 3: Loop In e Loop Out. "
+                                        "4: 1 compasso. 5: 2 compassos. 6: 4 compassos. 7: Reloop. 8: metade. 9: dobro. 0: sai do loop");
+                case hotCue:  return T ("Hot Cue. Ctrl Deck A, Alt Deck B. 1 a 9 e 0: hot cues 1 a 10, marca ou toca. "
+                                        "Com Shift junto: apaga");
+                case sampler: return T ("Sampler. Ctrl 1 a 8: pads. Ctrl Shift e número: Shift mais pad. "
+                                        "Alt 9: sampler só no fone ou no master. Alt 0: tom original. "
+                                        "Ctrl Page Down e Page Up: páginas. Alt Menos e Igual: tom. Shift Menos e Igual: volume");
+                case eq:      return T ("Equalizador. Ctrl Deck A, Alt Deck B. 1 e 2: agudo. 3 e 4: médio. 5 e 6: grave. 0: zera o EQ");
+                case effects: return T ("Efeitos. Ctrl Deck A, Alt Deck B. 1: Filtro LP. 2: Filtro HP. 3: Eco. 4: Reverb. "
+                                        "5: Flanger. 6: Phaser. 7: Loop Out. 0: desliga os efeitos");
+                case volume:  return T ("Volume. Ctrl 1 e 2: volume A. Alt 1 e 2: volume B. Ctrl 3 e 4: master");
+                case bpm:     return T ("BPM. Ctrl Deck A, Alt Deck B. A: aumenta. B: baixa. 0: tempo original. "
+                                        "8: metade do BPM. 9: dobro do BPM. M: metrônomo");
+                case grid:    return T ("Grid. Ctrl Deck A, Alt Deck B. 1 e 2: o 1 do compasso uma batida antes e depois. "
+                                        "3: batida 1 aqui. 9: fala o compasso. 0: analisa o BPM. M: metrônomo. Setas: ajuste fino");
+                case seek:    return T ("Avanço. Ctrl Deck A, Alt Deck B. A: avança 5 segundos. V: volta 5 segundos. 0: início da faixa");
+                case sync:    return T ("Sync. Ctrl S: sync do Deck A. Alt S: sync do Deck B. Ctrl D: desliga o sync do deck que está tocando");
+                case record:  return T ("Gravação. Alt I: inicia. Alt P: para e salva. Alt S: duração");
+                default:      break;
+            }
+
+            return {};
+        }
+
         /** Proximo modo (direction = 1) ou anterior (-1), dando a volta. */
         inline int step (int mode, int direction)
         {

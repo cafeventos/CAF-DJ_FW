@@ -95,6 +95,13 @@ namespace cafdj
 
         // Gravacao do master (modo Gravacao, Shift+R): Ctrl+I inicia, Ctrl+P para, Ctrl+S duracao.
         Recorder recorder;
+        juce::AudioBuffer<float> recordBuffer;
+        float recordLimiterGain = 1.0f, lastRecordLimiterGain = 1.0f;
+    public:
+        /** Limitador do master (e da gravacao): abaixa so o necessario e volta devagar; nunca passa de 1.
+            Devolve true se precisou abaixar. Publico para os testes. */
+        static bool applyLimiter (juce::AudioBuffer<float>&, int numSamples, float& gain, float& lastGain);
+    private:
         Recorder::State lastRecorderState = Recorder::State::idle;
         void recordStart();
         void recordStop();
@@ -115,7 +122,8 @@ namespace cafdj
         double smartFromBpm = 0.0, smartToBpm = 0.0, smartScale = 1.0;
         int tapDeck = -1;
         double lastTapMs = 0.0;
-        double lastTimerMs = 0.0;           // para notar quando a tela fica parada (lentidao.txt)
+        double lastTimerMs = 0.0;
+        double lastF1Ms = 0.0;              // F1 duas vezes seguidas abre a lista completa           // para notar quando a tela fica parada (lentidao.txt)
         int timerTicks = 0;
 
         // Diagnostico do audio (Shift+F2): quanto cada bloco leva e se a placa ficou esperando.

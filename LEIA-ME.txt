@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.45 - protótipo
+Versão 0.46 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -110,6 +110,7 @@ MODOS DO TECLADO (F11)
 Para as teclas não acabarem, as teclas com Ctrl ou Alt mudam de função
 conforme o modo, como no MallMuzik.
 F11: próximo modo. Shift+F11: modo anterior. Ctrl+F11: fala o modo atual.
+F1: fala os atalhos do modo atual. F1 duas vezes seguidas: lista completa.
 Os modos são, nesta ordem: Loop, Hot Cue, Sampler, Equalizador, Efeitos,
 Volume, BPM, Grid, Avanço, Sync e Gravação. O CAF-DJ sempre abre no modo
 Efeitos.
@@ -173,8 +174,10 @@ Modo Avanço: Ctrl+A avança 5 segundos, Ctrl+V volta 5 segundos, Ctrl+0 vai
 Modo Gravação (Shift+R), só com Alt (a gravação não é de um deck):
   Alt+I inicia a gravação, Alt+P para e salva
   ("Gravação salva, 12 minutos e 3 segundos"), Alt+S fala a duração
-  ("Gravando, 5 minutos"). Grava em WAV de 24 bits exatamente o que sai nas
-  caixas, um arquivo por gravação, com a data e a hora no nome.
+  ("Gravando, 5 minutos"). Grava em WAV de 24 bits o som do master, sem
+  depender do knob master da controladora (o knob fica só para as caixas):
+  o arquivo sai sempre no mesmo nível. Um arquivo por gravação, com a data e
+  a hora no nome.
   Config, seção Gravação: "Esperar o Play para começar a gravar" (marcada no
   início). Marcada, o Alt+I deixa a gravação aguardando, e ela começa de
   verdade quando um deck tocar ("Gravação começou"). Ali também ficam a pasta
@@ -428,7 +431,8 @@ H: crossfader para o lado B
 C: centralizar o crossfader
 
 GERAL
-F1: ajuda com os atalhos
+F1: fala só os atalhos do modo atual ("Efeitos. Ctrl Deck A, Alt Deck B. 1:
+    Filtro LP..."). F1 duas vezes seguidas: a lista completa de atalhos.
 F3: tela Config. À esquerda há um menu de seções: Biblioteca, Auto-CAF,
     Opções do Auto-CAF, Sampler, Efeitos, Controladora, Mappers, Aparência,
     Áudio e Avançado. Setas para cima e para baixo escolhem a seção, e Tab
@@ -527,6 +531,12 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.46:
+- F1 fala só os atalhos do modo em que você está. F1 duas vezes seguidas
+  abre a lista completa, como antes.
+- A gravação não depende mais do knob master da controladora: o arquivo sai
+  sempre no mesmo nível (com um limitador próprio, para não estourar).
 
 Novidades da 0.45:
 - Modo Grid (Shift+G) e o grid na tela, com zoom em volta da agulha.

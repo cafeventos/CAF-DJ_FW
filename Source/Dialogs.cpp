@@ -770,7 +770,7 @@ ConfigPanel::RecordingPage::RecordingPage()
     addAndMakeVisible (openButton);
 
     infoLabel.setText (T ("Modo Gravação: Shift+R (ou F11). Alt+I inicia, Alt+P para e salva, Alt+S fala a duração.\n")
-                       + T ("Grava em WAV de 24 bits exatamente o que sai nas caixas. Cada gravação vira um arquivo com a data e a hora no nome."),
+                       + T ("Grava em WAV de 24 bits o som do master, sem depender do knob master da controladora. Cada gravação vira um arquivo com a data e a hora no nome."),
                        juce::dontSendNotification);
     infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
     infoLabel.setJustificationType (juce::Justification::topLeft);
