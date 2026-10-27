@@ -1377,7 +1377,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
     const bool quiet = nowMs() < quietUntil;
     const int d = e.deck;
     const juce::String L = deckLetter (d);
-    const int delta = value < 64 ? value : value - 128;
+    int delta = value < 64 ? value : value - 128;
 
     // Valor de 0 a 1 para faders e knobs.
     double v = value / 127.0;
@@ -1536,6 +1536,25 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
     {
         if (quiet)
             return;
+
+        // Eco, nivel do efeito e Gain: ignora o tremido do knob (um passo solto, ou ida e volta).
+        if (e.act == Act::echoTime || e.act == Act::effectDepth || e.act == Act::trim)
+        {
+            auto& w = st.wiggle[(status << 8) | data1];
+            const double now = nowMs();
+
+            if (now - w.at > 400.0 || (w.sum != 0 && (w.sum > 0) != (delta > 0)))
+                w.sum = 0;      // parado ha um tempo, ou mudou de sentido: comeca a contar de novo
+
+            w.at = now;
+            w.sum += delta;
+
+            if (std::abs (w.sum) < 2)
+                return;
+
+            delta = w.sum;      // os passos guardados contam juntos
+            w.sum = 0;
+        }
 
         switch (e.act)
         {

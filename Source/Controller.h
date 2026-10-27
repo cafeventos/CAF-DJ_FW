@@ -147,6 +147,11 @@ namespace cafdj
             double lastLoadAt[2] = { -1.0, -1.0 };     // ultimo Load rapido (dois seguidos = copiar o outro deck)
             double pendingLoadAt[2] = { -1.0, -1.0 };  // toque simples esperando para ver se vem o segundo
             double lastVolume[2] = { -1.0, -1.0 };     // fader start: onde o fader de volume estava (-1 = ainda nao sabe)
+
+            // Knobs sem fim (Eco, nivel do efeito, Gain): um "tremido" de um passo para frente e outro para tras,
+            // sem ninguem mexer, nao conta. So vale o giro de verdade (2 passos no mesmo sentido).
+            struct Wiggle { int sum = 0; double at = 0.0; };
+            std::map<int, Wiggle> wiggle;
         };
 
         struct Light { int status, data1, onValue; int what, deck, param; };

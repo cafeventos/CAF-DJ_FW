@@ -194,6 +194,7 @@ namespace
             a.reanalyse    = [r] (int d)                 { r->add ("reanalisar " + juce::String (d)); };
             a.reanalyseAll = [r]                         { r->add ("reanalisar todos"); };
             a.cloneDeck    = [r] (int d)                 { r->add ("copiar " + juce::String (d)); };
+            a.nudgeEchoTime = [r] (int d, int dir)       { r->add ("eco " + juce::String (d) + " " + juce::String (dir)); return juce::String ("500 milissegundos"); };
             a.isLoaded     = [] (int)                    { return true; };
             return a;
         }
@@ -388,6 +389,22 @@ public:
             hub.runPendingLoads();
             // So copia: o primeiro toque nao carrega nem abre o Explorer.
             expect (rec.calls == juce::StringArray ({ "copiar 1" }), device + ": " + rec.text());
+        }
+
+        beginTest ("Numark: knob do Eco tremendo sozinho nao fala nada; girando de verdade, muda");
+        {
+            juce::Thread::sleep (450);
+            rec.calls.clear();
+            hub.simulateMessage (numark, note (0xB0, 0x1c, 1));      // um passo para a direita...
+            hub.simulateMessage (numark, note (0xB0, 0x1c, 127));    // ...e um para a esquerda (tremido)
+            hub.simulateMessage (numark, note (0xB0, 0x1c, 1));
+            expect (rec.calls.isEmpty(), "tremido mudou o Eco: " + rec.text());
+
+            juce::Thread::sleep (450);
+            rec.calls.clear();
+            hub.simulateMessage (numark, note (0xB0, 0x1c, 1));
+            hub.simulateMessage (numark, note (0xB0, 0x1c, 1));      // dois passos no mesmo sentido: giro de verdade
+            expect (rec.calls == juce::StringArray ({ "eco 0 1" }), "giro: " + rec.text());
         }
 
         beginTest ("DDJ-FLX4: Shift + BEAT esquerda analisa o BPM de novo");

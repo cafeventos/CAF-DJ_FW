@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.46 - protótipo
+Versão 0.47 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -531,6 +531,12 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.47:
+- Numark (e outras mesas com knobs sem fim): o knob do Eco, o do nível do
+  efeito e o Gain ignoram o "tremido" (um passo para um lado e outro para o
+  outro, sem ninguém mexer). Era o que fazia o CAF-DJ falar sozinho
+  "Eco A, 250 milissegundos...". Girando de verdade, funciona como antes.
 
 Novidades da 0.46:
 - F1 fala só os atalhos do modo em que você está. F1 duas vezes seguidas
