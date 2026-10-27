@@ -36,8 +36,8 @@ MixerPanel::MixerPanel (DeckEngine& engineA, DeckEngine& engineB, const AudioMet
         addAndMakeVisible (s);
     };
 
-    setupVolume (volumeA, volumeALabel, "A", T ("1 e 2"));
-    setupVolume (volumeB, volumeBLabel, "B", T ("9 e 0"));
+    setupVolume (volumeA, volumeALabel, "A", T ("modo Volume, Ctrl+1 e Ctrl+2"));
+    setupVolume (volumeB, volumeBLabel, "B", T ("modo Volume, Ctrl+9 e Ctrl+0"));
 
     volumeA.onValueChange = [this] { a.setVolume ((float) (volumeA.getValue() / 100.0)); };
     volumeB.onValueChange = [this] { b.setVolume ((float) (volumeB.getValue() / 100.0)); };

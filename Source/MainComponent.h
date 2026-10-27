@@ -1,5 +1,7 @@
 #pragma once
 
+#include "KeyModes.h"
+
 #include "DeckPanel.h"
 #include "MixerPanel.h"
 #include "Widgets.h"
@@ -86,7 +88,9 @@ namespace cafdj
         /** O deck que esta tocando (com os dois tocando, o que mais se ouve nas caixas); -1 = nenhum. */
         int playingDeck();
         // Modos da fileira de numeros (F11): Loop, Hot Cue, Sampler, Equalizador, Efeitos.
-        int keyMode = 2;
+        int keyMode = KeyModes::startMode;     // sempre abre no modo Efeitos
+        std::atomic<bool> samplerPhonesOnly { false };   // Alt+9 no modo Sampler: sampler so no fone
+        juce::AudioBuffer<float> samplerBuffer;
         void changeKeyMode (int direction);
         /** Ctrl/Alt + numero no modo atual. Devolve false se a tecla nao for do modo. */
         bool handleModeKey (int digit, const juce::ModifierKeys&);

@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.37 - protótipo
+Versão 0.38 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -109,35 +109,35 @@ M: aumentar o tempo em 0,1%
 Shift+N: tempo de volta ao original (pitch zero)
 Shift+P: tirar o disco do Deck B (só com o deck parado)
 
-EFEITOS RÁPIDOS (ligar e desligar; valem em qualquer modo do teclado)
-3: Filtro LP A (abafa a música)
-4: Eco A (ao desligar, as repetições somem aos poucos)
-5: Reverb A (ambiência de salão, mais suave; a cauda também some aos poucos)
-6: Filtro LP B
-7: Eco B
-8: Reverb B
+EFEITOS
+Os efeitos ficam no modo Efeitos do teclado (veja abaixo).
 O CAF-DJ confirma curto: "Eco, A, On" ou "Eco, A, Off".
-Os botões de efeito na tela são para quem usa o mouse: eles ficam fora do Tab,
-porque pelo teclado os atalhos são mais rápidos. O status do deck (D ou L) também fala os efeitos ligados.
+Os botões de efeito na tela são para quem usa o mouse: eles ficam fora do Tab.
+O status do deck (D ou L) também fala os efeitos ligados.
 
 MODOS DO TECLADO (F11)
 Para as teclas não acabarem, a fileira de números com Ctrl ou Alt muda de
 função conforme o modo, como no MallMuzik.
 F11: próximo modo. Shift+F11: modo anterior. Ctrl+F11: fala o modo atual.
-Os modos são, nesta ordem: Loop, Hot Cue, Sampler, Equalizador e Efeitos.
-O CAF-DJ lembra o último modo usado (na primeira vez, começa no Sampler).
+Os modos são, nesta ordem: Loop, Hot Cue, Sampler, Equalizador, Efeitos e
+Volume. O CAF-DJ sempre abre no modo Efeitos.
 Em todos os modos: Ctrl+número age no Deck A e Alt+número no Deck B.
-Os números sozinhos (volume 1, 2, 9 e 0; efeitos rápidos 3 a 8) não mudam.
+Os números sozinhos não fazem nada: um dedo escapando não liga efeito nem
+muda o volume.
 
 Modo Loop (precisa do BPM; com o Quantize ligado, começa na batida):
   1 = loop de 1 batida, 2 = 2 batidas, 3 = Loop In e, no segundo toque,
   Loop Out, 4 = 1 compasso (4 batidas), 5 = 2 compassos, 6 = 4 compassos,
-  7 = Reloop (liga de novo o último loop), 8 = metade, 9 = dobro,
-  0 = sai do loop. A mesma tecla de novo também sai do loop.
-Modo Hot Cue: 1 a 9 e 0 = hot cues 1 a 10. Vazio marca, marcado pula.
-  Com Shift junto (Ctrl+Shift ou Alt+Shift), apaga. Na controladora
-  continuam 8 pads; os hot cues 9 e 10 são só do teclado.
+  7 = Reloop (liga de novo o último loop), 8 = metade do loop ligado,
+  9 = dobro do loop ligado, 0 = sai do loop. A mesma tecla de novo também
+  sai do loop. Se o loop não cair certo na batida, analise o BPM de novo
+  (Ctrl+Shift+B).
+Modo Hot Cue: 1 a 9 e 0 = hot cues 1 a 10. Vazio marca ("Hot cue 1 A
+  marcado"), marcado pula. Com Shift junto (Ctrl+Shift ou Alt+Shift), apaga.
+  Os hot cues 1 a 8 são os mesmos dos pads da controladora; o 9 e o 10 são
+  só do teclado.
 Modo Sampler: Ctrl+1 a Ctrl+8 tocam os pads (veja Sampler pelo teclado).
+  Alt+9: sampler no master e no fone, ou só no fone (para ouvir antes).
   Alt+0: tom do sampler original.
 Modo Equalizador (passos de 3 dB; no fim da escala, corte total):
   1 e 2 = agudo menos e mais, 3 e 4 = médio, 5 e 6 = grave,
@@ -147,8 +147,13 @@ Modo Equalizador (passos de 3 dB; no fim da escala, corte total):
 Modo Efeitos: 1 = Filtro LP, 2 = Filtro HP (tira o grave, som de radinho),
   3 = Eco, 4 = Reverb, 5 = Flanger, 6 = Phaser, 7 = Loop Out,
   0 = desliga os efeitos do deck.
+  Filtro LP e Filtro HP chegam e saem devagar (2 segundos), como girar o
+  knob de filtro.
   Loop Out: faz um loop de 1 batida onde a música está e o som vai sumindo
-  em 4 batidas; no fim, o deck para. Ligando de novo antes do fim, cancela.
+  em 6 batidas; no fim, o deck para. Ligando de novo antes do fim, cancela.
+Modo Volume: Ctrl+1 e Ctrl+2 = diminuir e aumentar o volume A;
+  Ctrl+9 e Ctrl+0 = diminuir e aumentar o volume B (Alt+1 e Alt+2 também
+  mudam o B).
 
 BACKSPIN
 Ctrl+E: backspin no Deck A
@@ -342,7 +347,7 @@ Phaser e Loop Out.
   Shift + ON/OFF desliga todos os efeitos dos dois decks.
 - LEVEL/DEPTH: intensidade do efeito escolhido ("Nível do Reverb 60%").
 - BEAT esquerda e direita: tempo do Eco (125 a 1000 milissegundos).
-Os atalhos de teclado 3 a 8 continuam ligando e desligando os mesmos efeitos.
+O modo Efeitos do teclado (F11) liga e desliga os mesmos efeitos.
 
 NUMARK MIXTRACK PRO E HERCULES DJ CONSOLE RMX 2
 Também funcionam ao conectar o cabo (códigos MIDI do Mixxx).
@@ -378,6 +383,7 @@ Ctrl+Page Down e Ctrl+Page Up: próxima página e página anterior do sampler.
 Alt+Menos: baixa o tom do sampler em 1 semitom; Alt+Igual sobe 1 semitom;
     até 6 semitons para cada lado.
 Alt+0 (no modo Sampler): tom do sampler original.
+Alt+9 (no modo Sampler): sampler só no fone, ou no master e no fone.
     O tom muda sem mudar a velocidade: o playback continua no mesmo andamento,
     só fica mais grave ou mais agudo, para acompanhar o cantor. Fora do tom
     original, o som começa um pouquinho depois do toque (cerca de 0,1
@@ -390,8 +396,7 @@ O tom e o volume valem para todos os sons do sampler e voltam ao padrão
 (tom original, volume 80%) sempre que o CAF-DJ abre.
 
 MIXER
-1 e 2: diminuir e aumentar o volume A
-9 e 0: diminuir e aumentar o volume B
+Volume: no modo Volume do teclado (F11), Ctrl+1 e Ctrl+2 (A), Ctrl+9 e Ctrl+0 (B)
 G: crossfader para o lado A
 H: crossfader para o lado B
 C: centralizar o crossfader
@@ -496,6 +501,20 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.38:
+- Filtro LP e Filtro HP chegam e saem devagar, em 2 segundos, como girar o
+  knob de filtro (antes entravam de uma vez).
+- Flanger e Phaser bem mais fortes, cada um com seu som.
+- Loop Out mais devagar: o som some em 6 batidas, numa descida mais suave.
+- Modo Volume: Ctrl+1 e Ctrl+2 (volume A), Ctrl+9 e Ctrl+0 (volume B).
+- Os números sozinhos não fazem mais nada: 1, 2, 9 e 0 (volume) e 3 a 8
+  (efeitos) saíram, para um dedo escapando não mudar o som. Os efeitos ficam
+  no modo Efeitos.
+- O programa sempre abre no modo Efeitos.
+- Modo Hot Cue: marcar pelo teclado agora confirma ("Hot cue 1 A marcado").
+- Modo Sampler: Alt+9 manda o sampler só para o fone (para ouvir antes) ou
+  de volta para o master e o fone.
 
 Novidades da 0.37:
 - Modos do teclado (F11), como no MallMuzik: a fileira de números com Ctrl

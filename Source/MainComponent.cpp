@@ -28,8 +28,9 @@ namespace
         return false;
     }
 
-    const DeckKeys keysA { "Q", "W", "Ctrl+L", "A", "S", "D", "Z", "X", "1", "2" };
-    const DeckKeys keysB { "P", "O", "Alt+L", "J", "K", "L", "N", "M", "9", "0" };
+    // Volume: no modo Volume (F11), Ctrl+1 e Ctrl+2 (Deck A), Ctrl+9 e Ctrl+0 (Deck B).
+    const DeckKeys keysA { "Q", "W", "Ctrl+L", "A", "S", "D", "Z", "X", "Ctrl+1", "Ctrl+2" };
+    const DeckKeys keysB { "P", "O", "Alt+L", "J", "K", "L", "N", "M", "Ctrl+9", "Ctrl+0" };
 
     constexpr double seekStep    = 5.0;   // segundos
     constexpr double tempoStep   = 0.1;   // porcento
@@ -217,8 +218,6 @@ MainComponent::MainComponent()
     });
 
     startTimerHz (16);
-    keyMode = KeyModes::step (Settings::keyboardMode(), 0);   // ultimo modo usado (F11)
-
     // Opcao do Config, secao Avancado: o loopMIDI aberto impede algumas controladoras de mandar comandos.
     if (Settings::stopLoopMidi() && platform::stopLoopMidi() > 0)
         juce::Thread::sleep (500);     // o Windows leva um instante para soltar as portas
@@ -303,6 +302,7 @@ void MainComponent::prepareToPlay (int samplesPerBlockExpected, double sampleRat
 
     masterBuffer.setSize (2, juce::jmax (512, samplesPerBlockExpected * 2));
     clickBuffer.setSize (2, juce::jmax (512, samplesPerBlockExpected * 2));
+    samplerBuffer.setSize (2, juce::jmax (512, samplesPerBlockExpected * 2));
     sampler.prepareToPlay (samplesPerBlockExpected, sampleRate);
 
     lastGain[0] = engineA.getMasterGain();
@@ -591,7 +591,19 @@ void MainComponent::renderAudio (const juce::AudioSourceChannelInfo& bufferToFil
         lastGain[d] = target;
     }
 
-    sampler.mixInto (masterBuffer, 0, n, 2, deviceRate);
+    // Sampler: no master (e no fone, pelo knob de mixagem) ou so no fone (Alt+9 no modo Sampler).
+    const bool samplerToPhones = samplerPhonesOnly.load() && hasPhonesOutput();
+
+    if (samplerToPhones)
+    {
+        if (samplerBuffer.getNumSamples() < n)
+            samplerBuffer.setSize (2, n, false, false, true);
+
+        samplerBuffer.clear (0, n);
+        sampler.mixInto (samplerBuffer, 0, n, 2, deviceRate);
+    }
+    else
+        sampler.mixInto (masterBuffer, 0, n, 2, deviceRate);
 
     if (hasInvalid (masterBuffer, 2, n))
     {
@@ -653,6 +665,9 @@ void MainComponent::renderAudio (const juce::AudioSourceChannelInfo& bufferToFil
             for (int d = 0; d < 2; ++d)
                 if (engines[d]->isHeadphoneCue())
                     out.addFrom (h + ch, start, deckBuffers[d], ch, 0, n, 1.0f - mix);
+
+            if (samplerToPhones)
+                out.addFrom (h + ch, start, samplerBuffer, ch, 0, n);
         }
 
         const float pv = phonesVolume.load();
@@ -920,14 +935,8 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         case 'd': deckA.announceStatus();                 return true;
         case 'z': deckA.nudgeTempo (-tempoStep);          return true;
         case 'x': deckA.nudgeTempo (tempoStep);           return true;
-        case '3': deckA.toggleEffect (DeckEffects::filter); return true;
-        case '4': deckA.toggleEffect (DeckEffects::echo);   return true;
-        case '5': deckA.toggleEffect (DeckEffects::reverb); return true;
-        case '6': deckB.toggleEffect (DeckEffects::filter); return true;
-        case '7': deckB.toggleEffect (DeckEffects::echo);   return true;
-        case '8': deckB.toggleEffect (DeckEffects::reverb); return true;
-        case '1': mixerPanel.nudgeVolume (0, -volumeStep); return true;
-        case '2': mixerPanel.nudgeVolume (0, volumeStep);  return true;
+        // Os numeros sozinhos nao fazem nada (pedido do DJ: um dedo escapando nao liga efeito).
+        // Efeitos e volume ficam nos modos Efeitos e Volume (F11).
 
         // Deck B
         case 'p': deckB.togglePlay();                     return true;
@@ -937,8 +946,6 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         case 'l': deckB.announceStatus();                 return true;
         case 'n': deckB.nudgeTempo (-tempoStep);          return true;
         case 'm': deckB.nudgeTempo (tempoStep);           return true;
-        case '9': mixerPanel.nudgeVolume (1, -volumeStep); return true;
-        case '0': mixerPanel.nudgeVolume (1, volumeStep);  return true;
 
         // BPM, tap e sync
         case 'f': deckA.speakBpm();                       return true;
@@ -961,7 +968,6 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
 void MainComponent::changeKeyMode (int direction)
 {
     keyMode = KeyModes::step (keyMode, direction);
-    Settings::setKeyboardMode (keyMode);
     announce (T ("Modo ") + KeyModes::name (keyMode));
 }
 
@@ -981,13 +987,23 @@ bool MainComponent::handleModeKey (int digit, const juce::ModifierKeys& mods)
         case C::loopHalf:    deck.loopResize (0.5);         break;
         case C::loopDouble:  deck.loopResize (2.0);         break;
         case C::exitLoop:    deck.exitLoop();               break;
-        case C::hotCue:      deck.hotCue (cmd.param, false); break;
+        case C::hotCue:      deck.hotCue (cmd.param, false, true); break;
         case C::hotCueErase: deck.hotCue (cmd.param, true);  break;
         case C::eqNudge:     deck.nudgeEq ((DeckEffects::Band) cmd.param, (int) cmd.amount); break;
         case C::eqReset:     deck.resetEq();                break;
         case C::effect:      deck.toggleEffect ((DeckEffects::Effect) cmd.param); break;
         case C::effectsOff:  deck.effectsOff();             break;
         case C::samplerPitchReset: announce (sampler.resetPitch()); break;
+        case C::samplerOutput:
+            if (! hasPhonesOutput())
+                announce (T ("Sem saída de fone: o sampler fica nas caixas"));
+            else
+            {
+                samplerPhonesOnly.store (! samplerPhonesOnly.load());
+                announce (samplerPhonesOnly.load() ? T ("Sampler só no fone") : T ("Sampler no master e no fone"));
+            }
+            break;
+        case C::volumeNudge: mixerPanel.nudgeVolume (cmd.deck, cmd.amount * volumeStep); break;
     }
 
     return true;
@@ -1088,23 +1104,16 @@ juce::String MainComponent::helpText()
         "Shift+N: tempo de volta ao original (pitch zero)\n"
         "Shift+P: tirar o disco do Deck B (só com o deck parado)\n"
         "\n"
-        "EFEITOS RÁPIDOS (ligar e desligar; valem em qualquer modo)\n"
-        "3: Filtro LP A (abafa a música)\n"
-        "4: Eco A (ao desligar, as repetições somem aos poucos)\n"
-        "5: Reverb A (ambiência de salão)\n"
-        "6: Filtro LP B\n"
-        "7: Eco B\n"
-        "8: Reverb B\n"
-        "\n"
         "MODOS DO TECLADO (F11)\n"
-        "F11: próximo modo. Shift+F11: modo anterior. Ctrl+F11: fala o modo atual. O CAF-DJ lembra o último modo usado\n"
-        "Os modos são Loop, Hot Cue, Sampler, Equalizador e Efeitos\n"
-        "Em todos os modos: Ctrl+número age no Deck A e Alt+número no Deck B. Os números sozinhos (volume e efeitos rápidos) não mudam\n"
-        "Modo Loop: 1 = loop de 1 batida, 2 = 2 batidas, 3 = Loop In e, no segundo toque, Loop Out, 4 = 1 compasso, 5 = 2 compassos, 6 = 4 compassos, 7 = Reloop, 8 = metade, 9 = dobro, 0 = sai do loop. A mesma tecla de novo sai do loop. Precisa do BPM\n"
-        "Modo Hot Cue: 1 a 9 e 0 = hot cues 1 a 10. Vazio marca, marcado pula. Com Shift junto (Ctrl+Shift ou Alt+Shift), apaga\n"
-        "Modo Sampler: Ctrl+1 a Ctrl+8 tocam os pads (veja Sampler pelo teclado). Alt+0: tom do sampler original\n"
+        "F11: próximo modo. Shift+F11: modo anterior. Ctrl+F11: fala o modo atual. O CAF-DJ sempre abre no modo Efeitos\n"
+        "Os modos são Loop, Hot Cue, Sampler, Equalizador, Efeitos e Volume\n"
+        "Em todos os modos: Ctrl+número age no Deck A e Alt+número no Deck B. Os números sozinhos não fazem nada (um dedo escapando não liga efeito nem muda volume)\n"
+        "Modo Loop: 1 = loop de 1 batida, 2 = 2 batidas, 3 = Loop In e, no segundo toque, Loop Out, 4 = 1 compasso, 5 = 2 compassos, 6 = 4 compassos, 7 = Reloop, 8 = metade do loop ligado, 9 = dobro do loop ligado, 0 = sai do loop. A mesma tecla de novo sai do loop. Precisa do BPM\n"
+        "Modo Hot Cue: 1 a 9 e 0 = hot cues 1 a 10. Vazio marca (\"Hot cue 1 A marcado\"), marcado pula. Com Shift junto (Ctrl+Shift ou Alt+Shift), apaga\n"
+        "Modo Sampler: Ctrl+1 a Ctrl+8 tocam os pads (veja Sampler pelo teclado). Alt+9: sampler no master e no fone, ou só no fone. Alt+0: tom do sampler original\n"
         "Modo Equalizador (passos de 3 dB; no fim da escala, corte total): 1 e 2 = agudo menos e mais, 3 e 4 = médio, 5 e 6 = grave, 0 = EQ do deck zerado\n"
-        "Modo Efeitos: 1 = Filtro LP, 2 = Filtro HP (tira o grave), 3 = Eco, 4 = Reverb, 5 = Flanger, 6 = Phaser, 7 = Loop Out (loop de 1 batida onde a música está e o som some em 4 batidas; no fim, o deck para), 0 = desliga os efeitos do deck\n"
+        "Modo Efeitos: 1 = Filtro LP, 2 = Filtro HP (tira o grave), 3 = Eco, 4 = Reverb, 5 = Flanger, 6 = Phaser, 7 = Loop Out (loop de 1 batida onde a música está e o som some em 6 batidas; no fim, o deck para), 0 = desliga os efeitos do deck. O Filtro LP e o Filtro HP chegam e saem devagar, como girar o knob\n"
+        "Modo Volume: Ctrl+1 e Ctrl+2 = diminuir e aumentar o volume A; Ctrl+9 e Ctrl+0 = diminuir e aumentar o volume B (Alt+1 e Alt+2 também mudam o B)\n"
         "\n"
         "BACKSPIN (o vinil volta girando ao contrário e para)\n"
         "Ctrl+E: backspin no Deck A\n"
@@ -1162,7 +1171,7 @@ juce::String MainComponent::helpText()
         "SAMPLER PELO TECLADO (32 sons, 4 páginas de 8)\n"
         "No modo Sampler (F11), Ctrl+1 a Ctrl+8: pads do sampler da página atual, conforme o Modo dos pads (no padrão, toca e o mesmo atalho para). Ctrl+Shift+número: para o som no modo Stutter\n"
         "Ctrl+Page Down e Ctrl+Page Up: próxima página e página anterior do sampler\n"
-        "Alt+Menos: baixa o tom do sampler 1 semitom; Alt+Igual: sobe 1 semitom; Alt+0 (no modo Sampler): tom original\n"
+        "Alt+Menos: baixa o tom do sampler 1 semitom; Alt+Igual: sobe 1 semitom; Alt+0 (no modo Sampler): tom original. Alt+9 (no modo Sampler): sampler só no fone ou no master e no fone\n"
         "O tom muda sem mudar a velocidade do playback\n"
         "Shift+Menos e Shift+Igual: diminuir e aumentar o volume do sampler\n"
         "Menos é a tecla do hífen e Igual a do sinal de mais, no teclado principal (as do teclado numérico também valem)\n"
@@ -1170,8 +1179,7 @@ juce::String MainComponent::helpText()
         "Config, seção Sampler: Carregar copia os sons para a pasta Samples; Posição do Sample escolhe a página e o pad de cada som; Renomear (Enter na lista) e Remover (Delete na lista)\n"
         "\n"
         "MIXER\n"
-        "1 e 2: diminuir e aumentar o volume A\n"
-        "9 e 0: diminuir e aumentar o volume B\n"
+        "Volume A e B: no modo Volume (F11), Ctrl+1 e Ctrl+2 (A), Ctrl+9 e Ctrl+0 (B)\n"
         "G: crossfader para o lado A\n"
         "H: crossfader para o lado B\n"
         "C: centralizar o crossfader\n"

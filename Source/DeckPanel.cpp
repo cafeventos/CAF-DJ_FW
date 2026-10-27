@@ -111,15 +111,15 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
     addAndMakeVisible (eqLabel);
     updateEqLabel();
 
-    // Filtro LP, Eco e Reverb tem tecla propria (3 a 8); todos tambem estao no modo Efeitos (F11),
-    // com Ctrl (Deck A) ou Alt (Deck B) e o numero do efeito.
-    const bool deckA = keys.volumeDown == "1";
-    const juce::String mod = deckA ? "Ctrl+" : "Alt+";
-    const juce::String effectKeys[] = { deckA ? "3" : "6", deckA ? "4" : "7", deckA ? "5" : "8",
-                                        T ("modo Efeitos, ") + mod + "2",
-                                        T ("modo Efeitos, ") + mod + "5",
-                                        T ("modo Efeitos, ") + mod + "6",
-                                        T ("modo Efeitos, ") + mod + "7" };
+    // Os efeitos ficam no modo Efeitos (F11): Ctrl (Deck A) ou Alt (Deck B) e o numero do efeito.
+    const juce::String mod = letter == "A" ? "Ctrl+" : "Alt+";
+    const juce::String effectKeys[] = { T ("modo Efeitos, ") + mod + "1",      // Filtro LP
+                                        T ("modo Efeitos, ") + mod + "3",      // Eco
+                                        T ("modo Efeitos, ") + mod + "4",      // Reverb
+                                        T ("modo Efeitos, ") + mod + "2",      // Filtro HP
+                                        T ("modo Efeitos, ") + mod + "5",      // Flanger
+                                        T ("modo Efeitos, ") + mod + "6",      // Phaser
+                                        T ("modo Efeitos, ") + mod + "7" };    // Loop Out
     static_assert (DeckEffects::numEffects == 7, "faltou a tecla de um efeito");
 
     for (int i = 0; i < DeckEffects::numEffects; ++i)
@@ -130,7 +130,7 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
         b.setHelpText (hint (T ("Liga ou desliga o efeito"), effectKeys[i]));
         b.setToggleable (true);
         b.onClick = [this, fx] { toggleEffect (fx); };
-        // So mouse: fora do Tab (quem usa teclado tem os atalhos 3 a 8).
+        // So mouse: fora do Tab (quem usa teclado tem o modo Efeitos, F11).
         b.setWantsKeyboardFocus (false);
         addAndMakeVisible (b);
     }
@@ -209,7 +209,7 @@ void DeckPanel::loadFromLibrary (const juce::File& file)
     }
 }
 
-void DeckPanel::hotCue (int index, bool erase)
+void DeckPanel::hotCue (int index, bool erase, bool speakMark)
 {
     if (! engine.isLoaded())
     {
@@ -227,8 +227,11 @@ void DeckPanel::hotCue (int index, bool erase)
     }
     else if (! engine.hasHotCue (index))
     {
-        // Marcar e silencioso: o pad acende e a marca aparece na forma de onda.
+        // Na controladora, marcar e silencioso: o pad acende. Pelo teclado nao ha luz, entao confirma.
         engine.setHotCue (index, engine.getPosition());
+
+        if (speakMark)
+            announce (n + " " + letter + T (" marcado"));
     }
     else
     {
@@ -929,7 +932,7 @@ void DeckPanel::setEffect (DeckEffects::Effect fx, bool on)
 
 bool DeckPanel::startLoopOut()
 {
-    // So faz sentido com a musica tocando: loop de 1 batida onde esta, e o som some em 4 batidas.
+    // So faz sentido com a musica tocando: loop de 1 batida onde esta, e o som some em 6 batidas.
     if (! engine.isLoaded() || ! engine.isPlaying())
     {
         announce (name + T (" parado"));
@@ -948,7 +951,7 @@ bool DeckPanel::startLoopOut()
         return false;
     }
 
-    engine.getEffects().setLoopOutSeconds (beat * 4.0 / juce::jmax (0.1, engine.getPlayRatio()));
+    engine.getEffects().setLoopOutSeconds (beat * 6.0 / juce::jmax (0.1, engine.getPlayRatio()));
     pendingLoopIn = -1.0;
     return true;
 }

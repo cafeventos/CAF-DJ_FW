@@ -1844,8 +1844,9 @@ public:
         expect (got == want, what + ": veio " + describe (got) + ", esperado " + describe (want));
     }
 
-    /** Toca 1 segundo de um tom pelo DeckEffects, com um efeito ligado (ou nenhum, fx = -1). */
-    static juce::AudioBuffer<float> render (int fx, double hz)
+    /** Toca 3 segundos de um tom pelo DeckEffects, com um efeito ligado (ou nenhum, fx = -1).
+        offAt > 0: desliga o efeito nesse segundo. */
+    static juce::AudioBuffer<float> render (int fx, double hz, double offAt = -1.0)
     {
         juce::ToneGeneratorAudioSource tone;
         tone.setFrequency (hz);
@@ -1856,10 +1857,13 @@ public:
         if (fx >= 0)
             effects.setOn ((DeckEffects::Effect) fx, true);
 
-        juce::AudioBuffer<float> all (2, 44100);
+        juce::AudioBuffer<float> all (2, 3 * 44100);
 
         for (int pos = 0; pos + 512 <= all.getNumSamples(); pos += 512)
         {
+            if (fx >= 0 && offAt > 0.0 && pos >= (int) (offAt * 44100.0))
+                effects.setOn ((DeckEffects::Effect) fx, false);
+
             juce::AudioSourceChannelInfo info (&all, pos, 512);
             effects.getNextAudioBlock (info);
         }
@@ -1868,25 +1872,26 @@ public:
         return all;
     }
 
-    static float rms (const juce::AudioBuffer<float>& b, int from)
+    /** Volume (RMS) do canal esquerdo entre dois instantes, em segundos. */
+    static float rms (const juce::AudioBuffer<float>& b, double fromSec, double toSec = 99.0)
     {
         double sum = 0.0;
-        const int n = b.getNumSamples() - from;
+        const int from = (int) (fromSec * 44100.0), to = juce::jmin (b.getNumSamples(), (int) (toSec * 44100.0));
 
-        for (int i = from; i < b.getNumSamples(); ++i)
+        for (int i = from; i < to; ++i)
             sum += (double) b.getSample (0, i) * b.getSample (0, i);
 
-        return (float) std::sqrt (sum / juce::jmax (1, n));
+        return (float) std::sqrt (sum / juce::jmax (1, to - from));
     }
 
     void runTest() override
     {
         using C = KeyModes::Command;
 
-        beginTest ("F11 anda pelos modos na ordem e da a volta");
+        beginTest ("F11 anda pelos modos na ordem e da a volta; sempre abre no Efeitos");
         {
             juce::StringArray names;
-            int m = KeyModes::sampler;
+            int m = KeyModes::startMode;
 
             for (int i = 0; i < KeyModes::count; ++i)
             {
@@ -1894,10 +1899,19 @@ public:
                 names.add (KeyModes::name (m));
             }
 
-            expectEquals (names.joinIntoString (", "), juce::String (T ("Equalizador, Efeitos, Loop, Hot Cue, Sampler")));
-            expectEquals (KeyModes::step (KeyModes::loop, -1), (int) KeyModes::effects, "Shift+F11 no Loop vai para Efeitos");
-            expectEquals (KeyModes::step (99, 0), (int) KeyModes::sampler, "modo invalido guardado vira Sampler");
+            expectEquals (names.joinIntoString (", "), juce::String (T ("Volume, Loop, Hot Cue, Sampler, Equalizador, Efeitos")));
+            expectEquals (KeyModes::step (KeyModes::loop, -1), (int) KeyModes::volume, "Shift+F11 no Loop vai para Volume");
+            expectEquals (KeyModes::step (99, 0), (int) KeyModes::effects, "modo invalido vira Efeitos");
+            expectEquals ((int) KeyModes::startMode, (int) KeyModes::effects, "o programa abre no modo Efeitos");
         }
+
+        beginTest ("Modo Volume: Ctrl+1/2 no A, Ctrl+9/0 no B (e Alt+1/2 no B)");
+        same (KeyModes::resolve (KeyModes::volume, 1, true, false, false), C::volumeNudge, 0, 0, -1.0, "Ctrl+1");
+        same (KeyModes::resolve (KeyModes::volume, 2, true, false, false), C::volumeNudge, 0, 0, 1.0, "Ctrl+2");
+        same (KeyModes::resolve (KeyModes::volume, 9, true, false, false), C::volumeNudge, 1, 0, -1.0, "Ctrl+9");
+        same (KeyModes::resolve (KeyModes::volume, 0, true, false, false), C::volumeNudge, 1, 0, 1.0, "Ctrl+0");
+        same (KeyModes::resolve (KeyModes::volume, 2, false, true, false), C::volumeNudge, 1, 0, 1.0, "Alt+2");
+        same (KeyModes::resolve (KeyModes::volume, 5, true, false, false), C::swallow, 0, 0, 0.0, "Ctrl+5");
 
         beginTest ("Modo Loop: Ctrl = Deck A, Alt = Deck B, mesma ordem do MallMuzik");
         same (KeyModes::resolve (KeyModes::loop, 1, true, false, false), C::beatLoop, 0, 0, 1.0, "Ctrl+1");
@@ -1919,6 +1933,7 @@ public:
         same (KeyModes::resolve (KeyModes::sampler, 3, true, false, true), C::none, 0, 0, 0.0, "Ctrl+Shift+3");
         same (KeyModes::resolve (KeyModes::sampler, 0, false, true, false), C::samplerPitchReset, 1, 0, 0.0, "Alt+0");
         same (KeyModes::resolve (KeyModes::sampler, 5, false, true, false), C::swallow, 1, 0, 0.0, "Alt+5");
+        same (KeyModes::resolve (KeyModes::sampler, 9, false, true, false), C::samplerOutput, 1, 0, 0.0, "Alt+9 = saida do sampler");
 
         beginTest ("Modo Equalizador: pares de teclas para cada banda");
         same (KeyModes::resolve (KeyModes::eq, 1, true, false, false), C::eqNudge, 0, DeckEffects::high, -1.0, "Ctrl+1 = agudo menos");
@@ -1954,8 +1969,16 @@ public:
         {
             const auto dryLow = render (-1, 100.0);
             const auto hpLow = render (DeckEffects::highPass, 100.0);
-            expect (rms (hpLow, 22050) < rms (dryLow, 22050) * 0.2f,
-                    "Filtro HP deveria tirar o grave de 100 Hz: " + juce::String (rms (hpLow, 22050), 3) + " contra " + juce::String (rms (dryLow, 22050), 3));
+            expect (rms (hpLow, 2.5) < rms (dryLow, 2.5) * 0.2f,
+                    "Filtro HP deveria tirar o grave de 100 Hz: " + juce::String (rms (hpLow, 2.5), 3) + " contra " + juce::String (rms (dryLow, 2.5), 3));
+
+            // Como o knob: o Filtro LP chega devagar (no comeco ainda passa o agudo) e sai devagar.
+            const auto lpHigh = render (DeckEffects::filter, 3000.0);
+            expect (rms (lpHigh, 0.1, 0.4) > rms (lpHigh, 2.2, 2.5) * 3.0f,
+                    "Filtro LP entrou de uma vez: " + juce::String (rms (lpHigh, 0.1, 0.4), 3) + " no comeco, " + juce::String (rms (lpHigh, 2.2, 2.5), 3) + " no fim");
+            const auto lpOff = render (DeckEffects::filter, 3000.0, 2.0);
+            expect (rms (lpOff, 2.05, 2.25) < rms (lpOff, 2.8, 3.0) * 0.7f,
+                    "Filtro LP saiu de uma vez: " + juce::String (rms (lpOff, 2.05, 2.25), 3) + " logo depois, " + juce::String (rms (lpOff, 2.8, 3.0), 3) + " no fim");
 
             const auto dry = render (-1, 440.0);
 
@@ -1972,15 +1995,31 @@ public:
                         finite = finite && std::isfinite (v);
                         peak = juce::jmax (peak, std::abs (v));
 
-                        if (i >= 22050)
+                        if (i >= 2 * 44100)
                             diff = juce::jmax (diff, std::abs (v - dry.getSample (ch, i)));
                     }
 
                 const auto n = DeckEffects::nameOf ((DeckEffects::Effect) fx);
+                logMessage (n + ": pico " + juce::String (peak, 2) + " (original 0,50)");
                 expect (finite, n + ": valor invalido no som");
                 expect (peak < 1.5f, n + ": pico " + juce::String (peak, 2));
                 expect (diff > 0.02f, n + ": o som ficou igual ao original (diferenca " + juce::String (diff, 4) + ")");
             }
+
+            // Flanger e Phaser bem diferentes do original e entre si (pedido do DJ: nao dava para notar).
+            const auto flanger = render (DeckEffects::flanger, 440.0), phaser = render (DeckEffects::phaser, 440.0);
+            auto change = [] (const juce::AudioBuffer<float>& x, const juce::AudioBuffer<float>& y)
+            {
+                double sum = 0.0;
+                for (int i = 44100; i < x.getNumSamples(); ++i)
+                    sum += std::pow ((double) x.getSample (0, i) - y.getSample (0, i), 2.0);
+                return (float) std::sqrt (sum / (x.getNumSamples() - 44100));
+            };
+            logMessage ("Mudanca: Flanger " + juce::String (change (flanger, dry), 3) + ", Phaser " + juce::String (change (phaser, dry), 3)
+                        + ", entre eles " + juce::String (change (flanger, phaser), 3));
+            expect (change (flanger, dry) > 0.08f, "Flanger fraco: " + juce::String (change (flanger, dry), 3));
+            expect (change (phaser, dry) > 0.08f, "Phaser fraco: " + juce::String (change (phaser, dry), 3));
+            expect (change (flanger, phaser) > 0.08f, "Flanger e Phaser parecidos: " + juce::String (change (flanger, phaser), 3));
         }
 
         juce::AudioFormatManager formats;
@@ -2054,8 +2093,10 @@ public:
             beginTest ("Hot cue 10 pelo teclado");
             {
                 a.setPosition (12.0);
-                deckA.hotCue (9, false);
+                spoken().clear();
+                deckA.hotCue (9, false, true);
                 expect (a.hasHotCue (9), "o hot cue 10 nao foi marcado");
+                expect (anySpokenContains ("Hot cue 10 A marcado"), "o teclado deveria confirmar: " + spokenText());
                 a.setPosition (20.0);
                 deckA.hotCue (9, false);
                 expect (std::abs (a.getPosition() - 12.0) < 0.02, "pulou para " + juce::String (a.getPosition(), 3));
@@ -2082,17 +2123,17 @@ public:
                 expect (a.getEffects().isOn (DeckEffects::loopOut) && loop.isActive() && std::abs (loop.length() - 0.5) < 0.002,
                         "loop do Loop Out: " + juce::String (loop.length(), 3) + " s");
 
-                // 4 batidas a 120 BPM = 2 s de fade; no meio, ja mais baixo; no fim, silencio e o deck parado.
+                // 6 batidas a 120 BPM = 3 s de fade; no fim, silencio e o deck parado.
                 float firstPeak = 0.0f, lastPeak = 1.0f;
                 juce::AudioBuffer<float> block (2, 512);
 
-                for (int i = 0; i < (int) (2.4 * 44100 / 512); ++i)
+                for (int i = 0; i < (int) (3.4 * 44100 / 512); ++i)
                 {
                     juce::AudioSourceChannelInfo info (&block, 0, 512);
                     a.output().getNextAudioBlock (info);
 
                     if (i == 2)                      firstPeak = block.getMagnitude (0, 512);
-                    if (i == (int) (2.2 * 44100 / 512)) lastPeak = block.getMagnitude (0, 512);
+                    if (i == (int) (3.2 * 44100 / 512)) lastPeak = block.getMagnitude (0, 512);
                 }
 
                 expect (lastPeak < 0.001f, "o som nao sumiu: " + juce::String (lastPeak, 4) + " (no comeco " + juce::String (firstPeak, 4) + ")");

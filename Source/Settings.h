@@ -75,7 +75,6 @@ namespace cafdj
         /** Falar a posicao ao girar o jog com a faixa parada. Padrao: sim. */
         bool speakJogPosition();        void setSpeakJogPosition (bool);
         /** Ao carregar, por a agulha onde o som comeca. Padrao: sim. */
-        int keyboardMode();             void setKeyboardMode (int);     // modo da fileira de numeros (F11): 0 Loop ... 4 Efeitos
         bool stopLoopMidi();            void setStopLoopMidi (bool);    // fechar o loopMIDI enquanto o CAF-DJ estiver aberto
         bool startAtSound();            void setStartAtSound (bool);
 

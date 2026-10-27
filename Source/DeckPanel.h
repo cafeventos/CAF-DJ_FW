@@ -50,8 +50,9 @@ namespace cafdj
         /** Liga ou desliga um efeito sem falar (Beat FX da controladora). */
         void setEffect (DeckEffects::Effect, bool on);
 
-        /** Hot cue (pad 0 a 7): vazio marca, marcado pula para ele. erase = apagar (Shift + pad). */
-        void hotCue (int index, bool erase);
+        /** Hot cue (0 a 9): vazio marca, marcado pula para ele. erase = apagar (Shift + pad).
+            speakMark = falar "Hot cue 1 A marcado" (teclado; na controladora o pad acende). */
+        void hotCue (int index, bool erase, bool speakMark = false);
         // Loops
         void loopIn();
         void loopOut();

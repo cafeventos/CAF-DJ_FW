@@ -15,7 +15,7 @@ namespace cafdj
         - Filtro HP: tira o grave (passa-alta), o som fica "fino", de radinho.
         - Flanger: o som "de aviao passando" (atraso curtinho que vai e volta).
         - Phaser: o som que "gira", varrendo as frequencias.
-        - Loop Out: o deck faz um loop de 1 batida onde esta e o som vai sumindo (fade out); no fim, o deck para.
+        - Loop Out: o deck faz um loop de 1 batida onde esta e o som vai sumindo (fade out, em 6 batidas); no fim, o deck para.
           O loop e a parada ficam com o DeckPanel; aqui fica so o fade.
         A ordem dos tres primeiros nao muda: os mapeamentos das controladoras usam o numero do efeito.
 
@@ -67,7 +67,9 @@ namespace cafdj
         float getEqDb (Band b) const            { return eqDb[b].load(); }
         float getFilterSweep() const            { return sweep.load(); }
 
-        /** Loop Out: quanto tempo o som leva para sumir (o DeckPanel usa 4 batidas). */
+        /** Tempo que o Filtro LP e o Filtro HP levam para chegar ao ponto (e para voltar). */
+        static constexpr double filterSweepSeconds = 2.0;
+        /** Loop Out: quanto tempo o som leva para sumir (o DeckPanel usa 6 batidas). */
         void setLoopOutSeconds (double s)       { loopOutSeconds.store (juce::jlimit (0.2, 30.0, s)); }
         /** O fade do Loop Out chegou ao silencio (o DeckPanel para o deck e desliga o efeito). */
         bool loopOutFinished() const            { return isOn (loopOut) && loopOutSilent.load(); }
@@ -117,13 +119,15 @@ namespace cafdj
         LR4 lowLP[2], lowHP[2], highLP[2], highHP[2], alignLP[2], alignHP[2];
         juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> eqGain[numBands];
 
-        // Filtro
+        // Filtro LP e Filtro HP: ao ligar, o corte anda devagar (como girar o knob) ate o ponto do efeito;
+        // ao desligar, volta devagar e so entao o filtro sai do caminho.
         juce::IIRFilter lowPass[2];
-        juce::SmoothedValue<float> filterMix;
+        float lpAmount = 0.0f, hpAmount = 0.0f;     // 0 = aberto (sem efeito), 1 = corte do efeito
+        void processSweptFilter (juce::IIRFilter*, float& amount, Effect, bool lowPassType,
+                                 juce::AudioBuffer<float>&, int start, int n, int channels);
 
         // Filtro HP
         juce::IIRFilter highPassFilter[2];
-        juce::SmoothedValue<float> highPassMix;
 
         // Flanger e Phaser (do juce_dsp)
         juce::dsp::Chorus<float> flangerFx;
@@ -133,7 +137,7 @@ namespace cafdj
         int maxFxBlock = 1024;   // o Chorus e o Phaser processam no maximo isso de uma vez
         /** Passa o som por um efeito de modulacao e mistura com o original, com rampa (sem estalos). */
         template <typename Fx>
-        void processModulation (Fx&, juce::SmoothedValue<float>& mix, Effect, juce::AudioBuffer<float>&, int start, int n, int channels);
+        void processModulation (Fx&, juce::SmoothedValue<float>& mix, Effect, float level, juce::AudioBuffer<float>&, int start, int n, int channels);
 
         // Loop Out
         std::atomic<double> loopOutSeconds { 2.0 };

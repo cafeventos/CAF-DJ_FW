@@ -8,20 +8,27 @@ namespace cafdj
     /** Modos da fileira de numeros do teclado (F11 avanca, Shift+F11 volta, Ctrl+F11 diz o modo atual).
 
         Em todos os modos: Ctrl+numero = Deck A, Alt+numero = Deck B.
-        Os numeros sozinhos (volume e efeitos rapidos) nao mudam com o modo.
+        Os numeros sozinhos nao fazem nada (um dedo escapando nao liga efeito nem muda volume).
+        O programa sempre abre no modo Efeitos.
 
         Loop:        1 = 1 batida, 2 = 2 batidas, 3 = Loop In / Loop Out, 4 = 1 compasso, 5 = 2 compassos,
                      6 = 4 compassos, 7 = Reloop, 8 = metade, 9 = dobro, 0 = sai do loop.
         Hot Cue:     1 a 0 = hot cues 1 a 10 (vazio marca, marcado pula). Com Shift junto, apaga.
-        Sampler:     Ctrl+1 a 8 = pads (Ctrl+Shift = Shift + pad); Alt+0 = tom do sampler original.
+        Sampler:     Ctrl+1 a 8 = pads (Ctrl+Shift = Shift + pad); Alt+9 = saida do sampler (master e fone,
+                     ou so fone); Alt+0 = tom do sampler original.
         Equalizador: 1 e 2 = agudo menos e mais, 3 e 4 = medio, 5 e 6 = grave, 0 = EQ zerado.
         Efeitos:     1 = Filtro LP, 2 = Filtro HP, 3 = Eco, 4 = Reverb, 5 = Flanger, 6 = Phaser,
                      7 = Loop Out, 0 = desliga os efeitos do deck.
+        Volume:      Ctrl+1 e Ctrl+2 = volume A menos e mais; Ctrl+9 e Ctrl+0 = volume B menos e mais
+                     (pedido do DJ: as mesmas teclas de antes, com Ctrl). Alt+1 e Alt+2 tambem valem para o B.
 
         A logica fica aqui, separada da janela, para os testes automaticos. */
     namespace KeyModes
     {
-        enum Mode { loop = 0, hotCue, sampler, eq, effects, count };
+        enum Mode { loop = 0, hotCue, sampler, eq, effects, volume, count };
+
+        /** Modo em que o programa abre (sempre o mesmo). */
+        constexpr int startMode = effects;
 
         inline juce::String name (int mode)
         {
@@ -32,6 +39,7 @@ namespace cafdj
                 case sampler: return "Sampler";
                 case eq:      return T ("Equalizador");
                 case effects: return "Efeitos";
+                case volume:  return "Volume";
                 default:      break;
             }
 
@@ -41,7 +49,7 @@ namespace cafdj
         /** Proximo modo (direction = 1) ou anterior (-1), dando a volta. */
         inline int step (int mode, int direction)
         {
-            const int m = juce::isPositiveAndBelow (mode, (int) count) ? mode : (int) sampler;
+            const int m = juce::isPositiveAndBelow (mode, (int) count) ? mode : startMode;
             return (m + direction + (int) count) % (int) count;
         }
 
@@ -55,13 +63,14 @@ namespace cafdj
                 hotCue, hotCueErase,
                 eqNudge, eqReset,
                 effect, effectsOff,
-                samplerPitchReset
+                samplerPitchReset, samplerOutput,
+                volumeNudge
             };
 
             Kind kind = none;
             int deck = 0;           // 0 = A, 1 = B
             int param = 0;          // hot cue (0 a 9), banda do EQ, efeito
-            double amount = 0.0;    // batidas do loop, direcao do EQ
+            double amount = 0.0;    // batidas do loop, direcao do EQ e do volume
 
             bool operator== (const Command& o) const
             {
@@ -116,6 +125,9 @@ namespace cafdj
                     if (alt && ! shift && digit == 0)
                         return make (Command::samplerPitchReset);
 
+                    if (alt && ! shift && digit == 9)
+                        return make (Command::samplerOutput);
+
                     if (alt)
                         return make (Command::swallow);
 
@@ -153,6 +165,22 @@ namespace cafdj
 
                     return make (Command::swallow);
                 }
+
+                case volume:
+                    if (shift)
+                        return make (Command::swallow);
+
+                    // Ctrl+1/2 = Deck A; Ctrl+9/0 = Deck B (as teclas antigas do volume, agora com Ctrl).
+                    if (ctrl && (digit == 9 || digit == 0))
+                    {
+                        c.deck = 1;
+                        return make (Command::volumeNudge, 0, digit == 9 ? -1.0 : 1.0);
+                    }
+
+                    if (digit == 1 || digit == 2)
+                        return make (Command::volumeNudge, 0, digit == 1 ? -1.0 : 1.0);
+
+                    return make (Command::swallow);
 
                 default:
                     break;
