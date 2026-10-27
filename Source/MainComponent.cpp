@@ -1226,7 +1226,7 @@ juce::String MainComponent::helpText()
         "Modo Volume: Ctrl+1 e Ctrl+2 = diminuir e aumentar o volume A; Alt+1 e Alt+2 = o mesmo no B; Ctrl+3 e Ctrl+4 = diminuir e aumentar o volume master\n"
         "Modo BPM: A = aumenta o tempo 0,1%, B = baixa 0,1%, 0 = tempo original. 8 e 9 = metade e dobro do BPM detectado (quando a análise errou), M = metrônomo do deck\n"
         "Modo Avanço: A = avança 5 segundos, V = volta 5 segundos, 0 = início da faixa\n"
-        "Modo Gravação (Shift+R): Ctrl+I inicia a gravação, Ctrl+P para e salva, Ctrl+S fala a duração. Com a opção do Config, seção Gravação, marcada, o Ctrl+I deixa a gravação esperando: ela começa de verdade no Play. Grava em WAV o que sai nas caixas\n"
+        "Modo Gravação (Shift+R), só com Alt: Alt+I inicia a gravação, Alt+P para e salva, Alt+S fala a duração. Com a opção do Config, seção Gravação, marcada, o Alt+I deixa a gravação esperando: ela começa de verdade no Play. Grava em WAV o que sai nas caixas\n"
         "Modo Sync: Ctrl+S = Sync A (o Deck A acompanha o BPM e a batida do B), Alt+S = Sync B. Ctrl+D = desliga o sync do deck que está tocando: o tempo volta ao original em 4 segundos, sem tranco\n"
         "\n"
         "BACKSPIN (o vinil volta girando ao contrário e para)\n"

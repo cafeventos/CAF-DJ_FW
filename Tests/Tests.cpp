@@ -1948,11 +1948,12 @@ public:
         same (KeyModes::resolveKey (KeyModes::sync, 'S', false, true, false), C::syncDeck, 1, 0, 0.0, "Alt+S");
         same (KeyModes::resolveKey (KeyModes::sync, 'D', true, false, false), C::syncOff, 0, 0, 0.0, "Ctrl+D");
 
-        beginTest ("Modo Gravacao: I inicia, P para, S duracao");
-        same (KeyModes::resolveKey (KeyModes::record, 'I', true, false, false), C::recordStart, 0, 0, 0.0, "Ctrl+I");
-        same (KeyModes::resolveKey (KeyModes::record, 'P', true, false, false), C::recordStop, 0, 0, 0.0, "Ctrl+P");
-        same (KeyModes::resolveKey (KeyModes::record, 'S', true, false, false), C::recordTime, 0, 0, 0.0, "Ctrl+S");
-        same (KeyModes::resolveKey (KeyModes::effects, 'I', true, false, false), C::none, 0, 0, 0.0, "Ctrl+I fora da Gravacao continua backspin");
+        beginTest ("Modo Gravacao: so com Alt (Alt+I inicia, Alt+P para, Alt+S duracao)");
+        same (KeyModes::resolveKey (KeyModes::record, 'I', false, true, false), C::recordStart, 1, 0, 0.0, "Alt+I");
+        same (KeyModes::resolveKey (KeyModes::record, 'P', false, true, false), C::recordStop, 1, 0, 0.0, "Alt+P");
+        same (KeyModes::resolveKey (KeyModes::record, 'S', false, true, false), C::recordTime, 1, 0, 0.0, "Alt+S");
+        same (KeyModes::resolveKey (KeyModes::record, 'I', true, false, false), C::none, 0, 0, 0.0, "Ctrl+I continua backspin do B");
+        same (KeyModes::resolveKey (KeyModes::record, 'P', true, false, false), C::none, 0, 0, 0.0, "Ctrl+P nao grava");
 
         beginTest ("Gravacao: espera o Play, grava o que sai e salva o WAV");
         {

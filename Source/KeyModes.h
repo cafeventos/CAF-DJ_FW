@@ -27,7 +27,8 @@ namespace cafdj
         Sync:        S = sync do deck; D = desliga o sync do deck que esta tocando (o tempo volta ao original
                      devagar, sem tranco).
 
-        Gravacao:    I = inicia (ou fica esperando o Play, conforme o Config), P = para e salva, S = duracao.
+        Gravacao:    so com Alt: Alt+I = inicia (ou fica esperando o Play, conforme o Config), Alt+P = para e salva,
+                     Alt+S = duracao.
 
         Atalhos diretos (Shift + letra, como no MallMuzik): S Sampler, L Loop, B BPM, V Volume, H Hot Cue,
         Q Equalizador, E Efeitos, A Avanco, R Gravacao.
@@ -163,9 +164,9 @@ namespace cafdj
                     if (upper == 'S')  return make (Command::syncDeck);
                     if (upper == 'D')  return make (Command::syncOff);
                 }
-                else
+                else if (alt)
                 {
-                    // Gravacao: nao depende do deck (Ctrl ou Alt).
+                    // Gravacao: nao depende do deck, entao fica so no Alt (o Ctrl+I continua sendo o backspin do B).
                     if (upper == 'I')  return make (Command::recordStart);
                     if (upper == 'P')  return make (Command::recordStop);
                     if (upper == 'S')  return make (Command::recordTime);
@@ -205,9 +206,9 @@ namespace cafdj
                     if (upper == 'S')  return make (Command::syncDeck);
                     if (upper == 'D')  return make (Command::syncOff);
                 }
-                else
+                else if (alt)
                 {
-                    // Gravacao: nao depende do deck (Ctrl ou Alt).
+                    // Gravacao: nao depende do deck, entao fica so no Alt (o Ctrl+I continua sendo o backspin do B).
                     if (upper == 'I')  return make (Command::recordStart);
                     if (upper == 'P')  return make (Command::recordStop);
                     if (upper == 'S')  return make (Command::recordTime);

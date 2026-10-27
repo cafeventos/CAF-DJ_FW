@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.43 - protótipo
+Versão 0.44 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -157,12 +157,13 @@ Modo BPM: Ctrl+A aumenta e Ctrl+B baixa o tempo do Deck A (0,1% por
   Ctrl+M (Alt+M no B): metrônomo do deck, On / Off.
 Modo Avanço: Ctrl+A avança 5 segundos, Ctrl+V volta 5 segundos, Ctrl+0 vai
   para o início da faixa (como o Shift+Cue da controladora). Alt no Deck B.
-Modo Gravação (Shift+R): Ctrl+I inicia a gravação, Ctrl+P para e salva
-  ("Gravação salva, 12 minutos e 3 segundos"), Ctrl+S fala a duração
+Modo Gravação (Shift+R), só com Alt (a gravação não é de um deck):
+  Alt+I inicia a gravação, Alt+P para e salva
+  ("Gravação salva, 12 minutos e 3 segundos"), Alt+S fala a duração
   ("Gravando, 5 minutos"). Grava em WAV de 24 bits exatamente o que sai nas
   caixas, um arquivo por gravação, com a data e a hora no nome.
   Config, seção Gravação: "Esperar o Play para começar a gravar" (marcada no
-  início). Marcada, o Ctrl+I deixa a gravação aguardando, e ela começa de
+  início). Marcada, o Alt+I deixa a gravação aguardando, e ela começa de
   verdade quando um deck tocar ("Gravação começou"). Ali também ficam a pasta
   (padrão: Músicas\CAF-DJ Gravações), "Trocar a pasta" e "Abrir a pasta".
 Modo Sync: Ctrl+S = Sync A (o Deck A acompanha o BPM e a batida do B);
@@ -513,6 +514,10 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.44:
+- Modo Gravação só com Alt: Alt+I (iniciar), Alt+P (parar e salvar) e
+  Alt+S (duração). O Ctrl+I volta a ser sempre o backspin do Deck B.
 
 Novidades da 0.43:
 - Gravação em WAV: modo Gravação (Shift+R), com Ctrl+I (iniciar),

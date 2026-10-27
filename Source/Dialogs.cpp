@@ -731,7 +731,7 @@ ConfigPanel::RecordingPage::RecordingPage()
     setTitle (T ("Gravação"));
 
     waitBox.setButtonText (T ("Esperar o Play para começar a gravar"));
-    waitBox.setHelpText (T ("Marcado: o Ctrl+I do modo Gravação deixa a gravação esperando, e ela começa quando um deck tocar"));
+    waitBox.setHelpText (T ("Marcado: o Alt+I do modo Gravação deixa a gravação esperando, e ela começa quando um deck tocar"));
     waitBox.setToggleState (Settings::recordWaitForPlay(), juce::dontSendNotification);
     waitBox.onClick = [this] { Settings::setRecordWaitForPlay (waitBox.getToggleState()); };
     addAndMakeVisible (waitBox);
@@ -769,7 +769,7 @@ ConfigPanel::RecordingPage::RecordingPage()
     };
     addAndMakeVisible (openButton);
 
-    infoLabel.setText (T ("Modo Gravação: Shift+R (ou F11). Ctrl+I inicia, Ctrl+P para e salva, Ctrl+S fala a duração.\n")
+    infoLabel.setText (T ("Modo Gravação: Shift+R (ou F11). Alt+I inicia, Alt+P para e salva, Alt+S fala a duração.\n")
                        + T ("Grava em WAV de 24 bits exatamente o que sai nas caixas. Cada gravação vira um arquivo com a data e a hora no nome."),
                        juce::dontSendNotification);
     infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
