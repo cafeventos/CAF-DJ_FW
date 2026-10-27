@@ -29,6 +29,7 @@
 #include "Library.h"
 #include "Sampler.h"
 #include "KeyModes.h"
+#include "Recorder.h"
 #include "DeckEffects.h"
 
 using namespace cafdj;
@@ -142,7 +143,7 @@ namespace
     }
 
     /** O que a controladora pediu ao CAF-DJ, em texto: "play 0", "volume 1 1.00"... */
-    struct Recorder
+    struct ActionRecorder
     {
         juce::StringArray calls;
         juce::String volumeText = "Volume A 100";
@@ -287,7 +288,7 @@ public:
 
     void runTest() override
     {
-        Recorder rec;
+        ActionRecorder rec;
         ControllerHub hub (rec.actions(), true);
         const juce::String numark = "MixTrack Pro", rmx = "Hercules DJ Console RMX2", flx = "DDJ-FLX4", other = "Mesa Desconhecida";
 
@@ -1019,13 +1020,14 @@ public:
 
         {
             ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, ConfigPanel::audio);
-            expectEquals (config.sectionCount(), 10);
-            expectEquals (config.describeSection (ConfigPanel::library), juce::String ("Biblioteca, 1 de 10"));
-            expectEquals (config.describeSection (ConfigPanel::autoCaf), juce::String ("Auto-CAF, 2 de 10"));
-            expectEquals (config.describeSection (ConfigPanel::autoCafOptions), juce::String::fromUTF8 ("Opções do Auto-CAF, 3 de 10"));
-            expectEquals (config.describeSection (ConfigPanel::controller), juce::String ("Controladora, 6 de 10"));
-            expectEquals (config.describeSection (ConfigPanel::audio), juce::String::fromUTF8 ("Áudio, 9 de 10"));
-            expectEquals (config.describeSection (ConfigPanel::advanced), juce::String::fromUTF8 ("Avançado, 10 de 10"));
+            expectEquals (config.sectionCount(), 11);
+            expectEquals (config.describeSection (ConfigPanel::library), juce::String ("Biblioteca, 1 de 11"));
+            expectEquals (config.describeSection (ConfigPanel::autoCaf), juce::String ("Auto-CAF, 2 de 11"));
+            expectEquals (config.describeSection (ConfigPanel::autoCafOptions), juce::String::fromUTF8 ("Opções do Auto-CAF, 3 de 11"));
+            expectEquals (config.describeSection (ConfigPanel::controller), juce::String ("Controladora, 6 de 11"));
+            expectEquals (config.describeSection (ConfigPanel::recording), juce::String::fromUTF8 ("Gravação, 9 de 11"));
+            expectEquals (config.describeSection (ConfigPanel::audio), juce::String::fromUTF8 ("Áudio, 10 de 11"));
+            expectEquals (config.describeSection (ConfigPanel::advanced), juce::String::fromUTF8 ("Avançado, 11 de 11"));
         }
 
         beginTest ("Nomes curtos pedidos pelo DJ: Trocar, Adicionar, Remover, Samples");
@@ -1907,8 +1909,8 @@ public:
                 names.add (KeyModes::name (m));
             }
 
-            expectEquals (names.joinIntoString (", "), juce::String (T ("Volume, BPM, Avanço, Sync, Loop, Hot Cue, Sampler, Equalizador, Efeitos")));
-            expectEquals (KeyModes::step (KeyModes::loop, -1), (int) KeyModes::sync, "Shift+F11 no Loop vai para Sync");
+            expectEquals (names.joinIntoString (", "), juce::String (T ("Volume, BPM, Avanço, Sync, Gravação, Loop, Hot Cue, Sampler, Equalizador, Efeitos")));
+            expectEquals (KeyModes::step (KeyModes::loop, -1), (int) KeyModes::record, "Shift+F11 no Loop vai para Gravacao");
             expectEquals (KeyModes::step (99, 0), (int) KeyModes::effects, "modo invalido vira Efeitos");
             expectEquals ((int) KeyModes::startMode, (int) KeyModes::effects, "o programa abre no modo Efeitos");
         }
@@ -1917,7 +1919,8 @@ public:
         {
             const std::pair<char, int> direct[] = { { 'S', KeyModes::sampler }, { 'L', KeyModes::loop }, { 'B', KeyModes::bpm },
                                                     { 'V', KeyModes::volume }, { 'H', KeyModes::hotCue }, { 'Q', KeyModes::eq },
-                                                    { 'E', KeyModes::effects }, { 'A', KeyModes::seek }, { 'e', KeyModes::effects } };
+                                                    { 'E', KeyModes::effects }, { 'A', KeyModes::seek }, { 'e', KeyModes::effects },
+                                                    { 'R', KeyModes::record } };
             for (auto& d : direct)
                 expectEquals (KeyModes::directMode (d.first), d.second, juce::String ("Shift+") + d.first);
 
@@ -1944,6 +1947,58 @@ public:
         same (KeyModes::resolveKey (KeyModes::sync, 'S', true, false, false), C::syncDeck, 0, 0, 0.0, "Ctrl+S");
         same (KeyModes::resolveKey (KeyModes::sync, 'S', false, true, false), C::syncDeck, 1, 0, 0.0, "Alt+S");
         same (KeyModes::resolveKey (KeyModes::sync, 'D', true, false, false), C::syncOff, 0, 0, 0.0, "Ctrl+D");
+
+        beginTest ("Modo Gravacao: I inicia, P para, S duracao");
+        same (KeyModes::resolveKey (KeyModes::record, 'I', true, false, false), C::recordStart, 0, 0, 0.0, "Ctrl+I");
+        same (KeyModes::resolveKey (KeyModes::record, 'P', true, false, false), C::recordStop, 0, 0, 0.0, "Ctrl+P");
+        same (KeyModes::resolveKey (KeyModes::record, 'S', true, false, false), C::recordTime, 0, 0, 0.0, "Ctrl+S");
+        same (KeyModes::resolveKey (KeyModes::effects, 'I', true, false, false), C::none, 0, 0, 0.0, "Ctrl+I fora da Gravacao continua backspin");
+
+        beginTest ("Gravacao: espera o Play, grava o que sai e salva o WAV");
+        {
+            cafdj::Recorder rec;
+            const auto folder = testRoot().getChildFile ("gravacoes");
+            folder.deleteRecursively();
+            expect (rec.start (folder, 44100.0, true) && rec.getState() == cafdj::Recorder::State::waiting, "deveria ficar esperando o Play");
+
+            juce::AudioBuffer<float> block (2, 512);
+            for (int i = 0; i < 512; ++i)
+                for (int ch = 0; ch < 2; ++ch)
+                    block.setSample (ch, i, 0.5f * std::sin (i * 0.06f));
+
+            rec.process (block, 512, false);
+            expect (rec.getState() == cafdj::Recorder::State::waiting && rec.seconds() == 0.0, "gravou sem Play");
+
+            for (int b = 0; b < 172; ++b)          // cerca de 2 segundos com um deck tocando
+                rec.process (block, 512, true);
+
+            expect (rec.getState() == cafdj::Recorder::State::recording, "nao comecou no Play");
+            expect (std::abs (rec.seconds() - 172 * 512 / 44100.0) < 0.01, "duracao " + juce::String (rec.seconds(), 3));
+
+            const auto saved = rec.stop();
+            expect (saved.existsAsFile() && saved.getFileName().startsWith ("CAF-DJ ") && saved.hasFileExtension ("wav"),
+                    "arquivo: " + saved.getFullPathName());
+
+            juce::AudioFormatManager formats;
+            formats.registerBasicFormats();
+            std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (saved));
+            expect (reader != nullptr, "o WAV nao abre");
+
+            if (reader != nullptr)
+            {
+                expectEquals ((int) reader->bitsPerSample, 24);
+                expectEquals ((int) reader->numChannels, 2);
+                expectEquals ((int) reader->lengthInSamples, 172 * 512);
+                juce::AudioBuffer<float> back (2, 512);
+                reader->read (&back, 0, 512, 512, true, true);
+                expect (std::abs (back.getSample (0, 100) - block.getSample (0, 100)) < 0.001f, "o som gravado nao confere");
+            }
+
+            reader.reset();
+            expect (rec.start (folder, 44100.0, true), "segunda gravacao");
+            expect (rec.stop() == juce::File(), "parar sem ter gravado nada nao deixa arquivo");
+            expectEquals (folder.getNumberOfChildFiles (juce::File::findFiles), 1, "arquivos na pasta");
+        }
 
         beginTest ("Letras dos modos novos nao valem nos outros modos");
         same (KeyModes::resolveKey (KeyModes::effects, 'A', true, false, false), C::none, 0, 0, 0.0, "Ctrl+A no Efeitos");

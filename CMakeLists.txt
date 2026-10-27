@@ -69,7 +69,8 @@ set(CAFDJ_SOURCES
     Source/Library.cpp
     Source/Speech.cpp
     Source/AudioFormats.cpp
-    Source/KeyDetect.cpp)
+    Source/KeyDetect.cpp
+    Source/Recorder.cpp)
 
 target_sources(CAFDJ PRIVATE Source/Main.cpp ${CAFDJ_SOURCES})
 

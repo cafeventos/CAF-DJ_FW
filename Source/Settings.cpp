@@ -80,6 +80,25 @@ void setMusicFolder (const juce::File& folder)
     file()->saveIfNeeded();
 }
 
+juce::File recordFolder()
+{
+    const auto path = file()->getValue ("recordFolder");
+
+    if (path.isNotEmpty())
+        return juce::File (path);
+
+    return juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile (juce::String::fromUTF8 ("CAF-DJ Gravações"));
+}
+
+void setRecordFolder (const juce::File& folder)
+{
+    file()->setValue ("recordFolder", folder.getFullPathName());
+    file()->saveIfNeeded();
+}
+
+bool recordWaitForPlay()                    { return file()->getBoolValue ("recordWaitForPlay", true); }
+void setRecordWaitForPlay (bool on)         { file()->setValue ("recordWaitForPlay", on); file()->saveIfNeeded(); }
+
 bool avatarEnabled()
 {
     return file()->getBoolValue ("avatar", true);

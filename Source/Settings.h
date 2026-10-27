@@ -20,6 +20,12 @@ namespace cafdj
         juce::File musicFolder();
         void setMusicFolder (const juce::File& folder);
 
+        /** Pasta das gravacoes. Padrao: "CAF-DJ Gravacoes", dentro da pasta Musicas do Windows. */
+        juce::File recordFolder();
+        void setRecordFolder (const juce::File& folder);
+        /** A gravacao espera o Play de um deck para comecar. Padrao: sim. */
+        bool recordWaitForPlay();       void setRecordWaitForPlay (bool);
+
         /** Mostrar o DJ avatar no mixer. Padrao: sim. */
         bool avatarEnabled();
         void setAvatarEnabled (bool shouldShow);

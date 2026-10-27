@@ -27,13 +27,15 @@ namespace cafdj
         Sync:        S = sync do deck; D = desliga o sync do deck que esta tocando (o tempo volta ao original
                      devagar, sem tranco).
 
+        Gravacao:    I = inicia (ou fica esperando o Play, conforme o Config), P = para e salva, S = duracao.
+
         Atalhos diretos (Shift + letra, como no MallMuzik): S Sampler, L Loop, B BPM, V Volume, H Hot Cue,
-        Q Equalizador, E Efeitos, A Avanco.
+        Q Equalizador, E Efeitos, A Avanco, R Gravacao.
 
         A logica fica aqui, separada da janela, para os testes automaticos. */
     namespace KeyModes
     {
-        enum Mode { loop = 0, hotCue, sampler, eq, effects, volume, bpm, seek, sync, count };
+        enum Mode { loop = 0, hotCue, sampler, eq, effects, volume, bpm, seek, sync, record, count };
 
         /** Modo em que o programa abre (sempre o mesmo). */
         constexpr int startMode = effects;
@@ -51,6 +53,7 @@ namespace cafdj
                 case bpm:     return "BPM";
                 case seek:    return T ("Avanço");
                 case sync:    return "Sync";
+                case record:  return T ("Gravação");
                 default:      break;
             }
 
@@ -77,6 +80,7 @@ namespace cafdj
                 case 'Q': return eq;
                 case 'E': return effects;
                 case 'A': return seek;
+                case 'R': return record;
                 default:  return -1;
             }
         }
@@ -95,7 +99,8 @@ namespace cafdj
                 volumeNudge, masterNudge,
                 tempoNudge, tempoReset, bpmScale, metronome,
                 seekBy, toStart,
-                syncDeck, syncOff       // syncOff: o deck e o que esta tocando (decidido na janela)
+                syncDeck, syncOff,      // syncOff: o deck e o que esta tocando (decidido na janela)
+                recordStart, recordStop, recordTime
             };
 
             Kind kind = none;
@@ -133,7 +138,7 @@ namespace cafdj
 
             // Modos de letras: BPM, Avanco e Sync. Numeros sem funcao nesses modos nao fazem nada;
             // letras sem funcao seguem para os atalhos de sempre (Ctrl+L carrega, Ctrl+E backspin...).
-            if (mode == bpm || mode == seek || mode == sync)
+            if (mode == bpm || mode == seek || mode == sync || mode == record)
             {
                 if (shift)
                     return isDigit ? make (Command::swallow) : c;
@@ -153,10 +158,17 @@ namespace cafdj
                     if (upper == 'V')  return make (Command::seekBy, 0, -1.0);
                     if (digit == 0)    return make (Command::toStart);
                 }
-                else
+                else if (mode == sync)
                 {
                     if (upper == 'S')  return make (Command::syncDeck);
                     if (upper == 'D')  return make (Command::syncOff);
+                }
+                else
+                {
+                    // Gravacao: nao depende do deck (Ctrl ou Alt).
+                    if (upper == 'I')  return make (Command::recordStart);
+                    if (upper == 'P')  return make (Command::recordStop);
+                    if (upper == 'S')  return make (Command::recordTime);
                 }
 
                 return isDigit ? make (Command::swallow) : c;
@@ -168,7 +180,7 @@ namespace cafdj
 
             // Modos de letras: BPM, Avanco e Sync. Numeros sem funcao nesses modos nao fazem nada;
             // letras sem funcao seguem para os atalhos de sempre (Ctrl+L carrega, Ctrl+E backspin...).
-            if (mode == bpm || mode == seek || mode == sync)
+            if (mode == bpm || mode == seek || mode == sync || mode == record)
             {
                 if (shift)
                     return isDigit ? make (Command::swallow) : c;
@@ -188,10 +200,17 @@ namespace cafdj
                     if (upper == 'V')  return make (Command::seekBy, 0, -1.0);
                     if (digit == 0)    return make (Command::toStart);
                 }
-                else
+                else if (mode == sync)
                 {
                     if (upper == 'S')  return make (Command::syncDeck);
                     if (upper == 'D')  return make (Command::syncOff);
+                }
+                else
+                {
+                    // Gravacao: nao depende do deck (Ctrl ou Alt).
+                    if (upper == 'I')  return make (Command::recordStart);
+                    if (upper == 'P')  return make (Command::recordStop);
+                    if (upper == 'S')  return make (Command::recordTime);
                 }
 
                 return isDigit ? make (Command::swallow) : c;

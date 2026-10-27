@@ -647,6 +647,9 @@ void MainComponent::renderAudio (const juce::AudioSourceChannelInfo& bufferToFil
             juce::FloatVectorOperations::clip (masterBuffer.getWritePointer (ch), masterBuffer.getReadPointer (ch), -1.0f, 1.0f, n);
     }
 
+    // Gravacao: exatamente o que vai para as caixas.
+    recorder.process (masterBuffer, n, engineA.isPlaying() || engineB.isPlaying());
+
     // Par de saidas escolhido na tela Audio (Master e Fones). Se a placa nao tiver
     // o par do master, ele volta para os canais 1 e 2.
     int m = Settings::masterPairNow() * 2;
@@ -1018,6 +1021,9 @@ bool MainComponent::handleModeKey (int key, const juce::ModifierKeys& mods)
             if (cmd.deck == 0) deckA.syncTo (engineB, "B");
             else               deckB.syncTo (engineA, "A");
             break;
+        case C::recordStart: recordStart(); break;
+        case C::recordStop:  recordStop();  break;
+        case C::recordTime:  announce (recordStatus()); break;
         case C::syncOff:
         {
             const int d = playingDeck();
@@ -1031,6 +1037,66 @@ bool MainComponent::handleModeKey (int key, const juce::ModifierKeys& mods)
     }
 
     return true;
+}
+
+void MainComponent::recordStart()
+{
+    if (recorder.getState() != Recorder::State::idle)
+    {
+        announce (recordStatus());
+        return;
+    }
+
+    auto* device = deviceManager.getCurrentAudioDevice();
+    const double rate = device != nullptr ? device->getCurrentSampleRate() : 0.0;
+
+    if (rate <= 0.0)
+    {
+        announce (T ("O áudio não está rodando. Confira o Config, seção Áudio"));
+        return;
+    }
+
+    const bool anyPlaying = engineA.isPlaying() || engineB.isPlaying();
+    const bool wait = Settings::recordWaitForPlay() && ! anyPlaying;
+
+    if (! recorder.start (Settings::recordFolder(), rate, wait))
+    {
+        announce (T ("Não consegui criar o arquivo da gravação em ") + Settings::recordFolder().getFullPathName());
+        return;
+    }
+
+    lastRecorderState = recorder.getState();
+    announce (wait ? T ("Gravação aguardando o Play") : T ("Gravando"));
+}
+
+void MainComponent::recordStop()
+{
+    if (recorder.getState() == Recorder::State::idle)
+    {
+        announce (T ("Nenhuma gravação"));
+        return;
+    }
+
+    const double secs = recorder.seconds();
+    const auto saved = recorder.stop();
+    lastRecorderState = Recorder::State::idle;
+
+    if (saved == juce::File())
+        announce (T ("Gravação cancelada: nada foi gravado"));
+    else
+        announce (T ("Gravação salva, ") + timeForSpeech (secs));
+}
+
+juce::String MainComponent::recordStatus() const
+{
+    switch (recorder.getState())
+    {
+        case Recorder::State::waiting:   return T ("Gravação aguardando o Play");
+        case Recorder::State::recording: return T ("Gravando, ") + timeForSpeech (recorder.seconds());
+        case Recorder::State::idle:      break;
+    }
+
+    return T ("Nenhuma gravação");
 }
 
 void MainComponent::changeListenerCallback (juce::ChangeBroadcaster*)
@@ -1080,6 +1146,16 @@ void MainComponent::timerCallback()
         }
 
         lastTimerMs = now;
+    }
+
+    // A gravacao estava esperando o Play e comecou de verdade.
+    {
+        const auto rs = recorder.getState();
+
+        if (lastRecorderState == Recorder::State::waiting && rs == Recorder::State::recording)
+            announce (T ("Gravação começou"), false);
+
+        lastRecorderState = rs;
     }
 
     // Atraso da placa, para o tap cair na batida que o DJ ouviu.
@@ -1139,8 +1215,8 @@ juce::String MainComponent::helpText()
         "\n"
         "MODOS DO TECLADO (F11)\n"
         "F11: próximo modo. Shift+F11: modo anterior. Ctrl+F11: fala o modo atual. O CAF-DJ sempre abre no modo Efeitos\n"
-        "Os modos são Loop, Hot Cue, Sampler, Equalizador, Efeitos, Volume, BPM, Avanço e Sync\n"
-        "Atalhos diretos: Shift+S Sampler, Shift+L Loop, Shift+B BPM, Shift+V Volume, Shift+H Hot Cue, Shift+Q Equalizador, Shift+E Efeitos, Shift+A Avanço\n"
+        "Os modos são Loop, Hot Cue, Sampler, Equalizador, Efeitos, Volume, BPM, Avanço, Sync e Gravação\n"
+        "Atalhos diretos: Shift+S Sampler, Shift+L Loop, Shift+B BPM, Shift+V Volume, Shift+H Hot Cue, Shift+Q Equalizador, Shift+E Efeitos, Shift+A Avanço, Shift+R Gravação\n"
         "Em todos os modos: Ctrl age no Deck A e Alt no Deck B. Os números e letras sozinhos não mudam o som (um dedo escapando não liga efeito nem muda volume)\n"
         "Modo Loop: 1 = loop de 1 batida, 2 = 2 batidas, 3 = Loop In e, no segundo toque, Loop Out, 4 = 1 compasso, 5 = 2 compassos, 6 = 4 compassos, 7 = Reloop, 8 = metade do loop ligado, 9 = dobro do loop ligado, 0 = sai do loop. A mesma tecla de novo sai do loop. Precisa do BPM\n"
         "Modo Hot Cue: 1 a 9 e 0 = hot cues 1 a 10. Vazio marca (\"Marcado 3\"); marcado pula para o ponto e já toca. Com Shift junto (Ctrl+Shift ou Alt+Shift), apaga (\"Apagado 3\")\n"
@@ -1150,6 +1226,7 @@ juce::String MainComponent::helpText()
         "Modo Volume: Ctrl+1 e Ctrl+2 = diminuir e aumentar o volume A; Alt+1 e Alt+2 = o mesmo no B; Ctrl+3 e Ctrl+4 = diminuir e aumentar o volume master\n"
         "Modo BPM: A = aumenta o tempo 0,1%, B = baixa 0,1%, 0 = tempo original. 8 e 9 = metade e dobro do BPM detectado (quando a análise errou), M = metrônomo do deck\n"
         "Modo Avanço: A = avança 5 segundos, V = volta 5 segundos, 0 = início da faixa\n"
+        "Modo Gravação (Shift+R): Ctrl+I inicia a gravação, Ctrl+P para e salva, Ctrl+S fala a duração. Com a opção do Config, seção Gravação, marcada, o Ctrl+I deixa a gravação esperando: ela começa de verdade no Play. Grava em WAV o que sai nas caixas\n"
         "Modo Sync: Ctrl+S = Sync A (o Deck A acompanha o BPM e a batida do B), Alt+S = Sync B. Ctrl+D = desliga o sync do deck que está tocando: o tempo volta ao original em 4 segundos, sem tranco\n"
         "\n"
         "BACKSPIN (o vinil volta girando ao contrário e para)\n"
@@ -1222,7 +1299,7 @@ juce::String MainComponent::helpText()
         "GERAL\n"
         "F1: esta ajuda\n"
         "Shift+F2: diagnóstico do áudio (se o som picotar, aperte e conte o que ele falou). Fica guardado em diagnostico.txt, na pasta CAF-DJ do AppData\n"
-        "F3: tela Config. No menu, setas para cima e para baixo escolhem a seção (Biblioteca, Auto-CAF, Opções do Auto-CAF, Sampler, Efeitos, Controladora, Mappers, Aparência, Áudio, Avançado) e Tab vai para os controles. Ctrl+Tab também troca de seção\n"
+        "F3: tela Config. No menu, setas para cima e para baixo escolhem a seção (Biblioteca, Auto-CAF, Opções do Auto-CAF, Sampler, Efeitos, Controladora, Mappers, Aparência, Gravação, Áudio, Avançado) e Tab vai para os controles. Ctrl+Tab também troca de seção\n"
         "F5: Biblioteca. Setas andam, Enter entra na pasta, Backspace volta, Ctrl+L carrega no Deck A, Alt+L no Deck B\n"
         "Shift+F4: fala a faixa do Auto-CAF e quanto falta para a lista acabar (ou Função Off)\n"
         "Ctrl+F4: desliga o Auto-CAF sem abrir a janela; a música continua\n"

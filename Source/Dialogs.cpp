@@ -726,6 +726,85 @@ void ConfigPanel::AppearancePage::resized()
 }
 
 //==============================================================================
+ConfigPanel::RecordingPage::RecordingPage()
+{
+    setTitle (T ("Gravação"));
+
+    waitBox.setButtonText (T ("Esperar o Play para começar a gravar"));
+    waitBox.setHelpText (T ("Marcado: o Ctrl+I do modo Gravação deixa a gravação esperando, e ela começa quando um deck tocar"));
+    waitBox.setToggleState (Settings::recordWaitForPlay(), juce::dontSendNotification);
+    waitBox.onClick = [this] { Settings::setRecordWaitForPlay (waitBox.getToggleState()); };
+    addAndMakeVisible (waitBox);
+
+    folderLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    addAndMakeVisible (folderLabel);
+
+    changeButton.setButtonText (T ("Trocar a pasta"));
+    changeButton.onClick = [this]
+    {
+        chooser = std::make_unique<juce::FileChooser> (T ("Escolha a pasta das gravações"), Settings::recordFolder());
+        chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories,
+                              [this] (const juce::FileChooser& fc)
+        {
+            auto folder = fc.getResult();
+
+            if (! folder.isDirectory())
+                return;
+
+            Settings::setRecordFolder (folder);
+            updateInfo();
+            changeButton.grabKeyboardFocus();
+            announce (T ("Pasta das gravações: ") + folder.getFullPathName());
+        });
+    };
+    addAndMakeVisible (changeButton);
+
+    openButton.setButtonText (T ("Abrir a pasta"));
+    openButton.setHelpText (T ("Abre a pasta das gravações no Explorer"));
+    openButton.onClick = []
+    {
+        auto folder = Settings::recordFolder();
+        folder.createDirectory();
+        folder.startAsProcess();
+    };
+    addAndMakeVisible (openButton);
+
+    infoLabel.setText (T ("Modo Gravação: Shift+R (ou F11). Ctrl+I inicia, Ctrl+P para e salva, Ctrl+S fala a duração.\n")
+                       + T ("Grava em WAV de 24 bits exatamente o que sai nas caixas. Cada gravação vira um arquivo com a data e a hora no nome."),
+                       juce::dontSendNotification);
+    infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
+    infoLabel.setJustificationType (juce::Justification::topLeft);
+    addAndMakeVisible (infoLabel);
+
+    updateInfo();
+}
+
+void ConfigPanel::RecordingPage::updateInfo()
+{
+    folderLabel.setText (T ("Pasta: ") + Settings::recordFolder().getFullPathName(), juce::dontSendNotification);
+    changeButton.setHelpText (T ("Pasta atual: ") + Settings::recordFolder().getFullPathName());
+}
+
+void ConfigPanel::RecordingPage::paint (juce::Graphics& g)
+{
+    g.fillAll (Brasil::branco);
+}
+
+void ConfigPanel::RecordingPage::resized()
+{
+    auto r = getLocalBounds().reduced (20);
+    waitBox.setBounds (r.removeFromTop (40));
+    r.removeFromTop (12);
+    folderLabel.setBounds (r.removeFromTop (28));
+    auto row = r.removeFromTop (40);
+    changeButton.setBounds (row.removeFromLeft (220));
+    row.removeFromLeft (12);
+    openButton.setBounds (row.removeFromLeft (220));
+    r.removeFromTop (16);
+    infoLabel.setBounds (r.removeFromTop (90));
+}
+
+//==============================================================================
 ConfigPanel::AdvancedPage::AdvancedPage()
 {
     setTitle (T ("Avançado"));
@@ -1051,6 +1130,7 @@ ConfigPanel::ConfigPanel (juce::AudioDeviceManager& deviceManager, const juce::F
     addSection ("Controladora",             new ControllerPage());
     addSection ("Mappers",                  new MappersPage());
     addSection (T ("Aparência"),            new AppearancePage());
+    addSection (T ("Gravação"),             new RecordingPage());
     addSection (T ("Áudio"),                audioPanel);
     addSection (T ("Avançado"),             new AdvancedPage());
 
@@ -1136,6 +1216,8 @@ void ConfigPanel::focusCurrentPage()
         page->focusFirst();
     else if (auto* page2 = dynamic_cast<AppearancePage*> (content))
         page2->focusFirst();
+    else if (auto* pageRec = dynamic_cast<RecordingPage*> (content))
+        pageRec->focusFirst();
     else if (auto* page3 = dynamic_cast<EffectsPage*> (content))
         page3->focusFirst();
     else if (auto* page4 = dynamic_cast<AutoCafPage*> (content))

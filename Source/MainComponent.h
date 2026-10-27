@@ -1,6 +1,7 @@
 #pragma once
 
 #include "KeyModes.h"
+#include "Recorder.h"
 
 #include "DeckPanel.h"
 #include "MixerPanel.h"
@@ -91,6 +92,13 @@ namespace cafdj
         int keyMode = KeyModes::startMode;     // sempre abre no modo Efeitos
         std::atomic<bool> samplerPhonesOnly { false };   // Alt+9 no modo Sampler: sampler so no fone
         juce::AudioBuffer<float> samplerBuffer;
+
+        // Gravacao do master (modo Gravacao, Shift+R): Ctrl+I inicia, Ctrl+P para, Ctrl+S duracao.
+        Recorder recorder;
+        Recorder::State lastRecorderState = Recorder::State::idle;
+        void recordStart();
+        void recordStop();
+        juce::String recordStatus() const;
         void changeKeyMode (int direction);
         /** Ctrl/Alt + numero ou letra no modo atual. Devolve false se a tecla nao for do modo. */
         bool handleModeKey (int key, const juce::ModifierKeys&);

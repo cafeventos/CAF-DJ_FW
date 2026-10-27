@@ -109,7 +109,7 @@ namespace cafdj
     {
     public:
         /** As secoes, na ordem do menu. */
-        enum Section { library, autoCaf, autoCafOptions, sampler, effects, controller, mappers, appearance, audio, advanced };
+        enum Section { library, autoCaf, autoCafOptions, sampler, effects, controller, mappers, appearance, recording, audio, advanced };
 
         ConfigPanel (juce::AudioDeviceManager& deviceManager, const juce::File& audioSettingsFile,
                      AutoCaf& autoCaf, bool openAutoCafExplorer, Section startSection = library);
@@ -183,6 +183,22 @@ namespace cafdj
             juce::Label infoLabel;
             CafNumberField fadeField { "Intervalo", 0, 60, T ("segundo"), T ("segundos") };
             CafCheckBox shuffleBox, repeatBox, folderBox, cueBox;
+        };
+
+        /** Secao Gravacao: pasta das gravacoes e esperar o Play para comecar. */
+        class RecordingPage : public juce::Component
+        {
+        public:
+            RecordingPage();
+            void focusFirst()   { waitBox.grabKeyboardFocus(); }
+            void resized() override;
+            void paint (juce::Graphics&) override;
+        private:
+            void updateInfo();
+            juce::Label infoLabel, folderLabel;
+            CafCheckBox waitBox;
+            CafButton changeButton, openButton;
+            std::unique_ptr<juce::FileChooser> chooser;
         };
 
         /** Secao Avancado: ajustes para problemas do Windows com algumas controladoras. */
