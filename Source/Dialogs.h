@@ -109,7 +109,7 @@ namespace cafdj
     {
     public:
         /** As secoes, na ordem do menu. */
-        enum Section { library, autoCaf, autoCafOptions, sampler, effects, controller, mappers, appearance, recording, audio, advanced };
+        enum Section { library, autoCaf, autoCafOptions, sampler, effects, controller, mappers, appearance, recording, audio, advanced, about };
 
         ConfigPanel (juce::AudioDeviceManager& deviceManager, const juce::File& audioSettingsFile,
                      AutoCaf& autoCaf, bool openAutoCafExplorer, Section startSection = library);
@@ -199,6 +199,20 @@ namespace cafdj
             CafCheckBox waitBox;
             CafButton changeButton, openButton;
             std::unique_ptr<juce::FileChooser> chooser;
+        };
+
+        /** Secao Sobre: nome, versao e a ideia do CAF-DJ. Um texto so de leitura, que o Tab alcanca
+            (o NVDA le tudo) e que fica grande e com bom contraste para quem enxerga ou tem baixa visao. */
+        class AboutPage : public juce::Component
+        {
+        public:
+            AboutPage();
+            void focusFirst()   { text.grabKeyboardFocus(); }
+            void resized() override;
+            void paint (juce::Graphics&) override;
+            static juce::String aboutText();
+        private:
+            juce::TextEditor text;
         };
 
         /** Secao Avancado: ajustes para problemas do Windows com algumas controladoras. */

@@ -1341,7 +1341,7 @@ juce::String MainComponent::helpText()
         "GERAL\n"
         "F1: fala só os atalhos do modo atual. F1 duas vezes seguidas: esta lista completa (o botão Ajuda também abre)\n"
         "Shift+F2: diagnóstico do áudio (se o som picotar, aperte e conte o que ele falou). Fica guardado em diagnostico.txt, na pasta CAF-DJ do AppData\n"
-        "F3: tela Config. No menu, setas para cima e para baixo escolhem a seção (Biblioteca, Auto-CAF, Opções do Auto-CAF, Sampler, Efeitos, Controladora, Mappers, Aparência, Gravação, Áudio, Avançado) e Tab vai para os controles. Ctrl+Tab também troca de seção\n"
+        "F3: tela Config. No menu, setas para cima e para baixo escolhem a seção (Biblioteca, Auto-CAF, Opções do Auto-CAF, Sampler, Efeitos, Controladora, Mappers, Aparência, Gravação, Áudio, Avançado, Sobre) e Tab vai para os controles. Ctrl+Tab também troca de seção\n"
         "F5: Biblioteca. Setas andam, Enter entra na pasta, Backspace volta, Ctrl+L carrega no Deck A, Alt+L no Deck B\n"
         "Shift+F4: fala a faixa do Auto-CAF e quanto falta para a lista acabar (ou Função Off)\n"
         "Ctrl+F4: desliga o Auto-CAF sem abrir a janela; a música continua\n"

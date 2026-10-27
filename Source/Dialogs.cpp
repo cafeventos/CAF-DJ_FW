@@ -805,6 +805,48 @@ void ConfigPanel::RecordingPage::resized()
 }
 
 //==============================================================================
+juce::String ConfigPanel::AboutPage::aboutText()
+{
+    return T ("CAF-DJ: Cadê a Faixa DJ? — Versão ") + juce::String (ProjectInfo::versionString) + "\n\n"
+         + T ("Idealizado por DJ Anderson Farias para aproximar mais pessoas cegas ou com baixa visão do universo da discotecagem. ")
+         + T ("Sem abrir mão de ferramentas completas como o VirtualDJ, o CAF-DJ nasce como uma alternativa leve, acessível e intuitiva, ")
+         + T ("desenvolvida para tornar o aprendizado e a prática da mixagem cada vez mais inclusivos.");
+}
+
+ConfigPanel::AboutPage::AboutPage()
+{
+    setTitle (T ("Sobre"));
+
+    text.setTitle (T ("Sobre o CAF-DJ"));
+    text.setMultiLine (true, true);
+    text.setReadOnly (true);
+    text.setCaretVisible (false);
+    text.setScrollbarsShown (true);
+    text.setPopupMenuEnabled (false);
+    // Letra grande, preto no branco (contraste alto), com margem confortavel.
+    text.setFont (juce::FontOptions (22.0f));
+    text.setIndents (14, 12);
+    text.setColour (juce::TextEditor::backgroundColourId, juce::Colours::white);
+    text.setColour (juce::TextEditor::textColourId, juce::Colours::black);
+    text.setColour (juce::TextEditor::outlineColourId, Brasil::azul);
+    text.setColour (juce::TextEditor::focusedOutlineColourId, Brasil::verde);
+    text.setColour (juce::TextEditor::highlightColourId, Brasil::amarelo);
+    text.setColour (juce::TextEditor::highlightedTextColourId, juce::Colours::black);
+    text.setText (aboutText(), false);
+    addAndMakeVisible (text);
+}
+
+void ConfigPanel::AboutPage::paint (juce::Graphics& g)
+{
+    g.fillAll (Brasil::branco);
+}
+
+void ConfigPanel::AboutPage::resized()
+{
+    text.setBounds (getLocalBounds().reduced (20));
+}
+
+//==============================================================================
 ConfigPanel::AdvancedPage::AdvancedPage()
 {
     setTitle (T ("Avançado"));
@@ -1133,6 +1175,7 @@ ConfigPanel::ConfigPanel (juce::AudioDeviceManager& deviceManager, const juce::F
     addSection (T ("Gravação"),             new RecordingPage());
     addSection (T ("Áudio"),                audioPanel);
     addSection (T ("Avançado"),             new AdvancedPage());
+    addSection ("Sobre",                    new AboutPage());
 
     menu.updateContent();
 
@@ -1218,6 +1261,8 @@ void ConfigPanel::focusCurrentPage()
         page2->focusFirst();
     else if (auto* pageRec = dynamic_cast<RecordingPage*> (content))
         pageRec->focusFirst();
+    else if (auto* pageAbout = dynamic_cast<AboutPage*> (content))
+        pageAbout->focusFirst();
     else if (auto* page3 = dynamic_cast<EffectsPage*> (content))
         page3->focusFirst();
     else if (auto* page4 = dynamic_cast<AutoCafPage*> (content))

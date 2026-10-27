@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.47 - protótipo
+Versão 0.48 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -531,6 +531,10 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.48:
+- Nova seção Sobre no Config, depois de Avançado: o nome, a versão e a ideia
+  do CAF-DJ, num texto grande e de alto contraste que o Tab alcança.
 
 Novidades da 0.47:
 - Numark (e outras mesas com knobs sem fim): o knob do Eco, o do nível do

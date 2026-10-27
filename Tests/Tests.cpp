@@ -1038,14 +1038,35 @@ public:
 
         {
             ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, ConfigPanel::audio);
-            expectEquals (config.sectionCount(), 11);
-            expectEquals (config.describeSection (ConfigPanel::library), juce::String ("Biblioteca, 1 de 11"));
-            expectEquals (config.describeSection (ConfigPanel::autoCaf), juce::String ("Auto-CAF, 2 de 11"));
-            expectEquals (config.describeSection (ConfigPanel::autoCafOptions), juce::String::fromUTF8 ("Opções do Auto-CAF, 3 de 11"));
-            expectEquals (config.describeSection (ConfigPanel::controller), juce::String ("Controladora, 6 de 11"));
-            expectEquals (config.describeSection (ConfigPanel::recording), juce::String::fromUTF8 ("Gravação, 9 de 11"));
-            expectEquals (config.describeSection (ConfigPanel::audio), juce::String::fromUTF8 ("Áudio, 10 de 11"));
-            expectEquals (config.describeSection (ConfigPanel::advanced), juce::String::fromUTF8 ("Avançado, 11 de 11"));
+            expectEquals (config.sectionCount(), 12);
+            expectEquals (config.describeSection (ConfigPanel::library), juce::String ("Biblioteca, 1 de 12"));
+            expectEquals (config.describeSection (ConfigPanel::autoCaf), juce::String ("Auto-CAF, 2 de 12"));
+            expectEquals (config.describeSection (ConfigPanel::autoCafOptions), juce::String::fromUTF8 ("Opções do Auto-CAF, 3 de 12"));
+            expectEquals (config.describeSection (ConfigPanel::controller), juce::String ("Controladora, 6 de 12"));
+            expectEquals (config.describeSection (ConfigPanel::recording), juce::String::fromUTF8 ("Gravação, 9 de 12"));
+            expectEquals (config.describeSection (ConfigPanel::audio), juce::String::fromUTF8 ("Áudio, 10 de 12"));
+            expectEquals (config.describeSection (ConfigPanel::advanced), juce::String::fromUTF8 ("Avançado, 11 de 12"));
+            expectEquals (config.describeSection (ConfigPanel::about), juce::String ("Sobre, 12 de 12"));
+        }
+
+        // Foto da secao Sobre (so quando pedido: CAFDJ_FOTO=pasta).
+        if (auto foto = juce::SystemStats::getEnvironmentVariable ("CAFDJ_FOTO", {}); foto.isNotEmpty())
+        {
+            ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, ConfigPanel::about);
+            config.setSize (900, 560);
+            auto img = config.createComponentSnapshot (config.getLocalBounds(), true, 1.0f);
+            juce::File out (foto + "/sobre.png");
+            out.deleteFile();
+            juce::FileOutputStream os (out);
+            juce::PNGImageFormat().writeImageToStream (img, os);
+        }
+
+        beginTest ("A versao do programa (secao Sobre) e a mesma do LEIA-ME");
+        {
+            const auto leiaMe = juce::File (CAFDJ_TEST_FILES).getParentDirectory().getParentDirectory().getChildFile ("LEIA-ME.txt");
+            const auto line = juce::StringArray::fromLines (leiaMe.loadFileAsString())[1];
+            expectEquals (line, juce::String::fromUTF8 ("Versão ") + ProjectInfo::versionString + juce::String::fromUTF8 (" - protótipo"),
+                          "suba a versao no CMakeLists.txt e no LEIA-ME juntos");
         }
 
         beginTest ("Nomes curtos pedidos pelo DJ: Trocar, Adicionar, Remover, Samples");
