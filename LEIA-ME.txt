@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.39 - protótipo
+Versão 0.40 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -154,7 +154,7 @@ Modo BPM: Ctrl+A aumenta e Ctrl+B baixa o tempo do Deck A (0,1% por
   toque); Ctrl+0 volta o tempo ao original. Alt+A, Alt+B e Alt+0 no Deck B.
   Ctrl+8 e Ctrl+9 (Alt no B): metade e dobro do BPM detectado, quando a
   análise pegou a metade ou o dobro do andamento.
-  No modo BPM, o Ctrl+B baixa o tempo; para o metrônomo, troque de modo.
+  Ctrl+M (Alt+M no B): metrônomo do deck, On / Off.
 Modo Avanço: Ctrl+A avança 5 segundos, Ctrl+V volta 5 segundos, Ctrl+0 vai
   para o início da faixa (como o Shift+Cue da controladora). Alt no Deck B.
 Modo Sync: Ctrl+S = Sync A (o Deck A acompanha o BPM e a batida do B);
@@ -205,7 +205,7 @@ BPM, TAP, METRÔNOMO, GRID E SYNC
 Ao carregar uma faixa, o CAF-DJ descobre sozinho, sem travar nada, o BPM e o
 grid (onde caem as batidas), e fala: "Deck A: 128 BPM". Isso fica guardado:
 na próxima vez, o BPM já vem no aviso de carregar. A tecla L também fala o BPM.
-F e B: falam o BPM do Deck A e do Deck B (o atual e, se o tempo foi mudado, o
+A e B: falam o BPM do Deck A e do Deck B (o atual e, se o tempo foi mudado, o
     original).
 Barra de espaço: tap no deck que está tocando (com os dois tocando, o que
     mais se ouve nas caixas). Bata no ritmo, pelo menos 4 vezes. Quando você parar de bater, o CAF-DJ fala o BPM medido e
@@ -217,16 +217,16 @@ Ctrl+F: Smart Fader (On / Off). Passe o crossfader de um lado para o outro
     entra está no seu próprio BPM. Precisa do BPM dos dois decks. Na DDJ-FLX4,
     ensine o botão SMART FADER uma vez no Mappers (ação "Smart Fader liga e
     desliga"); em outra controladora, use qualquer botão livre.
-Ctrl+B: metrônomo do deck que está tocando (On / Off). Um "tic" no
+Metrônomo: no modo BPM, Ctrl+M (Deck A) e Alt+M (Deck B), On / Off. Um "tic" no
     fone em cada batida do grid, mais agudo no primeiro tempo do compasso. O
     público não ouve. Sem saída de fone, ele vai para as caixas, e o CAF-DJ
     avisa.
 Metade e dobro do BPM: no modo BPM, Ctrl+8 e Ctrl+9 (Alt no Deck B).
 AJUSTE FINO DO GRID (para cegos, de ouvido): ligue o metrônomo e ouça o "tic"
     contra o bumbo no fone. Se o tic vier antes do bumbo, atrase o grid; se vier
-    depois, adiante. Alt+Z adianta e Alt+X atrasa o grid do Deck A, 5
-    milissegundos por toque; Alt+N e Alt+M fazem o mesmo no Deck B (as mesmas
-    teclas do tempo, com Alt). O CAF-DJ fala o total ("Grid A, 15
+    depois, adiante. Ctrl+seta para a esquerda adianta e Ctrl+seta para a
+    direita atrasa o grid do Deck A, 5 milissegundos por toque; Alt com as
+    setas faz o mesmo no Deck B. O CAF-DJ fala o total ("Grid A, 15
     milissegundos mais cedo").
 Sync: no modo Sync, Ctrl+S (Deck A acompanha o B) e Alt+S (B acompanha o A).
     Se a diferença for grande (64 com 128, por exemplo), ele usa o dobro ou a
@@ -504,6 +504,14 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.40:
+- Metrônomo: no modo BPM, Ctrl+M (Deck A) e Alt+M (Deck B). O Ctrl+B fora
+  do modo BPM não liga mais o metrônomo.
+- Falar o BPM: A (Deck A) e B (Deck B). O F saiu.
+- Ajuste fino do grid: Ctrl+setas (Deck A) e Alt+setas (Deck B), 5
+  milissegundos por toque. Saíram Alt+Z, Alt+X, Alt+N e Alt+M (o Alt+N
+  abre o menu do NVDA).
 
 Novidades da 0.39:
 - Modos novos: BPM (Ctrl+A aumenta, Ctrl+B baixa, Ctrl+0 tempo original),

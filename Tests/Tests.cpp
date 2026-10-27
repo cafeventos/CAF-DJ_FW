@@ -1922,6 +1922,7 @@ public:
         same (KeyModes::resolveKey (KeyModes::bpm, '0', true, false, false), C::tempoReset, 0, 0, 0.0, "Ctrl+0");
         same (KeyModes::resolveKey (KeyModes::bpm, '8', false, true, false), C::bpmScale, 1, 0, 0.5, "Alt+8");
         same (KeyModes::resolveKey (KeyModes::bpm, '9', true, false, false), C::bpmScale, 0, 0, 2.0, "Ctrl+9");
+        same (KeyModes::resolveKey (KeyModes::bpm, 'M', false, true, false), C::metronome, 1, 0, 0.0, "Alt+M = metronomo do B");
         same (KeyModes::resolveKey (KeyModes::bpm, '3', true, false, false), C::swallow, 0, 0, 0.0, "Ctrl+3 nao faz nada");
         same (KeyModes::resolveKey (KeyModes::bpm, 'L', true, false, false), C::none, 0, 0, 0.0, "Ctrl+L continua carregando");
         same (KeyModes::resolveKey (KeyModes::bpm, 'B', true, false, true), C::none, 0, 0, 0.0, "Ctrl+Shift+B continua analisando");

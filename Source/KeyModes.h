@@ -22,7 +22,7 @@ namespace cafdj
         Volume:      Ctrl+1 e Ctrl+2 = volume A menos e mais; Ctrl+9 e Ctrl+0 = volume B menos e mais
                      (pedido do DJ: as mesmas teclas de antes, com Ctrl). Alt+1 e Alt+2 tambem valem para o B.
         BPM:         A = aumenta, B = baixa (0,1% por toque), 0 = tempo original, 8 = metade e 9 = dobro do BPM
-                     detectado (quando a analise errou).
+                     detectado (quando a analise errou), M = metronomo do deck.
         Avanco:      A = avanca 5 segundos, V = volta 5 segundos, 0 = inicio da faixa.
         Sync:        S = sync do deck; D = desliga o sync do deck que esta tocando (o tempo volta ao original
                      devagar, sem tranco).
@@ -93,7 +93,7 @@ namespace cafdj
                 effect, effectsOff,
                 samplerPitchReset, samplerOutput,
                 volumeNudge,
-                tempoNudge, tempoReset, bpmScale,
+                tempoNudge, tempoReset, bpmScale, metronome,
                 seekBy, toStart,
                 syncDeck, syncOff       // syncOff: o deck e o que esta tocando (decidido na janela)
             };
@@ -145,6 +145,7 @@ namespace cafdj
                     if (digit == 0)    return make (Command::tempoReset);
                     if (digit == 8)    return make (Command::bpmScale, 0, 0.5);
                     if (digit == 9)    return make (Command::bpmScale, 0, 2.0);
+                    if (upper == 'M')  return make (Command::metronome);
                 }
                 else if (mode == seek)
                 {
@@ -179,6 +180,7 @@ namespace cafdj
                     if (digit == 0)    return make (Command::tempoReset);
                     if (digit == 8)    return make (Command::bpmScale, 0, 0.5);
                     if (digit == 9)    return make (Command::bpmScale, 0, 2.0);
+                    if (upper == 'M')  return make (Command::metronome);
                 }
                 else if (mode == seek)
                 {

@@ -904,33 +904,15 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         return true;
     }
 
-    // Ctrl+B: metronomo do deck que esta tocando.
-    if ((code == 'B' || code == 'b') && mods.isCtrlDown() && ! mods.isAltDown() && ! mods.isShiftDown())
+    // Metronomo: no modo BPM, Ctrl+M (Deck A) e Alt+M (Deck B).
+
+    // Ajuste fino do grid, 5 ms por toque: Ctrl+seta esquerda e direita (Deck A), Alt+setas (Deck B).
+    // A seta para a esquerda adianta as batidas, a da direita atrasa. (Alt+N e do NVDA: saiu das letras.)
+    if ((code == juce::KeyPress::leftKey || code == juce::KeyPress::rightKey)
+        && mods.isCtrlDown() != mods.isAltDown() && ! mods.isShiftDown())
     {
-        int d = playingDeck();
-
-        // Nada tocando: desliga o metronomo que estiver ligado.
-        if (d < 0)
-            d = engineA.isMetronomeOn() ? 0 : (engineB.isMetronomeOn() ? 1 : -1);
-
-        if (d < 0)
-            announce (T ("Nenhum deck tocando"));
-        else
-            (d == 0 ? deckA : deckB).toggleMetronome (hasPhonesOutput());
-
+        (mods.isCtrlDown() ? deckA : deckB).nudgeGrid (code == juce::KeyPress::leftKey ? -5.0 : 5.0);
         return true;
-    }
-
-    // Ajuste fino do grid, 5 ms por toque: Alt+Z e Alt+X (Deck A), Alt+N e Alt+M (Deck B),
-    // as mesmas teclas do tempo: a da esquerda adianta as batidas, a da direita atrasa.
-    if (mods.isAltDown() && ! mods.isCtrlDown() && ! mods.isShiftDown())
-    {
-        const auto lower = juce::CharacterFunctions::toLowerCase ((juce::juce_wchar) code);
-
-        if (lower == 'z') { deckA.nudgeGrid (-5.0); return true; }
-        if (lower == 'x') { deckA.nudgeGrid (5.0);  return true; }
-        if (lower == 'n') { deckB.nudgeGrid (-5.0); return true; }
-        if (lower == 'm') { deckB.nudgeGrid (5.0);  return true; }
     }
 
     // Letras e numeros sem Ctrl/Alt (assim nao brigamos com os atalhos do NVDA e do Windows).
@@ -958,8 +940,8 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         case 'o': silenceSpeech(); deckB.cue();           return true;
         case 'l': deckB.announceStatus();                 return true;
 
-        // BPM falado
-        case 'f': deckA.speakBpm();                       return true;
+        // BPM falado: A no Deck A, B no Deck B
+        case 'a': deckA.speakBpm();                       return true;
         case 'b': deckB.speakBpm();                       return true;
 
         // Crossfader
@@ -1016,6 +998,7 @@ bool MainComponent::handleModeKey (int key, const juce::ModifierKeys& mods)
         case C::tempoNudge:  deck.nudgeTempo (cmd.amount * tempoStep); break;
         case C::tempoReset:  deck.resetTempo();             break;
         case C::bpmScale:    deck.scaleBpm (cmd.amount);    break;
+        case C::metronome:   deck.toggleMetronome (hasPhonesOutput()); break;
         case C::seekBy:      deck.seek (cmd.amount * seekStep); break;
         case C::toStart:     deck.jumpToStart();            break;
         case C::syncDeck:
@@ -1133,7 +1116,7 @@ juce::String MainComponent::helpText()
         "Modo Equalizador (passos de 3 dB; no fim da escala, corte total): 1 e 2 = agudo menos e mais, 3 e 4 = médio, 5 e 6 = grave, 0 = EQ do deck zerado\n"
         "Modo Efeitos: 1 = Filtro LP, 2 = Filtro HP (tira o grave), 3 = Eco, 4 = Reverb, 5 = Flanger, 6 = Phaser, 7 = Loop Out (loop de 1 batida onde a música está e o som some em 6 batidas; no fim, o deck para), 0 = desliga os efeitos do deck. O Filtro LP e o Filtro HP chegam e saem devagar, como girar o knob\n"
         "Modo Volume: Ctrl+1 e Ctrl+2 = diminuir e aumentar o volume A; Ctrl+9 e Ctrl+0 = diminuir e aumentar o volume B (Alt+1 e Alt+2 também mudam o B)\n"
-        "Modo BPM: A = aumenta o tempo 0,1%, B = baixa 0,1%, 0 = tempo original. 8 e 9 = metade e dobro do BPM detectado (quando a análise errou)\n"
+        "Modo BPM: A = aumenta o tempo 0,1%, B = baixa 0,1%, 0 = tempo original. 8 e 9 = metade e dobro do BPM detectado (quando a análise errou), M = metrônomo do deck\n"
         "Modo Avanço: A = avança 5 segundos, V = volta 5 segundos, 0 = início da faixa\n"
         "Modo Sync: Ctrl+S = Sync A (o Deck A acompanha o BPM e a batida do B), Alt+S = Sync B. Ctrl+D = desliga o sync do deck que está tocando: o tempo volta ao original em 4 segundos, sem tranco\n"
         "\n"
@@ -1143,12 +1126,12 @@ juce::String MainComponent::helpText()
         "\n"
         "BPM, TAP, METRÔNOMO E SYNC\n"
         "Ao carregar, o CAF-DJ descobre o BPM e o grid (onde caem as batidas) da faixa, sem travar nada, e fala o BPM\n"
-        "F: fala o BPM do Deck A. B: fala o BPM do Deck B (o atual e o original, se o tempo foi mudado)\n"
+        "A: fala o BPM do Deck A. B: fala o BPM do Deck B (o atual e o original, se o tempo foi mudado)\n"
         "Barra de espaço: tap no deck que está tocando (com os dois tocando, o que mais se ouve). Bata no ritmo, pelo menos 4 vezes: o CAF-DJ acerta o BPM e o grid e liga o metrônomo. Na janela principal, os botões são acionados com Enter\n"
-        "Ctrl+B: metrônomo do deck que está tocando (On / Off). Toca no fone, no grid da faixa; mais agudo no primeiro tempo do compasso. No modo BPM, Ctrl+B baixa o tempo: troque de modo para usar o metrônomo\n"
+        "Metrônomo: no modo BPM, Ctrl+M (Deck A) e Alt+M (Deck B), On / Off. Toca no fone, no grid da faixa; mais agudo no primeiro tempo do compasso\n"
         "Ctrl+Shift+B: analisa de novo o BPM das faixas carregadas, uma ou as duas (esquece o BPM guardado e o do tap)\n"
         "Ctrl+F: Smart Fader (On / Off). Ao passar o crossfader de um lado para o outro, o BPM das duas faixas vai mudando junto: a que entra começa no BPM da que sai e volta aos poucos para o seu\n"
-        "Alt+Z e Alt+X: grid do Deck A 5 milissegundos mais cedo ou mais tarde. Alt+N e Alt+M: o mesmo no Deck B. Use ouvindo o metrônomo contra o bumbo\n"
+        "Ctrl+seta esquerda e Ctrl+seta direita: grid do Deck A 5 milissegundos mais cedo ou mais tarde. Alt+setas: o mesmo no Deck B. Use ouvindo o metrônomo contra o bumbo\n"
         "Na FLX4: BEAT SYNC faz o Sync; Shift+BEAT SYNC volta o tempo ao original (0%). Na Numark e na Hercules: o botão Sync\n"
         "Load da controladora: um toque carrega a faixa; segurando meio segundo, tira a faixa do deck parado\n"
         "O BPM, o grid e as suas correções ficam guardados por faixa\n"
