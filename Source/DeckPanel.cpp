@@ -209,7 +209,7 @@ void DeckPanel::loadFromLibrary (const juce::File& file)
     }
 }
 
-void DeckPanel::hotCue (int index, bool erase, bool speakMark)
+void DeckPanel::hotCue (int index, bool erase, bool keyboard)
 {
     if (! engine.isLoaded())
     {
@@ -221,25 +221,33 @@ void DeckPanel::hotCue (int index, bool erase, bool speakMark)
 
     if (erase)
     {
-        // So confirma que o pad ficou vazio: "Pad B3 vazio".
+        // Controladora: "Pad B3 vazio". Teclado (ja no modo Hot Cue): "Apagado 3".
         engine.clearHotCue (index);
-        announce (T ("Pad ") + letter + juce::String (index + 1) + T (" vazio"));
+        announce (keyboard ? T ("Apagado ") + juce::String (index + 1)
+                           : T ("Pad ") + letter + juce::String (index + 1) + T (" vazio"));
     }
     else if (! engine.hasHotCue (index))
     {
-        // Na controladora, marcar e silencioso: o pad acende. Pelo teclado nao ha luz, entao confirma.
+        // Na controladora, marcar e silencioso: o pad acende. Pelo teclado nao ha luz: "Marcado 3".
         engine.setHotCue (index, engine.getPosition());
 
-        if (speakMark)
-            announce (n + " " + letter + T (" marcado"));
+        if (keyboard)
+            announce (T ("Marcado ") + juce::String (index + 1));
     }
     else
     {
-        // Pula para o ponto; tocando continua tocando, parado continua parado.
+        // Pula para o ponto. Na controladora, parado continua parado.
+        // Pelo teclado (como no MallMuzik), o hot cue ja toca a partir do ponto.
         engine.setPosition (engine.getHotCue (index));
         warnedThirtySeconds = engine.getRemaining() <= 30.0;
 
-        if (! engine.isPlaying())
+        if (keyboard && ! engine.isPlaying())
+        {
+            userStopped = false;
+            engine.play();
+            updatePlayButton();
+        }
+        else if (! engine.isPlaying())
             announce (n + ", " + timeShort (engine.getHotCue (index)));
     }
 
@@ -806,6 +814,7 @@ void DeckPanel::toggleMetronome (bool hasHeadphoneOutput)
 
 void DeckPanel::syncTo (const DeckEngine& other, const juce::String& otherLetter)
 {
+    glideStartMs = -1.0;
     const auto mine = engine.getBeats();
 
     if (! engine.isLoaded() || ! mine.known())
@@ -1192,6 +1201,7 @@ void DeckPanel::seek (double deltaSeconds)
 
 void DeckPanel::nudgeTempo (double deltaPercent)
 {
+    glideStartMs = -1.0;     // mexer no tempo cancela a volta do sync
     tempoSlider.setValue (tempoSlider.getValue() + deltaPercent, juce::sendNotificationSync);
     announce (T ("Tempo ") + letter + " " + tempoText());
 }
@@ -1288,6 +1298,7 @@ void DeckPanel::updateEffectButtons()
 
 juce::String DeckPanel::setTempoFromController (double percent)
 {
+    glideStartMs = -1.0;
     tempoSlider.setValue (percent, juce::sendNotificationSync);
     return T ("Tempo ") + letter + " " + tempoText();
 }
@@ -1430,8 +1441,43 @@ void DeckPanel::cuePlay()
     refresh();
 }
 
+void DeckPanel::syncOff()
+{
+    // "Desliga o sync": o tempo volta ao original devagar (sem tranco na musica que esta no ar).
+    if (! engine.isLoaded())
+    {
+        announce (name + T (" vazio."));
+        return;
+    }
+
+    if (std::abs (tempoSlider.getValue()) < 0.005)
+    {
+        announce (T ("Sync ") + letter + T (" já está no tempo original"));
+        return;
+    }
+
+    glideFrom = tempoSlider.getValue();
+    glideStartMs = juce::Time::getMillisecondCounterHiRes();
+    announce (T ("Sync ") + letter + " Off");
+}
+
+void DeckPanel::updateTempoGlide()
+{
+    if (glideStartMs < 0.0)
+        return;
+
+    const double t = (juce::Time::getMillisecondCounterHiRes() - glideStartMs) / (tempoGlideSeconds * 1000.0);
+    const double value = t >= 1.0 ? 0.0 : glideFrom * (1.0 - t);
+
+    if (t >= 1.0)
+        glideStartMs = -1.0;
+
+    tempoSlider.setValue (value, juce::sendNotificationSync);
+}
+
 void DeckPanel::resetTempo()
 {
+    glideStartMs = -1.0;
     tempoSlider.setValue (0.0, juce::sendNotificationSync);
     announce (T ("Tempo ") + letter + T (" no original"));
 }
@@ -1490,6 +1536,8 @@ void DeckPanel::refresh (bool updateText)
 {
     if (! engine.isLoaded())
         return;
+
+    updateTempoGlide();
 
     if (engine.getEffects().loopOutFinished())
         finishLoopOut();

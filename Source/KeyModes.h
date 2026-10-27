@@ -21,11 +21,19 @@ namespace cafdj
                      7 = Loop Out, 0 = desliga os efeitos do deck.
         Volume:      Ctrl+1 e Ctrl+2 = volume A menos e mais; Ctrl+9 e Ctrl+0 = volume B menos e mais
                      (pedido do DJ: as mesmas teclas de antes, com Ctrl). Alt+1 e Alt+2 tambem valem para o B.
+        BPM:         A = aumenta, B = baixa (0,1% por toque), 0 = tempo original, 8 = metade e 9 = dobro do BPM
+                     detectado (quando a analise errou).
+        Avanco:      A = avanca 5 segundos, V = volta 5 segundos, 0 = inicio da faixa.
+        Sync:        S = sync do deck; D = desliga o sync do deck que esta tocando (o tempo volta ao original
+                     devagar, sem tranco).
+
+        Atalhos diretos (Shift + letra, como no MallMuzik): S Sampler, L Loop, B BPM, V Volume, H Hot Cue,
+        Q Equalizador, E Efeitos, A Avanco.
 
         A logica fica aqui, separada da janela, para os testes automaticos. */
     namespace KeyModes
     {
-        enum Mode { loop = 0, hotCue, sampler, eq, effects, volume, count };
+        enum Mode { loop = 0, hotCue, sampler, eq, effects, volume, bpm, seek, sync, count };
 
         /** Modo em que o programa abre (sempre o mesmo). */
         constexpr int startMode = effects;
@@ -40,6 +48,9 @@ namespace cafdj
                 case eq:      return T ("Equalizador");
                 case effects: return "Efeitos";
                 case volume:  return "Volume";
+                case bpm:     return "BPM";
+                case seek:    return T ("Avanço");
+                case sync:    return "Sync";
                 default:      break;
             }
 
@@ -53,6 +64,23 @@ namespace cafdj
             return (m + direction + (int) count) % (int) count;
         }
 
+        /** Shift + letra leva direto a um modo (como no MallMuzik). -1 = a letra nao e de modo. */
+        inline int directMode (int key)
+        {
+            switch (juce::CharacterFunctions::toUpperCase ((juce::juce_wchar) key))
+            {
+                case 'S': return sampler;
+                case 'L': return loop;
+                case 'B': return bpm;
+                case 'V': return volume;
+                case 'H': return hotCue;
+                case 'Q': return eq;
+                case 'E': return effects;
+                case 'A': return seek;
+                default:  return -1;
+            }
+        }
+
         struct Command
         {
             enum Kind
@@ -64,7 +92,10 @@ namespace cafdj
                 eqNudge, eqReset,
                 effect, effectsOff,
                 samplerPitchReset, samplerOutput,
-                volumeNudge
+                volumeNudge,
+                tempoNudge, tempoReset, bpmScale,
+                seekBy, toStart,
+                syncDeck, syncOff       // syncOff: o deck e o que esta tocando (decidido na janela)
             };
 
             Kind kind = none;
@@ -78,16 +109,19 @@ namespace cafdj
             }
         };
 
-        /** O que fazer com Ctrl/Alt (+ Shift) + numero (digit de 0 a 9) no modo dado. */
-        inline Command resolve (int mode, int digit, bool ctrl, bool alt, bool shift)
+        /** O que fazer com Ctrl/Alt (+ Shift) + tecla no modo dado. key = '0' a '9' ou a letra (maiuscula ou nao). */
+        inline Command resolveKey (int mode, int key, bool ctrl, bool alt, bool shift)
         {
             Command c;
 
             // So Ctrl ou so Alt. Ctrl+Alt e o AltGr do teclado ABNT2 (¹, ², £...): fica com o Windows.
-            if (ctrl == alt || ! juce::isPositiveAndBelow (digit, 10))
+            if (ctrl == alt)
                 return c;
 
             c.deck = ctrl ? 0 : 1;
+            const auto upper = (int) juce::CharacterFunctions::toUpperCase ((juce::juce_wchar) key);
+            const bool isDigit = key >= '0' && key <= '9';
+            const int digit = isDigit ? key - '0' : -1;
 
             auto make = [&c] (Command::Kind k, int param = 0, double amount = 0.0)
             {
@@ -96,6 +130,74 @@ namespace cafdj
                 c.amount = amount;
                 return c;
             };
+
+            // Modos de letras: BPM, Avanco e Sync. Numeros sem funcao nesses modos nao fazem nada;
+            // letras sem funcao seguem para os atalhos de sempre (Ctrl+L carrega, Ctrl+E backspin...).
+            if (mode == bpm || mode == seek || mode == sync)
+            {
+                if (shift)
+                    return isDigit ? make (Command::swallow) : c;
+
+                if (mode == bpm)
+                {
+                    if (upper == 'A')  return make (Command::tempoNudge, 0, 1.0);
+                    if (upper == 'B')  return make (Command::tempoNudge, 0, -1.0);
+                    if (digit == 0)    return make (Command::tempoReset);
+                    if (digit == 8)    return make (Command::bpmScale, 0, 0.5);
+                    if (digit == 9)    return make (Command::bpmScale, 0, 2.0);
+                }
+                else if (mode == seek)
+                {
+                    if (upper == 'A')  return make (Command::seekBy, 0, 1.0);
+                    if (upper == 'V')  return make (Command::seekBy, 0, -1.0);
+                    if (digit == 0)    return make (Command::toStart);
+                }
+                else
+                {
+                    if (upper == 'S')  return make (Command::syncDeck);
+                    if (upper == 'D')  return make (Command::syncOff);
+                }
+
+                return isDigit ? make (Command::swallow) : c;
+            }
+
+            // Os outros modos usam so os numeros.
+            if (! isDigit)
+                return c;
+
+            // Modos de letras: BPM, Avanco e Sync. Numeros sem funcao nesses modos nao fazem nada;
+            // letras sem funcao seguem para os atalhos de sempre (Ctrl+L carrega, Ctrl+E backspin...).
+            if (mode == bpm || mode == seek || mode == sync)
+            {
+                if (shift)
+                    return isDigit ? make (Command::swallow) : c;
+
+                if (mode == bpm)
+                {
+                    if (upper == 'A')  return make (Command::tempoNudge, 0, 1.0);
+                    if (upper == 'B')  return make (Command::tempoNudge, 0, -1.0);
+                    if (digit == 0)    return make (Command::tempoReset);
+                    if (digit == 8)    return make (Command::bpmScale, 0, 0.5);
+                    if (digit == 9)    return make (Command::bpmScale, 0, 2.0);
+                }
+                else if (mode == seek)
+                {
+                    if (upper == 'A')  return make (Command::seekBy, 0, 1.0);
+                    if (upper == 'V')  return make (Command::seekBy, 0, -1.0);
+                    if (digit == 0)    return make (Command::toStart);
+                }
+                else
+                {
+                    if (upper == 'S')  return make (Command::syncDeck);
+                    if (upper == 'D')  return make (Command::syncOff);
+                }
+
+                return isDigit ? make (Command::swallow) : c;
+            }
+
+            // Os outros modos usam so os numeros.
+            if (! isDigit)
+                return c;
 
             switch (mode)
             {
@@ -187,6 +289,15 @@ namespace cafdj
             }
 
             return c;
+        }
+
+        /** O mesmo, com o numero (0 a 9). */
+        inline Command resolve (int mode, int digit, bool ctrl, bool alt, bool shift)
+        {
+            if (! juce::isPositiveAndBelow (digit, 10))
+                return {};
+
+            return resolveKey (mode, '0' + digit, ctrl, alt, shift);
         }
     }
 }

@@ -29,6 +29,12 @@ namespace cafdj
         void seek (double deltaSeconds);
         void nudgeTempo (double deltaPercent);
         void resetTempo();
+        /** Desliga o sync: o tempo volta ao original devagar (tempoGlideSeconds). */
+        void syncOff();
+        static constexpr double tempoGlideSeconds = 4.0;
+        bool isTempoGliding() const                 { return glideStartMs >= 0.0; }
+        /** Anda a volta do tempo (chamado pelo refresh; publico para os testes). */
+        void updateTempoGlide();
         void unload();
         void toggleEffect (DeckEffects::Effect);
         void nudgeEq (DeckEffects::Band, int direction);
@@ -51,8 +57,8 @@ namespace cafdj
         void setEffect (DeckEffects::Effect, bool on);
 
         /** Hot cue (0 a 9): vazio marca, marcado pula para ele. erase = apagar (Shift + pad).
-            speakMark = falar "Hot cue 1 A marcado" (teclado; na controladora o pad acende). */
-        void hotCue (int index, bool erase, bool speakMark = false);
+            keyboard = pelo teclado: fala "Marcado 3" / "Apagado 3" e, parado, o hot cue ja toca. */
+        void hotCue (int index, bool erase, bool keyboard = false);
         // Loops
         void loopIn();
         void loopOut();
@@ -162,6 +168,7 @@ namespace cafdj
         juce::String loopState() const;
         juce::Array<double> tapTimes, tapPositions;
         double gridShiftMs = 0.0;
+        double glideFrom = 0.0, glideStartMs = -1.0;
         bool cuePreviewing = false, playDuringPreview = false;
     public:
         /** Atraso da placa de som (o MainComponent atualiza), para o tap cair na batida certa. */

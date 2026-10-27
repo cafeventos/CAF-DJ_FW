@@ -29,8 +29,9 @@ namespace
     }
 
     // Volume: no modo Volume (F11), Ctrl+1 e Ctrl+2 (Deck A), Ctrl+9 e Ctrl+0 (Deck B).
-    const DeckKeys keysA { "Q", "W", "Ctrl+L", "A", "S", "D", "Z", "X", "Ctrl+1", "Ctrl+2" };
-    const DeckKeys keysB { "P", "O", "Alt+L", "J", "K", "L", "N", "M", "Ctrl+9", "Ctrl+0" };
+    // Avanco e tempo: nos modos Avanco e BPM (F11), Ctrl (Deck A) ou Alt (Deck B) + V/A e B/A.
+    const DeckKeys keysA { "Q", "W", "Ctrl+L", "Ctrl+V", "Ctrl+A", "D", "modo BPM, Ctrl+B", "Ctrl+A", "Ctrl+1", "Ctrl+2" };
+    const DeckKeys keysB { "P", "O", "Alt+L", "Alt+V", "Alt+A", "L", "modo BPM, Alt+B", "Alt+A", "Ctrl+9", "Ctrl+0" };
 
     constexpr double seekStep    = 5.0;   // segundos
     constexpr double tempoStep   = 0.1;   // porcento
@@ -728,7 +729,7 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     {
         // F11: proximo modo; Shift+F11: modo anterior; Ctrl+F11: diz o modo atual.
         if (mods.isCtrlDown())
-            announce (T ("Modo ") + KeyModes::name (keyMode));
+            announce (KeyModes::name (keyMode));
         else
             changeKeyMode (mods.isShiftDown() ? -1 : 1);
 
@@ -759,9 +760,38 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
 
     const int code = key.getKeyCode();
 
-    // Fileira de numeros com Ctrl (Deck A) ou Alt (Deck B): depende do modo (F11).
-    if (code >= '0' && code <= '9' && handleModeKey (code - '0', mods))
-        return true;
+    // Atalhos diretos para os modos, como no MallMuzik: Shift+S Sampler, Shift+L Loop, Shift+B BPM,
+    // Shift+V Volume, Shift+H Hot Cue, Shift+Q Equalizador, Shift+E Efeitos, Shift+A Avanco.
+    if (mods.isShiftDown() && ! mods.isCtrlDown() && ! mods.isAltDown())
+    {
+        const int direct = KeyModes::directMode (code);
+
+        if (direct >= 0)
+        {
+            keyMode = direct;
+            announce (KeyModes::name (keyMode));
+            return true;
+        }
+    }
+
+    // Ctrl (Deck A) ou Alt (Deck B) + numero ou letra: depende do modo (F11).
+    {
+        const auto upper = (int) juce::CharacterFunctions::toUpperCase ((juce::juce_wchar) code);
+
+        if (((code >= '0' && code <= '9') || (upper >= 'A' && upper <= 'Z')) && handleModeKey (upper, mods))
+            return true;
+    }
+
+    // Tirar o disco (como no MallMuzik): Ctrl+U no Deck A, Alt+U no Deck B.
+    // Pre-escuta no fone: Ctrl+H no Deck A, Alt+H no Deck B.
+    if (mods.isCtrlDown() != mods.isAltDown() && ! mods.isShiftDown())
+    {
+        auto& deck = mods.isCtrlDown() ? deckA : deckB;
+        const auto upper = juce::CharacterFunctions::toUpperCase ((juce::juce_wchar) code);
+
+        if (upper == 'U') { deck.unload(); return true; }
+        if (upper == 'H') { announce (deck.toggleHeadphoneCue (hasPhonesOutput())); return true; }
+    }
 
     // Carregar faixa, como no MallMuzik: Ctrl+L no Deck A, Alt+L no Deck B.
     if ((code == 'L' || code == 'l') && ! mods.isShiftDown())
@@ -891,15 +921,12 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         return true;
     }
 
-    // BPM em dobro: Alt+F (Deck A) e Alt+B (Deck B).
     // Ajuste fino do grid, 5 ms por toque: Alt+Z e Alt+X (Deck A), Alt+N e Alt+M (Deck B),
     // as mesmas teclas do tempo: a da esquerda adianta as batidas, a da direita atrasa.
     if (mods.isAltDown() && ! mods.isCtrlDown() && ! mods.isShiftDown())
     {
         const auto lower = juce::CharacterFunctions::toLowerCase ((juce::juce_wchar) code);
 
-        if (lower == 'f') { deckA.scaleBpm (2.0); return true; }
-        if (lower == 'b') { deckB.scaleBpm (2.0); return true; }
         if (lower == 'z') { deckA.nudgeGrid (-5.0); return true; }
         if (lower == 'x') { deckA.nudgeGrid (5.0);  return true; }
         if (lower == 'n') { deckB.nudgeGrid (-5.0); return true; }
@@ -912,46 +939,28 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
 
     const auto c = juce::CharacterFunctions::toLowerCase (key.getTextCharacter());
 
-    // Shift+X e Shift+N: tempo de volta ao original (pitch zero).
     if (mods.isShiftDown())
-    {
-        if (c == 'x') { deckA.resetTempo(); return true; }
-        if (c == 'd') { announce (deckA.toggleHeadphoneCue (hasPhonesOutput())); return true; }   // fone A
-        if (c == 'l') { announce (deckB.toggleHeadphoneCue (hasPhonesOutput())); return true; }   // fone B
-        if (c == 'n') { deckB.resetTempo(); return true; }
-        if (c == 'f') { deckA.scaleBpm (0.5); return true; }                          // BPM A pela metade
-        if (c == 'b') { deckB.scaleBpm (0.5); return true; }                          // BPM B pela metade
-        if (c == 'q') { deckA.unload();     return true; }   // tira o disco do Deck A
-        if (c == 'p') { deckB.unload();     return true; }   // tira o disco do Deck B
-    }
+        return false;
 
+    // Avancar, tempo, sync, descarregar e fone sairam das letras: estao nos modos Avanco, BPM e Sync
+    // e em Ctrl/Alt+U e Ctrl/Alt+H (pedido do DJ: sem atalhos repetidos).
     switch (c)
     {
         // Deck A
         case 'q': deckA.togglePlay();                     return true;
         case 'w': silenceSpeech(); deckA.cue();           return true;
-        case 'a': deckA.seek (-seekStep);                 return true;
-        case 's': deckA.seek (seekStep);                  return true;
         case 'd': deckA.announceStatus();                 return true;
-        case 'z': deckA.nudgeTempo (-tempoStep);          return true;
-        case 'x': deckA.nudgeTempo (tempoStep);           return true;
         // Os numeros sozinhos nao fazem nada (pedido do DJ: um dedo escapando nao liga efeito).
         // Efeitos e volume ficam nos modos Efeitos e Volume (F11).
 
         // Deck B
         case 'p': deckB.togglePlay();                     return true;
         case 'o': silenceSpeech(); deckB.cue();           return true;
-        case 'j': deckB.seek (-seekStep);                 return true;
-        case 'k': deckB.seek (seekStep);                  return true;
         case 'l': deckB.announceStatus();                 return true;
-        case 'n': deckB.nudgeTempo (-tempoStep);          return true;
-        case 'm': deckB.nudgeTempo (tempoStep);           return true;
 
-        // BPM, tap e sync
+        // BPM falado
         case 'f': deckA.speakBpm();                       return true;
         case 'b': deckB.speakBpm();                       return true;
-        case 'r': deckA.syncTo (engineB, "B");            return true;
-        case 'u': deckB.syncTo (engineA, "A");            return true;
 
         // Crossfader
         case 'g': mixerPanel.nudgeCrossfader (-xfaderStep); return true;
@@ -968,13 +977,13 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
 void MainComponent::changeKeyMode (int direction)
 {
     keyMode = KeyModes::step (keyMode, direction);
-    announce (T ("Modo ") + KeyModes::name (keyMode));
+    announce (KeyModes::name (keyMode));     // so o nome: "Efeitos", "Volume", "BPM"...
 }
 
-bool MainComponent::handleModeKey (int digit, const juce::ModifierKeys& mods)
+bool MainComponent::handleModeKey (int key, const juce::ModifierKeys& mods)
 {
     using C = KeyModes::Command;
-    const auto cmd = KeyModes::resolve (keyMode, digit, mods.isCtrlDown(), mods.isAltDown(), mods.isShiftDown());
+    const auto cmd = KeyModes::resolveKey (keyMode, key, mods.isCtrlDown(), mods.isAltDown(), mods.isShiftDown());
     auto& deck = cmd.deck == 0 ? deckA : deckB;
 
     switch (cmd.kind)
@@ -988,7 +997,7 @@ bool MainComponent::handleModeKey (int digit, const juce::ModifierKeys& mods)
         case C::loopDouble:  deck.loopResize (2.0);         break;
         case C::exitLoop:    deck.exitLoop();               break;
         case C::hotCue:      deck.hotCue (cmd.param, false, true); break;
-        case C::hotCueErase: deck.hotCue (cmd.param, true);  break;
+        case C::hotCueErase: deck.hotCue (cmd.param, true, true); break;
         case C::eqNudge:     deck.nudgeEq ((DeckEffects::Band) cmd.param, (int) cmd.amount); break;
         case C::eqReset:     deck.resetEq();                break;
         case C::effect:      deck.toggleEffect ((DeckEffects::Effect) cmd.param); break;
@@ -1004,6 +1013,25 @@ bool MainComponent::handleModeKey (int digit, const juce::ModifierKeys& mods)
             }
             break;
         case C::volumeNudge: mixerPanel.nudgeVolume (cmd.deck, cmd.amount * volumeStep); break;
+        case C::tempoNudge:  deck.nudgeTempo (cmd.amount * tempoStep); break;
+        case C::tempoReset:  deck.resetTempo();             break;
+        case C::bpmScale:    deck.scaleBpm (cmd.amount);    break;
+        case C::seekBy:      deck.seek (cmd.amount * seekStep); break;
+        case C::toStart:     deck.jumpToStart();            break;
+        case C::syncDeck:
+            if (cmd.deck == 0) deckA.syncTo (engineB, "B");
+            else               deckB.syncTo (engineA, "A");
+            break;
+        case C::syncOff:
+        {
+            const int d = playingDeck();
+
+            if (d < 0)
+                announce (T ("Nenhum deck tocando"));
+            else
+                (d == 0 ? deckA : deckB).syncOff();
+            break;
+        }
     }
 
     return true;
@@ -1077,43 +1105,37 @@ juce::String MainComponent::helpText()
         "Use as setas para cima e para baixo para ler esta lista linha por linha.\n"
         "Use Tab para andar entre os controles. Os atalhos funcionam de qualquer lugar da janela principal.\n"
         "\n"
-        "DECK A (mão esquerda)\n"
+        "DECK A\n"
         "Ctrl+L: carregar faixa no Deck A (botão Deck A)\n"
         "Q: Play A, tocar ou pausar\n"
         "Ao carregar, a agulha vai para onde o som começa (opção em Config, seção Efeitos)\n"
         "W: Cue A, como num CDJ. Tocando: volta ao cue e pausa. Pausado: marca o cue onde a faixa está e toca enquanto W estiver apertado; ao soltar, volta e pausa (apertando Q junto, a música continua)\n"
-        "A: voltar 5 segundos\n"
-        "S: avançar 5 segundos\n"
         "D: falar o status do deck\n"
-        "Shift+D: pré-escuta do Deck A no fone (On / Off)\n"
-        "Z: diminuir o tempo em 0,1%\n"
-        "X: aumentar o tempo em 0,1%\n"
-        "Shift+X: tempo de volta ao original (pitch zero)\n"
-        "Shift+Q: tirar o disco do Deck A (só com o deck parado)\n"
+        "Ctrl+H: pré-escuta do Deck A no fone (On / Off)\n"
+        "Ctrl+U: tirar o disco do Deck A (só com o deck parado)\n"
         "\n"
-        "DECK B (mão direita)\n"
+        "DECK B\n"
         "Alt+L: carregar faixa no Deck B (botão Deck B)\n"
         "P: Play B, tocar ou pausar\n"
         "O: Cue B (igual ao Cue A)\n"
-        "J: voltar 5 segundos\n"
-        "K: avançar 5 segundos\n"
         "L: falar o status do deck\n"
-        "Shift+L: pré-escuta do Deck B no fone (On / Off)\n"
-        "N: diminuir o tempo em 0,1%\n"
-        "M: aumentar o tempo em 0,1%\n"
-        "Shift+N: tempo de volta ao original (pitch zero)\n"
-        "Shift+P: tirar o disco do Deck B (só com o deck parado)\n"
+        "Alt+H: pré-escuta do Deck B no fone (On / Off)\n"
+        "Alt+U: tirar o disco do Deck B (só com o deck parado)\n"
         "\n"
         "MODOS DO TECLADO (F11)\n"
         "F11: próximo modo. Shift+F11: modo anterior. Ctrl+F11: fala o modo atual. O CAF-DJ sempre abre no modo Efeitos\n"
-        "Os modos são Loop, Hot Cue, Sampler, Equalizador, Efeitos e Volume\n"
-        "Em todos os modos: Ctrl+número age no Deck A e Alt+número no Deck B. Os números sozinhos não fazem nada (um dedo escapando não liga efeito nem muda volume)\n"
+        "Os modos são Loop, Hot Cue, Sampler, Equalizador, Efeitos, Volume, BPM, Avanço e Sync\n"
+        "Atalhos diretos: Shift+S Sampler, Shift+L Loop, Shift+B BPM, Shift+V Volume, Shift+H Hot Cue, Shift+Q Equalizador, Shift+E Efeitos, Shift+A Avanço\n"
+        "Em todos os modos: Ctrl age no Deck A e Alt no Deck B. Os números e letras sozinhos não mudam o som (um dedo escapando não liga efeito nem muda volume)\n"
         "Modo Loop: 1 = loop de 1 batida, 2 = 2 batidas, 3 = Loop In e, no segundo toque, Loop Out, 4 = 1 compasso, 5 = 2 compassos, 6 = 4 compassos, 7 = Reloop, 8 = metade do loop ligado, 9 = dobro do loop ligado, 0 = sai do loop. A mesma tecla de novo sai do loop. Precisa do BPM\n"
-        "Modo Hot Cue: 1 a 9 e 0 = hot cues 1 a 10. Vazio marca (\"Hot cue 1 A marcado\"), marcado pula. Com Shift junto (Ctrl+Shift ou Alt+Shift), apaga\n"
+        "Modo Hot Cue: 1 a 9 e 0 = hot cues 1 a 10. Vazio marca (\"Marcado 3\"); marcado pula para o ponto e já toca. Com Shift junto (Ctrl+Shift ou Alt+Shift), apaga (\"Apagado 3\")\n"
         "Modo Sampler: Ctrl+1 a Ctrl+8 tocam os pads (veja Sampler pelo teclado). Alt+9: sampler no master e no fone, ou só no fone. Alt+0: tom do sampler original\n"
         "Modo Equalizador (passos de 3 dB; no fim da escala, corte total): 1 e 2 = agudo menos e mais, 3 e 4 = médio, 5 e 6 = grave, 0 = EQ do deck zerado\n"
         "Modo Efeitos: 1 = Filtro LP, 2 = Filtro HP (tira o grave), 3 = Eco, 4 = Reverb, 5 = Flanger, 6 = Phaser, 7 = Loop Out (loop de 1 batida onde a música está e o som some em 6 batidas; no fim, o deck para), 0 = desliga os efeitos do deck. O Filtro LP e o Filtro HP chegam e saem devagar, como girar o knob\n"
         "Modo Volume: Ctrl+1 e Ctrl+2 = diminuir e aumentar o volume A; Ctrl+9 e Ctrl+0 = diminuir e aumentar o volume B (Alt+1 e Alt+2 também mudam o B)\n"
+        "Modo BPM: A = aumenta o tempo 0,1%, B = baixa 0,1%, 0 = tempo original. 8 e 9 = metade e dobro do BPM detectado (quando a análise errou)\n"
+        "Modo Avanço: A = avança 5 segundos, V = volta 5 segundos, 0 = início da faixa\n"
+        "Modo Sync: Ctrl+S = Sync A (o Deck A acompanha o BPM e a batida do B), Alt+S = Sync B. Ctrl+D = desliga o sync do deck que está tocando: o tempo volta ao original em 4 segundos, sem tranco\n"
         "\n"
         "BACKSPIN (o vinil volta girando ao contrário e para)\n"
         "Ctrl+E: backspin no Deck A\n"
@@ -1123,12 +1145,10 @@ juce::String MainComponent::helpText()
         "Ao carregar, o CAF-DJ descobre o BPM e o grid (onde caem as batidas) da faixa, sem travar nada, e fala o BPM\n"
         "F: fala o BPM do Deck A. B: fala o BPM do Deck B (o atual e o original, se o tempo foi mudado)\n"
         "Barra de espaço: tap no deck que está tocando (com os dois tocando, o que mais se ouve). Bata no ritmo, pelo menos 4 vezes: o CAF-DJ acerta o BPM e o grid e liga o metrônomo. Na janela principal, os botões são acionados com Enter\n"
-        "Ctrl+B: metrônomo do deck que está tocando (On / Off). Toca no fone, no grid da faixa; mais agudo no primeiro tempo do compasso\n"
+        "Ctrl+B: metrônomo do deck que está tocando (On / Off). Toca no fone, no grid da faixa; mais agudo no primeiro tempo do compasso. No modo BPM, Ctrl+B baixa o tempo: troque de modo para usar o metrônomo\n"
         "Ctrl+Shift+B: analisa de novo o BPM das faixas carregadas, uma ou as duas (esquece o BPM guardado e o do tap)\n"
         "Ctrl+F: Smart Fader (On / Off). Ao passar o crossfader de um lado para o outro, o BPM das duas faixas vai mudando junto: a que entra começa no BPM da que sai e volta aos poucos para o seu\n"
-        "Shift+F e Shift+B: BPM pela metade. Alt+F e Alt+B: BPM em dobro\n"
         "Alt+Z e Alt+X: grid do Deck A 5 milissegundos mais cedo ou mais tarde. Alt+N e Alt+M: o mesmo no Deck B. Use ouvindo o metrônomo contra o bumbo\n"
-        "R: Sync A (o Deck A acompanha o BPM do B). U: Sync B (o B acompanha o A). Por enquanto iguala o andamento, ainda não alinha a batida\n"
         "Na FLX4: BEAT SYNC faz o Sync; Shift+BEAT SYNC volta o tempo ao original (0%). Na Numark e na Hercules: o botão Sync\n"
         "Load da controladora: um toque carrega a faixa; segurando meio segundo, tira a faixa do deck parado\n"
         "O BPM, o grid e as suas correções ficam guardados por faixa\n"

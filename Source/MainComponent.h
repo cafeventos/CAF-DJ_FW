@@ -92,8 +92,8 @@ namespace cafdj
         std::atomic<bool> samplerPhonesOnly { false };   // Alt+9 no modo Sampler: sampler so no fone
         juce::AudioBuffer<float> samplerBuffer;
         void changeKeyMode (int direction);
-        /** Ctrl/Alt + numero no modo atual. Devolve false se a tecla nao for do modo. */
-        bool handleModeKey (int digit, const juce::ModifierKeys&);
+        /** Ctrl/Alt + numero ou letra no modo atual. Devolve false se a tecla nao for do modo. */
+        bool handleModeKey (int key, const juce::ModifierKeys&);
         std::array<bool, 8> keyPadDown {};     // Ctrl+1 a Ctrl+8 segurados (modo Segurar do sampler)
         /** Quantize do sampler: segundos ate a proxima batida da faixa que esta tocando (-1 = nenhuma). */
         double secondsToNextBeat();

@@ -1899,11 +1899,46 @@ public:
                 names.add (KeyModes::name (m));
             }
 
-            expectEquals (names.joinIntoString (", "), juce::String (T ("Volume, Loop, Hot Cue, Sampler, Equalizador, Efeitos")));
-            expectEquals (KeyModes::step (KeyModes::loop, -1), (int) KeyModes::volume, "Shift+F11 no Loop vai para Volume");
+            expectEquals (names.joinIntoString (", "), juce::String (T ("Volume, BPM, Avanço, Sync, Loop, Hot Cue, Sampler, Equalizador, Efeitos")));
+            expectEquals (KeyModes::step (KeyModes::loop, -1), (int) KeyModes::sync, "Shift+F11 no Loop vai para Sync");
             expectEquals (KeyModes::step (99, 0), (int) KeyModes::effects, "modo invalido vira Efeitos");
             expectEquals ((int) KeyModes::startMode, (int) KeyModes::effects, "o programa abre no modo Efeitos");
         }
+
+        beginTest ("Atalhos diretos para os modos (Shift + letra, como no MallMuzik)");
+        {
+            const std::pair<char, int> direct[] = { { 'S', KeyModes::sampler }, { 'L', KeyModes::loop }, { 'B', KeyModes::bpm },
+                                                    { 'V', KeyModes::volume }, { 'H', KeyModes::hotCue }, { 'Q', KeyModes::eq },
+                                                    { 'E', KeyModes::effects }, { 'A', KeyModes::seek }, { 'e', KeyModes::effects } };
+            for (auto& d : direct)
+                expectEquals (KeyModes::directMode (d.first), d.second, juce::String ("Shift+") + d.first);
+
+            expectEquals (KeyModes::directMode ('Z'), -1, "Shift+Z nao e de modo");
+        }
+
+        beginTest ("Modo BPM: A aumenta, B baixa, 0 original, 8 e 9 metade e dobro");
+        same (KeyModes::resolveKey (KeyModes::bpm, 'A', true, false, false), C::tempoNudge, 0, 0, 1.0, "Ctrl+A");
+        same (KeyModes::resolveKey (KeyModes::bpm, 'b', false, true, false), C::tempoNudge, 1, 0, -1.0, "Alt+B");
+        same (KeyModes::resolveKey (KeyModes::bpm, '0', true, false, false), C::tempoReset, 0, 0, 0.0, "Ctrl+0");
+        same (KeyModes::resolveKey (KeyModes::bpm, '8', false, true, false), C::bpmScale, 1, 0, 0.5, "Alt+8");
+        same (KeyModes::resolveKey (KeyModes::bpm, '9', true, false, false), C::bpmScale, 0, 0, 2.0, "Ctrl+9");
+        same (KeyModes::resolveKey (KeyModes::bpm, '3', true, false, false), C::swallow, 0, 0, 0.0, "Ctrl+3 nao faz nada");
+        same (KeyModes::resolveKey (KeyModes::bpm, 'L', true, false, false), C::none, 0, 0, 0.0, "Ctrl+L continua carregando");
+        same (KeyModes::resolveKey (KeyModes::bpm, 'B', true, false, true), C::none, 0, 0, 0.0, "Ctrl+Shift+B continua analisando");
+
+        beginTest ("Modo Avanco: A avanca, V volta, 0 inicio");
+        same (KeyModes::resolveKey (KeyModes::seek, 'A', true, false, false), C::seekBy, 0, 0, 1.0, "Ctrl+A");
+        same (KeyModes::resolveKey (KeyModes::seek, 'V', false, true, false), C::seekBy, 1, 0, -1.0, "Alt+V");
+        same (KeyModes::resolveKey (KeyModes::seek, '0', false, true, false), C::toStart, 1, 0, 0.0, "Alt+0");
+
+        beginTest ("Modo Sync: S liga, D desliga");
+        same (KeyModes::resolveKey (KeyModes::sync, 'S', true, false, false), C::syncDeck, 0, 0, 0.0, "Ctrl+S");
+        same (KeyModes::resolveKey (KeyModes::sync, 'S', false, true, false), C::syncDeck, 1, 0, 0.0, "Alt+S");
+        same (KeyModes::resolveKey (KeyModes::sync, 'D', true, false, false), C::syncOff, 0, 0, 0.0, "Ctrl+D");
+
+        beginTest ("Letras dos modos novos nao valem nos outros modos");
+        same (KeyModes::resolveKey (KeyModes::effects, 'A', true, false, false), C::none, 0, 0, 0.0, "Ctrl+A no Efeitos");
+        same (KeyModes::resolveKey (KeyModes::loop, 'S', false, true, false), C::none, 1, 0, 0.0, "Alt+S no Loop");
 
         beginTest ("Modo Volume: Ctrl+1/2 no A, Ctrl+9/0 no B (e Alt+1/2 no B)");
         same (KeyModes::resolve (KeyModes::volume, 1, true, false, false), C::volumeNudge, 0, 0, -1.0, "Ctrl+1");
@@ -2096,12 +2131,43 @@ public:
                 spoken().clear();
                 deckA.hotCue (9, false, true);
                 expect (a.hasHotCue (9), "o hot cue 10 nao foi marcado");
-                expect (anySpokenContains ("Hot cue 10 A marcado"), "o teclado deveria confirmar: " + spokenText());
+                expect (spoken() == juce::StringArray ({ "Marcado 10" }), "ao marcar, so \"Marcado 10\": " + spokenText());
+                a.setPosition (20.0);
+                expect (! a.isPlaying(), "o deck deveria estar parado antes do hot cue");
+                deckA.hotCue (9, false, true);
+                expect (std::abs (a.getPosition() - 12.0) < 0.02, "pulou para " + juce::String (a.getPosition(), 3));
+                expect (a.isPlaying(), "pelo teclado, o hot cue deveria tocar");
+                a.stop();
+                spoken().clear();
+                deckA.hotCue (9, true, true);
+                expect (! a.hasHotCue (9), "o hot cue 10 nao foi apagado");
+                expect (spoken() == juce::StringArray ({ "Apagado 10" }), "ao apagar: " + spokenText());
+
+                // Na controladora, parado continua parado.
+                a.setPosition (12.0);
+                deckA.hotCue (9, false);
                 a.setPosition (20.0);
                 deckA.hotCue (9, false);
-                expect (std::abs (a.getPosition() - 12.0) < 0.02, "pulou para " + juce::String (a.getPosition(), 3));
+                expect (! a.isPlaying(), "na controladora, o hot cue nao da Play");
                 deckA.hotCue (9, true);
-                expect (! a.hasHotCue (9), "o hot cue 10 nao foi apagado");
+            }
+
+            beginTest ("Desligar o sync: o tempo volta ao original devagar");
+            {
+                deckA.setTempoFromController (4.0);
+                spoken().clear();
+                deckA.syncOff();
+                expect (anySpokenContains ("Sync A Off") && deckA.isTempoGliding(), "falou: " + spokenText());
+                juce::Thread::sleep (300);
+                deckA.updateTempoGlide();
+                expect (deckA.tempoPercent() > 3.0 && deckA.tempoPercent() < 4.0,
+                        "logo depois, o tempo ja deveria estar descendo devagar: " + juce::String (deckA.tempoPercent(), 2));
+                juce::Thread::sleep ((int) (DeckPanel::tempoGlideSeconds * 1000.0) + 100);
+                deckA.updateTempoGlide();
+                expect (std::abs (deckA.tempoPercent()) < 0.001 && ! deckA.isTempoGliding(), "no fim: " + juce::String (deckA.tempoPercent(), 3));
+                spoken().clear();
+                deckA.syncOff();
+                expect (anySpokenContains (T ("já está no tempo original")), "de novo: " + spokenText());
             }
 
             beginTest ("Loop Out: loop de 1 batida, o som some e o deck para");

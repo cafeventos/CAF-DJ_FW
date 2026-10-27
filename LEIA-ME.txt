@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.38 - protótipo
+Versão 0.39 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -83,31 +83,22 @@ ATALHOS DE TECLADO
 Use Tab para andar entre os controles. Os atalhos funcionam de qualquer lugar
 da janela. F1 abre esta lista dentro do programa.
 
-DECK A (mão esquerda)
+DECK A
 Ctrl+L: carregar faixa no Deck A (botão Deck A)
 Q: Play A, tocar ou pausar
 W: Cue A, como num CDJ (veja "Novidades da 0.18").
-A: voltar 5 segundos
-S: avançar 5 segundos
 D: falar o status do deck
-Shift+D: pré-escuta do Deck A no fone (On / Off)
-Z: diminuir o tempo em 0,1%
-X: aumentar o tempo em 0,1%
-Shift+X: tempo de volta ao original (pitch zero)
-Shift+Q: tirar o disco do Deck A (só com o deck parado)
+Ctrl+H: pré-escuta do Deck A no fone (On / Off)
+Ctrl+U: tirar o disco do Deck A (só com o deck parado)
+Avançar, voltar, tempo e sync ficam nos modos Avanço, BPM e Sync (abaixo).
 
-DECK B (mão direita)
+DECK B
 Alt+L: carregar faixa no Deck B (botão Deck B)
 P: Play B, tocar ou pausar
 O: Cue B
-J: voltar 5 segundos
-K: avançar 5 segundos
 L: falar o status do deck
-Shift+L: pré-escuta do Deck B no fone (On / Off)
-N: diminuir o tempo em 0,1%
-M: aumentar o tempo em 0,1%
-Shift+N: tempo de volta ao original (pitch zero)
-Shift+P: tirar o disco do Deck B (só com o deck parado)
+Alt+H: pré-escuta do Deck B no fone (On / Off)
+Alt+U: tirar o disco do Deck B (só com o deck parado)
 
 EFEITOS
 Os efeitos ficam no modo Efeitos do teclado (veja abaixo).
@@ -116,14 +107,18 @@ Os botões de efeito na tela são para quem usa o mouse: eles ficam fora do Tab.
 O status do deck (D ou L) também fala os efeitos ligados.
 
 MODOS DO TECLADO (F11)
-Para as teclas não acabarem, a fileira de números com Ctrl ou Alt muda de
-função conforme o modo, como no MallMuzik.
+Para as teclas não acabarem, as teclas com Ctrl ou Alt mudam de função
+conforme o modo, como no MallMuzik.
 F11: próximo modo. Shift+F11: modo anterior. Ctrl+F11: fala o modo atual.
-Os modos são, nesta ordem: Loop, Hot Cue, Sampler, Equalizador, Efeitos e
-Volume. O CAF-DJ sempre abre no modo Efeitos.
-Em todos os modos: Ctrl+número age no Deck A e Alt+número no Deck B.
-Os números sozinhos não fazem nada: um dedo escapando não liga efeito nem
-muda o volume.
+Os modos são, nesta ordem: Loop, Hot Cue, Sampler, Equalizador, Efeitos,
+Volume, BPM, Avanço e Sync. O CAF-DJ sempre abre no modo Efeitos.
+Atalhos diretos para os modos (como no MallMuzik): Shift+S Sampler,
+Shift+L Loop, Shift+B BPM, Shift+V Volume, Shift+H Hot Cue,
+Shift+Q Equalizador, Shift+E Efeitos, Shift+A Avanço.
+Ao trocar de modo, o CAF-DJ fala só o nome: "Efeitos", "Volume", "BPM".
+Em todos os modos: Ctrl age no Deck A e Alt no Deck B.
+Os números e letras sozinhos não mudam o som: um dedo escapando não liga
+efeito nem muda o volume.
 
 Modo Loop (precisa do BPM; com o Quantize ligado, começa na batida):
   1 = loop de 1 batida, 2 = 2 batidas, 3 = Loop In e, no segundo toque,
@@ -132,8 +127,9 @@ Modo Loop (precisa do BPM; com o Quantize ligado, começa na batida):
   9 = dobro do loop ligado, 0 = sai do loop. A mesma tecla de novo também
   sai do loop. Se o loop não cair certo na batida, analise o BPM de novo
   (Ctrl+Shift+B).
-Modo Hot Cue: 1 a 9 e 0 = hot cues 1 a 10. Vazio marca ("Hot cue 1 A
-  marcado"), marcado pula. Com Shift junto (Ctrl+Shift ou Alt+Shift), apaga.
+Modo Hot Cue: 1 a 9 e 0 = hot cues 1 a 10. Vazio marca ("Marcado 3");
+  marcado pula para o ponto e já toca (mesmo com o deck parado). Com Shift
+  junto (Ctrl+Shift ou Alt+Shift), apaga ("Apagado 3").
   Os hot cues 1 a 8 são os mesmos dos pads da controladora; o 9 e o 10 são
   só do teclado.
 Modo Sampler: Ctrl+1 a Ctrl+8 tocam os pads (veja Sampler pelo teclado).
@@ -154,6 +150,16 @@ Modo Efeitos: 1 = Filtro LP, 2 = Filtro HP (tira o grave, som de radinho),
 Modo Volume: Ctrl+1 e Ctrl+2 = diminuir e aumentar o volume A;
   Ctrl+9 e Ctrl+0 = diminuir e aumentar o volume B (Alt+1 e Alt+2 também
   mudam o B).
+Modo BPM: Ctrl+A aumenta e Ctrl+B baixa o tempo do Deck A (0,1% por
+  toque); Ctrl+0 volta o tempo ao original. Alt+A, Alt+B e Alt+0 no Deck B.
+  Ctrl+8 e Ctrl+9 (Alt no B): metade e dobro do BPM detectado, quando a
+  análise pegou a metade ou o dobro do andamento.
+  No modo BPM, o Ctrl+B baixa o tempo; para o metrônomo, troque de modo.
+Modo Avanço: Ctrl+A avança 5 segundos, Ctrl+V volta 5 segundos, Ctrl+0 vai
+  para o início da faixa (como o Shift+Cue da controladora). Alt no Deck B.
+Modo Sync: Ctrl+S = Sync A (o Deck A acompanha o BPM e a batida do B);
+  Alt+S = Sync B. Ctrl+D desliga o sync do deck que está tocando: o tempo
+  volta ao original em 4 segundos, devagar, sem tranco na música.
 
 BACKSPIN
 Ctrl+E: backspin no Deck A
@@ -215,19 +221,16 @@ Ctrl+B: metrônomo do deck que está tocando (On / Off). Um "tic" no
     fone em cada batida do grid, mais agudo no primeiro tempo do compasso. O
     público não ouve. Sem saída de fone, ele vai para as caixas, e o CAF-DJ
     avisa.
-Shift+F e Shift+B: BPM pela metade. Alt+F e Alt+B: BPM em dobro (quando a
-    detecção pegou o dobro ou a metade do andamento).
+Metade e dobro do BPM: no modo BPM, Ctrl+8 e Ctrl+9 (Alt no Deck B).
 AJUSTE FINO DO GRID (para cegos, de ouvido): ligue o metrônomo e ouça o "tic"
     contra o bumbo no fone. Se o tic vier antes do bumbo, atrase o grid; se vier
     depois, adiante. Alt+Z adianta e Alt+X atrasa o grid do Deck A, 5
     milissegundos por toque; Alt+N e Alt+M fazem o mesmo no Deck B (as mesmas
     teclas do tempo, com Alt). O CAF-DJ fala o total ("Grid A, 15
     milissegundos mais cedo").
-R: Sync A, o Deck A acompanha o BPM do Deck B. U: Sync B, o B acompanha o A.
+Sync: no modo Sync, Ctrl+S (Deck A acompanha o B) e Alt+S (B acompanha o A).
     Se a diferença for grande (64 com 128, por exemplo), ele usa o dobro ou a
-    metade. Por enquanto o Sync iguala o andamento; alinhar a batida vem na
-    próxima etapa. O fader de tempo agora tem passos de 0,01%, para o Sync
-    acertar o BPM.
+    metade. O fader de tempo tem passos de 0,01%, para o Sync acertar o BPM.
 Na FLX4: BEAT SYNC faz o Sync; Shift+BEAT SYNC volta o tempo ao original
     (0%). Na Numark e na Hercules: o botão Sync. No Mappers há também Tap, Sync,
     Tempo no original, Tirar a faixa do deck, Metrônomo, BPM
@@ -501,6 +504,25 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.39:
+- Modos novos: BPM (Ctrl+A aumenta, Ctrl+B baixa, Ctrl+0 tempo original),
+  Avanço (Ctrl+A avança, Ctrl+V volta, Ctrl+0 início da faixa) e Sync
+  (Ctrl+S, Alt+S; Ctrl+D desliga o sync do deck que está tocando, com o
+  tempo voltando devagar). Alt nas mesmas teclas é o Deck B.
+- Atalhos diretos para os modos: Shift+S, Shift+L, Shift+B, Shift+V,
+  Shift+H, Shift+Q, Shift+E e Shift+A.
+- Ao trocar de modo, fala só o nome ("Efeitos", e não "Modo Efeitos").
+- Hot cue pelo teclado: o hot cue marcado já toca, mesmo com o deck parado.
+  Ao marcar, fala só "Marcado 3"; ao apagar, "Apagado 3".
+- MUDOU (sem atalhos repetidos): saíram A, S, J e K (avançar e voltar),
+  Z, X, N e M (tempo), Shift+X e Shift+N (tempo original), R e U (sync),
+  Shift+F, Shift+B, Alt+F e Alt+B (metade e dobro do BPM). Agora estão nos
+  modos Avanço, BPM e Sync.
+- MUDOU: pré-escuta no fone agora é Ctrl+H (A) e Alt+H (B), e tirar o disco
+  é Ctrl+U (A) e Alt+U (B), como no MallMuzik. Shift+D, Shift+L, Shift+Q e
+  Shift+P saíram (Shift+L e Shift+Q agora levam aos modos Loop e
+  Equalizador).
 
 Novidades da 0.38:
 - Filtro LP e Filtro HP chegam e saem devagar, em 2 segundos, como girar o
