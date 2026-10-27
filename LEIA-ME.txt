@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.40 - protótipo
+Versão 0.41 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -504,6 +504,20 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.41:
+- Load duas vezes (doubles): o primeiro toque não carrega nem abre mais o
+  Explorer. Um toque simples agora carrega um instantinho depois (menos de
+  meio segundo), o tempo de ver se vem o segundo toque.
+- Controladora muda ao abrir (luz acesa, som saindo, mas os botões sem
+  resposta): o CAF-DJ reabre a porta da mesa aos 5, 15 e 30 segundos e depois
+  a cada minuto, até chegar o primeiro comando. Antes era uma vez só.
+- Tirar o cabo não manda mais mensagens para a porta que sumiu (podia prender
+  a tela).
+- Registro de travamentos: quando a tela fica parada, o CAF-DJ anota a hora,
+  quanto tempo e o que estava fazendo (abrir a placa de som, abrir ou fechar
+  a controladora) no arquivo lentidao.txt, na pasta %APPDATA%\CAF-DJ. O
+  Shift+F2 também fala a última vez.
 
 Novidades da 0.40:
 - Metrônomo: no modo BPM, Ctrl+M (Deck A) e Alt+M (Deck B). O Ctrl+B fora

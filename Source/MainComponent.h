@@ -107,6 +107,7 @@ namespace cafdj
         double smartFromBpm = 0.0, smartToBpm = 0.0, smartScale = 1.0;
         int tapDeck = -1;
         double lastTapMs = 0.0;
+        double lastTimerMs = 0.0;           // para notar quando a tela fica parada (lentidao.txt)
         int timerTicks = 0;
 
         // Diagnostico do audio (Shift+F2): quanto cada bloco leva e se a placa ficou esperando.

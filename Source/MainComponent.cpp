@@ -1,6 +1,7 @@
 #include "AudioFormats.h"
 #include "MainComponent.h"
 #include "KeyModes.h"
+#include "SlowLog.h"
 #include "Speech.h"
 #include "Dialogs.h"
 #include "Platform.h"
@@ -460,6 +461,10 @@ juce::String MainComponent::audioDiagnosis (bool reset)
     if (controller != nullptr && controller->userMappingCount() > 0)
         s << T (" Atenção: ") << controller->userMappingCount()
           << T (" controles da controladora estão com mapeamento seu, na seção Mappers do Config.");
+
+    // A tela ficou parada (travou) em algum momento?
+    if (SlowLog::last().isNotEmpty())
+        s << T (" A tela ficou parada às ") << SlowLog::last() << T (". Detalhes em lentidao.txt.");
 
     // Guarda tambem num arquivo, para mandar junto com o relato.
     auto log = Settings::dataFolder().getChildFile ("diagnostico.txt");
@@ -1039,7 +1044,11 @@ void MainComponent::checkPreferredCard()
             return;
 
         const juce::ScopedValueSetter<bool> guard (safe->restoringDevice, true);
-        const auto name = AudioMemory::restorePreferred (safe->deviceManager);
+        juce::String name;
+        {
+            const SlowLog::Scope slow ("abrir a placa de som");
+            name = AudioMemory::restorePreferred (safe->deviceManager);
+        }
 
         // A placa de uma controladora nao precisa de aviso: a controladora ja avisou que foi conectada.
         // Os detalhes (driver, taxa, buffer) ficam no Shift+F2 e na secao Audio.
@@ -1050,6 +1059,21 @@ void MainComponent::checkPreferredCard()
 
 void MainComponent::timerCallback()
 {
+    // A tela ficou parada? (o timer deveria chegar 16 vezes por segundo)
+    {
+        const double now = juce::Time::getMillisecondCounterHiRes();
+
+        if (lastTimerMs > 0.0 && now - lastTimerMs > 1500.0)
+        {
+            const double ms = now - lastTimerMs;
+            SlowLog::write ("tela parada (a janela nao respondeu)", ms);
+            SlowLog::last() = juce::Time::getCurrentTime().formatted ("%H:%M") + ", "
+                              + juce::String (ms / 1000.0, 1).replaceCharacter ('.', ',') + T (" segundos");
+        }
+
+        lastTimerMs = now;
+    }
+
     // Atraso da placa, para o tap cair na batida que o DJ ouviu.
     if (auto* device = deviceManager.getCurrentAudioDevice())
         if (device->getCurrentSampleRate() > 0.0)

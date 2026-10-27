@@ -1,4 +1,5 @@
 #include "Controller.h"
+#include "SlowLog.h"
 #include "Settings.h"
 #include "Speech.h"
 
@@ -60,6 +61,8 @@ ControllerHub::~ControllerHub()
 //==============================================================================
 void ControllerHub::scanDevices()
 {
+    const SlowLog::Scope slow ("procurar controladoras");
+
     // Outras controladoras (Numark, Hercules e as que tem mapeamento do usuario).
     {
         const auto available = juce::MidiInput::getAvailableDevices();
@@ -217,6 +220,7 @@ void ControllerHub::timerCallback()
     for (auto& m : messages)
         handle (m.first, m.second);
 
+    runPendingLoads();
     ++ticks;
 
     if (input != nullptr && ticks % (200 / timerMs) == 0)
@@ -1067,20 +1071,43 @@ void ControllerHub::loadButton (int deck, bool pressed, DeviceState& st)
     if (held >= 500.0)
     {
         st.lastLoadAt[deck] = -1.0;
+        st.pendingLoadAt[deck] = -1.0;
         if (act.unload) act.unload (deck);
         return;
     }
 
     // Dois toques rapidos seguidos: copia a faixa do outro deck ("doubles", como no VirtualDJ).
-    if (st.lastLoadAt[deck] >= 0.0 && now - st.lastLoadAt[deck] < 450.0)
+    // O primeiro toque ainda nao carregou nada (nem abriu o Explorer): ele espera para ver se vem o segundo.
+    if (st.lastLoadAt[deck] >= 0.0 && now - st.lastLoadAt[deck] < doubleTapMs)
     {
         st.lastLoadAt[deck] = -1.0;
+        st.pendingLoadAt[deck] = -1.0;
         if (act.cloneDeck) act.cloneDeck (deck);
         return;
     }
 
     st.lastLoadAt[deck] = now;
-    if (act.load) act.load (deck);
+    st.pendingLoadAt[deck] = now;
+}
+
+void ControllerHub::runPendingLoads()
+{
+    auto run = [this] (DeviceState& st)
+    {
+        for (int d = 0; d < 2; ++d)
+        {
+            if (st.pendingLoadAt[d] >= 0.0 && nowMs() - st.pendingLoadAt[d] >= doubleTapMs)
+            {
+                st.pendingLoadAt[d] = -1.0;
+                if (act.load) act.load (d);
+            }
+        }
+    };
+
+    run (flx4State);
+
+    for (auto& o : others)
+        run (o->state);
 }
 
 void ControllerHub::volumeMoved (int deck, double v, bool quiet, DeviceState& st)
@@ -1111,7 +1138,10 @@ void ControllerHub::reopenSilentInputs()
 {
     for (auto& o : others)
     {
-        if (o->simulated || o->reopened || o->input == nullptr || nowMs() - o->openedAt < 5000.0)
+        // A mesa so manda mensagens quando o DJ mexe nela. Enquanto nada chegou, a porta pode estar
+        // "muda" (o Windows ligou a porta antes da mesa ficar pronta): reabre aos 5 s, 15 s, 30 s e
+        // depois a cada minuto, ate a primeira mensagem chegar. Reabrir uma porta sem uso nao atrapalha nada.
+        if (o->simulated || o->reopened || o->input == nullptr)
             continue;
 
         auto it = midiStats.find (o->name);
@@ -1122,7 +1152,14 @@ void ControllerHub::reopenSilentInputs()
             continue;
         }
 
-        o->reopened = true;
+        static constexpr double waits[] = { 5000.0, 15000.0, 30000.0 };
+        const double wait = o->reopenCount < 3 ? waits[o->reopenCount] : 30000.0 + 60000.0 * (o->reopenCount - 2);
+
+        if (nowMs() - o->openedAt < wait)
+            continue;
+
+        ++o->reopenCount;
+        const SlowLog::Scope slow ("reabrir a porta muda da controladora " + o->name);
 
         for (auto& d : juce::MidiInput::getAvailableDevices())
         {
@@ -1183,6 +1220,8 @@ const MapEntry* ControllerHub::findEntry (const std::vector<MapEntry>& map, int 
 
 void ControllerHub::openOther (const juce::MidiDeviceInfo& info)
 {
+    const SlowLog::Scope slow ("abrir a controladora " + info.name);
+
     auto dev = std::make_unique<OtherDevice>();
     dev->name = info.name;
     dev->model = ControllerMap::knownModel (info.name);
@@ -1279,10 +1318,14 @@ void ControllerHub::openOther (const juce::MidiDeviceInfo& info)
 
 void ControllerHub::closeOther (OtherDevice& dev, bool speak)
 {
+    const SlowLog::Scope slow ("fechar a controladora " + dev.name);
+
     if (dev.input != nullptr)
         dev.input->stop();
 
-    if (dev.output != nullptr)
+    // Apaga as luzes so se a mesa ainda estiver ligada (speak = false: o DJ pediu para reconectar).
+    // Com o cabo tirado, mandar mensagem para a porta que sumiu pode prender a tela.
+    if (dev.output != nullptr && ! speak)
         for (auto& l : dev.lights)
             dev.output->sendMessageNow (juce::MidiMessage ((juce::uint8) l.status, (juce::uint8) l.data1, (juce::uint8) 0));
 

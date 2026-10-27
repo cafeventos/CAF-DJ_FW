@@ -117,6 +117,10 @@ namespace cafdj
         // e as falas pendentes ditas na hora.
         void simulateMessage (const juce::String& deviceName, const juce::MidiMessage&);
         void flushSpeechForTests();
+        /** Carrega a faixa dos toques simples no Load que ja esperaram o segundo toque (o timer chama;
+            os testes tambem). */
+        void runPendingLoads();
+        static constexpr double doubleTapMs = 450.0;
         /** Quantos controles das controladoras conectadas estao com mapeamento do usuario. */
         int userMappingCount() const;
         /** Para o diagnostico (Shift+F2): o que cada entrada MIDI mandou e se o CAF-DJ reconheceu. */
@@ -141,6 +145,7 @@ namespace cafdj
             double eqBefore[2][3] = { { 0.5, 0.5, 0.5 }, { 0.5, 0.5, 0.5 } };
             double loadDownAt[2] = { -1.0, -1.0 };     // quando o Load foi apertado (segurar = tirar a faixa)
             double lastLoadAt[2] = { -1.0, -1.0 };     // ultimo Load rapido (dois seguidos = copiar o outro deck)
+            double pendingLoadAt[2] = { -1.0, -1.0 };  // toque simples esperando para ver se vem o segundo
             double lastVolume[2] = { -1.0, -1.0 };     // fader start: onde o fader de volume estava (-1 = ainda nao sabe)
         };
 
@@ -157,7 +162,8 @@ namespace cafdj
             DeviceState state;
             bool simulated = false;         // criada pelos testes, sem cabo
             double openedAt = 0.0;
-            bool reopened = false;          // ja foi reaberta uma vez por estar muda
+            bool reopened = false;          // ja recebeu mensagem: nao precisa mais reabrir
+            int reopenCount = 0;            // quantas vezes foi reaberta por estar muda
         };
 
         /** Depois do boot, o Windows as vezes entrega uma entrada MIDI "muda" (so volta religando o cabo).

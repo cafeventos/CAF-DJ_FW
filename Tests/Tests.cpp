@@ -354,6 +354,10 @@ public:
             hub.simulateMessage (device, loadA);
             expect (rec.calls.isEmpty(), device + ": carregou antes de soltar: " + rec.text());
             hub.simulateMessage (device, releaseA);
+            hub.runPendingLoads();
+            expect (rec.calls.isEmpty(), device + ": o toque simples deveria esperar o segundo toque: " + rec.text());
+            juce::Thread::sleep ((int) ControllerHub::doubleTapMs + 50);
+            hub.runPendingLoads();
             expect (rec.calls == juce::StringArray ({ "carregar 0" }), device + ", toque rapido: " + rec.text());
 
             rec.calls.clear();
@@ -375,9 +379,13 @@ public:
             hub.simulateMessage (device, down);
             hub.simulateMessage (device, up);
             juce::Thread::sleep (150);
+            hub.runPendingLoads();
             hub.simulateMessage (device, down);
             hub.simulateMessage (device, up);
-            expect (rec.calls == juce::StringArray ({ "carregar 1", "copiar 1" }), device + ": " + rec.text());
+            juce::Thread::sleep ((int) ControllerHub::doubleTapMs + 50);
+            hub.runPendingLoads();
+            // So copia: o primeiro toque nao carrega nem abre o Explorer.
+            expect (rec.calls == juce::StringArray ({ "copiar 1" }), device + ": " + rec.text());
         }
 
         beginTest ("DDJ-FLX4: Shift + BEAT esquerda analisa o BPM de novo");
