@@ -823,7 +823,7 @@ ConfigPanel::EffectsPage::EffectsPage()
     startBox.onClick = [this] { Settings::setStartAtSound (startBox.getToggleState()); };
     addAndMakeVisible (startBox);
 
-    infoLabel.setText (T ("Efeitos: Filtro, Eco e Reverb. Equalizador: agudo, médio e grave.\n")
+    infoLabel.setText (T ("Efeitos: Filtro LP, Eco, Reverb, Filtro HP, Flanger, Phaser e Loop Out. Equalizador: agudo, médio e grave.\n")
                        + T ("Vale para o Deck A e para o Deck B. Espaço marca e desmarca."), juce::dontSendNotification);
     infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
     infoLabel.setJustificationType (juce::Justification::topLeft);

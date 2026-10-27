@@ -85,6 +85,11 @@ namespace cafdj
         bool hasPhonesOutput() const;
         /** O deck que esta tocando (com os dois tocando, o que mais se ouve nas caixas); -1 = nenhum. */
         int playingDeck();
+        // Modos da fileira de numeros (F11): Loop, Hot Cue, Sampler, Equalizador, Efeitos.
+        int keyMode = 2;
+        void changeKeyMode (int direction);
+        /** Ctrl/Alt + numero no modo atual. Devolve false se a tecla nao for do modo. */
+        bool handleModeKey (int digit, const juce::ModifierKeys&);
         std::array<bool, 8> keyPadDown {};     // Ctrl+1 a Ctrl+8 segurados (modo Segurar do sampler)
         /** Quantize do sampler: segundos ate a proxima batida da faixa que esta tocando (-1 = nenhuma). */
         double secondsToNextBeat();

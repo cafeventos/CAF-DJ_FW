@@ -7,6 +7,7 @@ namespace
 {
     constexpr double filterCutoffHz  = 500.0;
     constexpr double filterQ         = 1.4;
+    constexpr double highPassHz      = 1200.0;   // Filtro HP: tira o grave e boa parte do medio-grave
     constexpr float  echoFeedback    = 0.45f;
     constexpr float  echoLevel       = 0.55f;
     constexpr float  reverbLevel     = 0.32f;   // mais suave que antes (era 0.6)
@@ -34,9 +35,13 @@ juce::String DeckEffects::nameOf (Effect e)
 {
     switch (e)
     {
-        case filter:     return T ("Filtro");
+        case filter:     return T ("Filtro LP");
         case echo:       return T ("Eco");
         case reverb:     return T ("Reverb");
+        case highPass:   return T ("Filtro HP");
+        case flanger:    return T ("Flanger");
+        case phaser:     return T ("Phaser");
+        case loopOut:    return T ("Loop Out");
         case numEffects: break;
     }
 
@@ -185,6 +190,7 @@ void DeckEffects::resetState()
     for (int ch = 0; ch < 2; ++ch)
     {
         lowPass[ch].reset();
+        highPassFilter[ch].reset();
         sweepFilter[ch].reset();
 
         for (auto* f : { &lowLP[ch], &lowHP[ch], &highLP[ch], &highHP[ch], &alignLP[ch], &alignHP[ch] })
@@ -199,6 +205,8 @@ void DeckEffects::resetState()
     delayBuffer.clear();
     history.clear();
     reverbFx.reset();
+    flangerFx.reset();
+    phaserFx.reset();
 }
 
 void DeckEffects::prepareToPlay (int samplesPerBlockExpected, double newSampleRate)
@@ -210,6 +218,8 @@ void DeckEffects::prepareToPlay (int samplesPerBlockExpected, double newSampleRa
     {
         lowPass[ch].setCoefficients (juce::IIRCoefficients::makeLowPass (sampleRate, filterCutoffHz, filterQ));
         lowPass[ch].reset();
+        highPassFilter[ch].setCoefficients (juce::IIRCoefficients::makeHighPass (sampleRate, highPassHz, filterQ));
+        highPassFilter[ch].reset();
 
         const auto lp250 = juce::IIRCoefficients::makeLowPass  (sampleRate, lowSplitHz, 0.7071);
         const auto hp250 = juce::IIRCoefficients::makeHighPass (sampleRate, lowSplitHz, 0.7071);
@@ -240,9 +250,31 @@ void DeckEffects::prepareToPlay (int samplesPerBlockExpected, double newSampleRa
     reverbFx.setSampleRate (sampleRate);
     reverbFx.reset();
 
+    // Flanger: atraso curto (1 a ~4 ms) que vai e volta devagar, com realimentacao.
+    maxFxBlock = juce::jmax (samplesPerBlockExpected, 512) * 2;
+    const juce::dsp::ProcessSpec spec { sampleRate, (juce::uint32) maxFxBlock, 2 };
+    flangerFx.prepare (spec);
+    flangerFx.setRate (0.25f);
+    flangerFx.setDepth (0.35f);
+    flangerFx.setCentreDelay (2.0f);
+    flangerFx.setFeedback (0.6f);
+    flangerFx.setMix (0.5f);
+
+    // Phaser: varre de ~300 Hz a ~3 kHz, meio rapido.
+    phaserFx.prepare (spec);
+    phaserFx.setRate (0.5f);
+    phaserFx.setDepth (0.8f);
+    phaserFx.setCentreFrequency (1000.0f);
+    phaserFx.setFeedback (0.6f);
+    phaserFx.setMix (0.5f);
+
     // Rampas para ligar, desligar e mudar o EQ sem estalos.
-    for (auto* s : { &filterMix, &echoSend, &reverbSend })
+    for (auto* s : { &filterMix, &echoSend, &reverbSend, &highPassMix, &flangerMix, &phaserMix })
         s->reset (sampleRate, 0.03);
+
+    highPassMix.setCurrentAndTargetValue (isOn (highPass) ? 1.0f : 0.0f);
+    flangerMix.setCurrentAndTargetValue (isOn (flanger) ? 1.0f : 0.0f);
+    phaserMix.setCurrentAndTargetValue (isOn (phaser) ? 1.0f : 0.0f);
 
     filterMix.setCurrentAndTargetValue (isOn (filter) ? 1.0f : 0.0f);
     echoSend.setCurrentAndTargetValue (isOn (echo) ? 1.0f : 0.0f);
@@ -368,6 +400,77 @@ void DeckEffects::processBackspin (juce::AudioBuffer<float>& buffer, int start, 
 }
 
 //==============================================================================
+void DeckEffects::processLoopOut (juce::AudioBuffer<float>& buffer, int start, int n, int channels)
+{
+    // Ligado: desce ate o silencio no tempo pedido. Desligado: volta ao volume cheio em 30 ms.
+    const bool on = isOn (loopOut);
+
+    if (! on && loopOutGain >= 1.0f)
+    {
+        loopOutSilent.store (false);
+        return;
+    }
+
+    const float down = 1.0f / (float) juce::jmax (1.0, loopOutSeconds.load() * sampleRate);
+    const float up = 1.0f / (float) (0.03 * sampleRate);
+
+    for (int i = 0; i < n; ++i)
+    {
+        loopOutGain = on ? juce::jmax (0.0f, loopOutGain - down) : juce::jmin (1.0f, loopOutGain + up);
+
+        // Curva de volume (ao quadrado): soa como um fader descendo, sem "cair" no fim.
+        const float g = loopOutGain * loopOutGain;
+
+        for (int ch = 0; ch < channels; ++ch)
+            buffer.getWritePointer (ch, start)[i] *= g;
+    }
+
+    loopOutSilent.store (on && loopOutGain <= 0.0f);
+}
+
+template <typename Fx>
+void DeckEffects::processModulation (Fx& fx, juce::SmoothedValue<float>& mix, Effect which,
+                                     juce::AudioBuffer<float>& buffer, int start, int n, int channels)
+{
+    mix.setTargetValue (isOn (which) ? depth[which].load() : 0.0f);
+
+    if (! mix.isSmoothing() && mix.getTargetValue() <= 0.0f)
+    {
+        // Desligado: nada a fazer. Ao ligar de novo, comeca do zero (sem resto do som antigo).
+        if (mix.getCurrentValue() <= 0.0f && wasModulating[which])
+        {
+            fx.reset();
+            wasModulating[which] = false;
+        }
+
+        return;
+    }
+
+    wasModulating[which] = true;
+
+    for (int ch = 0; ch < 2; ++ch)
+        scratch.copyFrom (ch, 0, buffer, juce::jmin (ch, channels - 1), start, n);
+
+    juce::dsp::AudioBlock<float> block (scratch.getArrayOfWritePointers(), 2, 0, (size_t) n);
+
+    for (int done = 0; done < n; done += maxFxBlock)
+    {
+        auto part = block.getSubBlock ((size_t) done, (size_t) juce::jmin (maxFxBlock, n - done));
+        fx.process (juce::dsp::ProcessContextReplacing<float> (part));
+    }
+
+    for (int i = 0; i < n; ++i)
+    {
+        const float m = mix.getNextValue();
+
+        for (int ch = 0; ch < channels; ++ch)
+        {
+            auto* out = buffer.getWritePointer (ch, start);
+            out[i] = out[i] * (1.0f - m) + scratch.getSample (ch, i) * m;
+        }
+    }
+}
+
 void DeckEffects::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
 {
     auto& buffer = *info.buffer;
@@ -483,6 +586,38 @@ void DeckEffects::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
         }
     }
 
+    // --- Filtro HP (passa-alta, mesma ideia do Filtro LP) ---
+    highPassMix.setTargetValue (isOn (highPass) ? depth[highPass].load() : 0.0f);
+
+    if (highPassMix.isSmoothing() || highPassMix.getTargetValue() > 0.0f)
+    {
+        for (int ch = 0; ch < channels; ++ch)
+        {
+            scratch.copyFrom (ch, 0, buffer, ch, start, n);
+            highPassFilter[ch].processSamples (scratch.getWritePointer (ch), n);
+        }
+
+        for (int i = 0; i < n; ++i)
+        {
+            const float m = highPassMix.getNextValue();
+
+            for (int ch = 0; ch < channels; ++ch)
+            {
+                auto* out = buffer.getWritePointer (ch, start);
+                out[i] = out[i] * (1.0f - m) + scratch.getSample (ch, i) * m;
+            }
+        }
+    }
+    else
+    {
+        for (int ch = 0; ch < 2; ++ch)
+            highPassFilter[ch].reset();
+    }
+
+    // --- Flanger e Phaser ---
+    processModulation (flangerFx, flangerMix, flanger, buffer, start, n, channels);
+    processModulation (phaserFx,  phaserMix,  phaser,  buffer, start, n, channels);
+
     // --- Eco (o retorno continua mesmo depois de desligar, sumindo aos poucos) ---
     {
         int w = delayWrite;
@@ -522,5 +657,8 @@ void DeckEffects::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
         for (int ch = 0; ch < channels; ++ch)
             buffer.addFrom (ch, start, scratch, ch, 0, n, reverbLevel * depth[reverb].load());
     }
+
+    // --- Loop Out (por ultimo: o fade leva junto o eco e o reverb) ---
+    processLoopOut (buffer, start, n, channels);
 }
 }

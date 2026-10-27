@@ -1,0 +1,164 @@
+#pragma once
+
+#include <JuceHeader.h>
+#include "Speech.h"
+
+namespace cafdj
+{
+    /** Modos da fileira de numeros do teclado (F11 avanca, Shift+F11 volta, Ctrl+F11 diz o modo atual).
+
+        Em todos os modos: Ctrl+numero = Deck A, Alt+numero = Deck B.
+        Os numeros sozinhos (volume e efeitos rapidos) nao mudam com o modo.
+
+        Loop:        1 = 1 batida, 2 = 2 batidas, 3 = Loop In / Loop Out, 4 = 1 compasso, 5 = 2 compassos,
+                     6 = 4 compassos, 7 = Reloop, 8 = metade, 9 = dobro, 0 = sai do loop.
+        Hot Cue:     1 a 0 = hot cues 1 a 10 (vazio marca, marcado pula). Com Shift junto, apaga.
+        Sampler:     Ctrl+1 a 8 = pads (Ctrl+Shift = Shift + pad); Alt+0 = tom do sampler original.
+        Equalizador: 1 e 2 = agudo menos e mais, 3 e 4 = medio, 5 e 6 = grave, 0 = EQ zerado.
+        Efeitos:     1 = Filtro LP, 2 = Filtro HP, 3 = Eco, 4 = Reverb, 5 = Flanger, 6 = Phaser,
+                     7 = Loop Out, 0 = desliga os efeitos do deck.
+
+        A logica fica aqui, separada da janela, para os testes automaticos. */
+    namespace KeyModes
+    {
+        enum Mode { loop = 0, hotCue, sampler, eq, effects, count };
+
+        inline juce::String name (int mode)
+        {
+            switch (mode)
+            {
+                case loop:    return "Loop";
+                case hotCue:  return "Hot Cue";
+                case sampler: return "Sampler";
+                case eq:      return T ("Equalizador");
+                case effects: return "Efeitos";
+                default:      break;
+            }
+
+            return {};
+        }
+
+        /** Proximo modo (direction = 1) ou anterior (-1), dando a volta. */
+        inline int step (int mode, int direction)
+        {
+            const int m = juce::isPositiveAndBelow (mode, (int) count) ? mode : (int) sampler;
+            return (m + direction + (int) count) % (int) count;
+        }
+
+        struct Command
+        {
+            enum Kind
+            {
+                none,           // nao e do modo: segue para os outros atalhos
+                swallow,        // tecla do modo sem funcao: nao faz nada (e nao vai para o Windows)
+                beatLoop, loopInOut, reloop, loopHalf, loopDouble, exitLoop,
+                hotCue, hotCueErase,
+                eqNudge, eqReset,
+                effect, effectsOff,
+                samplerPitchReset
+            };
+
+            Kind kind = none;
+            int deck = 0;           // 0 = A, 1 = B
+            int param = 0;          // hot cue (0 a 9), banda do EQ, efeito
+            double amount = 0.0;    // batidas do loop, direcao do EQ
+
+            bool operator== (const Command& o) const
+            {
+                return kind == o.kind && deck == o.deck && param == o.param && juce::approximatelyEqual (amount, o.amount);
+            }
+        };
+
+        /** O que fazer com Ctrl/Alt (+ Shift) + numero (digit de 0 a 9) no modo dado. */
+        inline Command resolve (int mode, int digit, bool ctrl, bool alt, bool shift)
+        {
+            Command c;
+
+            // So Ctrl ou so Alt. Ctrl+Alt e o AltGr do teclado ABNT2 (¹, ², £...): fica com o Windows.
+            if (ctrl == alt || ! juce::isPositiveAndBelow (digit, 10))
+                return c;
+
+            c.deck = ctrl ? 0 : 1;
+
+            auto make = [&c] (Command::Kind k, int param = 0, double amount = 0.0)
+            {
+                c.kind = k;
+                c.param = param;
+                c.amount = amount;
+                return c;
+            };
+
+            switch (mode)
+            {
+                case loop:
+                    if (shift)
+                        return make (Command::swallow);
+
+                    switch (digit)
+                    {
+                        case 1: return make (Command::beatLoop, 0, 1.0);
+                        case 2: return make (Command::beatLoop, 0, 2.0);
+                        case 3: return make (Command::loopInOut);
+                        case 4: return make (Command::beatLoop, 0, 4.0);
+                        case 5: return make (Command::beatLoop, 0, 8.0);
+                        case 6: return make (Command::beatLoop, 0, 16.0);
+                        case 7: return make (Command::reloop);
+                        case 8: return make (Command::loopHalf);
+                        case 9: return make (Command::loopDouble);
+                        default: return make (Command::exitLoop);
+                    }
+
+                case hotCue:
+                    return make (shift ? Command::hotCueErase : Command::hotCue, digit == 0 ? 9 : digit - 1);
+
+                case sampler:
+                    // Ctrl+1 a 8 (com ou sem Shift) continuam com o codigo do sampler.
+                    if (alt && ! shift && digit == 0)
+                        return make (Command::samplerPitchReset);
+
+                    if (alt)
+                        return make (Command::swallow);
+
+                    return c;   // none
+
+                case eq:
+                    if (shift)
+                        return make (Command::swallow);
+
+                    if (digit == 0)
+                        return make (Command::eqReset);
+
+                    if (digit <= 6)
+                    {
+                        // Bandas na ordem do DeckEffects::Band: 0 agudo, 1 medio, 2 grave.
+                        const int band = (digit - 1) / 2;
+                        return make (Command::eqNudge, band, (digit % 2) == 1 ? -1.0 : 1.0);
+                    }
+
+                    return make (Command::swallow);
+
+                case effects:
+                {
+                    if (shift)
+                        return make (Command::swallow);
+
+                    if (digit == 0)
+                        return make (Command::effectsOff);
+
+                    // Numeros do DeckEffects::Effect: 0 filtro LP, 1 eco, 2 reverb, 3 filtro HP, 4 flanger, 5 phaser, 6 loop out.
+                    constexpr int fxForDigit[8] = { -1, 0, 3, 1, 2, 4, 5, 6 };
+
+                    if (digit <= 7)
+                        return make (Command::effect, fxForDigit[digit]);
+
+                    return make (Command::swallow);
+                }
+
+                default:
+                    break;
+            }
+
+            return c;
+        }
+    }
+}

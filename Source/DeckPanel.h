@@ -32,6 +32,10 @@ namespace cafdj
         void unload();
         void toggleEffect (DeckEffects::Effect);
         void nudgeEq (DeckEffects::Band, int direction);
+        /** EQ todo de volta ao 0 (modo Equalizador, tecla 0). */
+        void resetEq();
+        /** Desliga todos os efeitos deste deck (modo Efeitos, tecla 0). */
+        void effectsOff();
         void backspin();
 
         // Usados pela controladora: mudam sem falar e devolvem o texto para falar depois.
@@ -56,6 +60,14 @@ namespace cafdj
         void loopResize (double factor);
         /** Loop pelos pads. Com o Quantize dos loops ligado (e BPM conhecido), o valor e em batidas. */
         void autoLoop (double seconds);
+        /** Loop pelo teclado (modo Loop): sempre em batidas; precisa do BPM. A mesma tecla de novo sai do loop. */
+        void beatLoop (double beats);
+        /** Uma tecla so para o loop manual: o primeiro toque e o Loop In, o segundo o Loop Out. */
+        void loopInOut();
+        /** Liga de novo o ultimo loop (Reloop), sem desligar se ja estiver ligado. */
+        void reloopOnly();
+        /** Sai do loop (se houver um ligado). */
+        void exitLoop();
 
         // BPM e grid
         void speakBpm();
@@ -112,6 +124,9 @@ namespace cafdj
         void resized() override;
 
     private:
+        /** Loop Out ligando: cria o loop de 1 batida e acerta o tempo do fade. false = nao deu (deck parado). */
+        bool startLoopOut();
+        void finishLoopOut();
         void playStateChanged();
         void updatePlayButton();
         juce::String tempoText();

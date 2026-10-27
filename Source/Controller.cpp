@@ -15,7 +15,9 @@ namespace
 
     juce::String deckLetter (int deck)  { return deck == 0 ? "A" : "B"; }
 
-    const char* const fxNames[3] = { "Filtro", "Eco", "Reverb" };
+    // Mesma ordem do DeckEffects::Effect.
+    constexpr int numFx = 7;
+    const char* const fxNames[numFx] = { "Filtro LP", "Eco", "Reverb", "Filtro HP", "Flanger", "Phaser", "Loop Out" };
 
     // Pads dos dois decks: status 0x97 (Deck A) e 0x99 (Deck B); com SHIFT, 0x98 e 0x9A.
     constexpr int padStatus[2] = { 0x97, 0x99 };
@@ -855,7 +857,7 @@ void ControllerHub::handleBeatFx (int status, int note, int value)
         case 0x63:      // SELECT: proximo efeito
         case 0x64:      // SHIFT + SELECT: efeito anterior
         {
-            fxSelected = (fxSelected + (note == 0x63 ? 1 : 2)) % 3;
+            fxSelected = (fxSelected + (note == 0x63 ? 1 : numFx - 1)) % numFx;
             const bool on = act.isEffectOn && act.isEffectOn (beatFxDecks()[0], fxSelected);
             announce (juce::String ("Beat FX: ") + fxNames[fxSelected] + (on ? ", On" : ", Off"));
             break;
@@ -909,7 +911,7 @@ void ControllerHub::handleBeatFx (int status, int note, int value)
         {
             if (act.setEffect)
                 for (int d = 0; d < 2; ++d)
-                    for (int fx = 0; fx < 3; ++fx)
+                    for (int fx = 0; fx < numFx; ++fx)
                         act.setEffect (d, fx, false);
 
             announce (juce::String ("Efeitos Off"));
@@ -1422,7 +1424,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                 {
                     const bool on = ! act.isEffectOn (d, e.param);
                     act.setEffect (d, e.param, on);
-                    announce (juce::String (fxNames[e.param]) + ", " + L + (on ? ", On" : ", Off"));
+                    announce (juce::String (fxNames[juce::jlimit (0, numFx - 1, e.param)]) + ", " + L + (on ? ", On" : ", Off"));
                 }
                 break;
 
@@ -1434,7 +1436,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             case Act::effectsOff:
                 if (act.setEffect)
                     for (int dd = 0; dd < 2; ++dd)
-                        for (int fx = 0; fx < 3; ++fx)
+                        for (int fx = 0; fx < numFx; ++fx)
                             act.setEffect (dd, fx, false);
                 announce ("Efeitos Off");
                 break;

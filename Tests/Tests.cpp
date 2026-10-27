@@ -28,6 +28,8 @@
 #include "AutoCafPanel.h"
 #include "Library.h"
 #include "Sampler.h"
+#include "KeyModes.h"
+#include "DeckEffects.h"
 
 using namespace cafdj;
 
@@ -1818,6 +1820,307 @@ static M4aTests m4aTests;
 static QuantizeTests quantizeTests;
 static SyncTests syncTests;
 static KeyTests keyTests;
+
+//==============================================================================
+// 14. Modos do teclado (F11) e os efeitos novos
+//==============================================================================
+class KeyModeTests : public juce::UnitTest
+{
+public:
+    KeyModeTests() : juce::UnitTest ("Modos do teclado e efeitos novos", "CAF-DJ") {}
+
+    static juce::String describe (const KeyModes::Command& c)
+    {
+        return juce::String ((int) c.kind) + "/" + juce::String (c.deck) + "/" + juce::String (c.param) + "/" + juce::String (c.amount, 2);
+    }
+
+    void same (const KeyModes::Command& got, KeyModes::Command::Kind kind, int deck, int param, double amount, const juce::String& what)
+    {
+        KeyModes::Command want;
+        want.kind = kind;
+        want.deck = deck;
+        want.param = param;
+        want.amount = amount;
+        expect (got == want, what + ": veio " + describe (got) + ", esperado " + describe (want));
+    }
+
+    /** Toca 1 segundo de um tom pelo DeckEffects, com um efeito ligado (ou nenhum, fx = -1). */
+    static juce::AudioBuffer<float> render (int fx, double hz)
+    {
+        juce::ToneGeneratorAudioSource tone;
+        tone.setFrequency (hz);
+        tone.setAmplitude (0.5f);
+        DeckEffects effects (tone);
+        effects.prepareToPlay (512, 44100.0);
+
+        if (fx >= 0)
+            effects.setOn ((DeckEffects::Effect) fx, true);
+
+        juce::AudioBuffer<float> all (2, 44100);
+
+        for (int pos = 0; pos + 512 <= all.getNumSamples(); pos += 512)
+        {
+            juce::AudioSourceChannelInfo info (&all, pos, 512);
+            effects.getNextAudioBlock (info);
+        }
+
+        effects.releaseResources();
+        return all;
+    }
+
+    static float rms (const juce::AudioBuffer<float>& b, int from)
+    {
+        double sum = 0.0;
+        const int n = b.getNumSamples() - from;
+
+        for (int i = from; i < b.getNumSamples(); ++i)
+            sum += (double) b.getSample (0, i) * b.getSample (0, i);
+
+        return (float) std::sqrt (sum / juce::jmax (1, n));
+    }
+
+    void runTest() override
+    {
+        using C = KeyModes::Command;
+
+        beginTest ("F11 anda pelos modos na ordem e da a volta");
+        {
+            juce::StringArray names;
+            int m = KeyModes::sampler;
+
+            for (int i = 0; i < KeyModes::count; ++i)
+            {
+                m = KeyModes::step (m, 1);
+                names.add (KeyModes::name (m));
+            }
+
+            expectEquals (names.joinIntoString (", "), juce::String (T ("Equalizador, Efeitos, Loop, Hot Cue, Sampler")));
+            expectEquals (KeyModes::step (KeyModes::loop, -1), (int) KeyModes::effects, "Shift+F11 no Loop vai para Efeitos");
+            expectEquals (KeyModes::step (99, 0), (int) KeyModes::sampler, "modo invalido guardado vira Sampler");
+        }
+
+        beginTest ("Modo Loop: Ctrl = Deck A, Alt = Deck B, mesma ordem do MallMuzik");
+        same (KeyModes::resolve (KeyModes::loop, 1, true, false, false), C::beatLoop, 0, 0, 1.0, "Ctrl+1");
+        same (KeyModes::resolve (KeyModes::loop, 4, true, false, false), C::beatLoop, 0, 0, 4.0, "Ctrl+4 = 1 compasso");
+        same (KeyModes::resolve (KeyModes::loop, 6, false, true, false), C::beatLoop, 1, 0, 16.0, "Alt+6 = 4 compassos no B");
+        same (KeyModes::resolve (KeyModes::loop, 3, true, false, false), C::loopInOut, 0, 0, 0.0, "Ctrl+3");
+        same (KeyModes::resolve (KeyModes::loop, 7, false, true, false), C::reloop, 1, 0, 0.0, "Alt+7");
+        same (KeyModes::resolve (KeyModes::loop, 8, true, false, false), C::loopHalf, 0, 0, 0.0, "Ctrl+8");
+        same (KeyModes::resolve (KeyModes::loop, 9, true, false, false), C::loopDouble, 0, 0, 0.0, "Ctrl+9");
+        same (KeyModes::resolve (KeyModes::loop, 0, false, true, false), C::exitLoop, 1, 0, 0.0, "Alt+0");
+
+        beginTest ("Modo Hot Cue: 1 a 0 sao os hot cues 1 a 10; com Shift, apaga");
+        same (KeyModes::resolve (KeyModes::hotCue, 1, true, false, false), C::hotCue, 0, 0, 0.0, "Ctrl+1");
+        same (KeyModes::resolve (KeyModes::hotCue, 0, false, true, false), C::hotCue, 1, 9, 0.0, "Alt+0 = hot cue 10 do B");
+        same (KeyModes::resolve (KeyModes::hotCue, 3, true, false, true), C::hotCueErase, 0, 2, 0.0, "Ctrl+Shift+3");
+
+        beginTest ("Modo Sampler: Ctrl+numero fica com o sampler; Alt+0 = tom original");
+        same (KeyModes::resolve (KeyModes::sampler, 3, true, false, false), C::none, 0, 0, 0.0, "Ctrl+3");
+        same (KeyModes::resolve (KeyModes::sampler, 3, true, false, true), C::none, 0, 0, 0.0, "Ctrl+Shift+3");
+        same (KeyModes::resolve (KeyModes::sampler, 0, false, true, false), C::samplerPitchReset, 1, 0, 0.0, "Alt+0");
+        same (KeyModes::resolve (KeyModes::sampler, 5, false, true, false), C::swallow, 1, 0, 0.0, "Alt+5");
+
+        beginTest ("Modo Equalizador: pares de teclas para cada banda");
+        same (KeyModes::resolve (KeyModes::eq, 1, true, false, false), C::eqNudge, 0, DeckEffects::high, -1.0, "Ctrl+1 = agudo menos");
+        same (KeyModes::resolve (KeyModes::eq, 2, true, false, false), C::eqNudge, 0, DeckEffects::high, 1.0, "Ctrl+2 = agudo mais");
+        same (KeyModes::resolve (KeyModes::eq, 3, false, true, false), C::eqNudge, 1, DeckEffects::mid, -1.0, "Alt+3 = medio menos");
+        same (KeyModes::resolve (KeyModes::eq, 6, false, true, false), C::eqNudge, 1, DeckEffects::low, 1.0, "Alt+6 = grave mais");
+        same (KeyModes::resolve (KeyModes::eq, 0, true, false, false), C::eqReset, 0, 0, 0.0, "Ctrl+0");
+
+        beginTest ("Modo Efeitos: 1 LP, 2 HP, 3 Eco, 4 Reverb, 5 Flanger, 6 Phaser, 7 Loop Out, 0 desliga");
+        same (KeyModes::resolve (KeyModes::effects, 1, true, false, false), C::effect, 0, DeckEffects::filter, 0.0, "Ctrl+1");
+        same (KeyModes::resolve (KeyModes::effects, 2, true, false, false), C::effect, 0, DeckEffects::highPass, 0.0, "Ctrl+2");
+        same (KeyModes::resolve (KeyModes::effects, 3, false, true, false), C::effect, 1, DeckEffects::echo, 0.0, "Alt+3");
+        same (KeyModes::resolve (KeyModes::effects, 4, false, true, false), C::effect, 1, DeckEffects::reverb, 0.0, "Alt+4");
+        same (KeyModes::resolve (KeyModes::effects, 5, true, false, false), C::effect, 0, DeckEffects::flanger, 0.0, "Ctrl+5");
+        same (KeyModes::resolve (KeyModes::effects, 6, true, false, false), C::effect, 0, DeckEffects::phaser, 0.0, "Ctrl+6");
+        same (KeyModes::resolve (KeyModes::effects, 7, false, true, false), C::effect, 1, DeckEffects::loopOut, 0.0, "Alt+7");
+        same (KeyModes::resolve (KeyModes::effects, 0, false, true, false), C::effectsOff, 1, 0, 0.0, "Alt+0");
+
+        beginTest ("AltGr (Ctrl+Alt) e numero sem Ctrl/Alt ficam fora dos modos");
+        for (int m = 0; m < KeyModes::count; ++m)
+        {
+            expect (KeyModes::resolve (m, 1, true, true, false).kind == C::none, "Ctrl+Alt+1 no modo " + KeyModes::name (m));
+            expect (KeyModes::resolve (m, 1, false, false, false).kind == C::none, "1 sozinho no modo " + KeyModes::name (m));
+        }
+
+        beginTest ("Efeitos novos: nomes");
+        expectEquals (DeckEffects::nameOf (DeckEffects::filter), juce::String ("Filtro LP"));
+        expectEquals (DeckEffects::nameOf (DeckEffects::highPass), juce::String ("Filtro HP"));
+        expectEquals (DeckEffects::nameOf (DeckEffects::flanger), juce::String ("Flanger"));
+        expectEquals (DeckEffects::nameOf (DeckEffects::phaser), juce::String ("Phaser"));
+
+        beginTest ("Efeitos novos: mudam o som, sem estourar nem dar valor invalido");
+        {
+            const auto dryLow = render (-1, 100.0);
+            const auto hpLow = render (DeckEffects::highPass, 100.0);
+            expect (rms (hpLow, 22050) < rms (dryLow, 22050) * 0.2f,
+                    "Filtro HP deveria tirar o grave de 100 Hz: " + juce::String (rms (hpLow, 22050), 3) + " contra " + juce::String (rms (dryLow, 22050), 3));
+
+            const auto dry = render (-1, 440.0);
+
+            for (int fx : { (int) DeckEffects::flanger, (int) DeckEffects::phaser, (int) DeckEffects::highPass })
+            {
+                const auto wet = render (fx, 440.0);
+                bool finite = true;
+                float peak = 0.0f, diff = 0.0f;
+
+                for (int ch = 0; ch < 2; ++ch)
+                    for (int i = 0; i < wet.getNumSamples(); ++i)
+                    {
+                        const float v = wet.getSample (ch, i);
+                        finite = finite && std::isfinite (v);
+                        peak = juce::jmax (peak, std::abs (v));
+
+                        if (i >= 22050)
+                            diff = juce::jmax (diff, std::abs (v - dry.getSample (ch, i)));
+                    }
+
+                const auto n = DeckEffects::nameOf ((DeckEffects::Effect) fx);
+                expect (finite, n + ": valor invalido no som");
+                expect (peak < 1.5f, n + ": pico " + juce::String (peak, 2));
+                expect (diff > 0.02f, n + ": o som ficou igual ao original (diferenca " + juce::String (diff, 4) + ")");
+            }
+        }
+
+        juce::AudioFormatManager formats;
+        registerAudioFormats (formats);
+        juce::TimeSliceThread thread ("modos");
+        thread.startThread();
+
+        {
+            DeckEngine a (formats, thread);
+            a.output().prepareToPlay (512, 44100.0);
+            const DeckKeys keys { "Q", "W", "Ctrl+L", "A", "S", "D", "Z", "X", "1", "2" };
+            DeckPanel deckA ("A", a, keys, Palette::deckA());
+            deckA.loadFromLibrary (writeKick ("modos120.wav", 120.0, 0.1, 30.0));
+            auto& loop = a.getLoop();
+
+            beginTest ("Loop pelo teclado: em batidas, a mesma tecla sai, sem BPM avisa");
+            {
+                TrackBeats none;
+                a.setBeats (none);
+                spoken().clear();
+                deckA.beatLoop (4.0);
+                expect (! loop.isActive() && anySpokenContains ("BPM ainda"), "sem BPM: " + spokenText());
+
+                TrackBeats grid;
+                grid.bpm = 120.0;
+                grid.anchor = 0.1;
+                a.setBeats (grid);
+                Settings::setLoopQuantize (false);
+                a.setPosition (5.07);
+                spoken().clear();
+                deckA.beatLoop (4.0);        // 4 batidas = 2 s, de onde esta (Quantize desligado)
+                expect (std::abs (loop.loopStart() - 5.07) < 0.002 && std::abs (loop.length() - 2.0) < 0.002,
+                        "loop de " + juce::String (loop.loopStart(), 3) + ", " + juce::String (loop.length(), 3) + " s");
+                expect (anySpokenContains ("Loop A, 4 batidas"), "falou: " + spokenText());
+
+                spoken().clear();
+                deckA.beatLoop (4.0);
+                expect (! loop.isActive() && anySpokenContains ("Loop A Off"), "a mesma tecla deveria sair: " + spokenText());
+
+                Settings::setLoopQuantize (true);
+                a.setPosition (5.07);       // batida mais perto: 5,1
+                deckA.beatLoop (1.0);
+                expect (std::abs (loop.loopStart() - 5.1) < 0.002 && std::abs (loop.length() - 0.5) < 0.002,
+                        "com Quantize: " + juce::String (loop.loopStart(), 3) + ", " + juce::String (loop.length(), 3) + " s");
+
+                spoken().clear();
+                deckA.exitLoop();
+                expect (! loop.isActive() && anySpokenContains ("Loop A Off"), "sair: " + spokenText());
+                spoken().clear();
+                deckA.exitLoop();
+                expect (anySpokenContains ("Nenhum loop ligado"), "sair sem loop: " + spokenText());
+                spoken().clear();
+                deckA.reloopOnly();
+                expect (loop.isActive() && anySpokenContains ("Reloop A"), "reloop: " + spokenText());
+                loop.cancel();
+                Settings::setLoopQuantize (false);
+            }
+
+            beginTest ("Loop In e Loop Out na mesma tecla (Ctrl+3)");
+            {
+                a.setPosition (2.0);
+                deckA.loopInOut();
+                expect (! loop.isActive(), "o primeiro toque so marca o inicio");
+                a.setPosition (3.0);
+                deckA.loopInOut();
+                pull (a, 0.05);     // sem Quantize, o fim do loop e marcado no proximo bloco de som
+                expect (loop.isActive() && std::abs (loop.length() - 1.0) < 0.05, "loop de " + juce::String (loop.length(), 3) + " s");
+                loop.cancel();
+            }
+
+            beginTest ("Hot cue 10 pelo teclado");
+            {
+                a.setPosition (12.0);
+                deckA.hotCue (9, false);
+                expect (a.hasHotCue (9), "o hot cue 10 nao foi marcado");
+                a.setPosition (20.0);
+                deckA.hotCue (9, false);
+                expect (std::abs (a.getPosition() - 12.0) < 0.02, "pulou para " + juce::String (a.getPosition(), 3));
+                deckA.hotCue (9, true);
+                expect (! a.hasHotCue (9), "o hot cue 10 nao foi apagado");
+            }
+
+            beginTest ("Loop Out: loop de 1 batida, o som some e o deck para");
+            {
+                TrackBeats grid;
+                grid.bpm = 120.0;
+                grid.anchor = 0.1;
+                a.setBeats (grid);
+                Settings::setLoopQuantize (false);
+
+                spoken().clear();
+                deckA.toggleEffect (DeckEffects::loopOut);      // parado: nao liga
+                expect (! a.getEffects().isOn (DeckEffects::loopOut) && anySpokenContains ("parado"), "parado: " + spokenText());
+
+                a.setPosition (8.0);
+                deckA.togglePlay();
+                pull (a, 0.2);
+                deckA.toggleEffect (DeckEffects::loopOut);
+                expect (a.getEffects().isOn (DeckEffects::loopOut) && loop.isActive() && std::abs (loop.length() - 0.5) < 0.002,
+                        "loop do Loop Out: " + juce::String (loop.length(), 3) + " s");
+
+                // 4 batidas a 120 BPM = 2 s de fade; no meio, ja mais baixo; no fim, silencio e o deck parado.
+                float firstPeak = 0.0f, lastPeak = 1.0f;
+                juce::AudioBuffer<float> block (2, 512);
+
+                for (int i = 0; i < (int) (2.4 * 44100 / 512); ++i)
+                {
+                    juce::AudioSourceChannelInfo info (&block, 0, 512);
+                    a.output().getNextAudioBlock (info);
+
+                    if (i == 2)                      firstPeak = block.getMagnitude (0, 512);
+                    if (i == (int) (2.2 * 44100 / 512)) lastPeak = block.getMagnitude (0, 512);
+                }
+
+                expect (lastPeak < 0.001f, "o som nao sumiu: " + juce::String (lastPeak, 4) + " (no comeco " + juce::String (firstPeak, 4) + ")");
+                deckA.refresh();
+                expect (! a.isPlaying() && ! loop.isActive() && ! a.getEffects().isOn (DeckEffects::loopOut), "o deck deveria parar e sair do loop");
+            }
+
+            beginTest ("EQ zerado e efeitos desligados de uma vez");
+            {
+                deckA.nudgeEq (DeckEffects::low, -1);
+                deckA.toggleEffect (DeckEffects::flanger);
+                deckA.toggleEffect (DeckEffects::highPass);
+                spoken().clear();
+                deckA.resetEq();
+                deckA.effectsOff();
+                expect (a.getEffects().isEqFlat(), "o EQ nao zerou");
+                expect (! a.getEffects().isOn (DeckEffects::flanger) && ! a.getEffects().isOn (DeckEffects::highPass), "efeito ficou ligado");
+                expect (anySpokenContains ("EQ A zerado") && anySpokenContains ("Efeitos A Off"), "falou: " + spokenText());
+            }
+
+            a.output().releaseResources();
+        }
+
+        thread.stopThread (2000);
+    }
+};
+
+static KeyModeTests keyModeTests;
 
 //==============================================================================
 class ConsoleRunner : public juce::UnitTestRunner

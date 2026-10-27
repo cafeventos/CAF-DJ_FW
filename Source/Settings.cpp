@@ -152,6 +152,8 @@ bool vinylMode()                            { return file()->getBoolValue ("viny
 void setVinylMode (bool on)                 { file()->setValue ("vinylMode", on); file()->saveIfNeeded(); }
 bool speakJogPosition()                     { return file()->getBoolValue ("speakJogPosition", true); }
 void setSpeakJogPosition (bool on)          { file()->setValue ("speakJogPosition", on); file()->saveIfNeeded(); }
+int keyboardMode()                          { return file()->getIntValue ("keyboardMode", 2); }   // comeca no Sampler, como antes
+void setKeyboardMode (int m)                { file()->setValue ("keyboardMode", m); file()->saveIfNeeded(); }
 bool stopLoopMidi()                         { return file()->getBoolValue ("stopLoopMidi", false); }
 void setStopLoopMidi (bool on)              { file()->setValue ("stopLoopMidi", on); file()->saveIfNeeded(); }
 bool startAtSound()                         { return file()->getBoolValue ("startAtSound", true); }

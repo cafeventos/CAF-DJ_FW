@@ -9,9 +9,15 @@ namespace cafdj
         Equalizador de 3 bandas (grave, medio, agudo), com corte total no fim da escala.
 
         Efeitos:
-        - Filtro: abafa a musica (passa-baixa), como um "filtro de DJ".
+        - Filtro LP: abafa a musica (passa-baixa), como um "filtro de DJ".
         - Eco: repete o som; ao desligar, as repeticoes continuam sumindo aos poucos.
         - Reverb: ambiencia de salao; ao desligar, a cauda tambem some aos poucos.
+        - Filtro HP: tira o grave (passa-alta), o som fica "fino", de radinho.
+        - Flanger: o som "de aviao passando" (atraso curtinho que vai e volta).
+        - Phaser: o som que "gira", varrendo as frequencias.
+        - Loop Out: o deck faz um loop de 1 batida onde esta e o som vai sumindo (fade out); no fim, o deck para.
+          O loop e a parada ficam com o DeckPanel; aqui fica so o fade.
+        A ordem dos tres primeiros nao muda: os mapeamentos das controladoras usam o numero do efeito.
 
         Backspin: toca para tras o que acabou de tocar, como quando o DJ gira o vinil
         ao contrario com a mao, e para sozinho.
@@ -20,7 +26,7 @@ namespace cafdj
     class DeckEffects : public juce::AudioSource
     {
     public:
-        enum Effect { filter = 0, echo, reverb, numEffects };
+        enum Effect { filter = 0, echo, reverb, highPass, flanger, phaser, loopOut, numEffects };
         enum Band   { high = 0, mid, low, numBands };
 
         explicit DeckEffects (juce::AudioSource& input);
@@ -61,6 +67,11 @@ namespace cafdj
         float getEqDb (Band b) const            { return eqDb[b].load(); }
         float getFilterSweep() const            { return sweep.load(); }
 
+        /** Loop Out: quanto tempo o som leva para sumir (o DeckPanel usa 4 batidas). */
+        void setLoopOutSeconds (double s)       { loopOutSeconds.store (juce::jlimit (0.2, 30.0, s)); }
+        /** O fade do Loop Out chegou ao silencio (o DeckPanel para o deck e desliga o efeito). */
+        bool loopOutFinished() const            { return isOn (loopOut) && loopOutSilent.load(); }
+
         /** Zera a memoria dos filtros, do eco e do reverb (usado se aparecer um valor invalido no som). */
         void resetState();
 
@@ -79,7 +90,7 @@ namespace cafdj
 
         juce::AudioSource& source;
         std::atomic<bool> enabled[numEffects] {};
-        std::atomic<float> depth[numEffects] { 1.0f, 1.0f, 1.0f };
+        std::atomic<float> depth[numEffects] { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
         std::atomic<int> echoMs { 375 };
         static constexpr int numEchoSteps = 6;
         static const int echoSteps[numEchoSteps];
@@ -109,6 +120,26 @@ namespace cafdj
         // Filtro
         juce::IIRFilter lowPass[2];
         juce::SmoothedValue<float> filterMix;
+
+        // Filtro HP
+        juce::IIRFilter highPassFilter[2];
+        juce::SmoothedValue<float> highPassMix;
+
+        // Flanger e Phaser (do juce_dsp)
+        juce::dsp::Chorus<float> flangerFx;
+        juce::dsp::Phaser<float> phaserFx;
+        juce::SmoothedValue<float> flangerMix, phaserMix;
+        bool wasModulating[numEffects] {};
+        int maxFxBlock = 1024;   // o Chorus e o Phaser processam no maximo isso de uma vez
+        /** Passa o som por um efeito de modulacao e mistura com o original, com rampa (sem estalos). */
+        template <typename Fx>
+        void processModulation (Fx&, juce::SmoothedValue<float>& mix, Effect, juce::AudioBuffer<float>&, int start, int n, int channels);
+
+        // Loop Out
+        std::atomic<double> loopOutSeconds { 2.0 };
+        std::atomic<bool> loopOutSilent { false };
+        float loopOutGain = 1.0f;
+        void processLoopOut (juce::AudioBuffer<float>&, int start, int n, int channels);
 
         // Eco
         juce::AudioBuffer<float> delayBuffer;

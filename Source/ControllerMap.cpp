@@ -43,9 +43,13 @@ namespace
             button ("reloop" + s,     "Reloop ou Exit" + n,          Act::reloop, d);
             button ("loophalf" + s,   T ("Loop pela metade") + n,    Act::loopHalf, d);
             button ("loopdouble" + s, T ("Loop em dobro") + n,       Act::loopDouble, d);
-            button ("fxfilter" + s,   T ("Filtro liga e desliga") + n, Act::effect, d, 0);
+            button ("fxfilter" + s,   T ("Filtro LP liga e desliga") + n, Act::effect, d, 0);
             button ("fxecho" + s,     T ("Eco liga e desliga") + n,  Act::effect, d, 1);
             button ("fxreverb" + s,   T ("Reverb liga e desliga") + n, Act::effect, d, 2);
+            button ("fxhighpass" + s, T ("Filtro HP liga e desliga") + n, Act::effect, d, 3);
+            button ("fxflanger" + s,  T ("Flanger liga e desliga") + n, Act::effect, d, 4);
+            button ("fxphaser" + s,   T ("Phaser liga e desliga") + n, Act::effect, d, 5);
+            button ("fxloopout" + s,  T ("Loop Out (loop de 1 batida e o som some)") + n, Act::effect, d, 6);
             button ("seekback" + s,   T ("Voltar 5 segundos") + n,   Act::seekBack, d);
             button ("seekfwd" + s,    T ("Avançar 5 segundos") + n,  Act::seekForward, d);
             button ("benddown" + s,   T ("Frear um pouco") + n,      Act::bendDown, d);

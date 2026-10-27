@@ -1,5 +1,6 @@
 #include "AudioFormats.h"
 #include "MainComponent.h"
+#include "KeyModes.h"
 #include "Speech.h"
 #include "Dialogs.h"
 #include "Platform.h"
@@ -216,6 +217,8 @@ MainComponent::MainComponent()
     });
 
     startTimerHz (16);
+    keyMode = KeyModes::step (Settings::keyboardMode(), 0);   // ultimo modo usado (F11)
+
     // Opcao do Config, secao Avancado: o loopMIDI aberto impede algumas controladoras de mandar comandos.
     if (Settings::stopLoopMidi() && platform::stopLoopMidi() > 0)
         juce::Thread::sleep (500);     // o Windows leva um instante para soltar as portas
@@ -706,6 +709,16 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
 
         return false;
     }
+    if (key.getKeyCode() == juce::KeyPress::F11Key)
+    {
+        // F11: proximo modo; Shift+F11: modo anterior; Ctrl+F11: diz o modo atual.
+        if (mods.isCtrlDown())
+            announce (T ("Modo ") + KeyModes::name (keyMode));
+        else
+            changeKeyMode (mods.isShiftDown() ? -1 : 1);
+
+        return true;
+    }
     if (key.getKeyCode() == juce::KeyPress::F3Key)  { showConfig();        return true; }
     if (key.getKeyCode() == juce::KeyPress::F5Key)  { showLibrary();       return true; }
     if (key.getKeyCode() == juce::KeyPress::F4Key)
@@ -730,6 +743,10 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     }
 
     const int code = key.getKeyCode();
+
+    // Fileira de numeros com Ctrl (Deck A) ou Alt (Deck B): depende do modo (F11).
+    if (code >= '0' && code <= '9' && handleModeKey (code - '0', mods))
+        return true;
 
     // Carregar faixa, como no MallMuzik: Ctrl+L no Deck A, Alt+L no Deck B.
     if ((code == 'L' || code == 'l') && ! mods.isShiftDown())
@@ -796,11 +813,7 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
             }
         }
 
-        if (mods.isAltDown() && ! mods.isCtrlDown() && ! mods.isShiftDown() && code == '0')
-        {
-            announce (sampler.resetPitch());
-            return true;
-        }
+        // Alt+0 (tom do sampler original) agora e do modo Sampler: ver handleModeKey.
     }
 
     // Backspin: Ctrl+E (Deck A) e Ctrl+I (Deck B), sem aviso falado.
@@ -810,16 +823,7 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         if (code == 'I' || code == 'i') { deckB.backspin(); return true; }
     }
 
-    // Equalizador: Shift+3, 4, 5 diminuem agudo, medio e grave do Deck A; Shift+6, 7, 8 do Deck B.
-    // Alt com os mesmos numeros aumenta de volta.
-    if ((mods.isShiftDown() || mods.isAltDown()) && ! mods.isCtrlDown() && code >= '3' && code <= '8')
-    {
-        const int direction = mods.isShiftDown() ? -1 : 1;
-        const int index = code - '3';
-        const auto band = (DeckEffects::Band) (index % 3);
-        (index < 3 ? deckA : deckB).nudgeEq (band, direction);
-        return true;
-    }
+    // Equalizador: agora no modo Equalizador (F11), com Ctrl (Deck A) ou Alt (Deck B) + 1 a 6.
 
     // Barra de espaco: tap no deck que esta tocando (bata no ritmo, 4 vezes ou mais).
     if (code == juce::KeyPress::spaceKey && ! mods.isAnyModifierKeyDown())
@@ -954,6 +958,41 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     return false;
 }
 
+void MainComponent::changeKeyMode (int direction)
+{
+    keyMode = KeyModes::step (keyMode, direction);
+    Settings::setKeyboardMode (keyMode);
+    announce (T ("Modo ") + KeyModes::name (keyMode));
+}
+
+bool MainComponent::handleModeKey (int digit, const juce::ModifierKeys& mods)
+{
+    using C = KeyModes::Command;
+    const auto cmd = KeyModes::resolve (keyMode, digit, mods.isCtrlDown(), mods.isAltDown(), mods.isShiftDown());
+    auto& deck = cmd.deck == 0 ? deckA : deckB;
+
+    switch (cmd.kind)
+    {
+        case C::none:        return false;
+        case C::swallow:     return true;
+        case C::beatLoop:    deck.beatLoop (cmd.amount);    break;
+        case C::loopInOut:   deck.loopInOut();              break;
+        case C::reloop:      deck.reloopOnly();             break;
+        case C::loopHalf:    deck.loopResize (0.5);         break;
+        case C::loopDouble:  deck.loopResize (2.0);         break;
+        case C::exitLoop:    deck.exitLoop();               break;
+        case C::hotCue:      deck.hotCue (cmd.param, false); break;
+        case C::hotCueErase: deck.hotCue (cmd.param, true);  break;
+        case C::eqNudge:     deck.nudgeEq ((DeckEffects::Band) cmd.param, (int) cmd.amount); break;
+        case C::eqReset:     deck.resetEq();                break;
+        case C::effect:      deck.toggleEffect ((DeckEffects::Effect) cmd.param); break;
+        case C::effectsOff:  deck.effectsOff();             break;
+        case C::samplerPitchReset: announce (sampler.resetPitch()); break;
+    }
+
+    return true;
+}
+
 void MainComponent::changeListenerCallback (juce::ChangeBroadcaster*)
 {
     if (restoringDevice)
@@ -1049,22 +1088,23 @@ juce::String MainComponent::helpText()
         "Shift+N: tempo de volta ao original (pitch zero)\n"
         "Shift+P: tirar o disco do Deck B (só com o deck parado)\n"
         "\n"
-        "EFEITOS (ligar e desligar)\n"
-        "3: Filtro A (abafa a música)\n"
+        "EFEITOS RÁPIDOS (ligar e desligar; valem em qualquer modo)\n"
+        "3: Filtro LP A (abafa a música)\n"
         "4: Eco A (ao desligar, as repetições somem aos poucos)\n"
         "5: Reverb A (ambiência de salão)\n"
-        "6: Filtro B\n"
+        "6: Filtro LP B\n"
         "7: Eco B\n"
         "8: Reverb B\n"
         "\n"
-        "EQUALIZADOR (passos de 3 dB; no fim da escala, corte total)\n"
-        "Shift+3: diminuir agudo A\n"
-        "Shift+4: diminuir médio A\n"
-        "Shift+5: diminuir grave A\n"
-        "Shift+6: diminuir agudo B\n"
-        "Shift+7: diminuir médio B\n"
-        "Shift+8: diminuir grave B\n"
-        "Alt com os mesmos números: aumentar de volta (até +6 dB)\n"
+        "MODOS DO TECLADO (F11)\n"
+        "F11: próximo modo. Shift+F11: modo anterior. Ctrl+F11: fala o modo atual. O CAF-DJ lembra o último modo usado\n"
+        "Os modos são Loop, Hot Cue, Sampler, Equalizador e Efeitos\n"
+        "Em todos os modos: Ctrl+número age no Deck A e Alt+número no Deck B. Os números sozinhos (volume e efeitos rápidos) não mudam\n"
+        "Modo Loop: 1 = loop de 1 batida, 2 = 2 batidas, 3 = Loop In e, no segundo toque, Loop Out, 4 = 1 compasso, 5 = 2 compassos, 6 = 4 compassos, 7 = Reloop, 8 = metade, 9 = dobro, 0 = sai do loop. A mesma tecla de novo sai do loop. Precisa do BPM\n"
+        "Modo Hot Cue: 1 a 9 e 0 = hot cues 1 a 10. Vazio marca, marcado pula. Com Shift junto (Ctrl+Shift ou Alt+Shift), apaga\n"
+        "Modo Sampler: Ctrl+1 a Ctrl+8 tocam os pads (veja Sampler pelo teclado). Alt+0: tom do sampler original\n"
+        "Modo Equalizador (passos de 3 dB; no fim da escala, corte total): 1 e 2 = agudo menos e mais, 3 e 4 = médio, 5 e 6 = grave, 0 = EQ do deck zerado\n"
+        "Modo Efeitos: 1 = Filtro LP, 2 = Filtro HP (tira o grave), 3 = Eco, 4 = Reverb, 5 = Flanger, 6 = Phaser, 7 = Loop Out (loop de 1 batida onde a música está e o som some em 4 batidas; no fim, o deck para), 0 = desliga os efeitos do deck\n"
         "\n"
         "BACKSPIN (o vinil volta girando ao contrário e para)\n"
         "Ctrl+E: backspin no Deck A\n"
@@ -1095,13 +1135,13 @@ juce::String MainComponent::helpText()
         "Load A e Load B: carregam a faixa escolhida com o BROWSE (numa pasta, abrem o Explorer)\n"
         "BROWSE: girar anda pela biblioteca e fala cada item; Shift+girar anda de 10 em 10. Apertar entra na pasta; Shift+apertar volta\n"
         "TRIM de cada canal: centro 0 dB, esquerda até o mudo, direita até +9 dB\n"
-        "Pads, modo HOT CUE: pad vazio marca em silêncio, pad marcado pula, Shift+pad apaga (\"Pad A3 vazio\"). 8 por faixa, guardados para a próxima vez\n"
+        "Pads, modo HOT CUE: pad vazio marca em silêncio, pad marcado pula, Shift+pad apaga (\"Pad A3 vazio\"). 8 nos pads (10 pelo teclado, no modo Hot Cue), guardados para a próxima vez\n"
         "Pads, modo SAMPLER: tocam os sons da pasta Samples (dentro da pasta das músicas; com a Biblioteca em D:\\, fica D:\\Samples), até 8 arquivos. Playbacks longos também. O mesmo pad para o som\n"
         "Pads, modo BEAT JUMP: voltam e avançam 1, 2, 4 e 8 segundos; com Shift, 4 vezes mais\n"
         "Pads, modo BEAT LOOP: loop a partir de onde a faixa está, de 1/4 a 32 segundos; o mesmo pad de novo sai do loop\n"
         "LOOP IN marca o começo, LOOP OUT marca o fim e já repete. RELOOP/EXIT sai do loop ou volta ao último loop. Shift+RELOOP volta ao loop parado\n"
         "CUE/LOOP CALL esquerda e direita: metade e dobro do loop. Mudar a posição da faixa desliga o loop (ele fica guardado para o RELOOP)\n"
-        "BEAT FX: SELECT escolhe Filtro, Eco ou Reverb; CH SELECT escolhe o deck (MASTER = os dois); ON/OFF liga e desliga; Shift+ON/OFF desliga tudo\n"
+        "BEAT FX: SELECT escolhe Filtro LP, Eco, Reverb, Filtro HP, Flanger, Phaser ou Loop Out; CH SELECT escolhe o deck (MASTER = os dois); ON/OFF liga e desliga; Shift+ON/OFF desliga tudo\n"
         "BEAT FX: LEVEL/DEPTH muda a intensidade; BEAT esquerda e direita mudam o tempo do Eco\n"
         "Faders de volume, crossfader, tempo, EQ de três bandas, knob de filtro de cada canal\n"
         "Botão CUE do fone de cada canal e knob de mixagem do fone\n"
@@ -1120,9 +1160,9 @@ juce::String MainComponent::helpText()
         "Esc cancela. Delete apaga o mapeamento da função. O que você ensina vale mais que o mapa pronto\n"
         "\n"
         "SAMPLER PELO TECLADO (32 sons, 4 páginas de 8)\n"
-        "Ctrl+1 a Ctrl+8: pads do sampler da página atual, conforme o Modo dos pads (no padrão, toca e o mesmo atalho para). Ctrl+Shift+número: para o som no modo Stutter\n"
+        "No modo Sampler (F11), Ctrl+1 a Ctrl+8: pads do sampler da página atual, conforme o Modo dos pads (no padrão, toca e o mesmo atalho para). Ctrl+Shift+número: para o som no modo Stutter\n"
         "Ctrl+Page Down e Ctrl+Page Up: próxima página e página anterior do sampler\n"
-        "Alt+Menos: baixa o tom do sampler 1 semitom; Alt+Igual: sobe 1 semitom; Alt+0: tom original\n"
+        "Alt+Menos: baixa o tom do sampler 1 semitom; Alt+Igual: sobe 1 semitom; Alt+0 (no modo Sampler): tom original\n"
         "O tom muda sem mudar a velocidade do playback\n"
         "Shift+Menos e Shift+Igual: diminuir e aumentar o volume do sampler\n"
         "Menos é a tecla do hífen e Igual a do sinal de mais, no teclado principal (as do teclado numérico também valem)\n"

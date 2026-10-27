@@ -102,7 +102,7 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
     tempoSlider.updateText();
     addAndMakeVisible (tempoSlider);
 
-    // Efeitos: Filtro, Eco e Reverb (botoes de alternancia: o NVDA diz "pressionado" quando ligado).
+    // Efeitos: Filtro LP, Eco, Reverb, Filtro HP, Flanger, Phaser e Loop Out (botoes de alternancia: o NVDA diz "pressionado" quando ligado).
     effectsLabel.setText (T ("Efeitos"), juce::dontSendNotification);
     effectsLabel.setJustificationType (juce::Justification::centred);
     addAndMakeVisible (effectsLabel);
@@ -111,9 +111,16 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
     addAndMakeVisible (eqLabel);
     updateEqLabel();
 
-    const juce::String effectKeys[] = { keys.volumeDown == "1" ? "3" : "6",
-                                        keys.volumeDown == "1" ? "4" : "7",
-                                        keys.volumeDown == "1" ? "5" : "8" };
+    // Filtro LP, Eco e Reverb tem tecla propria (3 a 8); todos tambem estao no modo Efeitos (F11),
+    // com Ctrl (Deck A) ou Alt (Deck B) e o numero do efeito.
+    const bool deckA = keys.volumeDown == "1";
+    const juce::String mod = deckA ? "Ctrl+" : "Alt+";
+    const juce::String effectKeys[] = { deckA ? "3" : "6", deckA ? "4" : "7", deckA ? "5" : "8",
+                                        T ("modo Efeitos, ") + mod + "2",
+                                        T ("modo Efeitos, ") + mod + "5",
+                                        T ("modo Efeitos, ") + mod + "6",
+                                        T ("modo Efeitos, ") + mod + "7" };
+    static_assert (DeckEffects::numEffects == 7, "faltou a tecla de um efeito");
 
     for (int i = 0; i < DeckEffects::numEffects; ++i)
     {
@@ -525,6 +532,102 @@ void DeckPanel::autoLoop (double seconds)
     refresh();
 }
 
+void DeckPanel::beatLoop (double beats)
+{
+    LoopLog log (*this, "TECLADO, LOOP " + juce::String (beats, 2) + " BATIDAS");
+
+    if (! engine.isLoaded())
+    {
+        announce (name + T (" vazio."));
+        return;
+    }
+
+    if (! engine.getBeats().known())
+    {
+        announce (name + T (": BPM ainda não detectado. Use o tap"));
+        return;
+    }
+
+    auto& loop = engine.getLoop();
+    const double length = beats * engine.getBeats().period();
+
+    // A mesma tecla de novo, com o loop ligado: sai do loop.
+    if (loop.isActive() && std::abs (loop.length() - length) < 0.01)
+    {
+        loop.exit();
+        announce (T ("Loop ") + letter + " Off");
+        return;
+    }
+
+    if (length > DeckLoop::maxSeconds)
+    {
+        announce (T ("Loop maior que 32 segundos, ") + letter);
+        return;
+    }
+
+    const double now = engine.getPosition();
+    const double start = Settings::loopQuantize() ? juce::jmax (0.0, nearestBeat (engine.getBeats(), now)) : now;
+
+    if (loop.activate (start, start + length, false, loop.isRepeating()))
+        announce (T ("Loop ") + letter + ", " + beatsText (beats));
+    else
+        announce (T ("Não consegui criar o loop"));
+
+    pendingLoopIn = -1.0;
+    refresh();
+}
+
+void DeckPanel::loopInOut()
+{
+    if (pendingLoopIn >= 0.0)
+        loopOut();
+    else
+        loopIn();
+}
+
+void DeckPanel::reloopOnly()
+{
+    LoopLog log (*this, "TECLADO, RELOOP");
+
+    if (! engine.isLoaded())
+    {
+        announce (name + T (" vazio."));
+        return;
+    }
+
+    auto& loop = engine.getLoop();
+
+    if (! loop.hasLoop())
+        announce (T ("Nenhum loop guardado, ") + letter);
+    else if (loop.reloop())
+        announce (T ("Reloop ") + letter);
+
+    refresh();
+}
+
+void DeckPanel::exitLoop()
+{
+    LoopLog log (*this, "TECLADO, SAIR DO LOOP");
+
+    if (! engine.isLoaded())
+    {
+        announce (name + T (" vazio."));
+        return;
+    }
+
+    pendingLoopIn = -1.0;
+
+    if (engine.getLoop().isActive())
+    {
+        engine.getLoop().exit();
+        announce (T ("Loop ") + letter + " Off");
+    }
+    else
+        announce (T ("Nenhum loop ligado, ") + letter);
+
+    refresh();
+}
+
 //==============================================================================
 // BPM, tap, metronomo e sync
 //==============================================================================
@@ -812,10 +915,56 @@ juce::String DeckPanel::setTrimFromController (double value01)
 
 void DeckPanel::setEffect (DeckEffects::Effect fx, bool on)
 {
+    if (fx == DeckEffects::loopOut && on && ! engine.getEffects().isOn (fx) && ! startLoopOut())
+        return;
+
     if (engine.getEffects().isOn (fx) != on)
         engine.getEffects().toggle (fx);
 
+    if (fx == DeckEffects::loopOut && ! on)
+        engine.getLoop().exit();
+
     updateEffectButtons();
+}
+
+bool DeckPanel::startLoopOut()
+{
+    // So faz sentido com a musica tocando: loop de 1 batida onde esta, e o som some em 4 batidas.
+    if (! engine.isLoaded() || ! engine.isPlaying())
+    {
+        announce (name + T (" parado"));
+        return false;
+    }
+
+    const auto& beats = engine.getBeats();
+    const double beat = beats.known() ? beats.period() : 0.5;
+    const double now = engine.getPosition();
+    const double start = beats.known() && Settings::loopQuantize() ? juce::jmax (0.0, nearestBeat (beats, now)) : now;
+    auto& loop = engine.getLoop();
+
+    if (! loop.activate (start, start + beat, false, loop.isRepeating()))
+    {
+        announce (T ("Não consegui criar o loop"));
+        return false;
+    }
+
+    engine.getEffects().setLoopOutSeconds (beat * 4.0 / juce::jmax (0.1, engine.getPlayRatio()));
+    pendingLoopIn = -1.0;
+    return true;
+}
+
+void DeckPanel::finishLoopOut()
+{
+    // O fade chegou ao silencio: para o deck, sai do loop e desliga o efeito (o volume volta sozinho).
+    engine.getLoop().exit();
+    userStopped = true;
+    engine.stop();
+    engine.getEffects().setOn (DeckEffects::loopOut, false);
+    updatePlayButton();
+    updateEffectButtons();
+
+    if (onUserStop)
+        onUserStop();
 }
 
 bool DeckPanel::loadFile (const juce::File& file)
@@ -1068,6 +1217,17 @@ void DeckPanel::unload()
 
 void DeckPanel::toggleEffect (DeckEffects::Effect fx)
 {
+    if (fx == DeckEffects::loopOut)
+    {
+        const bool on = ! engine.getEffects().isOn (fx);
+        setEffect (fx, on);
+
+        if (engine.getEffects().isOn (fx) == on)
+            announce (DeckEffects::nameOf (fx) + ", " + letter + (on ? ", On" : ", Off"));
+
+        return;
+    }
+
     const bool on = engine.getEffects().toggle (fx);
     updateEffectButtons();
     announce (DeckEffects::nameOf (fx) + ", " + letter + (on ? ", On" : ", Off"));
@@ -1078,6 +1238,20 @@ void DeckPanel::nudgeEq (DeckEffects::Band band, int direction)
     const auto value = engine.getEffects().nudgeEq (band, direction);
     updateEqLabel();
     announce (DeckEffects::nameOf (band) + ", " + letter + ", " + value);
+}
+
+void DeckPanel::resetEq()
+{
+    engine.getEffects().resetEq();
+    updateEqLabel();
+    announce (T ("EQ ") + letter + T (" zerado"));
+}
+
+void DeckPanel::effectsOff()
+{
+    engine.getEffects().allEffectsOff();
+    updateEffectButtons();
+    announce (T ("Efeitos ") + letter + " Off");
 }
 
 void DeckPanel::updateEqLabel()
@@ -1314,6 +1488,16 @@ void DeckPanel::refresh (bool updateText)
     if (! engine.isLoaded())
         return;
 
+    if (engine.getEffects().loopOutFinished())
+        finishLoopOut();
+    else if (engine.getEffects().isOn (DeckEffects::loopOut) && ! engine.isPlaying())
+    {
+        // O DJ pausou no meio do Loop Out: cancela, para o proximo Play nao sair mudo.
+        engine.getEffects().setOn (DeckEffects::loopOut, false);
+        engine.getLoop().exit();
+        updateEffectButtons();
+    }
+
     waveform.repaint();
 
     if (! updateText)
@@ -1375,7 +1559,7 @@ void DeckPanel::resized()
     auto row = area.removeFromTop (62);
     playButton.setBounds (row.removeFromLeft (row.getWidth() / 2).withTrimmedRight (6));
     cueButton.setBounds (row.withTrimmedLeft (6));
-    area.removeFromTop (20);
+    area.removeFromTop (8);
 
     area.removeFromTop (6);
     tempoLabel.setBounds (area.removeFromTop (24));
@@ -1383,11 +1567,17 @@ void DeckPanel::resized()
 
     area.removeFromTop (8);
     effectsLabel.setBounds (area.removeFromTop (24));
-    auto fxRow = area.removeFromTop (44);
-    const int w = fxRow.getWidth() / DeckEffects::numEffects;
+    // Duas fileiras de botoes (sao 7 efeitos): 4 em cima, 3 embaixo.
+    constexpr int perRow = (DeckEffects::numEffects + 1) / 2;
+    auto fxRows = area.removeFromTop (64);
+    auto fxTop = fxRows.removeFromTop (32);
+    const int w = fxTop.getWidth() / perRow;
 
-    for (auto& b : effectButtons)
-        b.setBounds (fxRow.removeFromLeft (w).reduced (4, 0));
+    for (int i = 0; i < DeckEffects::numEffects; ++i)
+    {
+        auto& rowArea = i < perRow ? fxTop : fxRows;
+        effectButtons[i].setBounds (rowArea.removeFromLeft (w).reduced (3, 2));
+    }
 
     area.removeFromTop (6);
     eqLabel.setBounds (area.removeFromTop (24));
