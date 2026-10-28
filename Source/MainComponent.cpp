@@ -734,6 +734,7 @@ void MainComponent::releaseResources()
 bool MainComponent::keyPressed (const juce::KeyPress& key)
 {
     const auto mods = key.getModifiers();
+    SlowLog::lastAction() = juce::Time::getCurrentTime().formatted ("%H:%M:%S") + " tecla " + key.getTextDescription();
 
     // Teclas de funcao: com Alt, sao do Windows (Alt+F4 fecha o programa).
     if (mods.isAltDown() && key.getKeyCode() >= juce::KeyPress::F1Key && key.getKeyCode() <= juce::KeyPress::F12Key)
@@ -1595,6 +1596,8 @@ void MainComponent::loadFromLibrary (int d)
 
 void MainComponent::showLibrary()
 {
+    const SlowLog::Scope slow ("abrir a Biblioteca");
+    SlowLog::lastAction() = "abriu a Biblioteca";
     auto* panel = new LibraryPanel (library, [this] (int d, const juce::File& f)
     {
         (d == 0 ? deckA : deckB).loadFromLibrary (f);
@@ -1605,6 +1608,8 @@ void MainComponent::showLibrary()
 
 void MainComponent::showConfig (int section, const juce::String& extra)
 {
+    const SlowLog::Scope slow ("abrir o Config");
+    SlowLog::lastAction() = "abriu o Config";
     // Primeira vez no Auto-CAF (lista vazia): o Explorer abre sozinho para escolher as faixas.
     const bool openExplorer = autoCaf.playlist.isEmpty() && ! autoCaf.created;
 

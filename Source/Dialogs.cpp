@@ -813,6 +813,19 @@ juce::String ConfigPanel::AboutPage::aboutText()
          + T ("desenvolvida para tornar o aprendizado e a prática da mixagem cada vez mais inclusivos.");
 }
 
+void ConfigPanel::AboutPage::AboutText::focusGained (FocusChangeType cause)
+{
+    juce::TextEditor::focusGained (cause);
+
+    // O NVDA fala so o nome do campo; o CAF-DJ le o texto inteiro logo depois (sem cortar o NVDA).
+    juce::Component::SafePointer<AboutText> safe (this);
+    juce::Timer::callAfterDelay (400, [safe]
+    {
+        if (safe != nullptr && safe->hasKeyboardFocus (false))
+            announce (aboutText(), false);
+    });
+}
+
 ConfigPanel::AboutPage::AboutPage()
 {
     setTitle (T ("Sobre"));
@@ -1045,7 +1058,7 @@ ConfigPanel::ControllerPage::ControllerPage()
     statusLabel.setColour (juce::Label::textColourId, Brasil::azul);
     addAndMakeVisible (statusLabel);
 
-    speechBox.setButtonText (T ("Falar o valor dos faders e knobs (volume, tempo, EQ, filtro, crossfader...)"));
+    speechBox.setButtonText (T ("Falar o valor dos faders e knobs (volume, EQ, filtro, crossfader...)"));
     speechBox.setToggleState (Settings::controllerSpeech(), juce::dontSendNotification);
     speechBox.onClick = [this] { Settings::setControllerSpeech (speechBox.getToggleState()); };
     addAndMakeVisible (speechBox);
@@ -1059,6 +1072,7 @@ ConfigPanel::ControllerPage::ControllerPage()
         addAndMakeVisible (box);
     };
 
+    option (tempoBpmBox, T ("Falar o BPM ao mexer no fader de tempo (\"126 BPM\")"), Settings::speakTempoBpm(), [] (bool v) { Settings::setSpeakTempoBpm (v); });
     option (durationBox, T ("Informar a duração da faixa ao carregá-la"), Settings::speakDurationOnLoad(), [] (bool v) { Settings::setSpeakDurationOnLoad (v); });
     option (trackEndBox, T ("Avisar quando a faixa termina"), Settings::speakTrackEnd(), [] (bool v) { Settings::setSpeakTrackEnd (v); });
     option (thirtyBox,   T ("Avisar quando faltam 30 segundos"), Settings::speakThirtySeconds(), [] (bool v) { Settings::setSpeakThirtySeconds (v); });
@@ -1091,7 +1105,7 @@ ConfigPanel::ControllerPage::ControllerPage()
 
     int order = 1;
 
-    for (juce::Component* c : std::initializer_list<juce::Component*> { &curveBox, &speechBox, &invertTempoBox, &vinylBox, &jogPosBox,
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &curveBox, &speechBox, &tempoBpmBox, &invertTempoBox, &vinylBox, &jogPosBox,
                                                                         &durationBox, &bpmBox, &keyBox, &folderBox, &faderStartBox, &quantizeLoopBox, &trackEndBox, &thirtyBox, &loopBox })
         c->setExplicitFocusOrder (order++);
 
@@ -1135,9 +1149,9 @@ void ConfigPanel::ControllerPage::resized()
     curveBox.setBounds (curveRow);
     r.removeFromTop (6);
 
-    for (auto* box : { &speechBox, &invertTempoBox, &vinylBox, &jogPosBox, &durationBox, &bpmBox, &keyBox, &folderBox, &faderStartBox, &quantizeLoopBox, &trackEndBox, &thirtyBox, &loopBox })
+    for (auto* box : { &speechBox, &tempoBpmBox, &invertTempoBox, &vinylBox, &jogPosBox, &durationBox, &bpmBox, &keyBox, &folderBox, &faderStartBox, &quantizeLoopBox, &trackEndBox, &thirtyBox, &loopBox })
     {
-        box->setBounds (r.removeFromTop (30));
+        box->setBounds (r.removeFromTop (29));
         r.removeFromTop (1);
     }
 

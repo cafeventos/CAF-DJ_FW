@@ -212,7 +212,11 @@ namespace cafdj
             void paint (juce::Graphics&) override;
             static juce::String aboutText();
         private:
-            juce::TextEditor text;
+            struct AboutText : juce::TextEditor
+            {
+                void focusGained (FocusChangeType) override;
+            };
+            AboutText text;
         };
 
         /** Secao Avancado: ajustes para problemas do Windows com algumas controladoras. */
@@ -240,7 +244,7 @@ namespace cafdj
         private:
             void timerCallback() override;
             juce::Label statusLabel, infoLabel;
-            CafCheckBox speechBox, invertTempoBox, durationBox, keyBox, folderBox, faderStartBox, quantizeLoopBox, trackEndBox, thirtyBox, bpmBox, loopBox, vinylBox, jogPosBox;
+            CafCheckBox speechBox, tempoBpmBox, invertTempoBox, durationBox, keyBox, folderBox, faderStartBox, quantizeLoopBox, trackEndBox, thirtyBox, bpmBox, loopBox, vinylBox, jogPosBox;
             juce::Label curveLabel;
             CafSelector curveBox;
         };

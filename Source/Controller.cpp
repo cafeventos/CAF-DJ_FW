@@ -346,6 +346,12 @@ void ControllerHub::say (const juce::String& key, const juce::String& text)
     p.changedAt = nowMs();
 }
 
+void ControllerHub::sayTempo (const juce::String& key, const juce::String& text)
+{
+    say (key, text);
+    tempoSpeech.insert (key);
+}
+
 void ControllerHub::sayAlways (const juce::String& key, const juce::String& text)
 {
     say (key, text);
@@ -360,13 +366,17 @@ void ControllerHub::flushSpeech()
     {
         if (now - it->second.changedAt >= speechDelayMs)
         {
-            // A posicao do jog tem opcao propria; o resto segue "Falar o valor dos faders e knobs".
+            // A posicao do jog e o BPM do fader de tempo tem opcao propria;
+            // o resto segue "Falar o valor dos faders e knobs".
             const bool always = alwaysSpeak.count (it->first) > 0;
+            const bool tempo = tempoSpeech.count (it->first) > 0;
+            const bool allowed = always || (tempo ? Settings::speakTempoBpm() : Settings::controllerSpeech());
 
-            if (now >= quietUntil && (always || Settings::controllerSpeech()))
+            if (now >= quietUntil && allowed)
                 announce (it->second.text);
 
             alwaysSpeak.erase (it->first);
+            tempoSpeech.erase (it->first);
 
             it = pendingSpeech.erase (it);
         }
@@ -394,6 +404,7 @@ int ControllerHub::combine14 (int status, int cc, int value, bool isLsb)
 
 void ControllerHub::handle (juce::MidiInput* source, const juce::MidiMessage& m)
 {
+    SlowLog::lastAction() = juce::Time::getCurrentTime().formatted ("%H:%M:%S") + " controladora " + m.getDescription();
     // Qual controladora mandou?
     OtherDevice* other = nullptr;
 
@@ -1587,6 +1598,29 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
         return;
     }
 
+    // Faders e knobs comuns: ignora o tremido do potenciometro (ida e volta de um passo).
+    if (e.style == Style::absolute || e.style == Style::absoluteInvert)
+    {
+        auto& p = st.pots[(status << 8) | data1];
+
+        if (p.value >= 0)
+        {
+            const int diff = value - p.value;
+
+            if (diff == 0)
+                return;
+
+            const int dir = diff > 0 ? 1 : -1;
+
+            if (std::abs (diff) == 1 && p.dir != 0 && dir != p.dir)
+                return;     // tremido: o valor guardado continua o de antes
+
+            p.dir = dir;
+        }
+
+        p.value = value;
+    }
+
     // Faders e knobs comuns.
     switch (e.act)
     {
@@ -1598,7 +1632,8 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
         case Act::tempo:
         {
             const double sign = Settings::controllerTempoInverted() ? -1.0 : 1.0;
-            if (act.setTempo) say ("tempo" + L, act.setTempo (d, sign * (v * 2.0 - 1.0) * 8.0));
+            // O fader de tempo tem a sua propria opcao de fala (o BPM), separada dos outros faders.
+            if (act.setTempo) sayTempo ("tempo" + L, act.setTempo (d, sign * (v * 2.0 - 1.0) * 8.0));
             break;
         }
 

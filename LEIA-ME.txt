@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.48 - protótipo
+Versão 0.49 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -531,6 +531,18 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.49:
+- Fader de tempo da controladora fala o BPM ("126 BPM", "85 BPM"), e não
+  mais a porcentagem. Tem caixa própria no Config, seção Controladora:
+  "Falar o BPM ao mexer no fader de tempo", separada da fala dos outros
+  faders e knobs. No modo BPM do teclado, o A e o B também falam o BPM.
+- Faders e knobs comuns (Numark e outras) ignoram o tremido do
+  potenciômetro, que fazia o CAF-DJ falar sozinho com a caixa da fala dos
+  faders marcada (e mexia de leve no som).
+- Sobre: ao chegar no texto com o Tab, o CAF-DJ lê o texto inteiro.
+- lentidao.txt agora anota também a última coisa feita antes da tela parar
+  (tecla, comando da controladora, Config, Biblioteca, carregar faixa).
 
 Novidades da 0.48:
 - Nova seção Sobre no Config, depois de Avançado: o nome, a versão e a ideia

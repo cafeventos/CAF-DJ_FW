@@ -1,3 +1,4 @@
+#include "SlowLog.h"
 #include "DeckPanel.h"
 #include "Speech.h"
 #include "Settings.h"
@@ -1044,6 +1045,7 @@ void DeckPanel::finishLoopOut()
 
 bool DeckPanel::loadFile (const juce::File& file)
 {
+    const SlowLog::Scope slow ("carregar a faixa no " + name);
     {
         if (! engine.load (file))
         {
@@ -1266,7 +1268,7 @@ void DeckPanel::nudgeTempo (double deltaPercent)
 {
     glideStartMs = -1.0;     // mexer no tempo cancela a volta do sync
     tempoSlider.setValue (tempoSlider.getValue() + deltaPercent, juce::sendNotificationSync);
-    announce (T ("Tempo ") + letter + " " + tempoText());
+    announce (tempoSpeech());
 }
 
 void DeckPanel::unload()
@@ -1363,7 +1365,18 @@ juce::String DeckPanel::setTempoFromController (double percent)
 {
     glideStartMs = -1.0;
     tempoSlider.setValue (percent, juce::sendNotificationSync);
-    return T ("Tempo ") + letter + " " + tempoText();
+    return tempoSpeech();
+}
+
+juce::String DeckPanel::tempoSpeech()
+{
+    // Com o BPM conhecido, fala o numero ("126 BPM"), que e o que o DJ quer saber; senao, a porcentagem.
+    const auto b = engine.getBeats();
+
+    if (b.known())
+        return Beats::bpmText (b.bpm * (1.0 + tempoSlider.getValue() / 100.0));
+
+    return T ("Tempo ") + letter + " " + tempoSlider.getTextFromValue (tempoSlider.getValue());
 }
 
 juce::String DeckPanel::setEqFromController (DeckEffects::Band band, double value01)

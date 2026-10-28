@@ -391,6 +391,19 @@ public:
             expect (rec.calls == juce::StringArray ({ "copiar 1" }), device + ": " + rec.text());
         }
 
+        beginTest ("Numark: fader tremendo (um passo para cima e para baixo) nao muda nada");
+        {
+            rec.calls.clear();
+            hub.simulateMessage (numark, note (0xB0, 0x08, 90));     // longe de onde estava
+            hub.simulateMessage (numark, note (0xB0, 0x08, 92));     // subindo
+            hub.simulateMessage (numark, note (0xB0, 0x08, 91));     // tremido
+            hub.simulateMessage (numark, note (0xB0, 0x08, 92));
+            hub.simulateMessage (numark, note (0xB0, 0x08, 91));
+            expect (rec.calls.size() == 2, "tremido mexeu no volume: " + rec.text());
+            hub.simulateMessage (numark, note (0xB0, 0x08, 89));     // descendo de verdade
+            expect (rec.calls.size() == 3, "descida de verdade: " + rec.text());
+        }
+
         beginTest ("Numark: knob do Eco tremendo sozinho nao fala nada; girando de verdade, muda");
         {
             juce::Thread::sleep (450);
@@ -2398,6 +2411,25 @@ public:
                 out.deleteFile();
                 juce::FileOutputStream os (out);
                 juce::PNGImageFormat().writeImageToStream (img, os);
+            }
+
+            beginTest ("Fader de tempo fala o BPM (\"126 BPM\"), e nao a porcentagem");
+            {
+                TrackBeats grid;
+                grid.bpm = 120.0;
+                grid.anchor = 0.1;
+                a.setBeats (grid);
+                expectEquals (deckA.setTempoFromController (5.0), juce::String ("126 BPM"));
+                expectEquals (deckA.setTempoFromController (-2.5), juce::String ("117 BPM"));
+                spoken().clear();
+                deckA.setTempoFromController (0.0);
+                deckA.nudgeTempo (0.1);
+                expect (spoken() == juce::StringArray ({ "120,1 BPM" }), "teclado: " + spokenText());
+                a.setBeats (TrackBeats{});
+                expect (deckA.setTempoFromController (2.0).startsWith ("Tempo A"), "sem BPM, a porcentagem");
+                a.setBeats (grid);
+                deckA.setTempoFromController (0.0);
+                expect (Settings::speakTempoBpm(), "a fala do BPM no fader de tempo comeca ligada");
             }
 
             beginTest ("EQ zerado e efeitos desligados de uma vez");

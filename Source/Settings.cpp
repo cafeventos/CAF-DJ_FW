@@ -171,6 +171,8 @@ bool vinylMode()                            { return file()->getBoolValue ("viny
 void setVinylMode (bool on)                 { file()->setValue ("vinylMode", on); file()->saveIfNeeded(); }
 bool speakJogPosition()                     { return file()->getBoolValue ("speakJogPosition", true); }
 void setSpeakJogPosition (bool on)          { file()->setValue ("speakJogPosition", on); file()->saveIfNeeded(); }
+bool speakTempoBpm()                        { return file()->getBoolValue ("speakTempoBpm", true); }
+void setSpeakTempoBpm (bool on)             { file()->setValue ("speakTempoBpm", on); file()->saveIfNeeded(); }
 bool stopLoopMidi()                         { return file()->getBoolValue ("stopLoopMidi", false); }
 void setStopLoopMidi (bool on)              { file()->setValue ("stopLoopMidi", on); file()->saveIfNeeded(); }
 bool startAtSound()                         { return file()->getBoolValue ("startAtSound", true); }

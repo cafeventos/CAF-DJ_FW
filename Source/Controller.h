@@ -152,6 +152,11 @@ namespace cafdj
             // sem ninguem mexer, nao conta. So vale o giro de verdade (2 passos no mesmo sentido).
             struct Wiggle { int sum = 0; double at = 0.0; };
             std::map<int, Wiggle> wiggle;
+
+            // Faders e knobs comuns (7 bits): o potenciometro "treme" um passo para cima e para baixo
+            // sem ninguem mexer. Uma volta de um passo so, no sentido contrario do ultimo movimento, nao conta.
+            struct Pot { int value = -1, dir = 0; };
+            std::map<int, Pot> pots;
         };
 
         struct Light { int status, data1, onValue; int what, deck, param; };
@@ -208,7 +213,8 @@ namespace cafdj
         void say (const juce::String& key, const juce::String& text);
         /** Como say, mas fala mesmo com "Falar o valor dos faders e knobs" desligado. */
         void sayAlways (const juce::String& key, const juce::String& text);
-        std::set<juce::String> alwaysSpeak;
+        void sayTempo (const juce::String& key, const juce::String& text);
+        std::set<juce::String> alwaysSpeak, tempoSpeech;
         void flushSpeech();
         void updateLights (bool force);
         void handlePad (int deck, int note, bool shifted);

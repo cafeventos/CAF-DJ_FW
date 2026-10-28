@@ -47,6 +47,8 @@ namespace cafdj
 
         // Usados pela controladora: mudam sem falar e devolvem o texto para falar depois.
         juce::String setTempoFromController (double percent);
+        /** O que falar ao mudar o tempo: "126 BPM" (ou "Tempo A +0,4%" sem BPM). */
+        juce::String tempoSpeech();
         juce::String setEqFromController (DeckEffects::Band band, double value01);
         juce::String setFilterFromController (double value);
         juce::String toggleHeadphoneCue (bool hasHeadphoneOutput);

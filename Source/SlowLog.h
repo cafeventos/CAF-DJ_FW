@@ -18,10 +18,18 @@ namespace cafdj
             return text;
         }
 
+        /** A ultima coisa que o DJ fez (tecla, janela aberta...), para o registro da tela parada. */
+        inline juce::String& lastAction()
+        {
+            static juce::String text;
+            return text;
+        }
+
         inline void write (const juce::String& what, double ms)
         {
             const auto line = juce::Time::getCurrentTime().formatted ("%d/%m %H:%M:%S") + "  " + what
-                              + ": " + juce::String (juce::roundToInt (ms)) + " ms\r\n";
+                              + ": " + juce::String (juce::roundToInt (ms)) + " ms"
+                              + (lastAction().isNotEmpty() ? "  (antes: " + lastAction() + ")" : juce::String()) + "\r\n";
             auto f = Settings::dataFolder().getChildFile ("lentidao.txt");
 
             if (f.getSize() > 200 * 1024)
