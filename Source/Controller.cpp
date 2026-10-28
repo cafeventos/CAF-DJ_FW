@@ -24,6 +24,9 @@ namespace
     constexpr int padStatus[2] = { 0x97, 0x99 };
     constexpr int hotCueFirst = 0x00, beatJumpFirst = 0x20, samplerFirst = 0x30, beatLoopFirst = 0x60;
 
+    /** Pad do sampler: com "16 pads", os do Deck B tocam a pagina seguinte (pads 9 a 16). */
+    int samplerPad (int deck, int i)    { return deck == 1 && Settings::samplerSixteenPads() ? i + 8 : i; }
+
     // Beat Jump em segundos (o CAF-DJ ainda nao detecta BPM): pads impares voltam, pares avancam.
     constexpr double jumpSeconds[8] = { -1.0, 1.0, -2.0, 2.0, -4.0, 4.0, -8.0, 8.0 };
 
@@ -53,6 +56,7 @@ ControllerHub::~ControllerHub()
         closeOther (*o, false);
 
     others.clear();
+    cancelPendingUpdate();
 
     if (currentHub == this)
         currentHub = nullptr;
@@ -205,11 +209,16 @@ void ControllerHub::disconnect (bool speak)
 void ControllerHub::handleIncomingMidiMessage (juce::MidiInput* source, const juce::MidiMessage& message)
 {
     // Chega numa thread do MIDI: guarda e trata na thread da interface.
-    const juce::ScopedLock sl (queueLock);
-    queue.emplace_back (source, message);
+    {
+        const juce::ScopedLock sl (queueLock);
+        queue.emplace_back (source, message);
+    }
+
+    // Acorda a thread da interface na hora (antes, a mensagem esperava o timer, ate 10 ms).
+    triggerAsyncUpdate();
 }
 
-void ControllerHub::timerCallback()
+void ControllerHub::processQueue()
 {
     std::vector<std::pair<juce::MidiInput*, juce::MidiMessage>> messages;
     {
@@ -219,6 +228,11 @@ void ControllerHub::timerCallback()
 
     for (auto& m : messages)
         handle (m.first, m.second);
+}
+
+void ControllerHub::timerCallback()
+{
+    processQueue();
 
     runPendingLoads();
     ++ticks;
@@ -300,7 +314,7 @@ void ControllerHub::updateLights (bool force)
         for (int i = 0; i < 8; ++i)
         {
             const int cueOn = act.hasHotCue && act.hasHotCue (deck, i) ? 0x7F : 0x00;
-            const int smpOn = act.hasSample && act.hasSample (i) ? 0x7F : 0x00;
+            const int smpOn = act.hasSample && act.hasSample (samplerPad (deck, i)) ? 0x7F : 0x00;
 
             if (force || lastPadLights[deck][i] != cueOn)
             {
@@ -642,7 +656,7 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
         if (pressed && ! quietTime)
             handlePad ((chan - 7) / 2, data1, (chan - 7) % 2 == 1);
         else if (! pressed && ! quietTime && data1 >= samplerFirst && data1 < samplerFirst + 8 && act.samplerRelease)
-            act.samplerRelease (data1 - samplerFirst);      // modo Segurar: soltou o pad, o som para
+            act.samplerRelease (samplerPad ((chan - 7) / 2, data1 - samplerFirst));      // modo Segurar: soltou o pad, o som para
         return;
     }
 
@@ -821,7 +835,7 @@ void ControllerHub::handlePad (int deck, int note, bool shifted)
     }
     else if (note >= samplerFirst && note < samplerFirst + 8)
     {
-        const int slot = note - samplerFirst;
+        const int slot = samplerPad (deck, note - samplerFirst);
 
         if (! samplerLoaded && act.reloadSampler)
         {

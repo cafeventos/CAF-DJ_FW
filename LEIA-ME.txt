@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.49 - protótipo
+Versão 0.50 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -531,6 +531,26 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.50:
+- Grupos no Sampler, como numa MPC: cada linha de 4 pads é um grupo
+  (pads 1 a 4, 5 a 8, 9 a 12 e 13 a 16). Na seção Sampler do Config, escolha
+  o grupo e ajuste:
+  - Modo do grupo: Liga e desliga, Segurar, Stutter, ou o novo "Toca a cada
+    toque" (cada toque soa inteiro, mesmo por cima do anterior: bateria).
+  - Corte: Nenhum (os pads da linha tocam juntos), Todo o grupo (cada pad
+    cala os outros da linha, para notas de uma voz só) ou Só os sons
+    marcados (marque "Corte" no som, por exemplo o chimbal aberto e o
+    fechado). O corte é um fade curtinho, sem estalo.
+  - Volume do grupo (0 a 100%).
+- Modo Sampler do teclado: Alt+1 a Alt+8 mudam o volume dos grupos (Alt+1 e
+  Alt+2 o grupo 1, Alt+3 e Alt+4 o grupo 2, Alt+5 e Alt+6 o grupo 3, Alt+7 e
+  Alt+8 o grupo 4).
+- 16 pads na FLX4: os pads do Deck B tocam a página seguinte do sampler
+  (caixa "16 pads" na seção Sampler, marcada no início). Assim os 4 grupos
+  ficam todos na mão.
+- Pads mais rápidos: os comandos da controladora são tratados na hora, sem
+  esperar a fila de 10 milissegundos.
 
 Novidades da 0.49:
 - Fader de tempo da controladora fala o BPM ("126 BPM", "85 BPM"), e não

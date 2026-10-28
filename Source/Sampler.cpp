@@ -144,8 +144,55 @@ namespace
     }
 }
 
-Sampler::Mode Sampler::mode()             { return (Mode) Settings::samplerMode(); }
-void Sampler::setMode (Mode m)            { Settings::setSamplerMode ((int) m); }
+Sampler::Mode Sampler::mode()             { return groupMode (0); }
+
+void Sampler::setMode (Mode m)
+{
+    Settings::setSamplerMode ((int) m);
+
+    for (int g = 0; g < groups; ++g)
+        Settings::setSamplerGroupMode (g, (int) m);
+}
+
+Sampler::Mode Sampler::groupMode (int g)              { return (Mode) Settings::samplerGroupMode (juce::jlimit (0, groups - 1, g)); }
+void Sampler::setGroupMode (int g, Mode m)            { Settings::setSamplerGroupMode (juce::jlimit (0, groups - 1, g), (int) m); }
+Sampler::Choke Sampler::groupChoke (int g)            { return (Choke) Settings::samplerGroupChoke (juce::jlimit (0, groups - 1, g)); }
+void Sampler::setGroupChoke (int g, Choke c)          { Settings::setSamplerGroupChoke (juce::jlimit (0, groups - 1, g), (int) c); }
+
+juce::String Sampler::groupName (int g)
+{
+    const int first = juce::jlimit (0, groups - 1, g) * 4 + 1;
+    return T ("Grupo ") + juce::String (g + 1) + T (" (pads ") + juce::String (first) + T (" a ") + juce::String (first + 3) + ")";
+}
+
+bool Sampler::chokeOf (const juce::File& f)   { return nameSet (Settings::samplerChokes()).count (f.getFileName().toLowerCase()) > 0; }
+
+void Sampler::setChoke (const juce::File& f, bool on)
+{
+    auto names = nameSet (Settings::samplerChokes());
+    if (on) names.insert (f.getFileName().toLowerCase()); else names.erase (f.getFileName().toLowerCase());
+    Settings::setSamplerChokes (joinNames (names));
+
+    if (auto* sampler = current())
+        sampler->refreshOptions();
+}
+
+void Sampler::setGroupVolume (int g, float v)
+{
+    g = juce::jlimit (0, groups - 1, g);
+    v = juce::jlimit (0.0f, 1.0f, v);
+    groupVolumes[(size_t) g].store (v);
+    Settings::setSamplerGroupVolume (g, v);
+}
+
+juce::String Sampler::nudgeGroupVolume (int g, int direction)
+{
+    g = juce::jlimit (0, groups - 1, g);
+    const float v = juce::jlimit (0.0f, 1.0f, std::round (groupVolumes[(size_t) g].load() * 10.0f + (float) direction) / 10.0f);
+    groupVolumes[(size_t) g].store (v);
+    Settings::setSamplerGroupVolume (g, v);
+    return T ("Grupo ") + juce::String (g + 1) + ", " + juce::String (juce::roundToInt (v * 100.0f)) + "%";
+}
 bool Sampler::quantize()                  { return Settings::samplerQuantize(); }
 void Sampler::setQuantize (bool on)       { Settings::setSamplerQuantize (on); }
 
@@ -172,6 +219,12 @@ Sampler::Sampler()
 {
     currentSampler = this;
     streamDelay.fill (-1);
+
+    for (int g = 0; g < groups; ++g)
+    {
+        groupVolumes[(size_t) g].store (Settings::samplerGroupVolume (g));
+        lastGroupVolumes[g] = groupVolumes[(size_t) g].load();
+    }
     registerAudioFormats (formats);
     // Tom e volume voltam ao padrao sempre que o CAF-DJ abre (tom original, volume 80%).
     lastVolume = volume.load();
@@ -382,6 +435,20 @@ bool Sampler::isPlaying (int slot) const
     return s.stream != nullptr ? (s.stream->isPlaying() || streamDelay[(size_t) slot] >= 0) : s.position >= 0.0;
 }
 
+int Sampler::voicesOf (int slot) const
+{
+    if (! hasSound (slot))
+        return 0;
+
+    int n = isPlaying (slot) ? 1 : 0;
+
+    for (auto& t : tails)
+        if (t.slot == slot && t.position >= 0.0)
+            ++n;
+
+    return n;
+}
+
 juce::int64 Sampler::quantizeDelaySamples()
 {
     if (! quantize() || secondsToNextBeat == nullptr || preparedRate <= 0.0)
@@ -396,10 +463,53 @@ void Sampler::trigger (int slot)
     startSound (slot);
 }
 
+void Sampler::applyChoke (int slot)
+{
+    const auto choke = groupChoke (groupOf (slot));
+
+    if (choke == Choke::none)
+        return;
+
+    // So na mesma linha de 4 pads (o grupo daquela pagina).
+    const int first = (slot / 4) * 4;
+
+    for (int other = first; other < first + 4; ++other)
+    {
+        if (other == slot || ! hasSound (other))
+            continue;
+
+        if (choke == Choke::all || (sounds[(size_t) slot].choke && sounds[(size_t) other].choke))
+            fadeOut (other);
+    }
+}
+
+void Sampler::fadeOut (int slot)
+{
+    auto& s = sounds[(size_t) slot];
+
+    if (s.stream != nullptr)
+    {
+        if (isPlaying (slot))
+            stop (slot);
+        return;
+    }
+
+    const juce::SpinLock::ScopedLockType sl (lock);
+
+    if (s.position >= 0.0 && s.fade == 0)
+        s.fade = fadeLength();
+
+    for (auto& t : tails)
+        if (t.slot == slot && t.position >= 0.0 && t.fade == 0)
+            t.fade = fadeLength();
+}
+
 void Sampler::startSound (int slot)
 {
     if (! hasSound (slot))
         return;
+
+    applyChoke (slot);
 
     auto& s = sounds[(size_t) slot];
     const auto delay = quantizeDelaySamples();
@@ -421,14 +531,39 @@ void Sampler::startSound (int slot)
     }
 
     const juce::SpinLock::ScopedLockType sl (lock);
+
+    // Toca a cada toque: o som que estava tocando vira uma "cauda" e continua ate o fim.
+    if (modeOf (slot) == Mode::oneShot && s.position > 0.0 && s.startDelay == 0 && s.fade == 0)
+    {
+        auto* free = &tails[0];
+
+        for (auto& t : tails)
+        {
+            if (t.position < 0.0) { free = &t; break; }
+            if (t.position > free->position) free = &t;     // todas ocupadas: troca a que esta mais perto do fim
+        }
+
+        free->slot = slot;
+        free->position = s.position;
+        free->fade = 0;
+    }
+
     s.position = 0.0;
     s.startDelay = delay;
+    s.fade = 0;
 }
 
 void Sampler::press (int slot, bool shifted)
 {
-    switch (mode())
+    switch (modeOf (slot))
     {
+        case Mode::oneShot:
+            if (shifted)
+                stop (slot);         // como no Stutter: Shift + pad para
+            else
+                startSound (slot);
+            break;
+
         case Mode::hold:
             if (! shifted)
                 startSound (slot);
@@ -451,7 +586,7 @@ void Sampler::press (int slot, bool shifted)
 
 void Sampler::release (int slot)
 {
-    if (mode() == Mode::hold)
+    if (modeOf (slot) == Mode::hold)
         stop (slot);
 }
 
@@ -459,6 +594,7 @@ void Sampler::refreshOptions()
 {
     const auto loops = nameSet (Settings::samplerLoops());
     const auto syncs = nameSet (Settings::samplerSyncs());
+    const auto chokes = nameSet (Settings::samplerChokes());
     const juce::SpinLock::ScopedLockType sl (lock);
 
     for (auto& s : sounds)
@@ -468,6 +604,7 @@ void Sampler::refreshOptions()
 
         s.loop = loops.count (s.fileName.toLowerCase()) > 0;
         s.sync = syncs.count (s.fileName.toLowerCase()) > 0;
+        s.choke = chokes.count (s.fileName.toLowerCase()) > 0;
 
         if (s.reader != nullptr)
             s.reader->setLooping (s.loop);
@@ -567,6 +704,11 @@ void Sampler::stop (int slot)
     const juce::SpinLock::ScopedLockType sl (lock);
     s.position = -1.0;
     s.startDelay = 0;
+    s.fade = 0;
+
+    for (auto& t : tails)
+        if (t.slot == slot)
+            t.position = -1.0;
 }
 
 void Sampler::toggle (int slot)
@@ -651,6 +793,72 @@ void Sampler::prepareToPlay (int blockSize, double sampleRate)
         prepareSlot (s);
 }
 
+bool Sampler::renderMemory (const juce::AudioBuffer<float>& audio, double rate, double& position, juce::int64& startDelay,
+                            bool loop, int& fade, float gain0, float gain1, int n, double deviceRate)
+{
+    // Quantize: ainda esperando a batida.
+    if (startDelay >= n)
+    {
+        startDelay -= n;
+        return true;
+    }
+
+    const int len = audio.getNumSamples();
+    const double step = rate / deviceRate;
+    const int fadeLen = fadeLength();
+    int i = (int) startDelay;
+    startDelay = 0;
+
+    for (; i < n && len > 1; ++i)
+    {
+        // Loop: chegou no fim, volta ao comeco (sem perder a fracao, para nao desafinar).
+        if (loop)
+            while (position >= len)
+                position -= len;
+
+        const int i0 = (int) position;
+        int i1 = i0 + 1;
+
+        if (i1 >= len)
+        {
+            if (! loop)
+            {
+                position = -1.0;
+                fade = 0;
+                return false;
+            }
+
+            i1 = 0;      // a ultima amostra emenda na primeira
+        }
+
+        // Volume do grupo (com rampa ao longo do bloco) e o corte com fade curto.
+        float gain = gain0 + (gain1 - gain0) * (float) i / (float) n;
+
+        if (fade > 0)
+        {
+            gain *= (float) fade / (float) fadeLen;
+
+            if (--fade == 0)
+            {
+                position = -1.0;
+                return false;
+            }
+        }
+
+        const float frac = (float) (position - i0);
+
+        for (int ch = 0; ch < 2; ++ch)
+        {
+            const float a = audio.getSample (ch, i0), b = audio.getSample (ch, i1);
+            mixBuffer.addSample (ch, i, (a + (b - a) * frac) * gain);
+        }
+
+        position += step;
+    }
+
+    return position >= 0.0;
+}
+
 void Sampler::mixInto (juce::AudioBuffer<float>& out, int start, int n, int channels, double deviceRate)
 {
     const juce::SpinLock::ScopedTryLockType sl (lock);
@@ -693,8 +901,11 @@ void Sampler::mixInto (juce::AudioBuffer<float>& out, int start, int n, int chan
             juce::AudioSourceChannelInfo info (&streamBuffer, 0, n);
             s.stream->getNextAudioBlock (info);
 
+            const int g = groupOf ((int) idx);
+
             for (int ch = 0; ch < 2; ++ch)
-                mixBuffer.addFrom (ch, 0, streamBuffer, s.mono ? 0 : ch, 0, n);
+                mixBuffer.addFromWithRamp (ch, 0, streamBuffer.getReadPointer (s.mono ? 0 : ch), n,
+                                           lastGroupVolumes[g], groupVolumes[(size_t) g].load());
 
             anyPlaying = true;
             continue;
@@ -703,52 +914,35 @@ void Sampler::mixInto (juce::AudioBuffer<float>& out, int start, int n, int chan
         if (s.position < 0.0)
             continue;
 
-        // Quantize: ainda esperando a batida.
-        if (s.startDelay >= n)
+        anyPlaying = true;
+        const int g = groupOf ((int) idx);
+        renderMemory (playBuffer (s), s.rate, s.position, s.startDelay, s.loop, s.fade,
+                      lastGroupVolumes[g], groupVolumes[(size_t) g].load(), n, deviceRate);
+    }
+
+    // Caudas do "Toca a cada toque" (sem repetir, ate o fim do som).
+    for (auto& t : tails)
+    {
+        if (t.position < 0.0 || ! juce::isPositiveAndBelow (t.slot, slots))
+            continue;
+
+        const auto& s = sounds[(size_t) t.slot];
+
+        if (s.stream != nullptr || ! s.loaded())
         {
-            s.startDelay -= n;
+            t.position = -1.0;
             continue;
         }
 
         anyPlaying = true;
-        const auto& audio = playBuffer (s);
-        const int len = audio.getNumSamples();
-        const double step = s.rate / deviceRate;
-        int i = (int) s.startDelay;
-        s.startDelay = 0;
-
-        for (; i < n && len > 1; ++i)
-        {
-            // Loop: chegou no fim, volta ao comeco (sem perder a fracao, para nao desafinar).
-            if (s.loop)
-                while (s.position >= len)
-                    s.position -= len;
-
-            const int i0 = (int) s.position;
-            int i1 = i0 + 1;
-
-            if (i1 >= len)
-            {
-                if (! s.loop)
-                {
-                    s.position = -1.0;
-                    break;
-                }
-
-                i1 = 0;      // a ultima amostra emenda na primeira
-            }
-
-            const float frac = (float) (s.position - i0);
-
-            for (int ch = 0; ch < 2; ++ch)
-            {
-                const float a = audio.getSample (ch, i0), b = audio.getSample (ch, i1);
-                mixBuffer.addSample (ch, i, a + (b - a) * frac);
-            }
-
-            s.position += step;
-        }
+        juce::int64 noDelay = 0;
+        const int g = groupOf (t.slot);
+        renderMemory (playBuffer (s), s.rate, t.position, noDelay, false, t.fade,
+                      lastGroupVolumes[g], groupVolumes[(size_t) g].load(), n, deviceRate);
     }
+
+    for (int g = 0; g < groups; ++g)
+        lastGroupVolumes[g] = groupVolumes[(size_t) g].load();
 
     // Tom: so passa pelo SoundTouch quando estiver fora do original.
     const int p = semitones.load();

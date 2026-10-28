@@ -297,10 +297,12 @@ namespace cafdj
             void syncSlotBox();
             void optionChosen();
 
-            juce::Label infoLabel, nameLabel, slotLabel, modeLabel;
+            void groupChosen();
+
+            juce::Label infoLabel, nameLabel, slotLabel, modeLabel, groupLabel, chokeLabel, groupVolumeLabel;
             SpeakingList list;
-            CafSelector slotBox, modeBox;
-            CafCheckBox loopBox, syncBox, quantizeBox;      // Loop e Sync: do som escolhido; Quantize: de todos
+            CafSelector slotBox, modeBox, groupBox, chokeModeBox, groupVolumeBox;   // modo, corte e volume: do grupo escolhido
+            CafCheckBox loopBox, syncBox, chokeBox, quantizeBox, sixteenBox;      // Loop, Sync e Corte: do som escolhido
             CafButton loadButton, renameButton, removeButton;
             juce::TextEditor nameEditor;
             juce::Array<juce::File> files;      // na ordem dos lugares

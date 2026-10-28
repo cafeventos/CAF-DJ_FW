@@ -1031,6 +1031,7 @@ bool MainComponent::handleModeKey (int key, const juce::ModifierKeys& mods)
         case C::effect:      deck.toggleEffect ((DeckEffects::Effect) cmd.param); break;
         case C::effectsOff:  deck.effectsOff();             break;
         case C::samplerPitchReset: announce (sampler.resetPitch()); break;
+        case C::samplerGroupVolume: announce (sampler.nudgeGroupVolume (cmd.param, (int) cmd.amount)); break;
         case C::samplerOutput:
             if (! hasPhonesOutput())
                 announce (T ("Sem saída de fone: o sampler fica nas caixas"));
@@ -1262,7 +1263,7 @@ juce::String MainComponent::helpText()
         "Em todos os modos: Ctrl age no Deck A e Alt no Deck B. Os números e letras sozinhos não mudam o som (um dedo escapando não liga efeito nem muda volume)\n"
         "Modo Loop: 1 = loop de 1 batida, 2 = 2 batidas, 3 = Loop In e, no segundo toque, Loop Out, 4 = 1 compasso, 5 = 2 compassos, 6 = 4 compassos, 7 = Reloop, 8 = metade do loop ligado, 9 = dobro do loop ligado, 0 = sai do loop. A mesma tecla de novo sai do loop. Precisa do BPM\n"
         "Modo Hot Cue: 1 a 9 e 0 = hot cues 1 a 10. Vazio marca (\"Marcado 3\"); marcado pula para o ponto e já toca. Com Shift junto (Ctrl+Shift ou Alt+Shift), apaga (\"Apagado 3\")\n"
-        "Modo Sampler: Ctrl+1 a Ctrl+8 tocam os pads (veja Sampler pelo teclado). Alt+9: sampler no master e no fone, ou só no fone. Alt+0: tom do sampler original\n"
+        "Modo Sampler: Ctrl+1 a Ctrl+8 tocam os pads (veja Sampler pelo teclado). Alt+1 a Alt+8: volume dos grupos (Alt+1 e Alt+2 o grupo 1, Alt+3 e Alt+4 o grupo 2, Alt+5 e Alt+6 o grupo 3, Alt+7 e Alt+8 o grupo 4). Alt+9: sampler no master e no fone, ou só no fone. Alt+0: tom do sampler original\n"
         "Modo Equalizador (passos de 3 dB; no fim da escala, corte total): 1 e 2 = agudo menos e mais, 3 e 4 = médio, 5 e 6 = grave, 0 = EQ do deck zerado\n"
         "Modo Efeitos: 1 = Filtro LP, 2 = Filtro HP (tira o grave), 3 = Eco, 4 = Reverb, 5 = Flanger, 6 = Phaser, 7 = Loop Out (loop de 1 batida onde a música está e o som some em 6 batidas; no fim, o deck para), 0 = desliga os efeitos do deck. O Filtro LP e o Filtro HP chegam e saem devagar, como girar o knob\n"
         "Modo Volume: Ctrl+1 e Ctrl+2 = diminuir e aumentar o volume A; Alt+1 e Alt+2 = o mesmo no B; Ctrl+3 e Ctrl+4 = diminuir e aumentar o volume master\n"

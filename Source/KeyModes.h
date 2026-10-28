@@ -14,8 +14,8 @@ namespace cafdj
         Loop:        1 = 1 batida, 2 = 2 batidas, 3 = Loop In / Loop Out, 4 = 1 compasso, 5 = 2 compassos,
                      6 = 4 compassos, 7 = Reloop, 8 = metade, 9 = dobro, 0 = sai do loop.
         Hot Cue:     1 a 0 = hot cues 1 a 10 (vazio marca, marcado pula). Com Shift junto, apaga.
-        Sampler:     Ctrl+1 a 8 = pads (Ctrl+Shift = Shift + pad); Alt+9 = saida do sampler (master e fone,
-                     ou so fone); Alt+0 = tom do sampler original.
+        Sampler:     Ctrl+1 a 8 = pads (Ctrl+Shift = Shift + pad); Alt+1 a 8 = volume dos grupos (1 e 2 grupo 1,
+                     3 e 4 grupo 2...); Alt+9 = saida do sampler (master e fone, ou so fone); Alt+0 = tom original.
         Equalizador: 1 e 2 = agudo menos e mais, 3 e 4 = medio, 5 e 6 = grave, 0 = EQ zerado.
         Efeitos:     1 = Filtro LP, 2 = Filtro HP, 3 = Eco, 4 = Reverb, 5 = Flanger, 6 = Phaser,
                      7 = Loop Out, 0 = desliga os efeitos do deck.
@@ -75,6 +75,7 @@ namespace cafdj
                 case hotCue:  return T ("Hot Cue. Ctrl Deck A, Alt Deck B. 1 a 9 e 0: hot cues 1 a 10, marca ou toca. "
                                         "Com Shift junto: apaga");
                 case sampler: return T ("Sampler. Ctrl 1 a 8: pads. Ctrl Shift e número: Shift mais pad. "
+                                        "Alt 1 a 8: volume dos grupos, 1 e 2 grupo 1, 3 e 4 grupo 2, 5 e 6 grupo 3, 7 e 8 grupo 4. "
                                         "Alt 9: sampler só no fone ou no master. Alt 0: tom original. "
                                         "Ctrl Page Down e Page Up: páginas. Alt Menos e Igual: tom. Shift Menos e Igual: volume");
                 case eq:      return T ("Equalizador. Ctrl Deck A, Alt Deck B. 1 e 2: agudo. 3 e 4: médio. 5 e 6: grave. 0: zera o EQ");
@@ -130,7 +131,7 @@ namespace cafdj
                 hotCue, hotCueErase,
                 eqNudge, eqReset,
                 effect, effectsOff,
-                samplerPitchReset, samplerOutput,
+                samplerPitchReset, samplerOutput, samplerGroupVolume,
                 volumeNudge, masterNudge,
                 tempoNudge, tempoReset, bpmScale, metronome,
                 seekBy, toStart,
@@ -304,6 +305,10 @@ namespace cafdj
 
                     if (alt && ! shift && digit == 9)
                         return make (Command::samplerOutput);
+
+                    // Alt+1 e 2: volume do grupo 1 (menos e mais); 3 e 4: grupo 2; 5 e 6: grupo 3; 7 e 8: grupo 4.
+                    if (alt && ! shift && digit >= 1 && digit <= 8)
+                        return make (Command::samplerGroupVolume, (digit - 1) / 2, (digit % 2) == 1 ? -1.0 : 1.0);
 
                     if (alt)
                         return make (Command::swallow);

@@ -185,7 +185,17 @@ juce::String samplerLoops()                 { return file()->getValue ("samplerL
 void setSamplerLoops (const juce::String& v){ file()->setValue ("samplerLoops", v); file()->saveIfNeeded(); }
 juce::String samplerSyncs()                 { return file()->getValue ("samplerSyncs"); }
 void setSamplerSyncs (const juce::String& v){ file()->setValue ("samplerSyncs", v); file()->saveIfNeeded(); }
-int samplerMode()                           { return juce::jlimit (0, 2, file()->getIntValue ("samplerMode", 0)); }
+int samplerMode()                           { return juce::jlimit (0, 3, file()->getIntValue ("samplerMode", 0)); }
+int samplerGroupMode (int g)                { return juce::jlimit (0, 3, file()->getIntValue ("samplerGroupMode" + juce::String (g), samplerMode())); }
+void setSamplerGroupMode (int g, int m)     { file()->setValue ("samplerGroupMode" + juce::String (g), m); file()->saveIfNeeded(); }
+float samplerGroupVolume (int g)            { return (float) juce::jlimit (0.0, 1.0, file()->getDoubleValue ("samplerGroupVolume" + juce::String (g), 1.0)); }
+void setSamplerGroupVolume (int g, float v) { file()->setValue ("samplerGroupVolume" + juce::String (g), v); file()->saveIfNeeded(); }
+int samplerGroupChoke (int g)               { return juce::jlimit (0, 2, file()->getIntValue ("samplerGroupChoke" + juce::String (g), 0)); }
+void setSamplerGroupChoke (int g, int c)    { file()->setValue ("samplerGroupChoke" + juce::String (g), c); file()->saveIfNeeded(); }
+juce::String samplerChokes()                { return file()->getValue ("samplerChokes"); }
+void setSamplerChokes (const juce::String& v) { file()->setValue ("samplerChokes", v); file()->saveIfNeeded(); }
+bool samplerSixteenPads()                   { return file()->getBoolValue ("samplerSixteenPads", true); }
+void setSamplerSixteenPads (bool on)        { file()->setValue ("samplerSixteenPads", on); file()->saveIfNeeded(); }
 void setSamplerMode (int m)                 { file()->setValue ("samplerMode", m); file()->saveIfNeeded(); }
 bool samplerQuantize()                      { return file()->getBoolValue ("samplerQuantize", false); }
 void setSamplerQuantize (bool on)           { file()->setValue ("samplerQuantize", on); file()->saveIfNeeded(); }

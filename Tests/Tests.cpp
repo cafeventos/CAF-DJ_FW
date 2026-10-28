@@ -340,6 +340,18 @@ public:
         hub.simulateMessage (flx, note (0x98, 0x32));     // Shift + pad 3 (para, no modo Stutter)
         expect (rec.calls == juce::StringArray ({ "sampler 2", "solto 2", "sampler 2 shift" }), "sampler fez: " + rec.text());
 
+        beginTest ("DDJ-FLX4 com 16 pads: os pads do Deck B tocam a pagina seguinte");
+        Settings::setSamplerSixteenPads (true);
+        rec.calls.clear();
+        hub.simulateMessage (flx, note (0x99, 0x32));     // Deck B, pad 3
+        hub.simulateMessage (flx, note (0x99, 0x32, 0));
+        expect (rec.calls == juce::StringArray ({ "sampler 10", "solto 10" }), "16 pads: " + rec.text());
+        Settings::setSamplerSixteenPads (false);
+        rec.calls.clear();
+        hub.simulateMessage (flx, note (0x99, 0x32));
+        expect (rec.calls == juce::StringArray ({ "sampler 2" }), "8 pads: " + rec.text());
+        Settings::setSamplerSixteenPads (true);
+
         beginTest ("DDJ-FLX4: Shift + BEAT SYNC volta o tempo ao original; Shift + CUE vai ao inicio");
         rec.calls.clear();
         hub.simulateMessage (flx, note (0x90, 0x60));
@@ -1406,6 +1418,82 @@ public:
         Sampler::setSync (loopFile, false);
         Sampler::setLoop (loopFile, false);
 
+        beginTest ("Grupos: cada linha de 4 pads, com modo proprio");
+        {
+            expectEquals (Sampler::groupOf (0), 0);
+            expectEquals (Sampler::groupOf (5), 1);
+            expectEquals (Sampler::groupOf (15), 3);
+            expectEquals (Sampler::groupOf (16), 0, "pagina 3 recomeca no grupo 1");
+            expectEquals (Sampler::groupName (1), juce::String ("Grupo 2 (pads 5 a 8)"));
+            Sampler::setMode (Sampler::Mode::toggle);
+            Sampler::setGroupMode (0, Sampler::Mode::oneShot);
+            expect (Sampler::modeOf (1) == Sampler::Mode::oneShot && Sampler::modeOf (5) == Sampler::Mode::toggle, "modo por grupo");
+        }
+
+        beginTest ("Toca a cada toque: o segundo toque nao corta o primeiro");
+        {
+            sampler.stop (0);
+            sampler.press (0, false);
+            render (0.2);
+            sampler.press (0, false);
+            expectEquals (sampler.voicesOf (0), 2, "o primeiro toque deveria continuar soando");
+            render (0.4);       // o primeiro (0,5 s) acaba; o segundo continua
+            expectEquals (sampler.voicesOf (0), 1);
+            render (0.3);
+            expectEquals (sampler.voicesOf (0), 0);
+        }
+
+        beginTest ("Corte do grupo: todo o grupo, ou so os sons marcados");
+        {
+            Sampler::setGroupMode (0, Sampler::Mode::stutter);
+            Sampler::setGroupChoke (0, Sampler::Choke::all);
+            sampler.press (1, false);
+            render (0.05);
+            sampler.press (0, false);
+            render (0.05);
+            expect (! sampler.isPlaying (1) && sampler.isPlaying (0), "com o corte, o pad 1 deveria calar o pad 2");
+
+            Sampler::setGroupChoke (0, Sampler::Choke::marked);
+            Sampler::setChoke (shortFile, true);           // so o pad 1 marcado
+            sampler.press (1, false);
+            render (0.05);
+            sampler.press (0, false);
+            render (0.05);
+            expect (sampler.isPlaying (1) && sampler.isPlaying (0), "pad sem marca nao deveria ser cortado");
+
+            Sampler::setChoke (loopFile, true);            // os dois marcados: cortam um ao outro
+            sampler.press (0, false);
+            render (0.05);
+            expect (! sampler.isPlaying (1), "os dois marcados deveriam se cortar");
+            sampler.stop (0);
+            sampler.stop (1);
+            Sampler::setChoke (shortFile, false);
+            Sampler::setChoke (loopFile, false);
+            Sampler::setGroupChoke (0, Sampler::Choke::none);
+        }
+
+        beginTest ("Volume do grupo");
+        {
+            auto peakOf = [&] (float groupVolume)
+            {
+                sampler.setGroupVolume (0, groupVolume);
+                render (0.1);       // a rampa do volume termina
+                sampler.press (0, false);
+                const auto v = render (0.3);
+                sampler.stop (0);
+                float peak = 0.0f;
+                for (size_t i = 4410; i < v.size(); ++i)
+                    peak = juce::jmax (peak, std::abs (v[i]));
+                return peak;
+            };
+
+            const float full = peakOf (1.0f), half = peakOf (0.5f);
+            expect (full > 0.05f && std::abs (half / full - 0.5f) < 0.05f, "metade do volume: " + juce::String (half, 3) + " de " + juce::String (full, 3));
+            expectEquals (sampler.nudgeGroupVolume (0, 1), juce::String ("Grupo 1, 60%"));
+            sampler.setGroupVolume (0, 1.0f);
+            Sampler::setMode (Sampler::Mode::toggle);
+        }
+
         beginTest ("Secao Sampler: Loop, Sync, Modo dos pads e Quantize na tela");
         {
             juce::AudioFormatManager formats;
@@ -1436,8 +1524,18 @@ public:
                 }
             }
 
-            for (auto name : { "Samples", "Loop", "Sync", "Modo dos pads", "Quantize" })
+            for (auto name : { "Samples", "Loop", "Sync", "Corte", "Grupo", "Modo do grupo", "Corte do grupo", "Volume do grupo", "Quantize" })
                 expect (found.contains (name), juce::String (name) + " nao encontrado: " + found.joinIntoString (", "));
+
+            if (auto foto = juce::SystemStats::getEnvironmentVariable ("CAFDJ_FOTO", {}); foto.isNotEmpty())
+            {
+                config.setSize (900, 560);
+                auto img = config.createComponentSnapshot (config.getLocalBounds(), true, 1.0f);
+                juce::File out (foto + "/sampler.png");
+                out.deleteFile();
+                juce::FileOutputStream os (out);
+                juce::PNGImageFormat().writeImageToStream (img, os);
+            }
 
             expect (Sampler::loopOf (shortFile), "marcar Loop na tela nao valeu para o som escolhido");
             Sampler::setLoop (shortFile, false);
@@ -2132,7 +2230,9 @@ public:
         same (KeyModes::resolve (KeyModes::sampler, 3, true, false, false), C::none, 0, 0, 0.0, "Ctrl+3");
         same (KeyModes::resolve (KeyModes::sampler, 3, true, false, true), C::none, 0, 0, 0.0, "Ctrl+Shift+3");
         same (KeyModes::resolve (KeyModes::sampler, 0, false, true, false), C::samplerPitchReset, 1, 0, 0.0, "Alt+0");
-        same (KeyModes::resolve (KeyModes::sampler, 5, false, true, false), C::swallow, 1, 0, 0.0, "Alt+5");
+        same (KeyModes::resolve (KeyModes::sampler, 5, false, true, false), C::samplerGroupVolume, 1, 2, -1.0, "Alt+5 = grupo 3 menos");
+        same (KeyModes::resolve (KeyModes::sampler, 2, false, true, false), C::samplerGroupVolume, 1, 0, 1.0, "Alt+2 = grupo 1 mais");
+        same (KeyModes::resolve (KeyModes::sampler, 8, false, true, false), C::samplerGroupVolume, 1, 3, 1.0, "Alt+8 = grupo 4 mais");
         same (KeyModes::resolve (KeyModes::sampler, 9, false, true, false), C::samplerOutput, 1, 0, 0.0, "Alt+9 = saida do sampler");
 
         beginTest ("Modo Equalizador: pares de teclas para cada banda");

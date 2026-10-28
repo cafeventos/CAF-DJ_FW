@@ -136,20 +136,82 @@ ConfigPanel::SamplerPage::SamplerPage()
     syncBox.onClick = [this] { optionChosen(); };
     addChildComponent (syncBox);
 
-    // De todos os sons.
-    modeLabel.setText (T ("Modo dos pads"), juce::dontSendNotification);
+    chokeBox.setButtonText ("Corte");
+    chokeBox.setHelpText (T ("Com o corte do grupo em \"Só os sons marcados\", os sons marcados da mesma linha calam um ao outro (chimbal aberto e fechado)"));
+    chokeBox.onClick = [this] { optionChosen(); };
+    addChildComponent (chokeBox);
+
+    // Grupos: cada linha de 4 pads (como numa MPC), com modo, corte e volume proprios.
+    groupLabel.setText ("Grupo", juce::dontSendNotification);
+    groupLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    addAndMakeVisible (groupLabel);
+    {
+        juce::StringArray names;
+
+        for (int g = 0; g < Sampler::groups; ++g)
+            names.add (Sampler::groupName (g));
+
+        groupBox.setTitle ("Grupo");
+        groupBox.setOptions (names, 0);
+        groupBox.onChange = [this] { groupChosen(); announce (groupBox.describe()); };
+        addAndMakeVisible (groupBox);
+    }
+
+    modeLabel.setText (T ("Modo do grupo"), juce::dontSendNotification);
     modeLabel.setColour (juce::Label::textColourId, Brasil::azul);
     addAndMakeVisible (modeLabel);
-    modeBox.setTitle (T ("Modo dos pads"));
+    modeBox.setTitle (T ("Modo do grupo"));
     modeBox.setOptions ({ T ("Liga e desliga: o pad toca e o mesmo pad para"),
                           T ("Segurar: toca enquanto o pad estiver apertado"),
-                          T ("Stutter: cada toque recomeça; Shift + pad para") }, (int) Sampler::mode());
+                          T ("Stutter: cada toque recomeça; Shift + pad para"),
+                          T ("Toca a cada toque: cada toque soa inteiro, mesmo por cima do anterior (bateria)") }, 0);
     modeBox.onChange = [this]
     {
-        Sampler::setMode ((Sampler::Mode) modeBox.getSelectedIndex());
+        Sampler::setGroupMode (groupBox.getSelectedIndex(), (Sampler::Mode) modeBox.getSelectedIndex());
         announce (modeBox.describe());
     };
     addAndMakeVisible (modeBox);
+
+    chokeLabel.setText (T ("Corte"), juce::dontSendNotification);
+    chokeLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    addAndMakeVisible (chokeLabel);
+    chokeModeBox.setTitle (T ("Corte do grupo"));
+    chokeModeBox.setOptions ({ T ("Nenhum: os pads da linha tocam juntos"),
+                               T ("Todo o grupo: cada pad cala os outros da linha (notas de uma voz só)"),
+                               T ("Só os sons marcados com Corte calam um ao outro") }, 0);
+    chokeModeBox.onChange = [this]
+    {
+        Sampler::setGroupChoke (groupBox.getSelectedIndex(), (Sampler::Choke) chokeModeBox.getSelectedIndex());
+        announce (chokeModeBox.describe());
+    };
+    addAndMakeVisible (chokeModeBox);
+
+    groupVolumeLabel.setText ("Volume", juce::dontSendNotification);
+    groupVolumeLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    addAndMakeVisible (groupVolumeLabel);
+    {
+        juce::StringArray steps;
+
+        for (int v = 100; v >= 0; v -= 10)
+            steps.add (juce::String (v) + "%");
+
+        groupVolumeBox.setTitle (T ("Volume do grupo"));
+        groupVolumeBox.setOptions (steps, 0);
+        groupVolumeBox.onChange = [this]
+        {
+            if (auto* sampler = Sampler::current())
+                sampler->setGroupVolume (groupBox.getSelectedIndex(), (float) (100 - groupVolumeBox.getSelectedIndex() * 10) / 100.0f);
+
+            announce (groupVolumeBox.describe());
+        };
+        addAndMakeVisible (groupVolumeBox);
+    }
+
+    sixteenBox.setButtonText (T ("16 pads: na FLX4, os pads do Deck B tocam a página seguinte"));
+    sixteenBox.setHelpText (T ("Desmarcado, os pads dos dois decks tocam a mesma página"));
+    sixteenBox.setToggleState (Settings::samplerSixteenPads(), juce::dontSendNotification);
+    sixteenBox.onClick = [this] { Settings::setSamplerSixteenPads (sixteenBox.getToggleState()); };
+    addAndMakeVisible (sixteenBox);
 
     quantizeBox.setButtonText ("Quantize");
     quantizeBox.setHelpText (T ("O som espera a próxima batida da faixa que está tocando"));
@@ -187,21 +249,38 @@ ConfigPanel::SamplerPage::SamplerPage()
     nameEditor.onEscapeKey = [this] { finishRename (false); };
     addChildComponent (nameEditor);
 
-    list.setExplicitFocusOrder (1);
-    slotBox.setExplicitFocusOrder (2);
-    loopBox.setExplicitFocusOrder (3);
-    syncBox.setExplicitFocusOrder (4);
-    loadButton.setExplicitFocusOrder (5);
-    renameButton.setExplicitFocusOrder (6);
-    removeButton.setExplicitFocusOrder (7);
-    modeBox.setExplicitFocusOrder (8);
-    quantizeBox.setExplicitFocusOrder (9);
-    nameEditor.setExplicitFocusOrder (10);
+    int order = 1;
+
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &list, &slotBox, &loopBox, &syncBox, &chokeBox,
+                                                                        &loadButton, &renameButton, &removeButton,
+                                                                        &groupBox, &modeBox, &chokeModeBox, &groupVolumeBox,
+                                                                        &quantizeBox, &sixteenBox, &nameEditor })
+        c->setExplicitFocusOrder (order++);
+
+    groupChosen();
 
     // Ao andar pela lista, a caixa Lugar mostra o lugar do som escolhido.
     list.onSelectionChanged = [this] (int) { syncSlotBox(); };
 
     refresh();
+}
+
+void ConfigPanel::SamplerPage::groupChosen()
+{
+    // Mostra o modo, o corte e o volume do grupo escolhido (sem mudar nada).
+    const int g = groupBox.getSelectedIndex();
+    const auto show = [] (CafSelector& box, int index)
+    {
+        const auto cb = box.onChange;
+        box.onChange = nullptr;
+        box.setOptions (box.getItems(), index);
+        box.onChange = cb;
+    };
+
+    show (modeBox, (int) Sampler::groupMode (g));
+    show (chokeModeBox, (int) Sampler::groupChoke (g));
+    const float v = Sampler::current() != nullptr ? Sampler::current()->groupVolume (g) : Settings::samplerGroupVolume (g);
+    show (groupVolumeBox, juce::jlimit (0, 10, 10 - juce::roundToInt (v * 10.0f)));
 }
 
 void ConfigPanel::SamplerPage::focusFirst()
@@ -236,6 +315,9 @@ juce::String ConfigPanel::SamplerPage::rowText (int row) const
     if (Sampler::loopOf (files[row]))
         s << ", loop";
 
+    if (Sampler::chokeOf (files[row]))
+        s << T (", corte");
+
     if (Sampler::syncOf (files[row]))
     {
         s << ", sync";
@@ -262,6 +344,7 @@ void ConfigPanel::SamplerPage::syncSlotBox()
 
     loopBox.setToggleState (Sampler::loopOf (files[row]), juce::dontSendNotification);
     syncBox.setToggleState (Sampler::syncOf (files[row]), juce::dontSendNotification);
+    chokeBox.setToggleState (Sampler::chokeOf (files[row]), juce::dontSendNotification);
 }
 
 void ConfigPanel::SamplerPage::optionChosen()
@@ -273,6 +356,7 @@ void ConfigPanel::SamplerPage::optionChosen()
 
     Sampler::setLoop (files[row], loopBox.getToggleState());
     Sampler::setSync (files[row], syncBox.getToggleState());
+    Sampler::setChoke (files[row], chokeBox.getToggleState());
 
     if (auto* sampler = Sampler::current())
         sampler->refreshOptions();
@@ -346,7 +430,7 @@ void ConfigPanel::SamplerPage::refresh (int selectRow)
 
     const auto folder = sampler != nullptr ? sampler->folder() : juce::File();
     infoLabel.setText (T ("Pasta: ") + folder.getFullPathName() + "\n"
-                       + T ("4 páginas de 8 pads. A caixa Posição do Sample escolhe o pad de cada som; os outros entram em ordem alfabética.\n")
+                       + T ("4 páginas de 8 pads; cada linha de 4 pads é um grupo, com modo, corte e volume próprios. A caixa Posição do Sample escolhe o pad de cada som.\n")
                        + T ("Na lista: Enter renomeia, Delete remove. Ctrl+Page Down troca a página."), juce::dontSendNotification);
 
     // Lugar, Renomear e Remover so aparecem quando ha pelo menos um som.
@@ -356,6 +440,7 @@ void ConfigPanel::SamplerPage::refresh (int selectRow)
     slotLabel.setVisible (! files.isEmpty());
     loopBox.setVisible (! files.isEmpty());
     syncBox.setVisible (! files.isEmpty());
+    chokeBox.setVisible (! files.isEmpty());
 
     list.refreshRows();
 
@@ -562,11 +647,30 @@ void ConfigPanel::SamplerPage::resized()
         r.removeFromBottom (8);
     }
 
-    // De baixo para cima: modo dos pads e Quantize (todos os sons), botoes, Loop e Sync, posicao, lista.
-    auto global = r.removeFromBottom (36);
-    quantizeBox.setBounds (global.removeFromRight (160));
-    modeLabel.setBounds (global.removeFromLeft (150));
-    modeBox.setBounds (global.reduced (4, 0));
+    // De baixo para cima: Quantize e 16 pads; grupo (volume, corte, modo, qual grupo); botoes; Loop, Sync e Corte; posicao; lista.
+    auto global = r.removeFromBottom (32);
+    quantizeBox.setBounds (global.removeFromLeft (150));
+    sixteenBox.setBounds (global);
+    r.removeFromBottom (6);
+
+    auto row4 = r.removeFromBottom (34);
+    groupVolumeLabel.setBounds (row4.removeFromLeft (150));
+    groupVolumeBox.setBounds (row4.removeFromLeft (200).reduced (4, 0));
+    r.removeFromBottom (4);
+
+    auto row3 = r.removeFromBottom (34);
+    chokeLabel.setBounds (row3.removeFromLeft (150));
+    chokeModeBox.setBounds (row3.reduced (4, 0));
+    r.removeFromBottom (4);
+
+    auto row2 = r.removeFromBottom (34);
+    modeLabel.setBounds (row2.removeFromLeft (150));
+    modeBox.setBounds (row2.reduced (4, 0));
+    r.removeFromBottom (4);
+
+    auto row1 = r.removeFromBottom (34);
+    groupLabel.setBounds (row1.removeFromLeft (150));
+    groupBox.setBounds (row1.reduced (4, 0));
     r.removeFromBottom (8);
 
     auto buttons = r.removeFromBottom (40);
@@ -577,8 +681,10 @@ void ConfigPanel::SamplerPage::resized()
     r.removeFromBottom (8);
 
     auto options = r.removeFromBottom (32);
-    loopBox.setBounds (options.removeFromLeft (options.getWidth() / 2));
-    syncBox.setBounds (options);
+    const int third = options.getWidth() / 3;
+    loopBox.setBounds (options.removeFromLeft (third));
+    syncBox.setBounds (options.removeFromLeft (third));
+    chokeBox.setBounds (options);
     r.removeFromBottom (6);
 
     auto slotRow = r.removeFromBottom (36);

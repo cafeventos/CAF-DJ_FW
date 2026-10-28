@@ -90,7 +90,8 @@ namespace cafdj
         - Fala o que foi mexido so quando o controle para (sem metralhadora de falas).
         - Acende as luzes de Play, Cue e pre-escuta (fone) de cada deck. */
     class ControllerHub : private juce::MidiInputCallback,
-                          private juce::Timer
+                          private juce::Timer,
+                          private juce::AsyncUpdater
     {
     public:
         /** silentStart = true: se a controladora ja estiver ligada ao abrir, nao fala nada
@@ -117,6 +118,9 @@ namespace cafdj
         // e as falas pendentes ditas na hora.
         void simulateMessage (const juce::String& deviceName, const juce::MidiMessage&);
         void flushSpeechForTests();
+        /** Trata na hora as mensagens que chegaram (sem esperar o timer de 10 ms): pads mais rapidos. */
+        void processQueue();
+        void handleAsyncUpdate() override     { processQueue(); }
         /** Carrega a faixa dos toques simples no Load que ja esperaram o segundo toque (o timer chama;
             os testes tambem). */
         void runPendingLoads();

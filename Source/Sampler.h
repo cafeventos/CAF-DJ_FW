@@ -54,10 +54,31 @@ namespace cafdj
         bool hasSound (int slot) const;
         juce::String nameOf (int slot) const;
 
-        /** Modo dos pads (para todos os sons). */
-        enum class Mode { toggle = 0, hold = 1, stutter = 2 };
+        /** Modo dos pads. Liga e desliga, Segurar, Stutter (cada toque recomeca) e Toca a cada toque
+            (cada toque soa inteiro e pode se sobrepor ao toque anterior do mesmo pad: bom para bateria). */
+        enum class Mode { toggle = 0, hold = 1, stutter = 2, oneShot = 3 };
+        /** Modo do grupo 1 (compatibilidade); setMode muda todos os grupos. */
         static Mode mode();
         static void setMode (Mode);
+
+        // ---- Grupos: cada linha de 4 pads (pads 1 a 4, 5 a 8...) e um grupo, como numa MPC. ----
+        static constexpr int groups = 4;
+        static int groupOf (int slot)               { return (slot / 4) % groups; }
+        /** "Grupo 1 (pads 1 a 4)" */
+        static juce::String groupName (int group);
+        static Mode modeOf (int slot)               { return groupMode (groupOf (slot)); }
+        static Mode groupMode (int group);
+        static void setGroupMode (int group, Mode);
+        /** Corte: um pad que toca cala os outros da mesma linha (nenhum, todos, ou so os sons marcados). */
+        enum class Choke { none = 0, all = 1, marked = 2 };
+        static Choke groupChoke (int group);
+        static void setGroupChoke (int group, Choke);
+        static bool chokeOf (const juce::File&);
+        static void setChoke (const juce::File&, bool);
+        float groupVolume (int group) const         { return groupVolumes[(size_t) juce::jlimit (0, groups - 1, group)].load(); }
+        void setGroupVolume (int group, float volume);
+        /** Volume do grupo em passos de 10%; devolve "Grupo 1, 80%". */
+        juce::String nudgeGroupVolume (int group, int direction);
         static bool quantize();
         static void setQuantize (bool);
 
@@ -90,12 +111,15 @@ namespace cafdj
         void trigger (int slot);
         void stop (int slot);
         bool isPlaying (int slot) const;
+        /** Quantas vozes do pad estao soando (o toque atual mais as caudas do "Toca a cada toque"). Para os testes. */
+        int voicesOf (int slot) const;
         /** Teclado: parado, toca; tocando, para. */
         void toggle (int slot);
 
         // Paginas: os pads e o Ctrl+1 a Ctrl+8 tocam a pagina atual.
         int page() const                    { return currentPage.load(); }
-        int slotForPad (int pad) const      { return page() * pageSize + pad; }
+        /** pad 0 a 7: pagina atual; 8 a 15: pagina seguinte (pads do Deck B da FLX4, com 16 pads). */
+        int slotForPad (int pad) const      { return (page() * pageSize + pad) % slots; }
         /** Proxima (+1) ou anterior (-1); devolve o texto falado. */
         juce::String changePage (int direction);
 
@@ -124,7 +148,8 @@ namespace cafdj
             juce::String name, fileName;
             double position = -1.0;             // -1 = parado
             juce::int64 startDelay = 0;         // Quantize: amostras ate comecar
-            bool loop = false, sync = false;
+            bool loop = false, sync = false, choke = false;
+            int fade = 0;                       // corte: amostras ate calar (0 = sem corte)
 
             // Som longo, lido do disco aos poucos.
             std::unique_ptr<juce::AudioFormatReaderSource> reader;
@@ -141,6 +166,19 @@ namespace cafdj
             return s.sync && s.synced.getNumSamples() > 0 ? s.synced : s.audio;
         }
         juce::int64 quantizeDelaySamples();
+        void applyChoke (int slot);
+        /** Cala o som com um fade bem curto (sem estalo). */
+        void fadeOut (int slot);
+        /** Toca um trecho de um som da memoria; devolve false quando o som acabou. */
+        bool renderMemory (const juce::AudioBuffer<float>& audio, double rate, double& position, juce::int64& startDelay,
+                           bool loop, int& fade, float gain0, float gain1, int n, double deviceRate);
+        int fadeLength() const              { return juce::jmax (1, (int) (preparedRate * 0.006)); }
+
+        // Toca a cada toque: o som anterior do mesmo pad continua ate o fim, como uma "cauda".
+        struct Tail { int slot = -1; double position = -1.0; int fade = 0; };
+        std::array<Tail, 24> tails;
+        std::array<std::atomic<float>, groups> groupVolumes;
+        float lastGroupVolumes[groups] = { 1.0f, 1.0f, 1.0f, 1.0f };
         juce::String pitchText() const;
         int soundsOnPage (int page) const;
 

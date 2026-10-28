@@ -94,7 +94,14 @@ namespace cafdj
         // Sampler: sons com Loop e com Sync (um nome de arquivo por linha), modo dos pads e Quantize.
         juce::String samplerLoops();   void setSamplerLoops (const juce::String&);
         juce::String samplerSyncs();   void setSamplerSyncs (const juce::String&);
-        int samplerMode();             void setSamplerMode (int);      // 0 liga e desliga, 1 segurar, 2 stutter
+        int samplerMode();             void setSamplerMode (int);      // 0 liga e desliga, 1 segurar, 2 stutter, 3 toca a cada toque
+        // Grupos do sampler (cada linha de 4 pads): modo, volume (0 a 1) e corte (0 nenhum, 1 todo o grupo, 2 so os marcados).
+        int samplerGroupMode (int group);       void setSamplerGroupMode (int group, int mode);
+        float samplerGroupVolume (int group);   void setSamplerGroupVolume (int group, float volume);
+        int samplerGroupChoke (int group);      void setSamplerGroupChoke (int group, int choke);
+        juce::String samplerChokes();  void setSamplerChokes (const juce::String&);   // sons marcados para o corte
+        /** Pads do Deck B da FLX4 tocam a pagina seguinte do sampler (16 pads de uma vez). Padrao: sim. */
+        bool samplerSixteenPads();     void setSamplerSixteenPads (bool);
         bool samplerQuantize();        void setSamplerQuantize (bool);
         juce::String samplerPads();
         void setSamplerPads (const juce::String&);
