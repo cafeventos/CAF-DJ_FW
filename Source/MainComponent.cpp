@@ -479,7 +479,8 @@ juce::String MainComponent::audioDiagnosis (bool reset)
     auto log = Settings::dataFolder().getChildFile ("diagnostico.txt");
     log.appendText (juce::Time::getCurrentTime().toString (true, true) + "  " + s + "  "
                     + AudioSettingsPanel::describe (deviceManager) + "  "
-                    + (controller != nullptr ? controller->midiReport() : juce::String()) + "\r\n");
+                    + (controller != nullptr ? controller->midiReport() : juce::String())
+                    + T ("  Últimas teclas recebidas: ") + SlowLog::recentKeys().joinIntoString (", ") + ".\r\n");
 
     if (reset)
     {
@@ -774,6 +775,7 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
 {
     const auto mods = key.getModifiers();
     SlowLog::lastAction() = juce::Time::getCurrentTime().formatted ("%H:%M:%S") + " tecla " + key.getTextDescription();
+    SlowLog::noteKey (key.getTextDescription());
 
     // Teclas de funcao: com Alt, sao do Windows (Alt+F4 fecha o programa).
     if (mods.isAltDown() && key.getKeyCode() >= juce::KeyPress::F1Key && key.getKeyCode() <= juce::KeyPress::F12Key)

@@ -25,6 +25,24 @@ namespace cafdj
             return text;
         }
 
+        /** As ultimas teclas que chegaram a janela, com a hora e os modificadores ("14:10:01 ctrl + Q").
+            Vao para o diagnostico.txt (Shift+F2): mostram se as teclas chegaram e como chegaram,
+            por exemplo com um Ctrl "preso" que o DJ nao apertou. */
+        inline juce::StringArray& recentKeys()
+        {
+            static juce::StringArray keys;
+            return keys;
+        }
+
+        inline void noteKey (const juce::String& description)
+        {
+            auto& keys = recentKeys();
+            keys.add (juce::Time::getCurrentTime().formatted ("%H:%M:%S") + " " + description);
+
+            while (keys.size() > 30)
+                keys.remove (0);
+        }
+
         inline void write (const juce::String& what, double ms)
         {
             const auto line = juce::Time::getCurrentTime().formatted ("%d/%m %H:%M:%S") + "  " + what

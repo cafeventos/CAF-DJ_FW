@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.63 - protótipo
+Versão 0.64 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -574,6 +574,13 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.64:
+- O diagnostico.txt (Shift+F2) agora guarda as últimas 30 teclas que
+  chegaram ao CAF-DJ, com a hora e as teclas junto (por exemplo
+  "14:10:01 ctrl + Q"). Serve para investigar o teclado que "para de
+  responder": mostra se as teclas chegaram e se vieram com um Ctrl, Alt ou
+  Shift que ninguém apertou (tecla presa). A fala do Shift+F2 não muda.
 
 Novidades da 0.63 (tradução, segunda etapa):
 - Entraram no arquivo de idioma (Idiomas\Português.txt) as frases do mixer,
