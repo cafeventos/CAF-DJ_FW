@@ -70,7 +70,7 @@ namespace cafdj
         LibraryBrowser library;
         std::atomic<float> headMix { 0.0f };
         std::atomic<float> masterVolume { 1.0f }, phonesVolume { 1.0f };   // knobs da Numark e da Hercules
-        float lastMasterVolume = 1.0f, lastPhonesVolume = 1.0f;       // -1 = so pre-escuta no fone, +1 = so caixas
+        float lastMasterVolume = 1.0f, lastPhonesVolume = 1.0f, lastMasterLevel = 1.0f;       // -1 = so pre-escuta no fone, +1 = so caixas
         std::atomic<int> outputChannels { 2 };
 
         DeckEngine engineA { formatManager, readAheadThread };

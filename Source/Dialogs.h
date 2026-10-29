@@ -167,8 +167,9 @@ namespace cafdj
             void resized() override;
             void paint (juce::Graphics&) override;
         private:
-            juce::Label titleLabel, infoLabel;
-            CafCheckBox resetEffects, resetEq, startBox;
+            juce::Label titleLabel, infoLabel, levelLabel;
+            CafCheckBox resetEffects, resetEq, startBox, autoGainBox;
+            CafSelector levelBox;
         };
 
         /** Guia Auto-CAF: tempo de transicao, aleatorio, repetir e ultima pasta. */

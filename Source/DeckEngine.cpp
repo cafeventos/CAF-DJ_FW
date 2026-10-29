@@ -27,9 +27,11 @@ bool DeckEngine::load (const juce::File& file)
 
     const double sourceRate = reader->sampleRate;
 
+    endScrub();
     transport.stop();
     transport.setSource (nullptr);
     loop.setFile (file);
+    scrubber.setFile (file, formatManager);
 
     readerSource = std::make_unique<juce::AudioFormatReaderSource> (reader.release(), true);
 
@@ -58,9 +60,12 @@ bool DeckEngine::load (const juce::File& file)
 
 void DeckEngine::unload()
 {
+    endScrub();
     transport.stop();
     transport.setSource (nullptr);
     loop.setFile ({});
+    scrubber.setFile ({}, formatManager);
+    autoGainDb.store (0.0f);
     readerSource.reset();
     trackName.clear();
     currentFile = juce::File();
@@ -115,7 +120,7 @@ juce::String DeckEngine::setTrimKnob (double v)
 
 void DeckEngine::play()
 {
-    scrubbing = false;
+    endScrub();     // qualquer comando encerra o arraste do jog; toca de onde a agulha esta
 
     if (! isLoaded())
         return;
@@ -139,34 +144,48 @@ void DeckEngine::backspin()
 
 void DeckEngine::stop()
 {
-    scrubbing = false;
+    endScrub();
     transport.stop();
 }
 
-void DeckEngine::scrubTo (double seconds)
+float DeckEngine::getChannelGain() const
+{
+    const float trim = trimGain.load();
+    return Loudness::enabled() ? trim * juce::Decibels::decibelsToGain (autoGainDb.load()) : trim;
+}
+
+void DeckEngine::scrubBy (double deltaSeconds)
 {
     if (! isLoaded())
         return;
 
-    scrubPosition = juce::jlimit (0.0, juce::jmax (0.0, getLength()), seconds);
-    transport.setPosition (scrubPosition);
-    scrubUntilMs = juce::Time::getMillisecondCounterHiRes() + 90.0;
-
     if (! scrubbing)
     {
+        const double here = getPosition();
+        loop.cancel();
+        transport.stop();
+        scrubber.begin (here);
         scrubbing = true;
-        transport.start();
     }
+
+    scrubber.moveTarget (deltaSeconds);
+}
+
+void DeckEngine::endScrub (bool atTarget)
+{
+    if (! scrubbing)
+        return;
+
+    const double at = scrubber.finish (atTarget);
+    scrubbing = false;
+    transport.setPosition (juce::jlimit (0.0, juce::jmax (0.0, getLength()), at));
 }
 
 void DeckEngine::updateScrub()
 {
-    if (scrubbing && juce::Time::getMillisecondCounterHiRes() > scrubUntilMs)
-    {
-        scrubbing = false;
-        transport.stop();
-        transport.setPosition (scrubPosition);     // a agulha fica onde o jog deixou
-    }
+    // Chegou no alvo e o jog parou: o deck fica parado exatamente ali.
+    if (scrubbing && scrubber.readyToStop())
+        endScrub (true);
 }
 
 double DeckEngine::findAudioStart (juce::AudioFormatManager& formats, const juce::File& file)
@@ -200,8 +219,8 @@ void DeckEngine::setPosition (double seconds)
 {
     if (scrubbing)
     {
+        scrubber.finish (false);
         scrubbing = false;
-        transport.stop();
     }
 
     // Mudar a posicao da faixa sai do loop (ele fica guardado para o RELOOP).

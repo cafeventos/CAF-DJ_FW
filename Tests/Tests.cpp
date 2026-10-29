@@ -31,6 +31,7 @@
 #include "KeyModes.h"
 #include "Recorder.h"
 #include "GridView.h"
+#include "Loudness.h"
 #include "DeckEffects.h"
 
 using namespace cafdj;
@@ -2553,6 +2554,160 @@ public:
 };
 
 static KeyModeTests keyModeTests;
+
+//==============================================================================
+// 15. Ganho automatico (LUFS) e o jog com a faixa parada (som arrastado, como no CAF-DJ Android)
+//==============================================================================
+class LoudnessScrubTests : public juce::UnitTest
+{
+public:
+    LoudnessScrubTests() : juce::UnitTest ("Ganho automatico e jog arrastado", "CAF-DJ") {}
+
+    static juce::AudioBuffer<float> sine (double seconds, float amplitude, double silenceSeconds = 0.0)
+    {
+        const int n = (int) (seconds * 48000.0), quiet = (int) (silenceSeconds * 48000.0);
+        juce::AudioBuffer<float> b (2, n + quiet);
+        b.clear();
+
+        for (int i = 0; i < n; ++i)
+            for (int ch = 0; ch < 2; ++ch)
+                b.setSample (ch, quiet + i, amplitude * (float) std::sin (juce::MathConstants<double>::twoPi * 1000.0 * i / 48000.0));
+
+        return b;
+    }
+
+    void runTest() override
+    {
+        beginTest ("LUFS: seno de 1 kHz nos dois canais mede o proprio nivel (norma BS.1770)");
+        {
+            const auto r = Loudness::measure (sine (5.0, 0.1f), 48000.0);
+            expect (std::abs (r.lufs - (-20.0)) < 0.3, "seno a -20 dB mediu " + juce::String (r.lufs, 2) + " LUFS");
+            expect (std::abs (r.peak - 0.1) < 0.001, "pico " + juce::String (r.peak, 4));
+        }
+
+        beginTest ("LUFS: o silencio nao conta (porta da norma)");
+        {
+            const auto r = Loudness::measure (sine (5.0, 0.1f, 5.0), 48000.0);
+            expect (std::abs (r.lufs - (-20.0)) < 0.5, "com 5 s de silencio antes mediu " + juce::String (r.lufs, 2));
+            juce::AudioBuffer<float> silence (2, 48000 * 3);
+            silence.clear();
+            expect (! Loudness::measure (silence, 48000.0).valid(), "silencio puro nao vale");
+        }
+
+        beginTest ("Ganho: leva a -14 LUFS, entre -12 e +6 dB, pico no maximo -1 dB");
+        {
+            Loudness::Result r;
+            r.lufs = -17.0; r.peak = 0.3;
+            expect (std::abs (Loudness::gainDbFor (r) - 3.0) < 1.0e-9, "-17 LUFS precisa de +3 dB");
+            r.lufs = -30.0; r.peak = 0.1;
+            expect (std::abs (Loudness::gainDbFor (r) - 6.0) < 1.0e-9, "no maximo +6 dB");
+            r.lufs = -1.0; r.peak = 0.99;
+            expect (std::abs (Loudness::gainDbFor (r) - (-12.0)) < 1.0e-9, "no minimo -12 dB");
+            r.lufs = -20.0; r.peak = 0.8;          // pico de -1,94 dB: so cabe +0,94 dB
+            expect (std::abs (Loudness::gainDbFor (r) - (-1.0 - juce::Decibels::gainToDecibels (0.8))) < 1.0e-6,
+                    "o pico limita o ganho: " + juce::String (Loudness::gainDbFor (r), 2));
+            expectEquals (Loudness::gainDbFor (Loudness::Result{}), 0.0, "sem medida, sem ganho");
+        }
+
+        beginTest ("Ganho automatico e nivel do master comecam como combinado");
+        expect (Settings::autoGain(), "ganho automatico ligado por padrao");
+        expectEquals (Settings::masterLevelDb(), -3);
+
+        juce::AudioFormatManager formats;
+        registerAudioFormats (formats);
+        juce::TimeSliceThread thread ("jog");
+        thread.startThread();
+
+        {
+            DeckEngine a (formats, thread);
+            a.output().prepareToPlay (512, 44100.0);
+            const DeckKeys keys { "Q", "W", "Ctrl+L", "A", "S", "D", "Z", "X", "1", "2" };
+            DeckPanel deckA ("A", a, keys, Palette::deckA());
+            Settings::setStartAtSound (false);
+            deckA.loadFromLibrary (writeTone ("jog_tom.wav", 10.0));
+
+            beginTest ("Ganho do canal: o Trim vezes o ganho automatico (so com a opcao ligada)");
+            {
+                a.setAutoGainDb (6.0);
+                Loudness::setEnabled (true);
+                expect (std::abs (a.getChannelGain() - juce::Decibels::decibelsToGain (6.0f)) < 1.0e-4f, "ligado");
+                Loudness::setEnabled (false);
+                expect (std::abs (a.getChannelGain() - 1.0f) < 1.0e-6f, "desligado");
+                Loudness::setEnabled (true);
+                a.setAutoGainDb (0.0);
+            }
+
+            beginTest ("Jog com a faixa parada: o som arrasta ate o ponto, para ali, e o Cue marca o ponto");
+            {
+                a.stop();
+                a.setPosition (3.0);
+                pull (a, 0.1);
+
+                for (int pulse = 0; pulse < 30; ++pulse)        // 30 pulsos de 10 ms = 0,3 s
+                    a.scrubBy (0.01);
+
+                expect (a.isScrubbing() && ! a.isPlaying(), "deveria estar arrastando, sem contar como tocando");
+
+                // (a) sai som durante o giro
+                float peak = 0.0f;
+                juce::AudioBuffer<float> buf (2, 512);
+
+                for (int i = 0; i < 20; ++i)
+                {
+                    buf.clear();
+                    juce::AudioSourceChannelInfo info (&buf, 0, 512);
+                    a.output().getNextAudioBlock (info);
+                    peak = juce::jmax (peak, buf.getMagnitude (0, 512));
+                }
+
+                expect (peak > 0.05f, "nao saiu som durante o giro: pico " + juce::String (peak, 3));
+
+                // (b) para exatamente no ponto quando o jog para
+                pull (a, 0.4);
+                expect (! a.isScrubbing(), "o arraste deveria ter terminado");
+                expect (std::abs (a.getPosition() - 3.3) < 0.002, "parou em " + juce::String (a.getPosition(), 4));
+                expect (! a.isPlaying(), "depois do jog, o deck continua parado");
+
+                // Para tras tambem
+                for (int pulse = 0; pulse < 10; ++pulse)
+                    a.scrubBy (-0.01);
+
+                pull (a, 0.4);
+                expect (std::abs (a.getPosition() - 3.2) < 0.002, "para tras, parou em " + juce::String (a.getPosition(), 4));
+
+                // (c) o Cue marca o cue no ponto do jog
+                for (int pulse = 0; pulse < 10; ++pulse)
+                    a.scrubBy (0.01);
+
+                pull (a, 0.4);
+                deckA.cue();
+                expect (std::abs (a.getCuePoint() - 3.3) < 0.002, "o Cue marcou em " + juce::String (a.getCuePoint(), 4));
+                deckA.cueReleased();
+                pull (a, 0.05);
+                expect (! a.isPlaying() && std::abs (a.getPosition() - 3.3) < 0.01, "soltar o Cue volta ao ponto e pausa");
+            }
+
+            beginTest ("Jog: Play no meio do arraste toca de onde o som esta");
+            {
+                for (int pulse = 0; pulse < 50; ++pulse)
+                    a.scrubBy (0.01);
+
+                pull (a, 0.03);
+                const double here = a.getPosition();
+                a.play();
+                expect (! a.isScrubbing() && a.isPlaying(), "o Play deveria encerrar o arraste");
+                expect (std::abs (a.getPosition() - here) < 0.05, "tocou de " + juce::String (a.getPosition(), 3) + " e nao de " + juce::String (here, 3));
+                a.stop();
+            }
+
+            a.output().releaseResources();
+        }
+
+        thread.stopThread (2000);
+    }
+};
+
+static LoudnessScrubTests loudnessScrubTests;
 
 //==============================================================================
 class ConsoleRunner : public juce::UnitTestRunner

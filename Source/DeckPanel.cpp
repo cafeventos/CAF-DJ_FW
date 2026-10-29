@@ -1083,6 +1083,25 @@ bool DeckPanel::loadFile (const juce::File& file)
         updatePlayButton();
         refresh();
 
+        // Ganho automatico: o volume medio da faixa (LUFS), guardado ou medido sem travar nada.
+        {
+            Loudness::Result r;
+
+            if (Loudness::cached (file, r))
+                engine.setAutoGainDb (Loudness::gainDbFor (r));
+            else
+            {
+                engine.setAutoGainDb (0.0);
+                juce::Component::SafePointer<DeckPanel> safe (this);
+
+                Loudness::analyse (file, [safe, file] (Loudness::Result result)
+                {
+                    if (safe != nullptr && safe->engine.getFile() == file)
+                        safe->engine.setAutoGainDb (Loudness::gainDbFor (result));
+                });
+            }
+        }
+
         // Tom: sem tag (e sem analise guardada), estima pelo som, sem travar nada.
         if (engine.getKey().isEmpty())
         {
@@ -1214,6 +1233,10 @@ void DeckPanel::cue()
     }
     else
     {
+        // Girando o jog (som arrastado): o Cue encerra o arraste e marca o ponto onde o som esta.
+        if (engine.isScrubbing())
+            engine.setPosition (engine.getPosition());
+
         if (std::abs (engine.getPosition() - engine.getCuePoint()) > 0.01)
             engine.setCuePoint (engine.getPosition());
         else
@@ -1588,6 +1611,11 @@ void DeckPanel::announceStatus()
         s << T (" Trim no mudo!");
     else if (std::abs (juce::Decibels::gainToDecibels (trim)) >= 0.5f)
         s << T (" Trim ") << (trim > 1.0f ? "+" : "") << juce::roundToInt (juce::Decibels::gainToDecibels (trim)) << " dB.";
+
+    // Ganho automatico (so fala se mudou alguma coisa).
+    if (Loudness::enabled() && std::abs (engine.getAutoGainDb()) >= 0.5f)
+        s << T (" Ganho automático ") << (engine.getAutoGainDb() > 0.0f ? "+" : "")
+          << juce::roundToInt (engine.getAutoGainDb()) << " dB.";
 
     juce::StringArray fxOn;
 

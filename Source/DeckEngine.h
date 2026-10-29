@@ -6,6 +6,8 @@
 #include "DeckLoop.h"
 #include "Beats.h"
 #include "Tags.h"
+#include "Loudness.h"
+#include "ScrubSource.h"
 
 namespace cafdj
 {
@@ -36,10 +38,10 @@ namespace cafdj
         /** Tocando de verdade (o "vinil empurrado" com a faixa parada nao conta). */
         bool isPlaying() const                      { return transport.isPlaying() && ! scrubbing; }
 
-        /** Vinyl mode com a faixa parada: o jog leva a agulha e toca um pedacinho do som,
-            como num CDJ. Para sozinho logo depois que o jog para. */
-        void scrubTo (double seconds);
-        /** Chamado varias vezes por segundo: termina o pedacinho quando o jog para. */
+        /** Vinyl mode com a faixa parada: cada pulso do jog leva a agulha 'deltaSeconds', e o som
+            "arrasta" ate la (para a frente ou para tras), como num CDJ. Para sozinho no ponto. */
+        void scrubBy (double deltaSeconds);
+        /** Chamado varias vezes por segundo: para o arraste quando o jog para no ponto. */
         void updateScrub();
         bool isScrubbing() const                    { return scrubbing; }
 
@@ -47,7 +49,7 @@ namespace cafdj
         static double findAudioStart (juce::AudioFormatManager&, const juce::File&);
         bool hasFinished() const                    { return transport.hasStreamFinished(); }
 
-        double getPosition() const                  { return scrubbing ? scrubPosition : loop.currentPosition (transport.getCurrentPosition()); }
+        double getPosition() const                  { return scrubbing ? scrubber.positionSeconds() : loop.currentPosition (transport.getCurrentPosition()); }
         double getLength() const                    { return transport.getLengthInSeconds(); }
         double getRemaining() const                 { return juce::jmax (0.0, getLength() - getPosition()); }
         void setPosition (double seconds);
@@ -88,6 +90,11 @@ namespace cafdj
             Devolve o texto em dB. */
         juce::String setTrimKnob (double value01);
         float getTrimGain() const                   { return trimGain.load(); }
+        /** Ganho automatico da faixa (Loudness), em dB; 0 = sem ajuste. */
+        void setAutoGainDb (double db)              { autoGainDb.store ((float) db); }
+        float getAutoGainDb() const                 { return autoGainDb.load(); }
+        /** Ganho do canal que vai para o som: o Trim vezes o ganho automatico (se estiver ligado). */
+        float getChannelGain() const;
 
         /** Hot cues da faixa carregada (8 pontos, em segundos; -1 = vazio). Ficam guardados por faixa. */
         bool hasHotCue (int index) const            { return juce::isPositiveAndBelow (index, HotCues::count) && hotCues[(size_t) index] >= 0.0; }
@@ -132,13 +139,15 @@ namespace cafdj
         juce::AudioTransportSource transport;
         DeckLoop loop { transport, formatManager };
         juce::ResamplingAudioSource resampler { &loop, false, 2 };
-        DeckEffects effects { resampler };
+        ScrubSource scrubber { resampler };
+        DeckEffects effects { scrubber };
         std::unique_ptr<juce::AudioFormatReaderSource> readerSource;
 
         juce::String trackName;
         juce::File currentFile;
         HotCues::Set hotCues {};
         std::atomic<float> trimGain { 1.0f };
+        std::atomic<float> autoGainDb { 0.0f };
         double cuePoint = 0.0;
         float volume = 0.8f;
         float crossfadeGain = 1.0f;
@@ -153,7 +162,9 @@ namespace cafdj
         TrackTags tags;
         juce::String detectedKey;
         bool scrubbing = false;
-        double scrubPosition = 0.0, scrubUntilMs = 0.0;
+        /** Termina o arraste do jog. atTarget: o jog parou no ponto; senao, outro comando interrompeu
+            e a agulha fica onde o som esta (o mesmo ponto que o Cue marca). */
+        void endScrub (bool atTarget = false);
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DeckEngine)
     };

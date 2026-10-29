@@ -3,6 +3,7 @@
 #include "HotCues.h"
 #include "Beats.h"
 #include "KeyDetect.h"
+#include "Loudness.h"
 #include "Settings.h"
 
 namespace cafdj
@@ -61,6 +62,7 @@ namespace cafdj
             HotCues::shutdown();
             Beats::shutdown();
             KeyDetect::shutdown();
+            Loudness::shutdown();
             Settings::shutdown();
         }
 

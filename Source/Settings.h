@@ -81,6 +81,8 @@ namespace cafdj
         /** Falar a posicao ao girar o jog com a faixa parada. Padrao: sim. */
         bool speakJogPosition();        void setSpeakJogPosition (bool);
         /** Ao carregar, por a agulha onde o som comeca. Padrao: sim. */
+        bool autoGain();                void setAutoGain (bool);        // ganho automatico por faixa (-14 LUFS)
+        int masterLevelDb();            void setMasterLevelDb (int);    // nivel do master: 0, -3, -6, -9 ou -12 dB
         bool speakTempoBpm();           void setSpeakTempoBpm (bool);   // fader de tempo da controladora fala o BPM ("126 BPM")
         bool stopLoopMidi();            void setStopLoopMidi (bool);    // fechar o loopMIDI enquanto o CAF-DJ estiver aberto
         bool startAtSound();            void setStartAtSound (bool);

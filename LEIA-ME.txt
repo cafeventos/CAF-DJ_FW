@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.50 - protótipo
+Versão 0.51 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -531,6 +531,22 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.51 (soluções trazidas do CAF-DJ Android):
+- Jog com a faixa parada (vinyl mode): o som agora "arrasta" de verdade,
+  para a frente ou para trás, como num CDJ, em vez de tocar pedacinhos. Cada
+  pulso do jog move o ponto, e o som vai até lá com velocidade suave (até 6
+  vezes a normal). Quando o jog para, o deck para exatamente no ponto, em
+  silêncio. Então o Cue marca ali: Play (pausa), girar o jog ouvindo, Cue.
+  Play, Cue e hot cue encerram o arraste na hora.
+- Ganho automático por faixa (ligado no início): ao carregar, o CAF-DJ mede
+  o volume médio da música pela norma EBU R128 (LUFS, que escuta parecido
+  com o ouvido humano e ignora o silêncio) e ajusta o deck para -14 LUFS,
+  entre -12 e +6 dB, sem deixar o pico passar de -1 dB. A medida fica
+  guardada por faixa (volume.xml). O status do deck (D ou L) fala o ajuste
+  ("Ganho automático +3 dB"). Opção no Config, seção Efeitos.
+- Nível do master (Config, seção Efeitos): 0, -3, -6, -9 ou -12 dB, padrão
+  -3 dB, para deixar folga ao volume físico da controladora.
 
 Novidades da 0.50:
 - Grupos no Sampler, como numa MPC: cada linha de 4 pads é um grupo

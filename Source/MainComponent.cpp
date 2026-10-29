@@ -194,6 +194,10 @@ MainComponent::MainComponent()
     helpButton.setExplicitFocusOrder (4);
     configButton.setExplicitFocusOrder (5);
 
+    Loudness::setEnabled (Settings::autoGain());
+    Loudness::setMasterLevelDb (Settings::masterLevelDb());
+    lastMasterLevel = Loudness::masterLevelGain();
+
     setSize (1180, 680);     // 680: cabe o grid com zoom (notebook de 768 de altura ainda cabe)
 
     // Sons do sampler (pasta Samples dentro da pasta das musicas).
@@ -310,8 +314,8 @@ void MainComponent::prepareToPlay (int samplesPerBlockExpected, double sampleRat
 
     lastGain[0] = engineA.getMasterGain();
     lastGain[1] = engineB.getMasterGain();
-    lastTrim[0] = engineA.getTrimGain();
-    lastTrim[1] = engineB.getTrimGain();
+    lastTrim[0] = engineA.getChannelGain();
+    lastTrim[1] = engineB.getChannelGain();
     deviceRate = sampleRate;
 }
 
@@ -572,7 +576,7 @@ void MainComponent::renderAudio (const juce::AudioSourceChannelInfo& bufferToFil
         }
 
         // Trim (ganho do canal): antes do volume, vale para as caixas e para o fone.
-        const float trim = engines[d]->getTrimGain();
+        const float trim = engines[d]->getChannelGain();     // Trim e ganho automatico da faixa
         buf.applyGainRamp (0, n, lastTrim[d], trim);
         lastTrim[d] = trim;
 
@@ -616,6 +620,13 @@ void MainComponent::renderAudio (const juce::AudioSourceChannelInfo& bufferToFil
     {
         masterBuffer.clear (0, n);
         invalidFixes.fetch_add (1);
+    }
+
+    // Nivel do master (Config, secao Efeitos): folga para o volume fisico da controladora. Padrao -3 dB.
+    {
+        const float level = Loudness::masterLevelGain();
+        masterBuffer.applyGainRamp (0, n, lastMasterLevel, level);
+        lastMasterLevel = level;
     }
 
     // Gravacao: o som do master ANTES do knob master (o knob e so para as caixas), com um limitador
@@ -1312,7 +1323,7 @@ juce::String MainComponent::helpText()
         "Botão CUE do fone de cada canal e knob de mixagem do fone\n"
         "Jog: tocando, empurra ou segura o andamento; parado, anda pela faixa e fala a posição quando para. Shift+jog: busca rápida pela faixa, tocando ou parada\n"
         "Em Config, seção Controladora: curva do crossfader (suave, completa ou corte), vinyl mode, inverter o tempo, a fala dos faders e knobs, a posição do jog e os avisos de fim de faixa, 30 segundos, BPM e Loop In / Loop Out\n"
-        "Vinyl mode (ligado): com a faixa parada, o jog toca o som enquanto gira, como empurrar o vinil, para achar o ponto do cue\n"
+        "Vinyl mode (ligado): com a faixa parada, o jog arrasta o som enquanto gira, para a frente ou para trás, como num CDJ, e para exatamente no ponto quando o jog para. Depois, o Cue marca ali. Play, Cue ou hot cue encerram o arraste na hora\n"
         "Pads do sampler: o mesmo pad toca e para o som\n"
         "\n"
         "NUMARK MIXTRACK PRO E HERCULES DJ CONSOLE RMX 2\n"
@@ -1478,7 +1489,7 @@ void MainComponent::setupController()
         if (e.isPlaying())
             e.nudge (delta * 0.15);                                  // empurra ou segura o "prato"
         else if (Settings::vinylMode())
-            e.scrubTo (e.getPosition() + delta * 0.01);              // vinyl mode: leva a agulha e toca o som
+            e.scrubBy (delta * 0.01);                                // vinyl mode: o som "arrasta" ate o ponto, como num CDJ
         else
             e.setPosition (e.getPosition() + delta * 0.01);          // parado: so anda pela faixa
     };

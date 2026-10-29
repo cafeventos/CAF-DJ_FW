@@ -171,6 +171,10 @@ bool vinylMode()                            { return file()->getBoolValue ("viny
 void setVinylMode (bool on)                 { file()->setValue ("vinylMode", on); file()->saveIfNeeded(); }
 bool speakJogPosition()                     { return file()->getBoolValue ("speakJogPosition", true); }
 void setSpeakJogPosition (bool on)          { file()->setValue ("speakJogPosition", on); file()->saveIfNeeded(); }
+bool autoGain()                             { return file()->getBoolValue ("autoGain", true); }
+void setAutoGain (bool on)                  { file()->setValue ("autoGain", on); file()->saveIfNeeded(); }
+int masterLevelDb()                         { return juce::jlimit (-12, 0, file()->getIntValue ("masterLevelDb", -3)); }
+void setMasterLevelDb (int db)              { file()->setValue ("masterLevelDb", db); file()->saveIfNeeded(); }
 bool speakTempoBpm()                        { return file()->getBoolValue ("speakTempoBpm", true); }
 void setSpeakTempoBpm (bool on)             { file()->setValue ("speakTempoBpm", on); file()->saveIfNeeded(); }
 bool stopLoopMidi()                         { return file()->getBoolValue ("stopLoopMidi", false); }
