@@ -2728,7 +2728,7 @@ public:
             // Arquivo salvo como ANSI (Bloco de Notas antigo): os acentos continuam certos.
             {
                 auto ansi = root.getChildFile ("ansi.txt");
-                const char bytes[] = "; C\xf3digo: es\n[Loop]\nLoopFailed = \"Acci\xf3n\"\n";
+                const char bytes[] = "; C\xf3" "digo: es\n[Loop]\nLoopFailed = \"Acci\xf3" "n\"\n";
                 ansi.replaceWithData (bytes, sizeof (bytes) - 1);
                 expectEquals (Lang::parse (Lang::readFile (ansi)).translations["LoopFailed"].text, juce::String::fromUTF8 ("Acción"));
             }
