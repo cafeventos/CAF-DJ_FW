@@ -75,6 +75,9 @@ namespace cafdj
         void focusFirst();
         void resized() override;
 
+        /** Grava a lista de atalhos em %APPDATA%\\CAF-DJ\\atalhos.txt (so se o texto mudou). */
+        static juce::File writeShortcutsFile (const juce::String& text);
+
     private:
         /** Lista que fala a linha atual pelo NVDA a cada seta. */
         class SpeakingList : public juce::ListBox

@@ -101,7 +101,7 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
         return (v > 0 ? juce::String ("+") : juce::String()) + percent (v, fine ? 2 : 1);
     };
     tempoSlider.setTitle (T ("Tempo ") + letter);
-    tempoSlider.setHelpText (hint (T ("Tempo"), keys.tempoDown + T (" e ") + keys.tempoUp));
+    tempoSlider.setHelpText (hint (T ("Tempo"), keys.tempo));
     tempoSlider.onValueChange = [this] { engine.setTempoPercent (tempoSlider.getValue()); };
     tempoSlider.updateText();
     addAndMakeVisible (tempoSlider);

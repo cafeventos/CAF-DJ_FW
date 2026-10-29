@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.58 - protótipo
+Versão 0.59 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -42,8 +42,16 @@ O QUE ESTA VERSÃO FAZ
 
 - Dois decks com áudio real: MP3, WAV, FLAC, OGG, AIFF, M4A e WMA.
 - Tocar, pausar, cue, avançar e voltar 5 segundos.
-- Volume e tempo (de -8% a +8%) por deck.
-- Crossfader.
+- Volume e tempo (de -8% a +8%) por deck, crossfader, EQ de três bandas.
+- BPM, grid, tap, metrônomo, sync e Smart Fader.
+- Loops, 10 hot cues por faixa e 7 efeitos (Filtro LP, Filtro HP, Eco,
+  Reverb, Flanger, Phaser e Loop Out).
+- Sampler de 32 sons, em 4 grupos, como numa MPC.
+- Gravação do baile em WAV.
+- Ganho automático por faixa (todas as músicas no mesmo volume).
+- Mixagem automática (Auto-CAF).
+- Controladoras Pioneer DDJ-FLX4, Numark Mixtrack Pro e Hercules DJ Console
+  RMX 2 prontas, e qualquer outra pelo Mappers.
 - Fala pelo próprio NVDA (voz e linha braille), sem depender da voz do Windows.
 - Aviso falado quando faltam 30 segundos para a faixa acabar.
 - Seção Áudio do Config (F3): tipo de driver, placa, Master, Fones, taxa e buffer, com
@@ -69,9 +77,11 @@ atual (linha mais grossa), o ponto de cue (linha com triângulo) e os hot cues
 com o mouse muda a posição da faixa. O NVDA ignora a forma de onda, porque as
 mesmas informações já são faladas.
 
-O DJ avatar é um DJ negro de óculos escuros com armação rosa, operando o
-mixer. Ele balança a cabeça e mexe as mãos no ritmo da música que está
-tocando. Pode ser desligado em Config (F3), seção Aparência.
+O DJ avatar opera o mixer, balançando a cabeça e mexendo as mãos no ritmo
+da música que está tocando. Em Config (F3), seção Aparência, escolha: DJ de
+óculos rosa (um DJ negro de óculos escuros com armação rosa), DJ Anderson
+Farias (com o fone na cabeça ou na mão; depois de cada transição, ele
+comemora) ou desligado.
 
 Botões funcionam com Enter ou com a Barra de Espaço.
 
@@ -86,7 +96,9 @@ da janela. F1 abre esta lista dentro do programa.
 DECK A
 Ctrl+L: carregar faixa no Deck A (botão Deck A)
 Q: Play A, tocar ou pausar
-W: Cue A, como num CDJ (veja "Novidades da 0.18").
+W: Cue A, como num CDJ. Tocando: volta ao cue e pausa. Pausado: marca o cue
+   onde a faixa está e toca enquanto W estiver apertado; ao soltar, volta e
+   pausa (apertando Q junto, a música continua).
 D: a faixa e se está tocando ou parada
 S: quanto falta para a faixa acabar ("Restando 3 minutos e 20 segundos")
 Ctrl+H: pré-escuta do Deck A no fone (On / Off)
@@ -137,6 +149,8 @@ Modo Hot Cue: 1 a 9 e 0 = hot cues 1 a 10. Vazio marca ("Marcado 3");
   Os hot cues 1 a 8 são os mesmos dos pads da controladora; o 9 e o 10 são
   só do teclado.
 Modo Sampler: Ctrl+1 a Ctrl+8 tocam os pads (veja Sampler pelo teclado).
+  Alt+1 a Alt+8: volume dos grupos (Alt+1 e Alt+2 o grupo 1, Alt+3 e Alt+4
+  o grupo 2, Alt+5 e Alt+6 o grupo 3, Alt+7 e Alt+8 o grupo 4).
   Alt+9: sampler no master e no fone, ou só no fone (para ouvir antes).
   Alt+0: tom do sampler original.
 Modo Equalizador (passos de 3 dB; no fim da escala, corte total):
@@ -229,10 +243,10 @@ saída de fone, ele avisa.
 
 BPM, TAP, METRÔNOMO, GRID E SYNC
 Ao carregar uma faixa, o CAF-DJ descobre sozinho, sem travar nada, o BPM e o
-grid (onde caem as batidas), e fala: "Deck A: 128 BPM". Isso fica guardado:
-na próxima vez, o BPM já vem no aviso de carregar. A tecla L também fala o BPM.
+grid (onde caem as batidas). Isso fica guardado: na próxima vez, o BPM já
+vem no aviso de carregar.
 A e B: falam o BPM do Deck A e do Deck B (o atual e, se o tempo foi mudado, o
-    original).
+    original), e o tom, quando a faixa tem.
 Barra de espaço: tap no deck que está tocando (com os dois tocando, o que
     mais se ouve nas caixas). Bata no ritmo, pelo menos 4 vezes. Quando você parar de bater, o CAF-DJ fala o BPM medido e
     liga o metrônomo. O tap acerta o BPM e também o grid (as batidas ficam onde
@@ -272,7 +286,7 @@ fala o tom: "Deck A carregado: nome. Duração 6 minutos. 126 BPM. Tom Lá
 menor, 8A". O tom vem em português e na roda Camelot (8A, 11B...), a usada
 para mixagem harmônica. Com BPM na tag, a análise só procura onde caem as
 batidas (o grid). A ordem de prioridade é: a sua correção (tap, dobro,
-metade), depois a tag, depois a análise. As teclas L, F e B também falam o
+metade), depois a tag, depois a análise. As teclas A e B também falam o
 tom. Lê tags ID3 (MP3, e WAV e AIFF com tag ID3) e de FLAC; o tom pode estar
 escrito como "Am", "A min", "8A", "4m" (Open Key) e outros.
 
@@ -302,8 +316,8 @@ controle para (por exemplo "Volume A 70%", "Grave B corte",
 - EQ de três bandas: centro = 0, esquerda até o corte, direita até +6 dB
 - Knob de filtro de cada canal: centro desligado, esquerda abafa, direita afina
 - Botão CUE do fone de cada canal e knob de mixagem do fone
-- Jog: tocando, empurra ou segura o andamento; parado, anda pela faixa.
-  Shift+jog anda mais rápido.
+- Jog: tocando, empurra ou segura o andamento; parado, anda pela faixa
+  (com o Vinyl mode, arrasta o som, como num CDJ). Shift+jog anda mais rápido.
 - TRIM de cada canal: centro 0 dB, esquerda até o mudo, direita até +9 dB
 - As luzes de Play, Cue, CUE do fone, pads e Beat FX acompanham o CAF-DJ.
 A fala da controladora pode ser desligada em Config, seção Controladora
@@ -340,16 +354,17 @@ o modo ("Hot Cue, A", "Sampler, B, 5 sons").
   os mais longos tocam direto do disco, sem limite de duração.
   O primeiro toque no botão SAMPLER relê a pasta e fala a página ("Sampler,
   página 1: 5 sons"); os toques seguintes trocam de página (1, 2, 3, 4, 1...).
-  Os pads de um deck e do outro tocam a mesma página.
-  O pad toca do começo; apertando o mesmo pad de novo, o som para.
+  Com a caixa "16 pads" (Config, seção Sampler, marcada no início), os pads
+  do Deck B tocam a página seguinte: os 4 grupos ficam todos na mão.
+  O que o pad faz depende do modo do grupo (veja a seção Sampler do Config);
+  no padrão, o pad toca do começo e, apertando o mesmo pad de novo, para.
   Pads com som ficam acesos.
 - BEAT JUMP: pula para trás e para frente: 1, 2, 4 e 8 segundos (pads da
-  esquerda voltam, da direita avançam). Com Shift, 4 vezes mais. Por enquanto
-  em segundos, porque o CAF-DJ ainda não detecta o BPM.
+  esquerda voltam, da direita avançam). Com Shift, 4 vezes mais.
 - BEAT LOOP: loop que começa onde a faixa está: 1/4, 1/2, 1, 2, 4, 8, 16 e
-  32 segundos (pads 1 a 8). O mesmo pad de novo sai do loop. Por enquanto em
-  segundos, porque o CAF-DJ ainda não detecta o BPM; para um loop no ritmo,
-  use LOOP IN e LOOP OUT.
+  32 segundos (pads 1 a 8). O mesmo pad de novo sai do loop. Com o Quantize
+  do loop ligado, os valores são em batidas. Para loops no ritmo pelo
+  teclado, use o modo Loop (F11).
 
 LOOPS DA FLX4
 O loop repete sem emenda e, ao sair, a música segue em frente sem pulo.
@@ -399,15 +414,18 @@ Hercules DJ Console RMX 2:
 - 4 hot cues por deck (com Shift, apagam), 4 loops (4, 2, 1 e 1/2 segundo),
   Filtro, Eco e Reverb nos botões de efeito, sampler de 8 sons.
 - Setas da biblioteca: faixa anterior e próxima; pasta: entrar e voltar.
-Sync e trava de tom avisam que ainda não estão disponíveis.
+Sync: o botão Sync de cada deck. A trava de tom avisa que ainda não está
+disponível.
 Se o tempo acelerar para o lado errado, marque "Inverter o fader de tempo"
 em Config, seção Controladora. Para trocar qualquer botão, use a seção Mappers.
 
 SAMPLER PELO TECLADO
 No modo Sampler do teclado (F11):
-Ctrl+1 a Ctrl+8: os pads 1 a 8 da página atual, conforme o Modo dos pads
+Ctrl+1 a Ctrl+8: os pads 1 a 8 da página atual, conforme o modo do grupo
     (Config, seção Sampler). No padrão, toca e, apertando de novo, para.
-    Ctrl+Shift+1 a 8: o Shift + pad (para o som no modo Stutter).
+    Ctrl+Shift+1 a 8: o Shift + pad (para o som nos modos Stutter e Toca a
+    cada toque).
+Alt+1 a Alt+8 (no modo Sampler): volume dos grupos.
 Ctrl+Page Down e Ctrl+Page Up: próxima página e página anterior do sampler.
 Alt+Menos: baixa o tom do sampler em 1 semitom; Alt+Igual sobe 1 semitom;
     até 6 semitons para cada lado.
@@ -436,7 +454,7 @@ F1: fala só os atalhos do modo atual ("Efeitos. Ctrl Deck A, Alt Deck B. 1:
     Filtro LP..."). F1 duas vezes seguidas: a lista completa de atalhos.
 F3: tela Config. À esquerda há um menu de seções: Biblioteca, Auto-CAF,
     Opções do Auto-CAF, Sampler, Efeitos, Controladora, Mappers, Aparência,
-    Áudio e Avançado. Setas para cima e para baixo escolhem a seção, e Tab
+    Gravação, Áudio, Avançado e Sobre. Setas para cima e para baixo escolhem a seção, e Tab
     vai para os controles dela.
     Ctrl+Tab e Ctrl+Shift+Tab também trocam de seção.
     Seção Biblioteca: pasta padrão das músicas (por exemplo, D:\).
@@ -465,9 +483,14 @@ F3: tela Config. À esquerda há um menu de seções: Biblioteca, Auto-CAF,
       o tom (sons de até 10 segundos). O BPM do som vem da tag do arquivo ou
       da duração (um loop de 1,875 segundo vira 4 batidas a 128). A lista fala
       "loop" e "sync, 128 BPM" em cada som que tem a opção.
-    - Modo dos pads, para todos os sons: Liga e desliga (padrão: o pad toca e
-      o mesmo pad para), Segurar (toca enquanto o pad estiver apertado) ou
-      Stutter (cada toque recomeça do início; Shift + pad para).
+    - Grupo: cada linha de 4 pads é um grupo (pads 1 a 4, 5 a 8, 9 a 12 e
+      13 a 16). Escolha o grupo e ajuste o Modo (Liga e desliga, o padrão:
+      o pad toca e o mesmo pad para; Segurar: toca enquanto o pad estiver
+      apertado; Stutter: cada toque recomeça, Shift + pad para; Toca a cada
+      toque: cada toque soa inteiro, mesmo por cima do anterior), o Corte
+      (Nenhum, Todo o grupo ou Só os sons marcados com "Corte") e o Volume
+      do grupo.
+    - 16 pads: na FLX4, os pads do Deck B tocam a página seguinte.
     - Quantize, para todos os sons: o som espera a próxima batida da faixa
       que está tocando. Apertou logo depois da batida? Toca na hora. Sem
       faixa tocando, toca na hora.
@@ -482,6 +505,7 @@ F3: tela Config. À esquerda há um menu de seções: Biblioteca, Auto-CAF,
     - Vinyl mode: com a faixa parada, o jog toca o som enquanto gira, como
       empurrar o vinil num CDJ, para achar o ponto do cue de ouvido.
     - Falar a posição ao girar o jog com a faixa parada ("1:23,4").
+    - Falar o BPM ao mexer no fader de tempo ("126 BPM").
     - Avisos de fim de faixa, de 30 segundos, de BPM e de Loop In / Loop Out.
     Seção Mappers: você mesmo ensina o que cada controle faz. Escolha a
     controladora (qualquer uma que o Windows reconheça como MIDI), ande pela
@@ -496,7 +520,15 @@ F3: tela Config. À esquerda há um menu de seções: Biblioteca, Auto-CAF,
     fazia. O Shift+F2 também avisa quantos controles estão com mapeamento seu. Delete ou Apagar tira o mapeamento
     da função; Apagar tudo limpa a controladora. O que você ensina vale mais
     que o mapa pronto da mesa e fica guardado para a próxima vez.
-    Seção Aparência: ligar ou desligar o DJ avatar.
+    Seção Aparência: o DJ avatar (DJ de óculos rosa, DJ Anderson Farias ou
+    desligado).
+    Seção Gravação: esperar o Play para começar a gravar e a pasta das
+    gravações (veja o modo Gravação).
+    Seção Áudio: placa, driver, saídas do master e do fone, taxa e buffer;
+    Nível do master (0 a -12 dB, padrão -3 dB, folga para o volume da
+    controladora) e Ganho automático por faixa (cada música medida pela
+    norma EBU R128 e levada a -14 LUFS, entre -12 e +6 dB).
+    Seção Sobre: nome, versão e créditos do CAF-DJ.
 F5: Biblioteca (veja acima)
 Shift+F2: diagnóstico do áudio. Fala quanto tempo cada bloco de som levou, se
     a placa ficou esperando, quantas vezes o limitador agiu, se algum valor
@@ -504,7 +536,11 @@ Shift+F2: diagnóstico do áudio. Fala quanto tempo cada bloco de som levou, se
     faixa, depois do Trim, o volume vezes o crossfader e o que vai para as
     caixas. Se o som picotar ou parar, aperte Shift+F2 logo
     depois e conte o que ele falou. Cada diagnóstico fica guardado no arquivo
-    diagnostico.txt, na pasta %APPDATA%\CAF-DJ.
+    diagnostico.txt, na pasta %APPDATA%\CAF-DJ. Se a tela ficou parada, ele
+    fala também quando foi (detalhes em lentidao.txt, na mesma pasta).
+A lista completa de atalhos fica também em %APPDATA%\CAF-DJ\atalhos.txt,
+    atualizada sozinha a cada versão (o botão "Abrir no Bloco de Notas" da
+    Ajuda abre esse arquivo).
 Limitador: quando os dois decks somados (com efeitos e sampler) passariam do
     máximo da placa, o CAF-DJ abaixa o volume só o necessário, para não
     estourar nem distorcer.
@@ -520,7 +556,7 @@ O botão Aplicar fecha cada janela; tudo o que foi mudado já fica salvo.
 
 AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
-- Sync que alinha também a batida (fase), loops e beat jump em batidas.
+- Beat jump em batidas.
 - Trava de tom (key lock): por enquanto, mudar o tempo muda o tom, como num
   toca-discos.
 - Eco no tempo da batida (BPM).
@@ -528,11 +564,20 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 - Auto-CAF: salvar e abrir listas, mudar a ordem das faixas.
 - Ler playlists de outros programas (M3U do VirtualDJ, iTunes, Serato, Rekordbox).
 - Busca por nome na biblioteca.
-- Loops pelo teclado e ajuste fino do loop pelo jog (Shift + LOOP IN/OUT).
-- Hot cues pelo teclado.
+- Ajuste fino do loop pelo jog (Shift + LOOP IN/OUT).
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.59 (limpeza, sem mudar o que o CAF-DJ faz):
+- Ajuda (F1 duas vezes) e este LEIA-ME conferidos com o programa, tecla por
+  tecla: saíram as partes antigas (tecla L falando o BPM, pads "sem BPM",
+  Modo dos pads único, Sync indisponível na Numark e na Hercules) e entraram
+  os grupos do sampler, os 16 pads, as seções Gravação, Áudio, Aparência e
+  Sobre, e o lentidao.txt.
+- atalhos.txt (na pasta %APPDATA%\CAF-DJ) agora se atualiza sozinho ao abrir
+  o CAF-DJ, sempre que a lista de atalhos muda: nunca fica desatualizado.
+- Código que não era mais usado foi retirado.
 
 Novidades da 0.58:
 - Menos trabalho para o NVDA: quando a controladora, o teclado, o Auto-CAF ou

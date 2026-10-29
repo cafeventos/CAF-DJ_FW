@@ -89,7 +89,6 @@ namespace cafdj
         /** Trim (ganho do canal), knob de 0 a 1: esquerda mudo, meio 0 dB, direita +9 dB.
             Devolve o texto em dB. */
         juce::String setTrimKnob (double value01);
-        float getTrimGain() const                   { return trimGain.load(); }
         /** Ganho automatico da faixa (Loudness), em dB; 0 = sem ajuste. */
         void setAutoGainDb (double db)              { autoGainDb.store ((float) db); }
         float getAutoGainDb() const                 { return autoGainDb.load(); }

@@ -11,7 +11,7 @@ namespace cafdj
     /** Atalhos de teclado de um deck (so para exibir nas dicas). */
     struct DeckKeys
     {
-        juce::String play, cue, load, back, forward, status, tempoDown, tempoUp, volumeDown, volumeUp;
+        juce::String play, cue, load, tempo;     // para a dica de cada botao (o NVDA le)
     };
 
     /** Um deck: carregar, Play, Cue, tempo e as falas. O volume fica no mixer. */

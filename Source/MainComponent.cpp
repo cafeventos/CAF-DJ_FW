@@ -31,8 +31,8 @@ namespace
 
     // Volume: no modo Volume (F11), Ctrl+1 e Ctrl+2 (Deck A), Ctrl+9 e Ctrl+0 (Deck B).
     // Avanco e tempo: nos modos Avanco e BPM (F11), Ctrl (Deck A) ou Alt (Deck B) + V/A e B/A.
-    const DeckKeys keysA { "Q", "W", "Ctrl+L", "Ctrl+V", "Ctrl+A", "D", "modo BPM, Ctrl+B", "Ctrl+A", "Ctrl+1", "Ctrl+2" };
-    const DeckKeys keysB { "P", "O", "Alt+L", "Alt+V", "Alt+A", "L", "modo BPM, Alt+B", "Alt+A", "Alt+1", "Alt+2" };
+    const DeckKeys keysA { "Q", "W", "Ctrl+L", "modo BPM, Ctrl+A e Ctrl+B" };
+    const DeckKeys keysB { "P", "O", "Alt+L", "modo BPM, Alt+A e Alt+B" };
 
     constexpr double seekStep    = 5.0;   // segundos
     constexpr double tempoStep   = 0.1;   // porcento
@@ -261,6 +261,9 @@ void MainComponent::activateWindowAndFocus (bool firstTime)
 
         if (! safe->hasKeyboardFocus (true) || ! juce::Process::isForegroundProcess())
             safe->activateWindowAndFocus (false);
+
+        // A lista de atalhos no Bloco de Notas (atalhos.txt) acompanha sempre a versao.
+        HelpViewer::writeShortcutsFile (helpText());
 
         // Depois que o NVDA falou o botao em foco, a saudacao.
         juce::Timer::callAfterDelay (700, [safe]
@@ -1336,9 +1339,9 @@ juce::String MainComponent::helpText()
         "BROWSE: girar anda pela biblioteca e fala cada item; Shift+girar anda de 10 em 10. Apertar entra na pasta; Shift+apertar volta\n"
         "TRIM de cada canal: centro 0 dB, esquerda até o mudo, direita até +9 dB\n"
         "Pads, modo HOT CUE: pad vazio marca em silêncio, pad marcado pula, Shift+pad apaga (\"Pad A3 vazio\"). 8 nos pads (10 pelo teclado, no modo Hot Cue), guardados para a próxima vez\n"
-        "Pads, modo SAMPLER: tocam os sons da pasta Samples (dentro da pasta das músicas; com a Biblioteca em D:\\, fica D:\\Samples), até 8 arquivos. Playbacks longos também. O mesmo pad para o som\n"
+        "Pads, modo SAMPLER: tocam os sons da pasta Samples (dentro da pasta das músicas; com a Biblioteca em D:\\, fica D:\\Samples). Playbacks longos também. Com a caixa 16 pads (Config, seção Sampler), os pads do Deck B tocam a página seguinte. O que o pad faz depende do modo do grupo\n"
         "Pads, modo BEAT JUMP: voltam e avançam 1, 2, 4 e 8 segundos; com Shift, 4 vezes mais\n"
-        "Pads, modo BEAT LOOP: loop a partir de onde a faixa está, de 1/4 a 32 segundos; o mesmo pad de novo sai do loop\n"
+        "Pads, modo BEAT LOOP: loop a partir de onde a faixa está, de 1/4 a 32 segundos (com o Quantize do loop ligado, em batidas); o mesmo pad de novo sai do loop\n"
         "LOOP IN marca o começo, LOOP OUT marca o fim e já repete. RELOOP/EXIT sai do loop ou volta ao último loop. Shift+RELOOP volta ao loop parado\n"
         "CUE/LOOP CALL esquerda e direita: metade e dobro do loop. Mudar a posição da faixa desliga o loop (ele fica guardado para o RELOOP)\n"
         "BEAT FX: SELECT escolhe Filtro LP, Eco, Reverb, Filtro HP, Flanger, Phaser ou Loop Out; CH SELECT escolhe o deck (MASTER = os dois); ON/OFF liga e desliga; Shift+ON/OFF desliga tudo\n"
@@ -1348,10 +1351,9 @@ juce::String MainComponent::helpText()
         "Jog: tocando, empurra ou segura o andamento; parado, anda pela faixa e fala a posição quando para. Shift+jog: busca rápida pela faixa, tocando ou parada\n"
         "Em Config, seção Controladora: curva do crossfader (suave, completa ou corte), vinyl mode, inverter o tempo, a fala dos faders e knobs, a posição do jog e os avisos de fim de faixa, 30 segundos, BPM e Loop In / Loop Out\n"
         "Vinyl mode (ligado): com a faixa parada, o jog arrasta o som enquanto gira, para a frente ou para trás, como num CDJ, e para exatamente no ponto quando o jog para. Depois, o Cue marca ali. Play, Cue ou hot cue encerram o arraste na hora\n"
-        "Pads do sampler: o mesmo pad toca e para o som\n"
         "\n"
         "NUMARK MIXTRACK PRO E HERCULES DJ CONSOLE RMX 2\n"
-        "Funcionam ao conectar o cabo: Play, Cue, fone, Load, faders, EQ, crossfader, jog, hot cues, loops, efeitos e biblioteca\n"
+        "Funcionam ao conectar o cabo: Play, Cue, Sync, fone, Load, faders, EQ, crossfader, jog, hot cues, loops, efeitos e biblioteca\n"
         "Numark: Delete e depois o hot cue apaga; Scratch faz backspin; knobs do efeito: nível do Eco, tempo do Eco e Gain\n"
         "Se o tempo acelerar para o lado errado: Config, seção Controladora, Inverter o fader de tempo\n"
         "\n"
@@ -1360,14 +1362,14 @@ juce::String MainComponent::helpText()
         "Esc cancela. Delete apaga o mapeamento da função. O que você ensina vale mais que o mapa pronto\n"
         "\n"
         "SAMPLER PELO TECLADO (32 sons, 4 páginas de 8)\n"
-        "No modo Sampler (F11), Ctrl+1 a Ctrl+8: pads do sampler da página atual, conforme o Modo dos pads (no padrão, toca e o mesmo atalho para). Ctrl+Shift+número: para o som no modo Stutter\n"
+        "No modo Sampler (F11), Ctrl+1 a Ctrl+8: pads do sampler da página atual. Cada linha de 4 pads é um grupo, com modo, corte e volume próprios (Config, seção Sampler). No modo Liga e desliga, o mesmo atalho toca e para; no Stutter e no Toca a cada toque, Ctrl+Shift+número para o som\n"
         "Ctrl+Page Down e Ctrl+Page Up: próxima página e página anterior do sampler\n"
         "Alt+Menos: baixa o tom do sampler 1 semitom; Alt+Igual: sobe 1 semitom; Alt+0 (no modo Sampler): tom original. Alt+9 (no modo Sampler): sampler só no fone ou no master e no fone\n"
         "O tom muda sem mudar a velocidade do playback\n"
         "Shift+Menos e Shift+Igual: diminuir e aumentar o volume do sampler\n"
         "Menos é a tecla do hífen e Igual a do sinal de mais, no teclado principal (as do teclado numérico também valem)\n"
         "Na FLX4, o botão SAMPLER apertado de novo troca de página\n"
-        "Config, seção Sampler: Carregar copia os sons para a pasta Samples; Posição do Sample escolhe a página e o pad de cada som; Renomear (Enter na lista) e Remover (Delete na lista)\n"
+        "Config, seção Sampler: Carregar copia os sons para a pasta Samples; Posição do Sample escolhe a página e o pad de cada som; Renomear (Enter na lista) e Remover (Delete na lista; o arquivo vai para a pasta Removidos, dentro de Samples). Grupo: modo, corte e volume de cada linha de pads\n"
         "\n"
         "MIXER\n"
         "Volume A e B: no modo Volume (F11), Ctrl+1 e Ctrl+2 (A), Alt+1 e Alt+2 (B); master: Ctrl+3 e Ctrl+4\n"
@@ -1379,6 +1381,9 @@ juce::String MainComponent::helpText()
         "F1: fala só os atalhos do modo atual. F1 duas vezes seguidas: esta lista completa (o botão Ajuda também abre)\n"
         "Shift+F2: diagnóstico do áudio (se o som picotar, aperte e conte o que ele falou). Fica guardado em diagnostico.txt, na pasta CAF-DJ do AppData\n"
         "F3: tela Config. No menu, setas para cima e para baixo escolhem a seção (Biblioteca, Auto-CAF, Opções do Auto-CAF, Sampler, Efeitos, Controladora, Mappers, Aparência, Gravação, Áudio, Avançado, Sobre) e Tab vai para os controles. Ctrl+Tab também troca de seção\n"
+        "Config, seção Áudio: placa, saídas do master e do fone, nível do master (padrão -3 dB) e ganho automático por faixa (cada música no mesmo volume, -14 LUFS)\n"
+        "Config, seção Aparência: o DJ avatar (DJ de óculos rosa, DJ Anderson Farias ou desligado)\n"
+        "Se a tela ficar parada, o CAF-DJ anota em lentidao.txt, na pasta CAF-DJ do AppData, e o Shift+F2 fala a última vez\n"
         "F5: Biblioteca. Setas andam, Enter entra na pasta, Backspace volta, Ctrl+L carrega no Deck A, Alt+L no Deck B\n"
         "Shift+F4: fala a faixa do Auto-CAF e quanto falta para a lista acabar (ou Função Off)\n"
         "Ctrl+F4: desliga o Auto-CAF sem abrir a janela; a música continua\n"

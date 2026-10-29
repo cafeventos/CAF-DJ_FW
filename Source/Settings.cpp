@@ -104,12 +104,6 @@ bool avatarEnabled()
     return file()->getBoolValue ("avatar", true);
 }
 
-void setAvatarEnabled (bool shouldShow)
-{
-    file()->setValue ("avatar", shouldShow);
-    file()->saveIfNeeded();
-}
-
 int avatarStyle()
 {
     // Antes so havia ligado (DJ de oculos rosa) ou desligado.

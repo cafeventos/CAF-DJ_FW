@@ -570,18 +570,28 @@ void HelpViewer::paintListBoxItem (int row, juce::Graphics& g, int width, int he
     g.drawText (line, 10, 0, width - 20, height, juce::Justification::centredLeft, true);
 }
 
-void HelpViewer::openInNotepad()
+juce::File HelpViewer::writeShortcutsFile (const juce::String& text)
 {
     auto txt = Settings::dataFolder().getChildFile ("atalhos.txt");
     txt.getParentDirectory().createDirectory();
-    txt.deleteFile();
 
     // UTF-8 com marca inicial, para o Bloco de Notas mostrar os acentos certinhos.
-    if (juce::FileOutputStream out (txt); out.openedOk())
-    {
-        out.writeByte ((char) 0xEF); out.writeByte ((char) 0xBB); out.writeByte ((char) 0xBF);
-        out.writeText (fullText.replace ("\n", "\r\n"), false, false, nullptr);
-    }
+    juce::MemoryOutputStream wanted;
+    wanted.writeByte ((char) 0xEF); wanted.writeByte ((char) 0xBB); wanted.writeByte ((char) 0xBF);
+    wanted.writeText (text.replace ("\n", "\r\n"), false, false, nullptr);
+
+    // So reescreve se mudou (a cada versao nova): o arquivo nunca fica desatualizado.
+    juce::MemoryBlock current;
+
+    if (! (txt.loadFileAsData (current) && current == wanted.getMemoryBlock()))
+        txt.replaceWithData (wanted.getData(), wanted.getDataSize());
+
+    return txt;
+}
+
+void HelpViewer::openInNotepad()
+{
+    const auto txt = writeShortcutsFile (fullText);
 
     if (! txt.startAsProcess())
         announce (T ("Não consegui abrir o Bloco de Notas."));

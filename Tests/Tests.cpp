@@ -531,7 +531,7 @@ public:
         {
             DeckEngine engine (formats, thread);
             engine.output().prepareToPlay (512, 44100.0);
-            const DeckKeys keys { "Q", "W", "Ctrl+L", "A", "S", "D", "Z", "X", "1", "2" };
+            const DeckKeys keys { "Q", "W", "Ctrl+L", "modo BPM" };
             DeckPanel deck ("A", engine, keys, Palette::deckA());
             const auto track = writeTone ("faixa.wav", 20.0);
 
@@ -1056,7 +1056,7 @@ public:
         registerAudioFormats (formats);
         juce::TimeSliceThread thread ("config");
         DeckEngine a (formats, thread), b (formats, thread);
-        const DeckKeys keys { "Q", "W", "Ctrl+L", "A", "S", "D", "Z", "X", "1", "2" };
+        const DeckKeys keys { "Q", "W", "Ctrl+L", "modo BPM" };
         DeckPanel deckA ("A", a, keys, Palette::deckA()), deckB ("B", b, keys, Palette::deckB());
         AudioMeter meter;
         MixerPanel mixer (a, b, meter);
@@ -1506,7 +1506,7 @@ public:
             registerAudioFormats (formats);
             juce::TimeSliceThread thread ("sampler ui");
             DeckEngine a (formats, thread), b (formats, thread);
-            const DeckKeys keys { "Q", "W", "Ctrl+L", "A", "S", "D", "Z", "X", "1", "2" };
+            const DeckKeys keys { "Q", "W", "Ctrl+L", "modo BPM" };
             DeckPanel deckA ("A", a, keys, Palette::deckA()), deckB ("B", b, keys, Palette::deckB());
             AudioMeter meter;
             MixerPanel mixer (a, b, meter);
@@ -1690,7 +1690,7 @@ public:
             thread.startThread();
             {
                 DeckEngine engine (formats, thread);
-                const DeckKeys keys { "Q", "W", "Ctrl+L", "A", "S", "D", "Z", "X", "1", "2" };
+                const DeckKeys keys { "Q", "W", "Ctrl+L", "modo BPM" };
                 DeckPanel deck ("A", engine, keys, Palette::deckA());
                 spoken().clear();
                 deck.loadFromLibrary (file);
@@ -1722,7 +1722,7 @@ public:
             DeckEngine a (formats, thread), b (formats, thread);
             a.output().prepareToPlay (512, 44100.0);
             b.output().prepareToPlay (512, 44100.0);
-            const DeckKeys keys { "Q", "W", "Ctrl+L", "A", "S", "D", "Z", "X", "1", "2" };
+            const DeckKeys keys { "Q", "W", "Ctrl+L", "modo BPM" };
             DeckPanel deckA ("A", a, keys, Palette::deckA()), deckB ("B", b, keys, Palette::deckB());
             const auto track = writeKick ("quantize128.wav", 128.0, 0.1, 30.0);
             deckA.loadFromLibrary (track);
@@ -1880,7 +1880,7 @@ public:
             DeckEngine a (formats, thread), b (formats, thread);
             a.output().prepareToPlay (512, 44100.0);
             b.output().prepareToPlay (512, 44100.0);
-            const DeckKeys keys { "Q", "W", "Ctrl+L", "A", "S", "D", "Z", "X", "1", "2" };
+            const DeckKeys keys { "Q", "W", "Ctrl+L", "modo BPM" };
             DeckPanel deckA ("A", a, keys, Palette::deckA()), deckB ("B", b, keys, Palette::deckB());
             deckA.loadFromLibrary (writeKick ("sync128.wav", 128.0, 0.1, 40.0));
             deckB.loadFromLibrary (writeKick ("sync124.wav", 124.0, 0.25, 40.0));
@@ -2345,7 +2345,7 @@ public:
         {
             DeckEngine a (formats, thread);
             a.output().prepareToPlay (512, 44100.0);
-            const DeckKeys keys { "Q", "W", "Ctrl+L", "A", "S", "D", "Z", "X", "1", "2" };
+            const DeckKeys keys { "Q", "W", "Ctrl+L", "modo BPM" };
             DeckPanel deckA ("A", a, keys, Palette::deckA());
             deckA.loadFromLibrary (writeKick ("modos120.wav", 120.0, 0.1, 30.0));
             auto& loop = a.getLoop();
@@ -2669,7 +2669,7 @@ public:
         {
             DeckEngine a (formats, thread);
             a.output().prepareToPlay (512, 44100.0);
-            const DeckKeys keys { "Q", "W", "Ctrl+L", "A", "S", "D", "Z", "X", "1", "2" };
+            const DeckKeys keys { "Q", "W", "Ctrl+L", "modo BPM" };
             DeckPanel deckA ("A", a, keys, Palette::deckA());
             Settings::setStartAtSound (false);
             deckA.loadFromLibrary (writeTone ("jog_tom.wav", 10.0));
