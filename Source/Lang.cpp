@@ -59,7 +59,7 @@ const Entry& entry (Txt t)
 
 juce::String portuguese (Txt t)
 {
-    return juce::String::fromUTF8 (entry (t).portuguese);
+    return fromFile (juce::String::fromUTF8 (entry (t).portuguese));     // ^ = quebra de linha, como no arquivo
 }
 
 Txt find (const juce::String& key)
@@ -213,7 +213,7 @@ juce::String write (const File& f, bool portugueseItself)
     for (int i = 0; i < count; ++i)
     {
         const auto& e = entries[i];
-        const auto pt = juce::String::fromUTF8 (e.portuguese);
+        const auto pt = portuguese ((Txt) i);
 
         if (section != e.section)
         {

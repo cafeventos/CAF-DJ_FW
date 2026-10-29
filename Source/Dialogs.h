@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Lang.h"
 #include "Widgets.h"
 
 namespace cafdj
@@ -185,7 +186,7 @@ namespace cafdj
             void paint (juce::Graphics&) override;
         private:
             juce::Label infoLabel;
-            CafNumberField fadeField { "Intervalo", 0, 60, T ("segundo"), T ("segundos") };
+            CafNumberField fadeField { tr (Txt::FadeInterval), 0, 60, tr (Txt::Segundo), tr (Txt::Segundos) };
             CafCheckBox shuffleBox, repeatBox, folderBox, cueBox;
         };
 

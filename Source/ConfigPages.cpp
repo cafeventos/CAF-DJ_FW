@@ -1,4 +1,5 @@
 // Secoes Sampler e Mappers da tela Config.
+#include "Lang.h"
 #include "AudioFormats.h"
 #include "Dialogs.h"
 #include "Settings.h"
@@ -96,53 +97,53 @@ void ConfigPanel::SpeakingList::focusGained (FocusChangeType cause)
 //==============================================================================
 ConfigPanel::SamplerPage::SamplerPage()
 {
-    setTitle ("Sampler");
+    setTitle (tr (Txt::ModeSampler));
 
     styleInfo (infoLabel);
     addAndMakeVisible (infoLabel);
 
     // So "Samples": o NVDA ja fala que e uma lista (e, vazia, que nao tem itens).
-    list.setTitle ("Samples");
+    list.setTitle (tr (Txt::Samples));
     list.rows = [this] { return files.size(); };
     list.text = [this] (int row) { return rowText (row); };
     list.onDelete = [this] (int) { removeSelected(); };
     list.onEnter = [this] (int) { startRename(); };
     addAndMakeVisible (list);
 
-    slotLabel.setText (T ("Posição do Sample"), juce::dontSendNotification);
+    slotLabel.setText (tr (Txt::PosicaoSample), juce::dontSendNotification);
     slotLabel.setColour (juce::Label::textColourId, Brasil::azul);
     addChildComponent (slotLabel);
 
     {
-        juce::StringArray options { T ("Automático, em ordem alfabética") };
+        juce::StringArray options { tr (Txt::AutomaticoOrdemAlfabetica) };
 
         for (int i = 0; i < Sampler::slots; ++i)
             options.add (Sampler::slotName (i));
 
-        slotBox.setTitle (T ("Posição do Sample"));
+        slotBox.setTitle (tr (Txt::PosicaoSample));
         slotBox.setOptions (options, 0);
         slotBox.onChange = [this] { slotChosen(); };
         addChildComponent (slotBox);
     }
 
     // Do som escolhido na lista.
-    loopBox.setButtonText ("Loop");
-    loopBox.setHelpText (T ("O som escolhido repete até você parar"));
+    loopBox.setButtonText (tr (Txt::ModeLoop));
+    loopBox.setHelpText (tr (Txt::SomEscolhidoRepeteAteVoce));
     loopBox.onClick = [this] { optionChosen(); };
     addChildComponent (loopBox);
 
-    syncBox.setButtonText ("Sync");
-    syncBox.setHelpText (T ("O som escolhido acompanha o BPM da faixa que está tocando (sons de até 10 segundos)"));
+    syncBox.setButtonText (tr (Txt::ModeSync));
+    syncBox.setHelpText (tr (Txt::SomEscolhidoAcompanhaBpmFaixa));
     syncBox.onClick = [this] { optionChosen(); };
     addChildComponent (syncBox);
 
-    chokeBox.setButtonText ("Corte");
-    chokeBox.setHelpText (T ("Com o corte do grupo em \"Só os sons marcados\", os sons marcados da mesma linha calam um ao outro (chimbal aberto e fechado)"));
+    chokeBox.setButtonText (tr (Txt::Corte));
+    chokeBox.setHelpText (tr (Txt::CorteGrupoSoSonsMarcados));
     chokeBox.onClick = [this] { optionChosen(); };
     addChildComponent (chokeBox);
 
     // Grupos: cada linha de 4 pads (como numa MPC), com modo, corte e volume proprios.
-    groupLabel.setText ("Grupo", juce::dontSendNotification);
+    groupLabel.setText (tr (Txt::Grupo), juce::dontSendNotification);
     groupLabel.setColour (juce::Label::textColourId, Brasil::azul);
     addAndMakeVisible (groupLabel);
     {
@@ -151,20 +152,20 @@ ConfigPanel::SamplerPage::SamplerPage()
         for (int g = 0; g < Sampler::groups; ++g)
             names.add (Sampler::groupName (g));
 
-        groupBox.setTitle ("Grupo");
+        groupBox.setTitle (tr (Txt::Grupo));
         groupBox.setOptions (names, 0);
         groupBox.onChange = [this] { groupChosen(); announce (groupBox.describe()); };
         addAndMakeVisible (groupBox);
     }
 
-    modeLabel.setText (T ("Modo do grupo"), juce::dontSendNotification);
+    modeLabel.setText (tr (Txt::ModoGrupo), juce::dontSendNotification);
     modeLabel.setColour (juce::Label::textColourId, Brasil::azul);
     addAndMakeVisible (modeLabel);
-    modeBox.setTitle (T ("Modo do grupo"));
-    modeBox.setOptions ({ T ("Liga e desliga: o pad toca e o mesmo pad para"),
-                          T ("Segurar: toca enquanto o pad estiver apertado"),
-                          T ("Stutter: cada toque recomeça; Shift + pad para"),
-                          T ("Toca a cada toque: cada toque soa inteiro, mesmo por cima do anterior (bateria)") }, 0);
+    modeBox.setTitle (tr (Txt::ModoGrupo));
+    modeBox.setOptions ({ tr (Txt::LigaDesligaPadTocaMesmo),
+                          tr (Txt::SegurarTocaEnquantoPadEstiver),
+                          tr (Txt::StutterCadaToqueRecomecaShift),
+                          tr (Txt::TocaCadaToqueCadaToque) }, 0);
     modeBox.onChange = [this]
     {
         Sampler::setGroupMode (groupBox.getSelectedIndex(), (Sampler::Mode) modeBox.getSelectedIndex());
@@ -172,13 +173,13 @@ ConfigPanel::SamplerPage::SamplerPage()
     };
     addAndMakeVisible (modeBox);
 
-    chokeLabel.setText (T ("Corte"), juce::dontSendNotification);
+    chokeLabel.setText (tr (Txt::Corte), juce::dontSendNotification);
     chokeLabel.setColour (juce::Label::textColourId, Brasil::azul);
     addAndMakeVisible (chokeLabel);
-    chokeModeBox.setTitle (T ("Corte do grupo"));
-    chokeModeBox.setOptions ({ T ("Nenhum: os pads da linha tocam juntos"),
-                               T ("Todo o grupo: cada pad cala os outros da linha (notas de uma voz só)"),
-                               T ("Só os sons marcados com Corte calam um ao outro") }, 0);
+    chokeModeBox.setTitle (tr (Txt::CorteGrupo));
+    chokeModeBox.setOptions ({ tr (Txt::NenhumPadsLinhaTocamJuntos),
+                               tr (Txt::TodoGrupoCadaPadCala),
+                               tr (Txt::SoSonsMarcadosCorteCalam) }, 0);
     chokeModeBox.onChange = [this]
     {
         Sampler::setGroupChoke (groupBox.getSelectedIndex(), (Sampler::Choke) chokeModeBox.getSelectedIndex());
@@ -186,7 +187,7 @@ ConfigPanel::SamplerPage::SamplerPage()
     };
     addAndMakeVisible (chokeModeBox);
 
-    groupVolumeLabel.setText ("Volume", juce::dontSendNotification);
+    groupVolumeLabel.setText (tr (Txt::ModeVolume), juce::dontSendNotification);
     groupVolumeLabel.setColour (juce::Label::textColourId, Brasil::azul);
     addAndMakeVisible (groupVolumeLabel);
     {
@@ -195,7 +196,7 @@ ConfigPanel::SamplerPage::SamplerPage()
         for (int v = 100; v >= 0; v -= 10)
             steps.add (juce::String (v) + "%");
 
-        groupVolumeBox.setTitle (T ("Volume do grupo"));
+        groupVolumeBox.setTitle (tr (Txt::VolumeGrupo));
         groupVolumeBox.setOptions (steps, 0);
         groupVolumeBox.onChange = [this]
         {
@@ -207,28 +208,28 @@ ConfigPanel::SamplerPage::SamplerPage()
         addAndMakeVisible (groupVolumeBox);
     }
 
-    sixteenBox.setButtonText (T ("16 pads: na FLX4, os pads do Deck B tocam a página seguinte"));
-    sixteenBox.setHelpText (T ("Desmarcado, os pads dos dois decks tocam a mesma página"));
+    sixteenBox.setButtonText (tr (Txt::N16PadsFlx4PadsDeck));
+    sixteenBox.setHelpText (tr (Txt::DesmarcadoPadsDoisDecksTocam));
     sixteenBox.setToggleState (Settings::samplerSixteenPads(), juce::dontSendNotification);
     sixteenBox.onClick = [this] { Settings::setSamplerSixteenPads (sixteenBox.getToggleState()); };
     addAndMakeVisible (sixteenBox);
 
-    quantizeBox.setButtonText ("Quantize");
-    quantizeBox.setHelpText (T ("O som espera a próxima batida da faixa que está tocando"));
+    quantizeBox.setButtonText (tr (Txt::Quantize));
+    quantizeBox.setHelpText (tr (Txt::SomEsperaProximaBatidaFaixa));
     quantizeBox.setToggleState (Sampler::quantize(), juce::dontSendNotification);
     quantizeBox.onClick = [this] { Sampler::setQuantize (quantizeBox.getToggleState()); };
     addAndMakeVisible (quantizeBox);
 
-    loadButton.setButtonText ("Carregar");
-    loadButton.setHelpText (T ("Abre o Explorer. Dá para escolher vários sons de uma vez com Ctrl ou Shift. Eles são copiados para a pasta Samples."));
+    loadButton.setButtonText (tr (Txt::Carregar));
+    loadButton.setHelpText (tr (Txt::AbreExplorerEscolherVariosSons));
     loadButton.onClick = [this] { loadFiles(); };
 
-    renameButton.setButtonText ("Renomear");
-    renameButton.setHelpText (T ("Muda o nome do som escolhido na lista. Dica: comece com 01, 02, 03 para escolher o pad"));
+    renameButton.setButtonText (tr (Txt::Renomear));
+    renameButton.setHelpText (tr (Txt::MudaNomeSomEscolhidoLista));
     renameButton.onClick = [this] { startRename(); };
 
-    removeButton.setButtonText ("Remover");
-    removeButton.setHelpText (T ("Tira o som do sampler sem apagar: o arquivo vai para a pasta Removidos, dentro da pasta Samples. Atalho na lista: Delete"));
+    removeButton.setButtonText (tr (Txt::RemoveButton));
+    removeButton.setHelpText (tr (Txt::TiraSomSamplerSemApagar));
     removeButton.onClick = [this] { removeSelected(); };
 
     for (auto* b : { &loadButton, &renameButton, &removeButton })
@@ -239,11 +240,11 @@ ConfigPanel::SamplerPage::SamplerPage()
 
     loadButton.setVisible (true);
 
-    nameLabel.setText (T ("Novo nome"), juce::dontSendNotification);
+    nameLabel.setText (tr (Txt::NovoNome), juce::dontSendNotification);
     nameLabel.setColour (juce::Label::textColourId, Brasil::azul);
     addChildComponent (nameLabel);
 
-    nameEditor.setTitle (T ("Novo nome"));
+    nameEditor.setTitle (tr (Txt::NovoNome));
     nameEditor.setFont (juce::FontOptions (18.0f));
     nameEditor.onReturnKey = [this] { finishRename (true); };
     nameEditor.onEscapeKey = [this] { finishRename (false); };
@@ -302,7 +303,7 @@ juce::String ConfigPanel::SamplerPage::rowText (int row) const
     if (slot >= 0)
         s << Sampler::slotName (slot) << ": ";
     else
-        s << T ("Sem lugar (já há 32 sons): ");
+        s << tr (Txt::SampleNoSlot, Sampler::slots) << ": ";
 
     s << files[row].getFileNameWithoutExtension();
 
@@ -310,13 +311,13 @@ juce::String ConfigPanel::SamplerPage::rowText (int row) const
         s << ", " << durationForSpeech (durations[row]);
 
     if (slot >= 0 && Sampler::chosenSlot (files[row]) == slot)
-        s << T (", lugar escolhido");
+        s << tr (Txt::SampleSlotChosen);
 
     if (Sampler::loopOf (files[row]))
         s << ", loop";
 
     if (Sampler::chokeOf (files[row]))
-        s << T (", corte");
+        s << tr (Txt::SampleChoke);
 
     if (Sampler::syncOf (files[row]))
     {
@@ -386,7 +387,7 @@ void ConfigPanel::SamplerPage::slotChosen()
 
     // Quem estava naquele lugar foi para o automatico.
     if (slot >= 0 && before[(size_t) slot] != juce::File() && before[(size_t) slot] != file)
-        msg << ". " << before[(size_t) slot].getFileNameWithoutExtension() << T (" foi para o automático");
+        msg << tr (Txt::SampleMovedToAuto, before[(size_t) slot].getFileNameWithoutExtension());
 
     announce (msg);
 }
@@ -429,9 +430,7 @@ void ConfigPanel::SamplerPage::refresh (int selectRow)
     }
 
     const auto folder = sampler != nullptr ? sampler->folder() : juce::File();
-    infoLabel.setText (T ("Pasta: ") + folder.getFullPathName() + "\n"
-                       + T ("4 páginas de 8 pads; cada linha de 4 pads é um grupo, com modo, corte e volume próprios. A caixa Posição do Sample escolhe o pad de cada som.\n")
-                       + T ("Na lista: Enter renomeia, Delete remove. Ctrl+Page Down troca a página."), juce::dontSendNotification);
+    infoLabel.setText (tr (Txt::SamplerInfo, folder.getFullPathName()), juce::dontSendNotification);
 
     // Lugar, Renomear e Remover so aparecem quando ha pelo menos um som.
     renameButton.setVisible (! files.isEmpty());
@@ -460,7 +459,7 @@ void ConfigPanel::SamplerPage::loadFiles()
     if (sampler == nullptr)
         return;
 
-    chooser = std::make_unique<juce::FileChooser> (T ("Sampler: escolha os sons"), Settings::musicFolder(),
+    chooser = std::make_unique<juce::FileChooser> (tr (Txt::SamplerEscolhaSons), Settings::musicFolder(),
                                                    "*.mp3;*.wav;*.flac;*.ogg;*.aif;*.aiff;*.m4a;*.aac;*.mp4;*.wma");
 
     chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles
@@ -513,14 +512,14 @@ void ConfigPanel::SamplerPage::loadFiles()
         if (last != juce::File())
             refresh (files.indexOf (last));
 
-        juce::String msg = copied == 1 ? T ("1 som carregado") : juce::String (copied) + T (" sons carregados");
-        msg << T (". Total: ") << files.size() << ".";
+        juce::String msg = copied == 1 ? tr (Txt::OneSoundLoaded, files.size()) : tr (Txt::SoundsLoaded, copied, files.size());
 
         if (! skipped.isEmpty())
-            msg << T (" Já existiam na pasta: ") << skipped.joinIntoString (", ") << ".";
+            msg << tr (Txt::SoundsAlreadyThere, skipped.joinIntoString (", "));
 
+        // Mais sons que lugares: os que sobram ficam sem pad (a lista avisa "Sem lugar").
         if (files.size() > Sampler::slots)
-            msg << T (" Atenção: só os 8 primeiros vão para os pads.");
+            msg << tr (Txt::TooManySounds, Sampler::slots);
 
         announce (msg);
         list.grabKeyboardFocus();
@@ -533,7 +532,7 @@ void ConfigPanel::SamplerPage::startRename()
 
     if (! juce::isPositiveAndBelow (row, files.size()))
     {
-        announce (T ("Escolha um som na lista primeiro."));
+        announce (tr (Txt::EscolhaSomListaPrimeiro));
         return;
     }
 
@@ -544,7 +543,7 @@ void ConfigPanel::SamplerPage::startRename()
     resized();
     nameEditor.grabKeyboardFocus();
     nameEditor.selectAll();
-    announce (T ("Novo nome para ") + renaming.getFileNameWithoutExtension() + T (". Digite e aperte Enter. Esc cancela."));
+    announce (tr (Txt::NewNameFor, renaming.getFileNameWithoutExtension()));
 }
 
 void ConfigPanel::SamplerPage::finishRename (bool apply)
@@ -556,7 +555,7 @@ void ConfigPanel::SamplerPage::finishRename (bool apply)
     {
         renaming = juce::File();
         list.grabKeyboardFocus();
-        announce (T ("Cancelado"));
+        announce (tr (Txt::Cancelado));
         return;
     }
 
@@ -573,7 +572,7 @@ void ConfigPanel::SamplerPage::finishRename (bool apply)
 
     if (dest.exists())
     {
-        announce (T ("Já existe um som com o nome ") + newName);
+        announce (tr (Txt::SoundNameExists, newName));
         renaming = juce::File();
         list.grabKeyboardFocus();
         return;
@@ -590,9 +589,9 @@ void ConfigPanel::SamplerPage::finishRename (bool apply)
     list.grabKeyboardFocus();
 
     if (ok)
-        announce (T ("Renomeado: ") + rowText (files.indexOf (dest)));
+        announce (tr (Txt::SoundRenamed, rowText (files.indexOf (dest))));
     else
-        announce (T ("Não consegui renomear o arquivo"));
+        announce (tr (Txt::NaoConseguiRenomearArquivo));
 }
 
 void ConfigPanel::SamplerPage::removeSelected()
@@ -601,7 +600,7 @@ void ConfigPanel::SamplerPage::removeSelected()
 
     if (! juce::isPositiveAndBelow (row, files.size()))
     {
-        announce (files.isEmpty() ? T ("Nenhum som na lista. Use o botão Carregar") : T ("Escolha um som na lista primeiro."));
+        announce (files.isEmpty() ? tr (Txt::NenhumSomListaUseBotao) : tr (Txt::EscolhaSomListaPrimeiro));
         return;
     }
 
@@ -617,10 +616,9 @@ void ConfigPanel::SamplerPage::removeSelected()
     refresh (row);
 
     if (ok)
-        announce (T ("Removido do sampler: ") + file.getFileNameWithoutExtension() + T (". O arquivo ficou guardado na pasta Removidos. Restam ")
-                  + juce::String (files.size()) + ".");
+        announce (tr (Txt::SoundRemoved, file.getFileNameWithoutExtension(), files.size()));
     else
-        announce (T ("Não consegui remover o som"));
+        announce (tr (Txt::NaoConseguiRemoverSom));
 
     if (files.isEmpty())
         loadButton.grabKeyboardFocus();
@@ -704,13 +702,13 @@ void ConfigPanel::SamplerPage::resized()
 //==============================================================================
 ConfigPanel::MappersPage::MappersPage()
 {
-    setTitle ("Mappers");
+    setTitle (tr (Txt::Mappers));
 
-    deviceLabel.setText ("Controladora", juce::dontSendNotification);
+    deviceLabel.setText (tr (Txt::Controladora), juce::dontSendNotification);
     deviceLabel.setColour (juce::Label::textColourId, Brasil::azul);
     addAndMakeVisible (deviceLabel);
 
-    deviceBox.setTitle ("Controladora");
+    deviceBox.setTitle (tr (Txt::Controladora));
     deviceBox.onChange = [this]
     {
         list.refreshRows();
@@ -718,24 +716,24 @@ ConfigPanel::MappersPage::MappersPage()
     };
     addAndMakeVisible (deviceBox);
 
-    list.setTitle (T ("Funções"));
-    list.emptyText = T ("Nenhuma função");
+    list.setTitle (tr (Txt::Funcoes));
+    list.emptyText = tr (Txt::NenhumaFuncao);
     list.rows = [] { return (int) ControllerMap::actions().size(); };
     list.text = [this] (int row) { return rowText (row); };
     list.onEnter = [this] (int row) { startLearning (row); };
     list.onDelete = [this] (int row) { clearSelected (row); };
     addAndMakeVisible (list);
 
-    learnButton.setButtonText ("Aprender");
-    learnButton.setHelpText (T ("Depois de apertar, mexa o botão, fader ou knob da controladora. Atalho na lista: Enter"));
+    learnButton.setButtonText (tr (Txt::Aprender));
+    learnButton.setHelpText (tr (Txt::DepoisApertarMexaBotaoFader));
     learnButton.onClick = [this] { startLearning (list.getSelectedRow()); };
 
-    clearButton.setButtonText ("Apagar");
-    clearButton.setHelpText (T ("Apaga o mapeamento da função escolhida. Atalho na lista: Delete"));
+    clearButton.setButtonText (tr (Txt::Apagar));
+    clearButton.setHelpText (tr (Txt::ApagaMapeamentoFuncaoEscolhidaAtalho));
     clearButton.onClick = [this] { clearSelected (list.getSelectedRow()); };
 
-    clearAllButton.setButtonText ("Apagar tudo");
-    clearAllButton.setHelpText (T ("Apaga todos os mapeamentos desta controladora (o mapa pronto continua valendo)"));
+    clearAllButton.setButtonText (tr (Txt::ApagarTudo));
+    clearAllButton.setHelpText (tr (Txt::ApagaTodosMapeamentosDestaControladora));
     clearAllButton.onClick = [this] { clearAll(); };
 
     for (auto* b : { &learnButton, &clearButton, &clearAllButton })
@@ -744,9 +742,7 @@ ConfigPanel::MappersPage::MappersPage()
         addAndMakeVisible (b);
     }
 
-    infoLabel.setText (T ("Escolha a controladora, ande pela lista de funções e aperte Enter (ou Aprender).\n")
-                       + T ("Depois mexa o controle da mesa: o CAF-DJ fala o que ficou ligado. Esc cancela.\n")
-                       + T ("O que você ensina vale mais que o mapa pronto da mesa."), juce::dontSendNotification);
+    infoLabel.setText (tr (Txt::MappersInfo), juce::dontSendNotification);
     styleInfo (infoLabel);
     addAndMakeVisible (infoLabel);
 
@@ -791,7 +787,7 @@ void ConfigPanel::MappersPage::refreshDevices()
     }
 
     if (names.isEmpty())
-        names.add (T ("Nenhuma controladora MIDI conectada"));
+        names.add (tr (Txt::NenhumaControladoraMidiConectada));
 
     deviceBox.setOptions (names, juce::jmax (0, devices.indexOf (previous)));
     list.refreshRows();
@@ -807,13 +803,13 @@ juce::String ConfigPanel::MappersPage::rowText (int row) const
     const auto& info = actions[(size_t) row];
 
     if (row == learningRow)
-        return info.label + T (": aguardando o controle");
+        return tr (Txt::MapWaiting, info.label);
 
     for (auto& u : ControllerMap::userMap (device()))
         if (u.actionId == info.id)
-            return info.label + ": " + ControllerMap::describeMidi (u.status, u.data1);
+            return tr (Txt::MapMappedTo, info.label, ControllerMap::describeMidi (u.status, u.data1));
 
-    return info.label + T (": não mapeado");
+    return tr (Txt::MapNotMapped, info.label);
 }
 
 void ConfigPanel::MappersPage::startLearning (int row)
@@ -823,13 +819,13 @@ void ConfigPanel::MappersPage::startLearning (int row)
 
     if (device().isEmpty() || hub == nullptr)
     {
-        announce (T ("Nenhuma controladora MIDI conectada."));
+        announce (tr (Txt::NenhumaControladoraMidiConectada2));
         return;
     }
 
     if (! juce::isPositiveAndBelow (row, (int) actions.size()))
     {
-        announce (T ("Escolha uma função na lista primeiro."));
+        announce (tr (Txt::EscolhaFuncaoListaPrimeiro));
         return;
     }
 
@@ -848,11 +844,11 @@ void ConfigPanel::MappersPage::startLearning (int row)
     });
 
     const auto& info = actions[(size_t) row];
-    juce::String msg = T ("Mexa ") + (info.continuous ? T ("o fader ou knob") : T ("o botão")) + T (" para ") + info.label + T (". Esc cancela.");
+    juce::String msg = tr (info.continuous ? Txt::MoveFaderFor : Txt::PressButtonFor, info.label);
 
     // Controladora com mapa pronto: o controle ensinado deixa de fazer o que fazia.
     if (ControllerMap::knownModel (device()).isNotEmpty())
-        msg << T (" Atenção: esta controladora já tem mapa pronto. O controle que você mexer passa a fazer só isto.");
+        msg << tr (Txt::MapOverridesReady);
 
     announce (msg);
 }
@@ -924,7 +920,7 @@ void ConfigPanel::MappersPage::learned (int status, int data1)
     // Fader ou knob precisa mandar "controle" (CC); botao pode ser nota ou controle.
     if (info.continuous && (status & 0xF0) != 0xB0)
     {
-        announce (T ("Isso foi um botão. Para ") + info.label + T (", mexa um fader ou knob. Esc cancela."));
+        announce (tr (Txt::ThatWasAButton, info.label));
         return;
     }
 
@@ -946,7 +942,7 @@ void ConfigPanel::MappersPage::learned (int status, int data1)
 
     learningRow = -1;
     list.refreshRows();
-    announce (info.label + T (" ligado a ") + ControllerMap::describeMidi (status, data1));
+    announce (tr (Txt::MapLinked, info.label, ControllerMap::describeMidi (status, data1)));
 }
 
 void ConfigPanel::MappersPage::clearSelected (int row)
@@ -965,7 +961,7 @@ void ConfigPanel::MappersPage::clearSelected (int row)
 
     if (entries.size() == before)
     {
-        announce (info.label + T (": não mapeado"));
+        announce (tr (Txt::MapNotMapped, info.label));
         return;
     }
 
@@ -975,7 +971,7 @@ void ConfigPanel::MappersPage::clearSelected (int row)
         hub->reloadUserMaps();
 
     list.refreshRows();
-    announce (info.label + T (": mapeamento apagado"));
+    announce (tr (Txt::MapCleared, info.label));
 }
 
 void ConfigPanel::MappersPage::clearAll()
@@ -989,14 +985,14 @@ void ConfigPanel::MappersPage::clearAll()
         hub->reloadUserMaps();
 
     list.refreshRows();
-    announce (T ("Todos os mapeamentos desta controladora foram apagados"));
+    announce (tr (Txt::TodosMapeamentosDestaControladoraForam));
 }
 
 bool ConfigPanel::MappersPage::keyPressed (const juce::KeyPress& key)
 {
     if (learningRow >= 0 && key.isKeyCode (juce::KeyPress::escapeKey))
     {
-        cancelLearning (T ("Cancelado"));
+        cancelLearning (tr (Txt::Cancelado));
         return true;
     }
 
@@ -1016,7 +1012,7 @@ void ConfigPanel::MappersPage::timerCallback()
 
     // Esperando o controle: desiste depois de 15 segundos.
     if (++learnTicks > 150)
-        cancelLearning (T ("Tempo esgotado. Nada foi mudado."));
+        cancelLearning (tr (Txt::TempoEsgotadoNadaFoiMudado));
 }
 
 void ConfigPanel::MappersPage::paint (juce::Graphics& g)

@@ -1,3 +1,4 @@
+#include "Lang.h"
 #include "Dialogs.h"
 #include "Loudness.h"
 #include "Speech.h"
@@ -26,7 +27,7 @@ namespace
 
     juce::String pairText (int pair)
     {
-        return juce::String (pair * 2 + 1) + " e " + juce::String (pair * 2 + 2);
+        return tr (Txt::ChannelPair, pair * 2 + 1, pair * 2 + 2);
     }
 
     juce::String channelsText (int outs)
@@ -37,21 +38,15 @@ namespace
         if (m * 2 + 1 >= outs)
             m = 0;
 
-        juce::String s = juce::String (outs) + T (" saídas. Master nos canais ") + pairText (m);
-
         if (h != m && h * 2 + 1 < outs)
-            s << T (", fones nos canais ") << pairText (h) << ".";
-        else if (outs < 4)
-            s << T (". Sem saída separada para os fones.");
-        else
-            s << T (". Fones desligados: escolha um par diferente do master.");
+            return tr (Txt::OutputsMasterPhones, outs, pairText (m), pairText (h));
 
-        return s;
+        return tr (outs < 4 ? Txt::OutputsNoPhones : Txt::OutputsPhonesOff, outs, pairText (m));
     }
 
     juce::String bufferText (int samples, double rate)
     {
-        juce::String s = juce::String (samples) + T (" amostras");
+        juce::String s = tr (Txt::BufferSamples, samples);
 
         if (rate > 0)
             s << " (" << decimal (samples * 1000.0 / rate, 1) << " ms)";
@@ -64,7 +59,7 @@ namespace
 AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce::File settingsFile)
     : dm (manager), file (std::move (settingsFile))
 {
-    setTitle (T ("Áudio"));
+    setTitle (tr (Txt::Audio));
     setFocusContainerType (FocusContainerType::keyboardFocusContainer);
 
     auto setupBox = [this] (CafSelector& box, juce::Label& label, const juce::String& name)
@@ -79,16 +74,16 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
         addAndMakeVisible (box);
     };
 
-    setupBox (typeBox,   typeLabel,   T ("Tipo de driver"));
-    setupBox (deviceBox, deviceLabel, T ("Placa"));
-    setupBox (masterBox, masterLabel, T ("Master"));
-    setupBox (phonesBox, phonesLabel, T ("Fones"));
-    setupBox (rateBox,   rateLabel,   T ("Taxa de amostragem"));
-    setupBox (bufferBox, bufferLabel, T ("Buffer (latência)"));
-    setupBox (levelBox,  levelLabel,  T ("Nível do master"));
+    setupBox (typeBox,   typeLabel,   tr (Txt::TipoDriver));
+    setupBox (deviceBox, deviceLabel, tr (Txt::Placa));
+    setupBox (masterBox, masterLabel, tr (Txt::Master));
+    setupBox (phonesBox, phonesLabel, tr (Txt::Fones));
+    setupBox (rateBox,   rateLabel,   tr (Txt::TaxaAmostragem));
+    setupBox (bufferBox, bufferLabel, tr (Txt::BufferLatencia));
+    setupBox (levelBox,  levelLabel,  tr (Txt::NivelMaster));
 
     // Volume (nao e efeito): nivel do master e ganho automatico por faixa.
-    levelBox.setHelpText (T ("Folga para o volume físico da controladora"));
+    levelBox.setHelpText (tr (Txt::FolgaVolumeFisicoControladora));
     levelBox.setOptions ({ "0 dB", "-3 dB", "-6 dB", "-9 dB", "-12 dB" }, juce::jlimit (0, 4, -Settings::masterLevelDb() / 3));
     levelBox.onChange = [this]
     {
@@ -98,8 +93,8 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
         announce (levelBox.describe());
     };
 
-    autoGainBox.setButtonText (T ("Ganho automático: deixar todas as faixas no mesmo volume"));
-    autoGainBox.setHelpText (T ("Mede o volume médio de cada faixa (LUFS, padrão EBU R128) e ajusta o deck para -14 LUFS, entre -12 e +6 dB, sem deixar o pico passar de -1 dB"));
+    autoGainBox.setButtonText (tr (Txt::GanhoAutomaticoDeixarTodasFaixas));
+    autoGainBox.setHelpText (tr (Txt::MedeVolumeMedioCadaFaixa));
     autoGainBox.setColour (juce::ToggleButton::textColourId, juce::Colours::white);
     autoGainBox.setColour (juce::ToggleButton::tickColourId, juce::Colours::white);
     autoGainBox.setColour (juce::ToggleButton::tickDisabledColourId, juce::Colours::white);
@@ -119,7 +114,7 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     auto samePairWarning = [this]
     {
         return masterBox.getSelectedIndex() == phonesBox.getSelectedIndex()
-                   ? T (". Atenção: mesmo par do master, fones desligados") : juce::String();
+                   ? tr (Txt::SamePairWarning) : juce::String();
     };
     masterBox.onChange = [this, samePairWarning] { routingChosen(); announce (masterBox.describe() + samePairWarning()); };
     phonesBox.onChange = [this, samePairWarning] { routingChosen(); announce (phonesBox.describe() + samePairWarning()); };
@@ -131,20 +126,20 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     infoLabel.setJustificationType (juce::Justification::centred);
     addAndMakeVisible (infoLabel);
 
-    testButton.setButtonText (T ("Testar som"));
+    testButton.setButtonText (tr (Txt::TestarSom));
     testButton.onClick = [this]
     {
         dm.playTestSound();
-        announce (T ("Tocando som de teste"));
+        announce (tr (Txt::TocandoSomTeste));
     };
     addAndMakeVisible (testButton);
 
-    defaultButton.setButtonText ("Default");
-    defaultButton.setHelpText (T ("Restaura as configurações padrão do Windows"));
+    defaultButton.setButtonText (tr (Txt::Default));
+    defaultButton.setHelpText (tr (Txt::RestauraConfiguracoesPadraoWindows));
     defaultButton.onClick = [this] { restoreDefaults(); };
     addAndMakeVisible (defaultButton);
 
-    closeButton.setButtonText (T ("Aplicar"));
+    closeButton.setButtonText (tr (Txt::Apply));
     closeButton.onClick = [this] { closeParentDialog (*this); };
     addAndMakeVisible (closeButton);
 
@@ -281,12 +276,12 @@ void AudioSettingsPanel::refresh()
         const double latencyMs = (device->getOutputLatencyInSamples() + device->getCurrentBufferSizeSamples())
                                      * 1000.0 / juce::jmax (1.0, currentRate);
         const int outs = device->getActiveOutputChannels().countNumberOfSetBits();
-        infoLabel.setText (T ("Latência aproximada: ") + decimal (latencyMs, 1) + " ms.  " + channelsText (outs),
+        infoLabel.setText (tr (Txt::LatencyInfo, decimal (latencyMs, 1), channelsText (outs)),
                            juce::dontSendNotification);
     }
     else
     {
-        infoLabel.setText (T ("Nenhuma saída de áudio ativa"), juce::dontSendNotification);
+        infoLabel.setText (tr (Txt::NenhumaSaidaAudioAtiva), juce::dontSendNotification);
     }
 
     rateBox.setOptions (rateNames, rateIndex);
@@ -323,7 +318,7 @@ void AudioSettingsPanel::typeChosen()
     AudioMemory::applyRouting (dm);
     AudioMemory::remember (dm, true);
     refresh();
-    announce (T ("Ativo: ") + describe (dm), false);
+    announce (tr (Txt::AudioActive, describe (dm)), false);
 }
 
 void AudioSettingsPanel::deviceChosen()
@@ -339,7 +334,7 @@ void AudioSettingsPanel::deviceChosen()
     const auto error = applySetup (setup);
     if (error.isNotEmpty())
     {
-        announce (T ("Não foi possível usar esta saída: ") + error);
+        announce (tr (Txt::CantUseOutput, error));
         return;
     }
 
@@ -362,7 +357,7 @@ void AudioSettingsPanel::rateChosen()
 
     const auto error = applySetup (setup);
     if (error.isNotEmpty())
-        announce (T ("Erro: ") + error);
+        announce (tr (Txt::ErrorText, error));
 }
 
 void AudioSettingsPanel::bufferChosen()
@@ -378,7 +373,7 @@ void AudioSettingsPanel::bufferChosen()
 
     const auto error = applySetup (setup);
     if (error.isNotEmpty())
-        announce (T ("Erro: ") + error);
+        announce (tr (Txt::ErrorText, error));
 }
 
 int AudioSettingsPanel::outputCount (juce::AudioDeviceManager& manager)
@@ -400,7 +395,7 @@ void AudioSettingsPanel::routingChosen()
     {
         const double rate = juce::jmax (1.0, device->getCurrentSampleRate());
         const double latencyMs = (device->getOutputLatencyInSamples() + device->getCurrentBufferSizeSamples()) * 1000.0 / rate;
-        infoLabel.setText (T ("Latência aproximada: ") + decimal (latencyMs, 1) + " ms.  " + channelsText (outputCount (dm)),
+        infoLabel.setText (tr (Txt::LatencyInfo, decimal (latencyMs, 1), channelsText (outputCount (dm))),
                            juce::dontSendNotification);
     }
 }
@@ -425,7 +420,7 @@ void AudioSettingsPanel::restoreDefaults()
 
     file.deleteFile();
     refresh();
-    announce (T ("Configurações padrão restauradas. ") + describe (dm));
+    announce (tr (Txt::DefaultsRestored, describe (dm)));
 }
 
 juce::String AudioSettingsPanel::describe (juce::AudioDeviceManager& manager)
@@ -433,14 +428,12 @@ juce::String AudioSettingsPanel::describe (juce::AudioDeviceManager& manager)
     auto* device = manager.getCurrentAudioDevice();
 
     if (device == nullptr)
-        return T ("Nenhuma saída de áudio ativa.");
+        return tr (Txt::NenhumaSaidaAudioAtiva2);
 
-    juce::String s;
-    s << manager.getCurrentAudioDeviceType() << ", " << device->getName() << ", "
-      << juce::roundToInt (device->getCurrentSampleRate()) << " Hz, "
-      << T ("buffer ") << bufferText (device->getCurrentBufferSizeSamples(), device->getCurrentSampleRate()) << ". "
-      << channelsText (device->getActiveOutputChannels().countNumberOfSetBits());
-    return s;
+    return tr (Txt::AudioDescription, manager.getCurrentAudioDeviceType(), device->getName(),
+               juce::roundToInt (device->getCurrentSampleRate()),
+               bufferText (device->getCurrentBufferSizeSamples(), device->getCurrentSampleRate()),
+               channelsText (device->getActiveOutputChannels().countNumberOfSetBits()));
 }
 
 void AudioSettingsPanel::paint (juce::Graphics& g)
@@ -483,16 +476,16 @@ HelpViewer::HelpViewer (const juce::String& text)
     lines.removeEmptyStrings();
 
     list.updateContent();
-    list.setTitle (T ("Atalhos do CAF-DJ"));
+    list.setTitle (tr (Txt::AtalhosCafDj));
     list.setRowHeight (30);
     list.setColour (juce::ListBox::backgroundColourId, Brasil::branco);
     addAndMakeVisible (list);
 
-    notepadButton.setButtonText (T ("Abrir no Bloco de Notas"));
+    notepadButton.setButtonText (tr (Txt::AbrirBlocoNotas));
     notepadButton.onClick = [this] { openInNotepad(); };
     addAndMakeVisible (notepadButton);
 
-    closeButton.setButtonText (T ("Aplicar"));
+    closeButton.setButtonText (tr (Txt::Apply));
     closeButton.onClick = [this] { closeParentDialog (*this); };
     addAndMakeVisible (closeButton);
 
@@ -594,7 +587,7 @@ void HelpViewer::openInNotepad()
     const auto txt = writeShortcutsFile (fullText);
 
     if (! txt.startAsProcess())
-        announce (T ("Não consegui abrir o Bloco de Notas."));
+        announce (tr (Txt::NaoConseguiAbrirBlocoNotas));
 }
 
 void HelpViewer::resized()
@@ -610,17 +603,17 @@ void HelpViewer::resized()
 //==============================================================================
 ConfigPanel::LibraryPage::LibraryPage()
 {
-    setTitle (T ("Biblioteca"));
+    setTitle (tr (Txt::LibraryName));
 
-    folderLabel.setText (T ("Pasta padrão das músicas"), juce::dontSendNotification);
+    folderLabel.setText (tr (Txt::PastaPadraoMusicas), juce::dontSendNotification);
     addAndMakeVisible (folderLabel);
 
-    folderBox.setTitle (T ("Pasta padrão das músicas"));
-    folderBox.setHelpText (T ("É onde o carregar faixa começa a procurar"));
+    folderBox.setTitle (tr (Txt::PastaPadraoMusicas));
+    folderBox.setHelpText (tr (Txt::OndeCarregarFaixaComecaProcurar));
     folderBox.onChange = [this] { folderChosen(); };
     addAndMakeVisible (folderBox);
 
-    browseButton.setButtonText ("Trocar");
+    browseButton.setButtonText (tr (Txt::Trocar));
     browseButton.onClick = [this] { browse(); };
     browseButton.setColour (juce::TextButton::buttonColourId, Brasil::azul);
     browseButton.setColour (juce::TextButton::textColourOffId, Brasil::branco);
@@ -656,7 +649,7 @@ void ConfigPanel::LibraryPage::refresh()
     const auto current = Settings::musicFolder();
 
     add (juce::File::getSpecialLocation (juce::File::userMusicDirectory),
-         T ("Músicas do Windows (") + juce::File::getSpecialLocation (juce::File::userMusicDirectory).getFullPathName() + ")");
+         tr (Txt::WindowsMusic, juce::File::getSpecialLocation (juce::File::userMusicDirectory).getFullPathName()));
 
     // Unidades de disco: C:\, D:\, pen drives...
     juce::Array<juce::File> roots;
@@ -673,8 +666,7 @@ void ConfigPanel::LibraryPage::refresh()
 
     folderBox.setOptions (names, juce::jmax (0, folders.indexOf (current)));
 
-    infoLabel.setText (T ("O botão Deck A e o botão Deck B abrem a busca de faixas nesta pasta.\n")
-                       + T ("Atual: ") + current.getFullPathName(), juce::dontSendNotification);
+    infoLabel.setText (tr (Txt::LibraryInfo, current.getFullPathName()), juce::dontSendNotification);
 }
 
 void ConfigPanel::LibraryPage::folderChosen()
@@ -685,14 +677,13 @@ void ConfigPanel::LibraryPage::folderChosen()
         return;
 
     Settings::setMusicFolder (folders[index]);
-    infoLabel.setText (T ("O botão Deck A e o botão Deck B abrem a busca de faixas nesta pasta.\n")
-                       + T ("Atual: ") + folders[index].getFullPathName(), juce::dontSendNotification);
+    infoLabel.setText (tr (Txt::LibraryInfo, folders[index].getFullPathName()), juce::dontSendNotification);
     announce (folderBox.describe());
 }
 
 void ConfigPanel::LibraryPage::browse()
 {
-    chooser = std::make_unique<juce::FileChooser> (T ("Escolha a pasta das músicas"), Settings::musicFolder());
+    chooser = std::make_unique<juce::FileChooser> (tr (Txt::EscolhaPastaMusicas), Settings::musicFolder());
 
     chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories,
                           [this] (const juce::FileChooser& fc)
@@ -705,7 +696,7 @@ void ConfigPanel::LibraryPage::browse()
         Settings::setMusicFolder (folder);
         refresh();
         folderBox.grabKeyboardFocus();
-        announce (T ("Pasta padrão: ") + folder.getFullPathName());
+        announce (tr (Txt::DefaultFolder, folder.getFullPathName()));
     });
 }
 
@@ -728,14 +719,14 @@ void ConfigPanel::LibraryPage::resized()
 //==============================================================================
 ConfigPanel::AppearancePage::AppearancePage()
 {
-    setTitle (T ("Aparência"));
+    setTitle (tr (Txt::Aparencia));
 
-    avatarLabel.setText (T ("DJ avatar no mixer"), juce::dontSendNotification);
+    avatarLabel.setText (tr (Txt::DjAvatarMixer), juce::dontSendNotification);
     avatarLabel.setColour (juce::Label::textColourId, Brasil::azul);
     addAndMakeVisible (avatarLabel);
 
-    avatarBox.setTitle (T ("DJ avatar"));
-    avatarBox.setOptions ({ T ("DJ de óculos rosa"), T ("DJ Anderson Farias"), T ("Desligado") }, Settings::avatarStyle());
+    avatarBox.setTitle (tr (Txt::DjAvatar));
+    avatarBox.setOptions ({ tr (Txt::DjOculosRosa), tr (Txt::DjAndersonFarias), tr (Txt::Desligado) }, Settings::avatarStyle());
     avatarBox.onChange = [this]
     {
         Settings::setAvatarStyle (avatarBox.getSelectedIndex());
@@ -743,8 +734,7 @@ ConfigPanel::AppearancePage::AppearancePage()
     };
     addAndMakeVisible (avatarBox);
 
-    infoLabel.setText (T ("O DJ avatar dança no ritmo da música, para quem tem baixa visão.\n")
-                       + T ("DJ Anderson Farias: depois de cada transição, ele comemora levantando o fone, ora numa mão, ora na outra."), juce::dontSendNotification);
+    infoLabel.setText (tr (Txt::AppearanceInfo), juce::dontSendNotification);
     infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
     infoLabel.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (infoLabel);
@@ -767,10 +757,10 @@ void ConfigPanel::AppearancePage::resized()
 //==============================================================================
 ConfigPanel::RecordingPage::RecordingPage()
 {
-    setTitle (T ("Gravação"));
+    setTitle (tr (Txt::ModeRecord));
 
-    waitBox.setButtonText (T ("Esperar o Play para começar a gravar"));
-    waitBox.setHelpText (T ("Marcado: o Alt+I do modo Gravação deixa a gravação esperando, e ela começa quando um deck tocar"));
+    waitBox.setButtonText (tr (Txt::EsperarPlayComecarGravar));
+    waitBox.setHelpText (tr (Txt::MarcadoAltIModoGravacao));
     waitBox.setToggleState (Settings::recordWaitForPlay(), juce::dontSendNotification);
     waitBox.onClick = [this] { Settings::setRecordWaitForPlay (waitBox.getToggleState()); };
     addAndMakeVisible (waitBox);
@@ -778,10 +768,10 @@ ConfigPanel::RecordingPage::RecordingPage()
     folderLabel.setColour (juce::Label::textColourId, Brasil::azul);
     addAndMakeVisible (folderLabel);
 
-    changeButton.setButtonText (T ("Trocar a pasta"));
+    changeButton.setButtonText (tr (Txt::TrocarPasta));
     changeButton.onClick = [this]
     {
-        chooser = std::make_unique<juce::FileChooser> (T ("Escolha a pasta das gravações"), Settings::recordFolder());
+        chooser = std::make_unique<juce::FileChooser> (tr (Txt::EscolhaPastaGravacoes), Settings::recordFolder());
         chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories,
                               [this] (const juce::FileChooser& fc)
         {
@@ -793,13 +783,13 @@ ConfigPanel::RecordingPage::RecordingPage()
             Settings::setRecordFolder (folder);
             updateInfo();
             changeButton.grabKeyboardFocus();
-            announce (T ("Pasta das gravações: ") + folder.getFullPathName());
+            announce (tr (Txt::RecordFolderIs, folder.getFullPathName()));
         });
     };
     addAndMakeVisible (changeButton);
 
-    openButton.setButtonText (T ("Abrir a pasta"));
-    openButton.setHelpText (T ("Abre a pasta das gravações no Explorer"));
+    openButton.setButtonText (tr (Txt::AbrirPasta));
+    openButton.setHelpText (tr (Txt::AbrePastaGravacoesExplorer));
     openButton.onClick = []
     {
         auto folder = Settings::recordFolder();
@@ -808,8 +798,7 @@ ConfigPanel::RecordingPage::RecordingPage()
     };
     addAndMakeVisible (openButton);
 
-    infoLabel.setText (T ("Modo Gravação: Shift+R (ou F11). Alt+I inicia, Alt+P para e salva, Alt+S fala a duração.\n")
-                       + T ("Grava em WAV de 24 bits o som do master, sem depender do knob master da controladora. Cada gravação vira um arquivo com a data e a hora no nome."),
+    infoLabel.setText (tr (Txt::RecordingInfo),
                        juce::dontSendNotification);
     infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
     infoLabel.setJustificationType (juce::Justification::topLeft);
@@ -820,8 +809,8 @@ ConfigPanel::RecordingPage::RecordingPage()
 
 void ConfigPanel::RecordingPage::updateInfo()
 {
-    folderLabel.setText (T ("Pasta: ") + Settings::recordFolder().getFullPathName(), juce::dontSendNotification);
-    changeButton.setHelpText (T ("Pasta atual: ") + Settings::recordFolder().getFullPathName());
+    folderLabel.setText (tr (Txt::FolderIs, Settings::recordFolder().getFullPathName()), juce::dontSendNotification);
+    changeButton.setHelpText (tr (Txt::CurrentFolderIs, Settings::recordFolder().getFullPathName()));
 }
 
 void ConfigPanel::RecordingPage::paint (juce::Graphics& g)
@@ -846,10 +835,7 @@ void ConfigPanel::RecordingPage::resized()
 //==============================================================================
 juce::String ConfigPanel::AboutPage::aboutText()
 {
-    return T ("CAF-DJ: Cadê a Faixa DJ? — Versão ") + juce::String (ProjectInfo::versionString) + "\n\n"
-         + T ("Idealizado por DJ Anderson Farias para aproximar mais pessoas cegas ou com baixa visão do universo da discotecagem. ")
-         + T ("Sem abrir mão de ferramentas completas como o VirtualDJ, o CAF-DJ nasce como uma alternativa leve, acessível e intuitiva, ")
-         + T ("desenvolvida para tornar o aprendizado e a prática da mixagem cada vez mais inclusivos.");
+    return tr (Txt::AboutText, ProjectInfo::versionString);
 }
 
 void ConfigPanel::AboutPage::AboutText::focusGained (FocusChangeType cause)
@@ -867,9 +853,9 @@ void ConfigPanel::AboutPage::AboutText::focusGained (FocusChangeType cause)
 
 ConfigPanel::AboutPage::AboutPage()
 {
-    setTitle (T ("Sobre"));
+    setTitle (tr (Txt::Sobre));
 
-    text.setTitle (T ("Sobre o CAF-DJ"));
+    text.setTitle (tr (Txt::SobreCafDj));
     text.setMultiLine (true, true);
     text.setReadOnly (true);
     text.setCaretVisible (false);
@@ -901,9 +887,9 @@ void ConfigPanel::AboutPage::resized()
 //==============================================================================
 ConfigPanel::AdvancedPage::AdvancedPage()
 {
-    setTitle (T ("Avançado"));
+    setTitle (tr (Txt::Avancado));
 
-    loopMidiBox.setButtonText (T ("Fechar o loopMIDI enquanto o CAF-DJ estiver aberto (evita conflito com algumas controladoras)"));
+    loopMidiBox.setButtonText (tr (Txt::FecharLoopmidiEnquantoCafDj));
     loopMidiBox.setToggleState (Settings::stopLoopMidi(), juce::dontSendNotification);
     loopMidiBox.onClick = [this]
     {
@@ -921,11 +907,11 @@ ConfigPanel::AdvancedPage::AdvancedPage()
                 if (auto* hub = ControllerHub::current())
                     hub->reconnectOthers();
 
-                announce (T ("loopMIDI fechado. Controladoras conectadas de novo"));
+                announce (tr (Txt::LoopmidiFechadoControladorasConectadasNovo));
             }
             else
             {
-                announce (T ("O loopMIDI não está aberto agora"));
+                announce (tr (Txt::LoopmidiNaoEstaAbertoAgora));
             }
         }
         else
@@ -936,21 +922,19 @@ ConfigPanel::AdvancedPage::AdvancedPage()
     addAndMakeVisible (loopMidiBox);
 
     // O mesmo que tirar e religar o cabo, para a controladora que nao responde.
-    reconnectButton.setButtonText (T ("Reconectar controladoras"));
-    reconnectButton.setHelpText (T ("Fecha e abre de novo a ligação com as controladoras, como tirar e religar o cabo"));
+    reconnectButton.setButtonText (tr (Txt::ReconectarControladoras));
+    reconnectButton.setHelpText (tr (Txt::FechaAbreNovoLigacaoControladoras));
     reconnectButton.onClick = []
     {
         if (auto* hub = ControllerHub::current())
         {
             hub->reconnectOthers();
-            announce (T ("Controladoras reconectadas"));
+            announce (tr (Txt::ControladorasReconectadas));
         }
     };
     addAndMakeVisible (reconnectButton);
 
-    infoLabel.setText (T ("O loopMIDI cria portas MIDI virtuais (usadas, por exemplo, com o rekordbox). ")
-                       + T ("Com ele aberto, algumas controladoras, como a Numark Mixtrack Pro, conectam mas não mandam nenhum comando.\n")
-                       + T ("Marcado: o CAF-DJ fecha o loopMIDI ao abrir e o abre de novo ao sair."), juce::dontSendNotification);
+    infoLabel.setText (tr (Txt::LoopMidiInfo), juce::dontSendNotification);
     infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
     infoLabel.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (infoLabel);
@@ -974,30 +958,29 @@ void ConfigPanel::AdvancedPage::resized()
 //==============================================================================
 ConfigPanel::EffectsPage::EffectsPage()
 {
-    setTitle (T ("Efeitos"));
+    setTitle (tr (Txt::EffectsLabel));
 
-    titleLabel.setText (T ("Ao carregar uma faixa"), juce::dontSendNotification);
+    titleLabel.setText (tr (Txt::AoCarregarFaixa), juce::dontSendNotification);
     titleLabel.setColour (juce::Label::textColourId, Brasil::azul);
     addAndMakeVisible (titleLabel);
 
-    resetEffects.setButtonText (T ("Zerar efeitos ao carregar nova faixa"));
+    resetEffects.setButtonText (tr (Txt::ZerarEfeitosAoCarregarNova));
     resetEffects.setToggleState (Settings::resetEffectsOnLoad(), juce::dontSendNotification);
     resetEffects.onClick = [this] { Settings::setResetEffectsOnLoad (resetEffects.getToggleState()); };
     addAndMakeVisible (resetEffects);
 
-    resetEq.setButtonText (T ("Zerar equalizador ao carregar nova faixa"));
+    resetEq.setButtonText (tr (Txt::ZerarEqualizadorAoCarregarNova));
     resetEq.setToggleState (Settings::resetEqOnLoad(), juce::dontSendNotification);
     resetEq.onClick = [this] { Settings::setResetEqOnLoad (resetEq.getToggleState()); };
     addAndMakeVisible (resetEq);
 
-    startBox.setButtonText (T ("Pôr a agulha onde o som começa ao carregar nova faixa"));
-    startBox.setHelpText (T ("Pula o silêncio do início da faixa; o cue também fica ali"));
+    startBox.setButtonText (tr (Txt::PorAgulhaOndeSomComeca));
+    startBox.setHelpText (tr (Txt::PulaSilencioInicioFaixaCue));
     startBox.setToggleState (Settings::startAtSound(), juce::dontSendNotification);
     startBox.onClick = [this] { Settings::setStartAtSound (startBox.getToggleState()); };
     addAndMakeVisible (startBox);
 
-    infoLabel.setText (T ("Efeitos: Filtro LP, Eco, Reverb, Filtro HP, Flanger, Phaser e Loop Out. Equalizador: agudo, médio e grave.\n")
-                       + T ("Vale para o Deck A e para o Deck B. Espaço marca e desmarca."), juce::dontSendNotification);
+    infoLabel.setText (tr (Txt::EffectsInfo), juce::dontSendNotification);
     infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
     infoLabel.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (infoLabel);
@@ -1028,29 +1011,29 @@ void ConfigPanel::EffectsPage::resized()
 //==============================================================================
 ConfigPanel::AutoCafPage::AutoCafPage()
 {
-    setTitle ("Auto-CAF");
+    setTitle (tr (Txt::AutoCafTitle));
 
     fadeField.setValue (Settings::autoCafFadeSeconds());
     fadeField.onChange = [this] { Settings::setAutoCafFadeSeconds (fadeField.getValue()); };
     addAndMakeVisible (fadeField);
 
-    shuffleBox.setButtonText (T ("Aleatório no início"));
+    shuffleBox.setButtonText (tr (Txt::AleatorioInicio));
     shuffleBox.setToggleState (Settings::autoCafShuffle(), juce::dontSendNotification);
     shuffleBox.onClick = [this] { Settings::setAutoCafShuffle (shuffleBox.getToggleState()); };
     addAndMakeVisible (shuffleBox);
 
-    repeatBox.setButtonText (T ("Lista em loop"));
+    repeatBox.setButtonText (tr (Txt::ListaLoop));
     repeatBox.setToggleState (Settings::autoCafRepeat(), juce::dontSendNotification);
     repeatBox.onClick = [this] { Settings::setAutoCafRepeat (repeatBox.getToggleState()); };
     addAndMakeVisible (repeatBox);
 
-    cueBox.setButtonText (T ("Cue desliga Auto-CAF"));
-    cueBox.setHelpText (T ("Desmarcado: durante o Auto-CAF o Cue fica bloqueado, para não parar a música por engano"));
+    cueBox.setButtonText (tr (Txt::CueDesligaAutoCaf));
+    cueBox.setHelpText (tr (Txt::DesmarcadoDuranteAutoCafCue));
     cueBox.setToggleState (Settings::autoCafCueStops(), juce::dontSendNotification);
     cueBox.onClick = [this] { Settings::setAutoCafCueStops (cueBox.getToggleState()); };
     addAndMakeVisible (cueBox);
 
-    folderBox.setButtonText (T ("Lembrar última pasta usada"));
+    folderBox.setButtonText (tr (Txt::LembrarUltimaPastaUsada));
     folderBox.setToggleState (Settings::autoCafRememberFolder(), juce::dontSendNotification);
     folderBox.onClick = [this] { Settings::setAutoCafRememberFolder (folderBox.getToggleState()); };
     addAndMakeVisible (folderBox);
@@ -1091,13 +1074,13 @@ void ConfigPanel::AutoCafPage::resized()
 //==============================================================================
 ConfigPanel::ControllerPage::ControllerPage()
 {
-    setTitle ("Controladora");
+    setTitle (tr (Txt::Controladora));
 
     statusLabel.setFont (juce::FontOptions (18.0f, juce::Font::bold));
     statusLabel.setColour (juce::Label::textColourId, Brasil::azul);
     addAndMakeVisible (statusLabel);
 
-    speechBox.setButtonText (T ("Falar o valor dos faders e knobs (volume, EQ, filtro, crossfader...)"));
+    speechBox.setButtonText (tr (Txt::FalarValorFadersKnobsVolume));
     speechBox.setToggleState (Settings::controllerSpeech(), juce::dontSendNotification);
     speechBox.onClick = [this] { Settings::setControllerSpeech (speechBox.getToggleState()); };
     addAndMakeVisible (speechBox);
@@ -1111,26 +1094,26 @@ ConfigPanel::ControllerPage::ControllerPage()
         addAndMakeVisible (box);
     };
 
-    option (tempoBpmBox, T ("Falar o BPM ao mexer no fader de tempo (\"126 BPM\")"), Settings::speakTempoBpm(), [] (bool v) { Settings::setSpeakTempoBpm (v); });
-    option (durationBox, T ("Informar a duração da faixa ao carregá-la"), Settings::speakDurationOnLoad(), [] (bool v) { Settings::setSpeakDurationOnLoad (v); });
-    option (trackEndBox, T ("Avisar quando a faixa termina"), Settings::speakTrackEnd(), [] (bool v) { Settings::setSpeakTrackEnd (v); });
-    option (thirtyBox,   T ("Avisar quando faltam 30 segundos"), Settings::speakThirtySeconds(), [] (bool v) { Settings::setSpeakThirtySeconds (v); });
-    option (bpmBox,      T ("Informar o BPM da faixa ao carregá-la (e quando a detecção terminar)"), Settings::speakBpmNotices(), [] (bool v) { Settings::setSpeakBpmNotices (v); });
-    option (keyBox,      T ("Informar o tom da faixa ao carregá-la"), Settings::speakKeyOnLoad(), [] (bool v) { Settings::setSpeakKeyOnLoad (v); });
-    option (folderBox,   T ("Informar o número de itens ao entrar numa pasta"), Settings::speakFolderCount(), [] (bool v) { Settings::setSpeakFolderCount (v); });
-    option (faderStartBox, T ("Fader start: subir o volume a partir do zero dá Play; descer até o zero volta ao cue"), Settings::faderStart(), [] (bool v) { Settings::setFaderStart (v); });
-    option (quantizeLoopBox, T ("Quantize nos loops e no Beat Jump: tudo cai nas batidas da faixa"), Settings::loopQuantize(), [] (bool v) { Settings::setLoopQuantize (v); });
-    option (loopBox,     T ("Falar Loop In e Loop Out"), Settings::speakLoopInOut(), [] (bool v) { Settings::setSpeakLoopInOut (v); });
-    option (vinylBox,    T ("Vinyl mode: com a faixa parada, o jog toca o som enquanto gira"), Settings::vinylMode(), [] (bool v) { Settings::setVinylMode (v); });
-    option (jogPosBox,   T ("Falar a posição ao girar o jog com a faixa parada"), Settings::speakJogPosition(), [] (bool v) { Settings::setSpeakJogPosition (v); });
+    option (tempoBpmBox, tr (Txt::FalarBpmAoMexerFader), Settings::speakTempoBpm(), [] (bool v) { Settings::setSpeakTempoBpm (v); });
+    option (durationBox, tr (Txt::InformarDuracaoFaixaAoCarrega), Settings::speakDurationOnLoad(), [] (bool v) { Settings::setSpeakDurationOnLoad (v); });
+    option (trackEndBox, tr (Txt::AvisarQuandoFaixaTermina), Settings::speakTrackEnd(), [] (bool v) { Settings::setSpeakTrackEnd (v); });
+    option (thirtyBox,   tr (Txt::AvisarQuandoFaltam30Segundos), Settings::speakThirtySeconds(), [] (bool v) { Settings::setSpeakThirtySeconds (v); });
+    option (bpmBox,      tr (Txt::InformarBpmFaixaAoCarrega), Settings::speakBpmNotices(), [] (bool v) { Settings::setSpeakBpmNotices (v); });
+    option (keyBox,      tr (Txt::InformarTomFaixaAoCarrega), Settings::speakKeyOnLoad(), [] (bool v) { Settings::setSpeakKeyOnLoad (v); });
+    option (folderBox,   tr (Txt::InformarNumeroItensAoEntrar), Settings::speakFolderCount(), [] (bool v) { Settings::setSpeakFolderCount (v); });
+    option (faderStartBox, tr (Txt::FaderStartSubirVolumePartir), Settings::faderStart(), [] (bool v) { Settings::setFaderStart (v); });
+    option (quantizeLoopBox, tr (Txt::QuantizeNosLoopsBeatJump), Settings::loopQuantize(), [] (bool v) { Settings::setLoopQuantize (v); });
+    option (loopBox,     tr (Txt::FalarLoopInLoopOut), Settings::speakLoopInOut(), [] (bool v) { Settings::setSpeakLoopInOut (v); });
+    option (vinylBox,    tr (Txt::VinylModeFaixaParadaJog), Settings::vinylMode(), [] (bool v) { Settings::setVinylMode (v); });
+    option (jogPosBox,   tr (Txt::FalarPosicaoAoGirarJog), Settings::speakJogPosition(), [] (bool v) { Settings::setSpeakJogPosition (v); });
 
-    curveLabel.setText (T ("Curva do crossfader"), juce::dontSendNotification);
+    curveLabel.setText (tr (Txt::CurvaCrossfader), juce::dontSendNotification);
     curveLabel.setColour (juce::Label::textColourId, Brasil::azul);
     addAndMakeVisible (curveLabel);
-    curveBox.setTitle (T ("Curva do crossfader"));
-    curveBox.setOptions ({ T ("Suave: as faixas se misturam aos poucos"),
-                           T ("Completa: no centro, as duas no volume cheio"),
-                           T ("Corte: a faixa entra na hora, para scratch") }, Settings::crossfaderCurve());
+    curveBox.setTitle (tr (Txt::CurvaCrossfader));
+    curveBox.setOptions ({ tr (Txt::SuaveFaixasMisturamAosPoucos),
+                           tr (Txt::CompletaCentroDuasVolumeCheio),
+                           tr (Txt::CorteFaixaEntraHoraScratch) }, Settings::crossfaderCurve());
     curveBox.onChange = [this]
     {
         Settings::setCrossfaderCurve (curveBox.getSelectedIndex());
@@ -1148,15 +1131,13 @@ ConfigPanel::ControllerPage::ControllerPage()
                                                                         &durationBox, &bpmBox, &keyBox, &folderBox, &faderStartBox, &quantizeLoopBox, &trackEndBox, &thirtyBox, &loopBox })
         c->setExplicitFocusOrder (order++);
 
-    invertTempoBox.setButtonText (T ("Inverter o sentido do fader de tempo"));
-    invertTempoBox.setHelpText (T ("Marque se o fader de tempo acelerar para o lado errado"));
+    invertTempoBox.setButtonText (tr (Txt::InverterSentidoFaderTempo));
+    invertTempoBox.setHelpText (tr (Txt::MarqueFaderTempoAcelerarLado));
     invertTempoBox.setToggleState (Settings::controllerTempoInverted(), juce::dontSendNotification);
     invertTempoBox.onClick = [this] { Settings::setControllerTempoInverted (invertTempoBox.getToggleState()); };
     addAndMakeVisible (invertTempoBox);
 
-    infoLabel.setText (T ("Controladoras prontas: Pioneer DDJ-FLX4, Numark Mixtrack Pro e Hercules DJ Console RMX 2.\n")
-                       + T ("Basta conectar o cabo. A fala acontece quando o controle para de se mexer.\n")
-                       + T ("Outra controladora, ou um botão que você quer trocar: seção Mappers."), juce::dontSendNotification);
+    infoLabel.setText (tr (Txt::ControllerInfo), juce::dontSendNotification);
     infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
     infoLabel.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (infoLabel);
@@ -1168,7 +1149,7 @@ ConfigPanel::ControllerPage::ControllerPage()
 void ConfigPanel::ControllerPage::timerCallback()
 {
     const auto name = ControllerHub::current() != nullptr ? ControllerHub::current()->connectedName() : juce::String();
-    statusLabel.setText (name.isNotEmpty() ? T ("Conectada: ") + name : T ("Nenhuma controladora conectada"),
+    statusLabel.setText (name.isNotEmpty() ? tr (Txt::ConnectedIs, name) : tr (Txt::NenhumaControladoraConectada),
                          juce::dontSendNotification);
     speechBox.setHelpText (statusLabel.getText());
 }
@@ -1202,10 +1183,10 @@ void ConfigPanel::ControllerPage::resized()
 ConfigPanel::ConfigPanel (juce::AudioDeviceManager& deviceManager, const juce::File& audioSettingsFile,
                           AutoCaf& autoCafEngine, bool openAutoCafExplorer, Section startSection)
 {
-    setTitle ("Config");
+    setTitle (tr (Txt::ConfigButton));
     setFocusContainerType (FocusContainerType::keyboardFocusContainer);
 
-    menu.setTitle (T ("Seções do Config"));
+    menu.setTitle (tr (Txt::SecoesConfig));
     menu.setRowHeight (40);
     menu.setColour (juce::ListBox::backgroundColourId, Brasil::azul);
     menu.setExplicitFocusOrder (1);
@@ -1217,22 +1198,22 @@ ConfigPanel::ConfigPanel (juce::AudioDeviceManager& deviceManager, const juce::F
     auto* audioPanel = new AudioSettingsPanel (deviceManager, audioSettingsFile);
     audioPanel->embedInConfig();
 
-    addSection (T ("Biblioteca"),           new LibraryPage());
+    addSection (tr (Txt::LibraryName),           new LibraryPage());
     addSection ("Auto-CAF",                 autoCafPanel);
-    addSection (T ("Opções do Auto-CAF"),   new AutoCafPage());
+    addSection (tr (Txt::OpcoesAutoCaf),   new AutoCafPage());
     addSection ("Sampler",                  new SamplerPage());
-    addSection (T ("Efeitos"),              new EffectsPage());
+    addSection (tr (Txt::EffectsLabel),              new EffectsPage());
     addSection ("Controladora",             new ControllerPage());
     addSection ("Mappers",                  new MappersPage());
-    addSection (T ("Aparência"),            new AppearancePage());
-    addSection (T ("Gravação"),             new RecordingPage());
-    addSection (T ("Áudio"),                audioPanel);
-    addSection (T ("Avançado"),             new AdvancedPage());
+    addSection (tr (Txt::Aparencia),            new AppearancePage());
+    addSection (tr (Txt::ModeRecord),             new RecordingPage());
+    addSection (tr (Txt::Audio),                audioPanel);
+    addSection (tr (Txt::Avancado),             new AdvancedPage());
     addSection ("Sobre",                    new AboutPage());
 
     menu.updateContent();
 
-    closeButton.setButtonText (T ("Aplicar"));
+    closeButton.setButtonText (tr (Txt::Apply));
     closeButton.onClick = [this] { closeParentDialog (*this); };
     closeButton.setColour (juce::TextButton::buttonColourId, Brasil::azul);
     closeButton.setColour (juce::TextButton::textColourOffId, Brasil::branco);
@@ -1260,7 +1241,7 @@ void ConfigPanel::addSection (const juce::String& name, juce::Component* page)
 
 juce::String ConfigPanel::describeSection (int index) const
 {
-    return names[index] + ", " + juce::String (index + 1) + T (" de ") + juce::String (names.size());
+    return tr (Txt::SectionOf, names[index], index + 1, names.size());
 }
 
 void ConfigPanel::showSection (int index, bool speak, bool focusControls)
@@ -1373,7 +1354,7 @@ void ConfigPanel::SectionMenu::focusGained (FocusChangeType cause)
     juce::ListBox::focusGained (cause);
 
     if (! owner.quiet)
-        announce (T ("Menu: ") + owner.describeSection (owner.current));
+        announce (tr (Txt::MenuIs, owner.describeSection (owner.current)));
 }
 
 bool ConfigPanel::keyPressed (const juce::KeyPress& key)

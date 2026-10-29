@@ -404,19 +404,15 @@ void MainComponent::renderClicks (int d, double pos0, double pos1, int n)
 
 juce::String MainComponent::audioDiagnosis (bool reset)
 {
-    auto ms = [] (double v) { return juce::String (v, 1).replaceCharacter ('.', ',') + T (" milissegundos"); };
+    auto ms = [] (double v) { return tr (Txt::DiagMs, juce::String (v, 1).replaceCharacter ('.', ',')); };
 
-    juce::String s = T ("Diagnóstico do áudio. ");
+    juce::String s = tr (Txt::DiagTitle);
 
     if (totalBlocks.load() == 0)
-        s << T ("O áudio não está rodando. Confira o Config, seção Áudio.");
+        s << tr (Txt::DiagNotRunning);
     else
-        s << T ("Cada bloco tem ") << ms (blockBudgetMs.load())
-          << T (". O mais demorado levou ") << ms (worstBlockMs.load())
-          << T (". Blocos quase no limite: ") << slowBlocks.load()
-          << T (". Vezes que a placa ficou esperando: ") << lateCallbacks.load()
-          << T (". Limitador agiu em ") << limiterBlocks.load() << T (" blocos")
-          << T (". Valores inválidos corrigidos: ") << invalidFixes.load() << ".";
+        s << tr (Txt::DiagBlocks, ms (blockBudgetMs.load()), ms (worstBlockMs.load()), slowBlocks.load(),
+                 lateCallbacks.load(), limiterBlocks.load(), invalidFixes.load());
 
     // Cada deck, etapa por etapa: onde o som some?
     DeckEngine* engines[2] = { &engineA, &engineB };
@@ -425,19 +421,14 @@ juce::String MainComponent::audioDiagnosis (bool reset)
     for (int d = 0; d < 2; ++d)
     {
         auto& e = *engines[d];
-        s << T (" Deck ") << (d == 0 ? "A" : "B") << ": ";
-
         if (! e.isLoaded())
         {
-            s << T ("vazio.");
+            s << tr (Txt::DiagDeckEmpty, d == 0 ? "A" : "B");
             continue;
         }
 
-        s << (e.isPlaying() ? T ("tocando") : T ("parado"))
-          << T (", som da faixa ") << pct (deckPeak[d].load())
-          << T (", depois do Trim ") << pct (deckTrimmedPeak[d].load())
-          << T (", volume vezes crossfader ") << pct (e.getMasterGain())
-          << T (", para as caixas ") << pct (deckOutPeak[d].load());
+        s << tr (e.isPlaying() ? Txt::DiagDeckPlaying : Txt::DiagDeckStopped, d == 0 ? "A" : "B",
+                 pct (deckPeak[d].load()), pct (deckTrimmedPeak[d].load()), pct (e.getMasterGain()), pct (deckOutPeak[d].load()));
 
         juce::StringArray fx;
 
@@ -446,16 +437,16 @@ juce::String MainComponent::audioDiagnosis (bool reset)
                 fx.add (DeckEffects::nameOf ((DeckEffects::Effect) i));
 
         if (! fx.isEmpty())
-            s << T (", efeitos ") << fx.joinIntoString (", ");
+            s << tr (Txt::DiagEffects, fx.joinIntoString (", "));
 
         if (e.getLoop().isActive())
-            s << T (", loop ligado");
+            s << tr (Txt::DiagLoopOn);
 
         s << ".";
         s << peakCause (d);
     }
 
-    s << T (" Escolha da placa: ") << AudioMemory::lastDecision() << ".";
+    s << tr (Txt::DiagCardChoice, AudioMemory::lastDecision());
 
     // Knobs MASTER e fone da controladora (Numark, Hercules): a FLX4 controla os dela na propria placa.
     {
@@ -463,17 +454,16 @@ juce::String MainComponent::audioDiagnosis (bool reset)
         const int pv = juce::roundToInt (std::sqrt (phonesVolume.load()) * 100.0f);
 
         if (mv < 100 || pv < 100)
-            s << T (" Knob master da controladora em ") << mv << T ("%, knob do fone em ") << pv << "%.";
+            s << tr (Txt::DiagKnobs, mv, pv);
     }
 
     // Mapeamentos do usuario mudam o que a controladora faz: sempre bom saber.
     if (controller != nullptr && controller->userMappingCount() > 0)
-        s << T (" Atenção: ") << controller->userMappingCount()
-          << T (" controles da controladora estão com mapeamento seu, na seção Mappers do Config.");
+        s << tr (Txt::DiagUserMappings, controller->userMappingCount());
 
     // A tela ficou parada (travou) em algum momento?
     if (SlowLog::last().isNotEmpty())
-        s << T (" A tela ficou parada às ") << SlowLog::last() << T (". Detalhes em lentidao.txt.");
+        s << tr (Txt::DiagScreenFrozen, SlowLog::last());
 
     // Guarda tambem num arquivo, para mandar junto com o relato.
     auto log = Settings::dataFolder().getChildFile ("diagnostico.txt");
@@ -1304,153 +1294,154 @@ void MainComponent::timerCallback()
 
 juce::String MainComponent::helpText()
 {
-    return T (
-        "CAF-DJ for Windows - atalhos de teclado\n"
-        "\n"
-        "A tela tem três partes: Deck A à esquerda, Mixer no meio (com o DJ avatar) e Deck B à direita.\n"
-        "Use as setas para cima e para baixo para ler esta lista linha por linha.\n"
-        "Use Tab para andar entre os controles. Os atalhos funcionam de qualquer lugar da janela principal.\n"
-        "\n"
-        "DECK A\n"
-        "Ctrl+L: carregar faixa no Deck A (botão Deck A)\n"
-        "Q: Play A, tocar ou pausar\n"
-        "Ao carregar, a agulha vai para onde o som começa (opção em Config, seção Efeitos)\n"
-        "W: Cue A, como num CDJ. Tocando: volta ao cue e pausa. Pausado: marca o cue onde a faixa está e toca enquanto W estiver apertado; ao soltar, volta e pausa (apertando Q junto, a música continua)\n"
-        "D: a faixa e se está tocando ou parada\n"
-        "S: quanto falta para a faixa acabar (\"Restando 3 minutos\")\n"
-        "A: o BPM do Deck A\n"
-        "Ctrl+H: pré-escuta do Deck A no fone (On / Off)\n"
-        "Ctrl+U: tirar o disco do Deck A (só com o deck parado)\n"
-        "\n"
-        "DECK B\n"
-        "Alt+L: carregar faixa no Deck B (botão Deck B)\n"
-        "P: Play B, tocar ou pausar\n"
-        "O: Cue B (igual ao Cue A)\n"
-        "J: a faixa e se está tocando ou parada\n"
-        "K: quanto falta para a faixa acabar\n"
-        "L: o BPM do Deck B\n"
-        "As teclas do Deck B são o espelho das do Deck A: A, S e D na mão esquerda; L, K e J na direita\n"
-        "Alt+H: pré-escuta do Deck B no fone (On / Off)\n"
-        "Alt+U: tirar o disco do Deck B (só com o deck parado)\n"
-        "\n"
-        "MODOS DO TECLADO (F11)\n"
-        "F11: próximo modo. Shift+F11: modo anterior. Ctrl+F11: fala o modo atual. O CAF-DJ sempre abre no modo Efeitos\n"
-        "Os modos são Loop, Hot Cue, Sampler, Equalizador, Efeitos, Volume, BPM, Grid, Avanço, Sync e Gravação\n"
-        "Atalhos diretos: Shift+S Sampler, Shift+L Loop, Shift+B BPM, Shift+V Volume, Shift+H Hot Cue, Shift+Q Equalizador, Shift+E Efeitos, Shift+A Avanço, Shift+R Gravação, Shift+G Grid\n"
-        "Em todos os modos: Ctrl age no Deck A e Alt no Deck B. Os números e letras sozinhos não mudam o som (um dedo escapando não liga efeito nem muda volume)\n"
-        "Modo Loop: 1 = loop de 1 batida, 2 = 2 batidas, 3 = Loop In e, no segundo toque, Loop Out, 4 = 1 compasso, 5 = 2 compassos, 6 = 4 compassos, 7 = Reloop, 8 = metade do loop ligado, 9 = dobro do loop ligado, 0 = sai do loop. A mesma tecla de novo sai do loop. Precisa do BPM\n"
-        "Modo Hot Cue: 1 a 9 e 0 = hot cues 1 a 10. Vazio marca (\"Marcado 3\"); marcado pula para o ponto e já toca. Com Shift junto (Ctrl+Shift ou Alt+Shift), apaga (\"Apagado 3\")\n"
-        "Modo Sampler: Ctrl+1 a Ctrl+8 tocam os pads (veja Sampler pelo teclado). Alt+1 a Alt+8: volume dos grupos (Alt+1 e Alt+2 o grupo 1, Alt+3 e Alt+4 o grupo 2, Alt+5 e Alt+6 o grupo 3, Alt+7 e Alt+8 o grupo 4). Alt+9: sampler no master e no fone, ou só no fone. Alt+0: tom do sampler original\n"
-        "Modo Equalizador (passos de 3 dB; no fim da escala, corte total): 1 e 2 = agudo menos e mais, 3 e 4 = médio, 5 e 6 = grave, 0 = EQ do deck zerado\n"
-        "Modo Efeitos: 1 = Filtro LP, 2 = Filtro HP (tira o grave), 3 = Eco, 4 = Reverb, 5 = Flanger, 6 = Phaser, 7 = Loop Out (loop de 1 batida onde a música está e o som some em 6 batidas; no fim, o deck para), 0 = desliga os efeitos do deck. O Filtro LP e o Filtro HP chegam e saem devagar, como girar o knob\n"
-        "Modo Volume: Ctrl+1 e Ctrl+2 = diminuir e aumentar o volume A; Alt+1 e Alt+2 = o mesmo no B; Ctrl+3 e Ctrl+4 = diminuir e aumentar o volume master\n"
-        "Modo BPM: A = aumenta o tempo 0,1%, B = baixa 0,1%, 0 = tempo original. 8 e 9 = metade e dobro do BPM detectado (quando a análise errou), M = metrônomo do deck\n"
-        "Modo Grid (Shift+G): 1 e 2 = o 1 do compasso uma batida antes e depois, 3 = batida 1 aqui (marca o começo do compasso onde a agulha está; tocando, aperte quando ouvir o 1), 9 = fala o compasso e a batida, 0 = analisa o BPM do deck de novo, M = metrônomo. O ajuste fino fica nas Ctrl+setas e Alt+setas. Na tela, embaixo da forma de onda, o grid aparece com zoom: uma linha por batida e uma linha amarela com o número no 1 de cada compasso\n"
-        "Modo Avanço: A = avança 5 segundos, V = volta 5 segundos, 0 = início da faixa\n"
-        "Modo Gravação (Shift+R), só com Alt: Alt+I inicia a gravação, Alt+P para e salva, Alt+S fala a duração. Com a opção do Config, seção Gravação, marcada, o Alt+I deixa a gravação esperando: ela começa de verdade no Play. Grava em WAV o som do master, sem depender do knob master da controladora (ele fica só para as caixas)\n"
-        "Modo Sync: Ctrl+S = Sync A (o Deck A acompanha o BPM e a batida do B), Alt+S = Sync B. Ctrl+D = desliga o sync do deck que está tocando: o tempo volta ao original em 4 segundos, sem tranco\n"
-        "\n"
-        "BACKSPIN (o vinil volta girando ao contrário e para)\n"
-        "Ctrl+E: backspin no Deck A\n"
-        "Ctrl+I: backspin no Deck B\n"
-        "\n"
-        "BPM, TAP, METRÔNOMO E SYNC\n"
-        "Ao carregar, o CAF-DJ descobre o BPM e o grid (onde caem as batidas) da faixa, sem travar nada, e fala o BPM\n"
-        "A: fala o BPM do Deck A. L: fala o BPM do Deck B (o atual e o original, se o tempo foi mudado, e o tom)\n"
-        "Barra de espaço: tap no deck que está tocando (com os dois tocando, o que mais se ouve). Bata no ritmo, pelo menos 4 vezes: o CAF-DJ acerta o BPM e o grid e liga o metrônomo. Na janela principal, os botões são acionados com Enter\n"
-        "Metrônomo: no modo BPM, Ctrl+M (Deck A) e Alt+M (Deck B), On / Off. Toca no fone, no grid da faixa; mais agudo no primeiro tempo do compasso\n"
-        "Ctrl+Shift+B: analisa de novo o BPM das faixas carregadas, uma ou as duas (esquece o BPM guardado e o do tap)\n"
-        "Ctrl+F: Smart Fader (On / Off). Ao passar o crossfader de um lado para o outro, o BPM das duas faixas vai mudando junto: a que entra começa no BPM da que sai e volta aos poucos para o seu\n"
-        "Ctrl+seta esquerda e Ctrl+seta direita: grid do Deck A 5 milissegundos mais cedo ou mais tarde. Alt+setas: o mesmo no Deck B. Use ouvindo o metrônomo contra o bumbo\n"
-        "Na FLX4: BEAT SYNC faz o Sync; Shift+BEAT SYNC volta o tempo ao original (0%). Na Numark e na Hercules: o botão Sync\n"
-        "Load da controladora: um toque carrega a faixa; segurando meio segundo, tira a faixa do deck parado\n"
-        "O BPM, o grid e as suas correções ficam guardados por faixa\n"
-        "Tags do arquivo (Beatport e outros): o CAF-DJ usa o BPM da tag e fala o tom, em português e na roda Camelot (por exemplo, Lá menor, 8A)\n"
-        "\n"
-        "PRÉ-ESCUTA (FONE)\n"
-        "Com uma placa de 4 saídas ou mais (como a da DDJ-FLX4), o master e os fones saem pelos pares escolhidos na tela Áudio (padrão: master 1 e 2, fones 3 e 4)\n"
-        "O fone recebe o deck com pré-escuta ligada antes do volume e do crossfader, para ouvir a próxima faixa com o fader baixo\n"
-        "\n"
-        "CONTROLADORA DDJ-FLX4\n"
-        "Funciona ao conectar o cabo, a qualquer momento. O CAF-DJ fala o que você mexe quando o controle para\n"
-        "Play, Cue, Shift+Play (backspin), Shift+Cue (início da faixa)\n"
-        "Load A e Load B: carregam a faixa escolhida com o BROWSE (numa pasta, abrem o Explorer)\n"
-        "BROWSE: girar anda pela biblioteca e fala cada item; Shift+girar anda de 10 em 10. Apertar entra na pasta; Shift+apertar volta\n"
-        "TRIM de cada canal: centro 0 dB, esquerda até o mudo, direita até +9 dB\n"
-        "Pads, modo HOT CUE: pad vazio marca em silêncio, pad marcado pula, Shift+pad apaga (\"Pad A3 vazio\"). 8 nos pads (10 pelo teclado, no modo Hot Cue), guardados para a próxima vez\n"
-        "Pads, modo SAMPLER: tocam os sons da pasta Samples (dentro da pasta das músicas; com a Biblioteca em D:\\, fica D:\\Samples). Playbacks longos também. Com a caixa 16 pads (Config, seção Sampler), os pads do Deck B tocam a página seguinte. O que o pad faz depende do modo do grupo\n"
-        "Pads, modo BEAT JUMP: voltam e avançam 1, 2, 4 e 8 segundos; com Shift, 4 vezes mais\n"
-        "Pads, modo BEAT LOOP: loop a partir de onde a faixa está, de 1/4 a 32 segundos (com o Quantize do loop ligado, em batidas); o mesmo pad de novo sai do loop\n"
-        "LOOP IN marca o começo, LOOP OUT marca o fim e já repete. RELOOP/EXIT sai do loop ou volta ao último loop. Shift+RELOOP volta ao loop parado\n"
-        "CUE/LOOP CALL esquerda e direita: metade e dobro do loop. Mudar a posição da faixa desliga o loop (ele fica guardado para o RELOOP)\n"
-        "BEAT FX: SELECT escolhe Filtro LP, Eco, Reverb, Filtro HP, Flanger, Phaser ou Loop Out; CH SELECT escolhe o deck (MASTER = os dois); ON/OFF liga e desliga; Shift+ON/OFF desliga tudo\n"
-        "BEAT FX: LEVEL/DEPTH muda a intensidade; BEAT esquerda e direita mudam o tempo do Eco\n"
-        "Faders de volume, crossfader, tempo, EQ de três bandas, knob de filtro de cada canal\n"
-        "Botão CUE do fone de cada canal e knob de mixagem do fone\n"
-        "Jog: tocando, empurra ou segura o andamento; parado, anda pela faixa e fala a posição quando para. Shift+jog: busca rápida pela faixa, tocando ou parada\n"
-        "Em Config, seção Controladora: curva do crossfader (suave, completa ou corte), vinyl mode, inverter o tempo, a fala dos faders e knobs, a posição do jog e os avisos de fim de faixa, 30 segundos, BPM e Loop In / Loop Out\n"
-        "Vinyl mode (ligado): com a faixa parada, o jog arrasta o som enquanto gira, para a frente ou para trás, como num CDJ, e para exatamente no ponto quando o jog para. Depois, o Cue marca ali. Play, Cue ou hot cue encerram o arraste na hora\n"
-        "\n"
-        "NUMARK MIXTRACK PRO E HERCULES DJ CONSOLE RMX 2\n"
-        "Funcionam ao conectar o cabo: Play, Cue, Sync, fone, Load, faders, EQ, crossfader, jog, hot cues, loops, efeitos e biblioteca\n"
-        "Numark: Delete e depois o hot cue apaga; Scratch faz backspin; knobs do efeito: nível do Eco, tempo do Eco e Gain\n"
-        "Se o tempo acelerar para o lado errado: Config, seção Controladora, Inverter o fader de tempo\n"
-        "\n"
-        "MAPPERS (Config, seção Mappers)\n"
-        "Escolha a controladora, ande pela lista de funções e aperte Enter ou Aprender. Mexa o controle da mesa: o CAF-DJ fala o que ficou ligado\n"
-        "Esc cancela. Delete apaga o mapeamento da função. O que você ensina vale mais que o mapa pronto\n"
-        "\n"
-        "SAMPLER PELO TECLADO (32 sons, 4 páginas de 8)\n"
-        "No modo Sampler (F11), Ctrl+1 a Ctrl+8: pads do sampler da página atual. Cada linha de 4 pads é um grupo, com modo, corte e volume próprios (Config, seção Sampler). No modo Liga e desliga, o mesmo atalho toca e para; no Stutter e no Toca a cada toque, Ctrl+Shift+número para o som\n"
-        "Ctrl+Page Down e Ctrl+Page Up: próxima página e página anterior do sampler\n"
-        "Alt+Menos: baixa o tom do sampler 1 semitom; Alt+Igual: sobe 1 semitom; Alt+0 (no modo Sampler): tom original. Alt+9 (no modo Sampler): sampler só no fone ou no master e no fone\n"
-        "O tom muda sem mudar a velocidade do playback\n"
-        "Shift+Menos e Shift+Igual: diminuir e aumentar o volume do sampler\n"
-        "Menos é a tecla do hífen e Igual a do sinal de mais, no teclado principal (as do teclado numérico também valem)\n"
-        "Na FLX4, o botão SAMPLER apertado de novo troca de página\n"
-        "Config, seção Sampler: Carregar copia os sons para a pasta Samples; Posição do Sample escolhe a página e o pad de cada som; Renomear (Enter na lista) e Remover (Delete na lista; o arquivo vai para a pasta Removidos, dentro de Samples). Grupo: modo, corte e volume de cada linha de pads\n"
-        "\n"
-        "MIXER\n"
-        "Volume A e B: no modo Volume (F11), Ctrl+1 e Ctrl+2 (A), Alt+1 e Alt+2 (B); master: Ctrl+3 e Ctrl+4\n"
-        "G: crossfader para o lado A\n"
-        "H: crossfader para o lado B\n"
-        "C: centralizar o crossfader\n"
-        "\n"
-        "GERAL\n"
-        "F12: fala a hora (\"11:40\"). Na tela, o relógio fica no alto do mixer\n"
-        "F1: fala só os atalhos do modo atual. F1 duas vezes seguidas: esta lista completa (o botão Ajuda também abre)\n"
-        "Shift+F2: diagnóstico do áudio (se o som picotar, aperte e conte o que ele falou). Fica guardado em diagnostico.txt, na pasta CAF-DJ do AppData\n"
-        "F3: tela Config. No menu, setas para cima e para baixo escolhem a seção (Biblioteca, Auto-CAF, Opções do Auto-CAF, Sampler, Efeitos, Controladora, Mappers, Aparência, Gravação, Áudio, Avançado, Sobre) e Tab vai para os controles. Ctrl+Tab também troca de seção\n"
-        "Config, seção Áudio: placa, saídas do master e do fone, nível do master (padrão -3 dB) e ganho automático por faixa (cada música no mesmo volume, -14 LUFS)\n"
-        "Config, seção Aparência: o DJ avatar (DJ de óculos rosa, DJ Anderson Farias ou desligado)\n"
-        "Se a tela ficar parada, o CAF-DJ anota em lentidao.txt, na pasta CAF-DJ do AppData, e o Shift+F2 fala a última vez\n"
-        "F5: Biblioteca. Setas andam, Enter entra na pasta, Backspace volta, Ctrl+L carrega no Deck A, Alt+L no Deck B\n"
-        "Shift+F4: fala a faixa do Auto-CAF e quanto falta para a lista acabar (ou Função Off)\n"
-        "Ctrl+F4: desliga o Auto-CAF sem abrir a janela; a música continua\n"
-        "Pausar ou dar cue no deck que está tocando desliga o Auto-CAF: o DJ assumiu. Em Config, seção Auto-CAF, dá para bloquear o Cue durante a mixagem\n"
-        "\n"
-        "AUTO-CAF\n"
-        "Na primeira vez, o Explorer abre sozinho: escolha várias faixas com Ctrl ou Shift e confirme\n"
-        "Adicionar: abre o Explorer de novo; as faixas vão para o fim da lista\n"
-        "Na lista, as setas falam cada faixa e Delete remove a faixa escolhida\n"
-        "Criar: fecha a janela com a lista pronta\n"
-        "Abrindo o Auto-CAF de novo, o botão Play começa a mixagem automática\n"
-        "Aleatório: toca a lista em ordem embaralhada\n"
-        "O Auto-CAF deixa a próxima faixa no outro deck. Na transição, a faixa nova entra já no volume cheio e a anterior vai abaixando\n"
-        "O tempo de transição (padrão 3 segundos; 0 toca cada faixa inteira) fica em Config, seção Auto-CAF\n"
-        "Parar Auto-CAF: para a automação, a música continua e os decks voltam a ser seus\n"
-        "Nas caixas de escolha: setas para cima e para baixo trocam o item, Home e End vão ao primeiro e ao último\n"
-        "Nas caixas de escolha: Alt+Seta para baixo, F4 ou Enter falam o item atual e quantas opções existem\n"
-        "Enter ou Barra de Espaço: aciona o botão em foco\n"
-        "Esc: fecha esta janela\n"
-        "Alt+F4: fecha o CAF-DJ; com música tocando, ele pergunta antes se deseja parar o baile\n"
-        "\n"
-        "O CAF-DJ avisa sozinho quando faltam 30 segundos para a faixa acabar.\n");
+    // Cada linha da Ajuda e uma frase do catalogo (Textos.def, secao Ajuda).
+    return juce::String()
+        + tr (Txt::HelpInicio01) + "\n"
+        + "\n"
+        + tr (Txt::HelpInicio02) + "\n"
+        + tr (Txt::HelpInicio03) + "\n"
+        + tr (Txt::HelpInicio04) + "\n"
+        + "\n"
+        + tr (Txt::HelpDeckA01) + "\n"
+        + tr (Txt::HelpDeckA02) + "\n"
+        + tr (Txt::HelpDeckA03) + "\n"
+        + tr (Txt::HelpDeckA04) + "\n"
+        + tr (Txt::HelpDeckA05) + "\n"
+        + tr (Txt::HelpDeckA06) + "\n"
+        + tr (Txt::HelpDeckA07) + "\n"
+        + tr (Txt::HelpDeckA08) + "\n"
+        + tr (Txt::HelpDeckA09) + "\n"
+        + tr (Txt::HelpDeckA10) + "\n"
+        + "\n"
+        + tr (Txt::HelpDeckB01) + "\n"
+        + tr (Txt::HelpDeckB02) + "\n"
+        + tr (Txt::HelpDeckB03) + "\n"
+        + tr (Txt::HelpDeckB04) + "\n"
+        + tr (Txt::HelpDeckB05) + "\n"
+        + tr (Txt::HelpDeckB06) + "\n"
+        + tr (Txt::HelpDeckB07) + "\n"
+        + tr (Txt::HelpDeckB08) + "\n"
+        + tr (Txt::HelpDeckB09) + "\n"
+        + tr (Txt::HelpDeckB10) + "\n"
+        + "\n"
+        + tr (Txt::HelpModosDoTecladoF1101) + "\n"
+        + tr (Txt::HelpModosDoTecladoF1102) + "\n"
+        + tr (Txt::HelpModosDoTecladoF1103) + "\n"
+        + tr (Txt::HelpModosDoTecladoF1104) + "\n"
+        + tr (Txt::HelpModosDoTecladoF1105) + "\n"
+        + tr (Txt::HelpModosDoTecladoF1106) + "\n"
+        + tr (Txt::HelpModosDoTecladoF1107) + "\n"
+        + tr (Txt::HelpModosDoTecladoF1108) + "\n"
+        + tr (Txt::HelpModosDoTecladoF1109) + "\n"
+        + tr (Txt::HelpModosDoTecladoF1110) + "\n"
+        + tr (Txt::HelpModosDoTecladoF1111) + "\n"
+        + tr (Txt::HelpModosDoTecladoF1112) + "\n"
+        + tr (Txt::HelpModosDoTecladoF1113) + "\n"
+        + tr (Txt::HelpModosDoTecladoF1114) + "\n"
+        + tr (Txt::HelpModosDoTecladoF1115) + "\n"
+        + tr (Txt::HelpModosDoTecladoF1116) + "\n"
+        + "\n"
+        + tr (Txt::HelpModosDoTecladoF1117) + "\n"
+        + tr (Txt::HelpModosDoTecladoF1118) + "\n"
+        + tr (Txt::HelpModosDoTecladoF1119) + "\n"
+        + "\n"
+        + tr (Txt::HelpBpmTapMetronomoESync01) + "\n"
+        + tr (Txt::HelpBpmTapMetronomoESync02) + "\n"
+        + tr (Txt::HelpBpmTapMetronomoESync03) + "\n"
+        + tr (Txt::HelpBpmTapMetronomoESync04) + "\n"
+        + tr (Txt::HelpBpmTapMetronomoESync05) + "\n"
+        + tr (Txt::HelpBpmTapMetronomoESync06) + "\n"
+        + tr (Txt::HelpBpmTapMetronomoESync07) + "\n"
+        + tr (Txt::HelpBpmTapMetronomoESync08) + "\n"
+        + tr (Txt::HelpBpmTapMetronomoESync09) + "\n"
+        + tr (Txt::HelpBpmTapMetronomoESync10) + "\n"
+        + tr (Txt::HelpBpmTapMetronomoESync11) + "\n"
+        + tr (Txt::HelpBpmTapMetronomoESync12) + "\n"
+        + "\n"
+        + tr (Txt::HelpPreEscutaFone01) + "\n"
+        + tr (Txt::HelpPreEscutaFone02) + "\n"
+        + tr (Txt::HelpPreEscutaFone03) + "\n"
+        + "\n"
+        + tr (Txt::HelpControladoraDdjFlx401) + "\n"
+        + tr (Txt::HelpControladoraDdjFlx402) + "\n"
+        + tr (Txt::HelpControladoraDdjFlx403) + "\n"
+        + tr (Txt::HelpControladoraDdjFlx404) + "\n"
+        + tr (Txt::HelpControladoraDdjFlx405) + "\n"
+        + tr (Txt::HelpControladoraDdjFlx406) + "\n"
+        + tr (Txt::HelpControladoraDdjFlx407) + "\n"
+        + tr (Txt::HelpControladoraDdjFlx408) + "\n"
+        + tr (Txt::HelpControladoraDdjFlx409) + "\n"
+        + tr (Txt::HelpControladoraDdjFlx410) + "\n"
+        + tr (Txt::HelpControladoraDdjFlx411) + "\n"
+        + tr (Txt::HelpControladoraDdjFlx412) + "\n"
+        + tr (Txt::HelpControladoraDdjFlx413) + "\n"
+        + tr (Txt::HelpControladoraDdjFlx414) + "\n"
+        + tr (Txt::HelpControladoraDdjFlx415) + "\n"
+        + tr (Txt::HelpControladoraDdjFlx416) + "\n"
+        + tr (Txt::HelpControladoraDdjFlx417) + "\n"
+        + tr (Txt::HelpControladoraDdjFlx418) + "\n"
+        + tr (Txt::HelpControladoraDdjFlx419) + "\n"
+        + "\n"
+        + tr (Txt::HelpNumarkMixtrackProEHercul01) + "\n"
+        + tr (Txt::HelpNumarkMixtrackProEHercul02) + "\n"
+        + tr (Txt::HelpNumarkMixtrackProEHercul03) + "\n"
+        + tr (Txt::HelpNumarkMixtrackProEHercul04) + "\n"
+        + "\n"
+        + tr (Txt::HelpNumarkMixtrackProEHercul05) + "\n"
+        + tr (Txt::HelpNumarkMixtrackProEHercul06) + "\n"
+        + tr (Txt::HelpNumarkMixtrackProEHercul07) + "\n"
+        + "\n"
+        + tr (Txt::HelpNumarkMixtrackProEHercul08) + "\n"
+        + tr (Txt::HelpNumarkMixtrackProEHercul09) + "\n"
+        + tr (Txt::HelpNumarkMixtrackProEHercul10) + "\n"
+        + tr (Txt::HelpNumarkMixtrackProEHercul11) + "\n"
+        + tr (Txt::HelpNumarkMixtrackProEHercul12) + "\n"
+        + tr (Txt::HelpNumarkMixtrackProEHercul13) + "\n"
+        + tr (Txt::HelpNumarkMixtrackProEHercul14) + "\n"
+        + tr (Txt::HelpNumarkMixtrackProEHercul15) + "\n"
+        + tr (Txt::HelpNumarkMixtrackProEHercul16) + "\n"
+        + "\n"
+        + tr (Txt::HelpMixer01) + "\n"
+        + tr (Txt::HelpMixer02) + "\n"
+        + tr (Txt::HelpMixer03) + "\n"
+        + tr (Txt::HelpMixer04) + "\n"
+        + tr (Txt::HelpMixer05) + "\n"
+        + "\n"
+        + tr (Txt::HelpGeral01) + "\n"
+        + tr (Txt::HelpGeral02) + "\n"
+        + tr (Txt::HelpGeral03) + "\n"
+        + tr (Txt::HelpGeral04) + "\n"
+        + tr (Txt::HelpGeral05) + "\n"
+        + tr (Txt::HelpGeral06) + "\n"
+        + tr (Txt::HelpGeral07) + "\n"
+        + tr (Txt::HelpGeral08) + "\n"
+        + tr (Txt::HelpGeral09) + "\n"
+        + tr (Txt::HelpGeral10) + "\n"
+        + tr (Txt::HelpGeral11) + "\n"
+        + tr (Txt::HelpGeral12) + "\n"
+        + "\n"
+        + tr (Txt::HelpAutoCaf01) + "\n"
+        + tr (Txt::HelpAutoCaf02) + "\n"
+        + tr (Txt::HelpAutoCaf03) + "\n"
+        + tr (Txt::HelpAutoCaf04) + "\n"
+        + tr (Txt::HelpAutoCaf05) + "\n"
+        + tr (Txt::HelpAutoCaf06) + "\n"
+        + tr (Txt::HelpAutoCaf07) + "\n"
+        + tr (Txt::HelpAutoCaf08) + "\n"
+        + tr (Txt::HelpAutoCaf09) + "\n"
+        + tr (Txt::HelpAutoCaf10) + "\n"
+        + tr (Txt::HelpAutoCaf11) + "\n"
+        + tr (Txt::HelpAutoCaf12) + "\n"
+        + tr (Txt::HelpAutoCaf13) + "\n"
+        + tr (Txt::HelpAutoCaf14) + "\n"
+        + tr (Txt::HelpAutoCaf15) + "\n"
+        + "\n"
+        + tr (Txt::HelpAutoCaf16) + "\n";
 }
 
 void MainComponent::showHelp()
 {
-    openDialog (new HelpViewer (helpText()), T ("Ajuda do CAF-DJ"), this);
+    openDialog (new HelpViewer (helpText()), tr (Txt::HelpWindowTitle), this);
 }
 
 double MainComponent::secondsToNextBeat()
@@ -1839,31 +1830,29 @@ juce::String MainComponent::describePeak (float peak, juce::int64 atMs, int effe
 
     for (int i = 0; i < DeckEffects::numEffects; ++i)
         if ((effects & (1 << i)) != 0)
-            what.add (DeckEffects::nameOf ((DeckEffects::Effect) i) + T (" ligado"));
+            what.add (tr (Txt::PeakEffectOn, DeckEffects::nameOf ((DeckEffects::Effect) i)));
 
-    const char* bands[3] = { "agudo", "médio", "grave" };
+    const Txt bands[3] = { Txt::BandHigh, Txt::BandMid, Txt::BandLow };
 
     for (int b = 0; b < 3; ++b)
         if (eqDb[b] > 0.5f)
-            what.add (T (bands[b]) + T (" em +") + juce::String (juce::roundToInt (eqDb[b])) + " dB");
+            what.add (tr (Txt::PeakEqUp, tr (bands[b]).toLowerCase(), juce::roundToInt (eqDb[b])));
 
     if (std::abs (filter) > 0.02f)
-        what.add (T ("filtro em ") + juce::String (juce::roundToInt (filter * 100.0f)) + "%");
+        what.add (tr (Txt::PeakFilter, juce::roundToInt (filter * 100.0f)));
 
-    if (backspin)   what.add (T ("o backspin ligado"));
-    if (scrubbing)  what.add (T ("o jog tocando o som (vinyl mode)"));
-    if (looping)    what.add (T ("um loop repetindo"));
+    if (backspin)   what.add (tr (Txt::PeakBackspin));
+    if (scrubbing)  what.add (tr (Txt::PeakScrubbing));
+    if (looping)    what.add (tr (Txt::PeakLoop));
 
-    juce::String s;
-    s << T (" O pico de ") << juce::roundToInt (peak * 100.0f) << T ("% foi às ") << juce::Time (atMs).formatted ("%H:%M:%S");
+    const auto when = juce::Time (atMs).formatted ("%H:%M:%S");
+    const int percent = juce::roundToInt (peak * 100.0f);
 
     if (what.isEmpty())
-        s << T (", sem efeitos nem EQ aumentado: o próprio arquivo é alto.");
-    else if (what.size() == 1)
-        s << T (", com ") << what[0] << ".";
-    else
-        s << T (", com ") << what.joinIntoString (", ", 0, what.size() - 1) << " e " << what[what.size() - 1] << ".";
+        return tr (Txt::PeakFileLoud, percent, when);
 
-    return s;
+    const auto list = what.size() == 1 ? what[0]
+                                       : tr (Txt::TimeAnd, what.joinIntoString (", ", 0, what.size() - 1), what[what.size() - 1]);
+    return tr (Txt::PeakWith, percent, when, list);
 }
 }
