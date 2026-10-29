@@ -1744,7 +1744,7 @@ void MainComponent::reanalyseAll()
     }
 
     if (a && b)
-        announce (T ("Analisando o BPM dos dois decks"));
+        announce (T ("Analisando A e B"));
 
     // Cada deck fala o seu resultado quando terminar.
     if (a) deckA.reanalyseBpm (false, ! b);

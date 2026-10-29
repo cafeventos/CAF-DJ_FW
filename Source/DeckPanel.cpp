@@ -1438,7 +1438,7 @@ void DeckPanel::reanalyseBpm (bool waitForResult, bool speakStart)
     const auto file = engine.getFile();
 
     if (speakStart)
-        announce (T ("Analisando o BPM, ") + letter);
+        announce (T ("Analisando ") + letter);
     clearTaps();
     gridShiftMs = 0.0;
 

@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.52 - protótipo
+Versão 0.53 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -531,6 +531,12 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.53:
+- Analisar o BPM de novo fala só "Analisando A", "Analisando B" ou
+  "Analisando A e B".
+- BPM: quando a análise não acha o andamento nos 3 primeiros minutos (uma
+  introdução longa, sem bumbo marcado), ela tenta de novo pelo meio da faixa.
 
 Novidades da 0.52:
 - O nível do master e o ganho automático foram para a seção Áudio do Config

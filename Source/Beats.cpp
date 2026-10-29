@@ -50,27 +50,47 @@ TrackBeats analyseNow (const juce::File& track, double knownBpm)
             return result;
 
         const int rate = juce::roundToInt (reader->sampleRate);
-        const auto total = juce::jmin (reader->lengthInSamples, (juce::int64) (reader->sampleRate * 180.0));
-        soundtouch::BPMDetect detector (2, rate);
 
-        constexpr int block = 8192;
-        juce::AudioBuffer<float> buf (2, block);
-        std::vector<float> interleaved ((size_t) block * 2);
-
-        for (juce::int64 pos = 0; pos < total; pos += block)
+        // Analisa um trecho (de 'start', ate 'seconds' segundos). Devolve o detector ja alimentado.
+        auto analyseRange = [&reader, rate] (juce::int64 start, double seconds)
         {
-            const int n = (int) juce::jmin ((juce::int64) block, total - pos);
-            buf.clear();
-            reader->read (&buf, 0, n, pos, true, true);
+            auto detector = std::make_unique<soundtouch::BPMDetect> (2, rate);
+            const auto end = juce::jmin (reader->lengthInSamples, start + (juce::int64) (reader->sampleRate * seconds));
 
-            for (int i = 0; i < n; ++i)
+            constexpr int block = 8192;
+            juce::AudioBuffer<float> buf (2, block);
+            std::vector<float> interleaved ((size_t) block * 2);
+
+            for (juce::int64 pos = start; pos < end; pos += block)
             {
-                interleaved[(size_t) i * 2]     = buf.getSample (0, i);
-                interleaved[(size_t) i * 2 + 1] = buf.getSample (1, i);
+                const int n = (int) juce::jmin ((juce::int64) block, end - pos);
+                buf.clear();
+                reader->read (&buf, 0, n, pos, true, true);
+
+                for (int i = 0; i < n; ++i)
+                {
+                    interleaved[(size_t) i * 2]     = buf.getSample (0, i);
+                    interleaved[(size_t) i * 2 + 1] = buf.getSample (1, i);
+                }
+
+                detector->inputSamples (interleaved.data(), n);
             }
 
-            detector.inputSamples (interleaved.data(), n);
+            return detector;
+        };
+
+        // Primeiro os 3 primeiros minutos. Se nao achar o andamento (introducao longa, faixa sem bumbo
+        // marcado no comeco), tenta de novo pelo meio da faixa.
+        double offsetSeconds = 0.0;
+        auto detectorPtr = analyseRange (0, 180.0);
+
+        if (knownBpm <= 0.0 && detectorPtr->getBpm() <= 0.0f && reader->lengthInSamples > (juce::int64) (reader->sampleRate * 90.0))
+        {
+            offsetSeconds = (double) reader->lengthInSamples / reader->sampleRate * 0.33;
+            detectorPtr = analyseRange ((juce::int64) (offsetSeconds * reader->sampleRate), 120.0);
         }
+
+        auto& detector = *detectorPtr;
 
         double bpm = knownBpm > 0.0 ? knownBpm : (double) detector.getBpm();
 
@@ -96,7 +116,7 @@ TrackBeats analyseNow (const juce::File& track, double knownBpm)
 
         for (int i = 0; i < found; ++i)
         {
-            const double angle = juce::MathConstants<double>::twoPi * std::fmod ((double) pos[(size_t) i], period) / period;
+            const double angle = juce::MathConstants<double>::twoPi * std::fmod ((double) pos[(size_t) i] + offsetSeconds, period) / period;
             sx += strength[(size_t) i] * std::cos (angle);
             sy += strength[(size_t) i] * std::sin (angle);
         }
