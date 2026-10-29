@@ -29,6 +29,9 @@ namespace cafdj
         /** Mostrar o DJ avatar no mixer. Padrao: sim. */
         bool avatarEnabled();
         void setAvatarEnabled (bool shouldShow);
+        /** Qual DJ avatar: 0 = DJ de oculos rosa, 1 = DJ Anderson Farias, 2 = desligado. */
+        int avatarStyle();
+        void setAvatarStyle (int style);
 
         /** Ao carregar uma faixa nova, desligar os efeitos do deck. Padrao: nao. */
         bool resetEffectsOnLoad();

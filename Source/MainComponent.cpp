@@ -1204,6 +1204,26 @@ void MainComponent::timerCallback()
         lastTimerMs = now;
     }
 
+    // Transicao do DJ: a outra faixa passou a ser a que mais se ouve (e ficou assim por 1,5 s).
+    // O DJ avatar comemora.
+    {
+        const double now = juce::Time::getMillisecondCounterHiRes();
+        const int dominant = playingDeck();
+
+        if (dominant != airCandidate)
+        {
+            airCandidate = dominant;
+            airSinceMs = now;
+        }
+        else if (dominant >= 0 && dominant != onAirDeck && now - airSinceMs > 1500.0)
+        {
+            if (onAirDeck >= 0)
+                meter.transitions.fetch_add (1);
+
+            onAirDeck = dominant;
+        }
+    }
+
     // A gravacao estava esperando o Play e comecou de verdade.
     {
         const auto rs = recorder.getState();

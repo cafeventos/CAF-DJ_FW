@@ -110,6 +110,22 @@ void setAvatarEnabled (bool shouldShow)
     file()->saveIfNeeded();
 }
 
+int avatarStyle()
+{
+    // Antes so havia ligado (DJ de oculos rosa) ou desligado.
+    if (! file()->containsKey ("avatarStyle"))
+        return avatarEnabled() ? 0 : 2;
+
+    return juce::jlimit (0, 2, file()->getIntValue ("avatarStyle", 0));
+}
+
+void setAvatarStyle (int style)
+{
+    file()->setValue ("avatarStyle", juce::jlimit (0, 2, style));
+    file()->setValue ("avatar", style != 2);
+    file()->saveIfNeeded();
+}
+
 bool resetEffectsOnLoad()               { return file()->getBoolValue ("resetEffectsOnLoad", false); }
 void setResetEffectsOnLoad (bool on)    { file()->setValue ("resetEffectsOnLoad", on); file()->saveIfNeeded(); }
 

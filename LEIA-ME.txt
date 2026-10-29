@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.55 - protótipo
+Versão 0.56 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -532,6 +532,14 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.56:
+- Novo DJ avatar: DJ Anderson Farias (Config, seção Aparência). Desenho
+  inspirado no idealizador do CAF-DJ: camisa azul com gola branca, fone
+  prata e preto com cabo espiral. Ele balança no ritmo e, depois de cada
+  transição (quando a outra faixa passa a ser a que mais se ouve), comemora
+  por 16 batidas levantando o fone, ora na mão direita, ora na esquerda.
+  Com a música animada por muito tempo, também comemora de vez em quando.
 
 Novidades da 0.55:
 - S e K falam só "Restando 3 minutos e 20 segundos" (sem a letra do deck).

@@ -32,6 +32,7 @@
 #include "Recorder.h"
 #include "GridView.h"
 #include "Loudness.h"
+#include "AvatarView.h"
 #include "DeckEffects.h"
 
 using namespace cafdj;
@@ -2611,6 +2612,40 @@ public:
             expect (std::abs (Loudness::gainDbFor (r) - (-1.0 - juce::Decibels::gainToDecibels (0.8))) < 1.0e-6,
                     "o pico limita o ganho: " + juce::String (Loudness::gainDbFor (r), 2));
             expectEquals (Loudness::gainDbFor (Loudness::Result{}), 0.0, "sem medida, sem ganho");
+        }
+
+        beginTest ("DJ avatar: escolha antiga vira o estilo novo; tres poses do DJ Anderson Farias");
+        {
+            expect (Settings::avatarStyle() >= 0 && Settings::avatarStyle() <= 2, "estilo valido");
+            Settings::setAvatarStyle (1);
+            expect (Settings::avatarStyle() == 1 && Settings::avatarEnabled(), "DJ Anderson Farias");
+            Settings::setAvatarStyle (2);
+            expect (! Settings::avatarEnabled(), "desligado");
+            Settings::setAvatarStyle (0);
+
+            AudioMeter meter;
+            AvatarView avatar (meter);
+            avatar.setSize (300, 240);
+            juce::Image strip (juce::Image::ARGB, 900, 240, true);
+
+            for (int pose = 0; pose < 3; ++pose)
+            {
+                avatar.setPreview (1, pose);
+                expectEquals (avatar.currentPose(), pose);
+                auto img = avatar.createComponentSnapshot (avatar.getLocalBounds(), true, 1.0f);
+                juce::Graphics g (strip);
+                g.setColour (juce::Colour (0xff002776));
+                g.fillRect (pose * 300, 0, 300, 240);
+                g.drawImageAt (img, pose * 300, 0);
+            }
+
+            if (auto foto = juce::SystemStats::getEnvironmentVariable ("CAFDJ_FOTO", {}); foto.isNotEmpty())
+            {
+                juce::File out (foto + "/avatar_anderson.png");
+                out.deleteFile();
+                juce::FileOutputStream os (out);
+                juce::PNGImageFormat().writeImageToStream (strip, os);
+            }
         }
 
         beginTest ("Ganho automatico e nivel do master comecam como combinado");

@@ -725,16 +725,16 @@ ConfigPanel::AppearancePage::AppearancePage()
     addAndMakeVisible (avatarLabel);
 
     avatarBox.setTitle (T ("DJ avatar"));
-    avatarBox.setOptions ({ T ("DJ de óculos rosa"), T ("Desligado") }, Settings::avatarEnabled() ? 0 : 1);
+    avatarBox.setOptions ({ T ("DJ de óculos rosa"), T ("DJ Anderson Farias"), T ("Desligado") }, Settings::avatarStyle());
     avatarBox.onChange = [this]
     {
-        Settings::setAvatarEnabled (avatarBox.getSelectedIndex() == 0);
+        Settings::setAvatarStyle (avatarBox.getSelectedIndex());
         announce (avatarBox.describe());
     };
     addAndMakeVisible (avatarBox);
 
     infoLabel.setText (T ("O DJ avatar dança no ritmo da música, para quem tem baixa visão.\n")
-                       + T ("Em breve, outros avatares para escolher."), juce::dontSendNotification);
+                       + T ("DJ Anderson Farias: depois de cada transição, ele comemora levantando o fone, ora numa mão, ora na outra."), juce::dontSendNotification);
     infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
     infoLabel.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (infoLabel);

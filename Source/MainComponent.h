@@ -123,7 +123,9 @@ namespace cafdj
         int tapDeck = -1;
         double lastTapMs = 0.0;
         double lastTimerMs = 0.0;
-        double lastF1Ms = 0.0;              // F1 duas vezes seguidas abre a lista completa           // para notar quando a tela fica parada (lentidao.txt)
+        double lastF1Ms = 0.0;
+        int onAirDeck = -1, airCandidate = -1;   // transicoes (o DJ avatar comemora)
+        double airSinceMs = 0.0;              // F1 duas vezes seguidas abre a lista completa           // para notar quando a tela fica parada (lentidao.txt)
         int timerTicks = 0;
 
         // Diagnostico do audio (Shift+F2): quanto cada bloco leva e se a placa ficou esperando.
