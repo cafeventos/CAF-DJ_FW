@@ -127,7 +127,7 @@ namespace cafdj
         /** Chamado quando o usuario para o deck com Play, Cue ou backspin (o Auto-CAF se desliga). */
         std::function<void()> onUserStop;   // durante o Auto-CAF, sem avisos de 30 segundos e de fim de faixa
         void announceStatus();
-        /** "A restando 3 minutos e 20 segundos" (teclas S e K). */
+        /** "Restando 3 minutos e 20 segundos" (teclas S e K). */
         void speakRemaining();
 
         /** Chamado varias vezes por segundo. updateText = false so redesenha a forma de onda. */

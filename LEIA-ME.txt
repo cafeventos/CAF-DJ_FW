@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.54 - protótipo
+Versão 0.55 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -87,8 +87,8 @@ DECK A
 Ctrl+L: carregar faixa no Deck A (botão Deck A)
 Q: Play A, tocar ou pausar
 W: Cue A, como num CDJ (veja "Novidades da 0.18").
-D: a faixa, se está tocando ou parada, e o tom
-S: quanto falta para a faixa acabar ("A restando 3 minutos e 20 segundos")
+D: a faixa e se está tocando ou parada
+S: quanto falta para a faixa acabar ("Restando 3 minutos e 20 segundos")
 Ctrl+H: pré-escuta do Deck A no fone (On / Off)
 Ctrl+U: tirar o disco do Deck A (só com o deck parado)
 Avançar, voltar, tempo e sync ficam nos modos Avanço, BPM e Sync (abaixo).
@@ -97,8 +97,8 @@ DECK B
 Alt+L: carregar faixa no Deck B (botão Deck B)
 P: Play B, tocar ou pausar
 O: Cue B
-L: a faixa, se está tocando ou parada, e o tom
-K: quanto falta para a faixa acabar ("B restando ...")
+L: a faixa e se está tocando ou parada
+K: quanto falta para a faixa acabar ("Restando ...")
 Alt+H: pré-escuta do Deck B no fone (On / Off)
 Alt+U: tirar o disco do Deck B (só com o deck parado)
 
@@ -532,6 +532,10 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.55:
+- S e K falam só "Restando 3 minutos e 20 segundos" (sem a letra do deck).
+- D e L falam só a faixa e se está tocando ou parada (o tom fica no A e no B).
 
 Novidades da 0.54 (falas curtas, como no MallMuzik):
 - A e B (como o Shift+F1 e o Shift+F2 do MallMuzik): falam direto o BPM

@@ -1590,9 +1590,9 @@ void DeckPanel::announceStatus()
         return;
     }
 
-    // D e L, como o Ctrl+F1 do MallMuzik, mas curto: a faixa, se esta tocando, e o tom.
-    // (O tempo restante tem tecla propria: S e K. O BPM: A e B.)
-    announce (engine.getTrackName() + ". " + (engine.isPlaying() ? T ("Tocando") : T ("Parado")) + keyText());
+    // D e L, como o Ctrl+F1 do MallMuzik, mas curto: so a faixa e se esta tocando.
+    // (O tempo restante tem tecla propria: S e K. O BPM e o tom: A e B.)
+    announce (engine.getTrackName() + ". " + (engine.isPlaying() ? T ("Tocando") : T ("Parado")));
 }
 
 void DeckPanel::speakRemaining()
@@ -1604,7 +1604,7 @@ void DeckPanel::speakRemaining()
         return;
     }
 
-    announce (letter + T (" restando ") + timeForSpeech (engine.getRemaining()));
+    announce (T ("Restando ") + timeForSpeech (engine.getRemaining()));
 }
 
 void DeckPanel::refresh (bool updateText)

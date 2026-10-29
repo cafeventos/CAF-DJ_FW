@@ -2691,7 +2691,7 @@ public:
                 expect (! a.isPlaying() && std::abs (a.getPosition() - 3.3) < 0.01, "soltar o Cue volta ao ponto e pausa");
             }
 
-            beginTest ("Falas curtas: A/B so o BPM, D/L a faixa, o estado e o tom, S/K o tempo restante");
+            beginTest ("Falas curtas: A/B o BPM, D/L a faixa e o estado, S/K o tempo restante");
             {
                 TrackBeats grid;
                 grid.bpm = 128.0;
@@ -2705,7 +2705,7 @@ public:
                 expect (spoken().size() == 3, "falou: " + spokenText());
                 expect (spoken()[0].startsWith ("128 BPM"), "A: " + spoken()[0]);
                 expectEquals (spoken()[1], juce::String ("jog_tom. Parado"));
-                expect (spoken()[2].startsWith ("A restando 6 segundos"), "S: " + spoken()[2]);
+                expect (spoken()[2].startsWith ("Restando 6 segundos"), "S: " + spoken()[2]);
             }
 
             beginTest ("Jog: Play no meio do arraste toca de onde o som esta");
