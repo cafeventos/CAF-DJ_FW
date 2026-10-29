@@ -1545,6 +1545,15 @@ public:
 
             expect (Sampler::loopOf (shortFile), "marcar Loop na tela nao valeu para o som escolhido");
             Sampler::setLoop (shortFile, false);
+
+            // Remover nao apaga: o arquivo vai para a pasta Removidos (e nao para a Lixeira).
+            for (auto* c : traverser.getAllComponents (&config))
+                if (auto* button = dynamic_cast<juce::Button*> (c); button != nullptr && button->getButtonText() == "Remover" && button->onClick)
+                    button->onClick();      // triggerClick seria tratado depois, na fila de mensagens
+
+            const auto kept = shortFile.getParentDirectory().getChildFile ("Removidos").getChildFile (shortFile.getFileName());
+            expect (! shortFile.existsAsFile() && kept.existsAsFile(), "o som removido deveria ficar em Removidos");
+            kept.moveFileTo (shortFile);
         }
     }
 };

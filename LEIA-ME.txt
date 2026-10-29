@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.56 - protótipo
+Versão 0.57 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -456,7 +456,8 @@ F3: tela Config. À esquerda há um menu de seções: Biblioteca, Auto-CAF,
     - Posição do Sample: com Tab a partir da lista; escolha a página e o pad do som
       escolhido (ou Automático, em ordem alfabética). Se outro som estava
       naquele lugar, ele vai para o automático, e o CAF-DJ avisa.
-    - Renomear e Remover (manda para a Lixeira). Na lista, Enter renomeia e
+    - Renomear e Remover (tira do sampler sem apagar: o arquivo vai para a
+      pasta Removidos, dentro de Samples). Na lista, Enter renomeia e
       Delete remove. Ao renomear: digite o nome e aperte Enter; Esc cancela.
     Não é preciso numerar os nomes: o lugar escolhido fica guardado.
     - Loop e Sync, do som escolhido na lista. Loop: o som repete até você
@@ -532,6 +533,11 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.57:
+- Sampler: Remover não manda mais o arquivo para a Lixeira. O som sai do
+  sampler e o arquivo fica guardado na pasta Removidos, dentro da pasta
+  Samples. Para trazer de volta, use Carregar e escolha o arquivo lá.
 
 Novidades da 0.56:
 - Novo DJ avatar: DJ Anderson Farias (Config, seção Aparência). Desenho

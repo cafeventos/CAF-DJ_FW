@@ -228,7 +228,7 @@ ConfigPanel::SamplerPage::SamplerPage()
     renameButton.onClick = [this] { startRename(); };
 
     removeButton.setButtonText ("Remover");
-    removeButton.setHelpText (T ("Manda o som escolhido para a Lixeira. Atalho na lista: Delete"));
+    removeButton.setHelpText (T ("Tira o som do sampler sem apagar: o arquivo vai para a pasta Removidos, dentro da pasta Samples. Atalho na lista: Delete"));
     removeButton.onClick = [this] { removeSelected(); };
 
     for (auto* b : { &loadButton, &renameButton, &removeButton })
@@ -605,17 +605,22 @@ void ConfigPanel::SamplerPage::removeSelected()
         return;
     }
 
+    // Tira o som do sampler sem apagar nada: o arquivo vai para a pasta "Removidos", dentro da pasta
+    // Samples (o sampler nao le essa pasta). Para voltar, use Carregar e escolha o arquivo de la.
     const auto file = files[row];
     auto* sampler = Sampler::current();
     sampler->releaseFiles();
-    const bool ok = file.moveToTrash();
+    const auto removed = file.getParentDirectory().getChildFile ("Removidos");
+    removed.createDirectory();
+    const bool ok = file.moveFileTo (removed.getChildFile (file.getFileName()).getNonexistentSibling());
     sampler->reload();
     refresh (row);
 
     if (ok)
-        announce (T ("Removido: ") + file.getFileNameWithoutExtension() + T (". Restam ") + juce::String (files.size()) + ".");
+        announce (T ("Removido do sampler: ") + file.getFileNameWithoutExtension() + T (". O arquivo ficou guardado na pasta Removidos. Restam ")
+                  + juce::String (files.size()) + ".");
     else
-        announce (T ("Não consegui remover o arquivo"));
+        announce (T ("Não consegui remover o som"));
 
     if (files.isEmpty())
         loadButton.grabKeyboardFocus();
