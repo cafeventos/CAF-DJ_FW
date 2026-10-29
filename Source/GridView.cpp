@@ -1,5 +1,6 @@
 #include "GridView.h"
 #include "Speech.h"
+#include "Lang.h"
 
 namespace cafdj
 {
@@ -101,7 +102,7 @@ void GridView::paint (juce::Graphics& g)
     {
         g.setColour (colours.beat);
         g.setFont (juce::FontOptions (13.0f));
-        g.drawText (T ("BPM ainda não detectado"), area, juce::Justification::centred);
+        g.drawText (tr (Txt::BpmNotDetectedScreen), area, juce::Justification::centred);
     }
 
     // Agulha no meio

@@ -1,5 +1,6 @@
 #include "DeckEngine.h"
 #include "Speech.h"
+#include "Lang.h"
 #include "KeyDetect.h"
 
 namespace cafdj
@@ -106,7 +107,7 @@ juce::String DeckEngine::setTrimKnob (double v)
     if (v < 0.01)
     {
         trimGain.store (0.0f);
-        return T ("mudo");
+        return tr (Txt::TrimMute);
     }
 
     if (v < 0.49)       db = -24.0 * (0.49 - v) / 0.48;

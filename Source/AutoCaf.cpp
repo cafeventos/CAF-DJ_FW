@@ -1,5 +1,6 @@
 #include "AudioFormats.h"
 #include "AutoCaf.h"
+#include "Lang.h"
 #include "Settings.h"
 #include "Speech.h"
 
@@ -86,8 +87,7 @@ void AutoCaf::announceTrack (int index)
     if (! juce::isPositiveAndBelow (index, playlist.size()))
         return;
 
-    announce (T ("Auto-CAF, faixa ") + juce::String (index + 1) + T (" de ") + juce::String (playlist.size())
-              + ": " + playlist[index].getFileNameWithoutExtension(), false);
+    announce (tr (Txt::AutoCafTrack, index + 1, playlist.size(), playlist[index].getFileNameWithoutExtension()), false);
 }
 
 void AutoCaf::shufflePlaylist (const juce::File& avoidFirst)
@@ -107,7 +107,7 @@ void AutoCaf::start()
 
     if (playlist.isEmpty())
     {
-        announce (T ("A lista do Auto-CAF está vazia."));
+        announce (tr (Txt::AutoCafEmpty));
         return;
     }
 
@@ -116,7 +116,7 @@ void AutoCaf::start()
 
     if (target < 0)
     {
-        announce (T ("Os dois decks estão tocando. Pause um deles para o Auto-CAF começar."));
+        announce (tr (Txt::AutoCafBothPlaying));
         return;
     }
 
@@ -133,7 +133,7 @@ void AutoCaf::start()
 
     if (first >= playlist.size())
     {
-        announce (T ("Nenhuma faixa da lista pôde ser aberta."));
+        announce (tr (Txt::AutoCafNoneOpened));
         return;
     }
 
@@ -171,7 +171,7 @@ void AutoCaf::stop (bool speak)
     a.automixing = b.automixing = false;
 
     if (speak)
-        announce (T ("Auto-CAF parado. A música continua: os decks são seus."));
+        announce (tr (Txt::AutoCafStopped));
 }
 
 bool AutoCaf::prepareNext()
@@ -280,7 +280,7 @@ void AutoCaf::update()
     if (preloaded < 0 && current + 1 >= playlist.size() && finished)
     {
         stop (false);
-        announce (T ("Auto-CAF terminou a lista."), false);
+        announce (tr (Txt::AutoCafFinished), false);
     }
 }
 
@@ -302,7 +302,7 @@ juce::String AutoCaf::describeRemaining()
     };
 
     if (! running)
-        return T ("Função Off");
+        return tr (Txt::FunctionOff);
 
     // Tocando: o que falta da faixa atual + as proximas, descontando as transicoes.
     const double fade = (double) Settings::autoCafFadeSeconds();
@@ -318,20 +318,20 @@ juce::String AutoCaf::describeRemaining()
     total -= fade * after;
 
     juce::String s;
-    s << T ("Tocando: ") << nowPlaying;
+    s << tr (Txt::AutoCafPlaying, nowPlaying);
 
     if (current >= 0)
-        s << T (", faixa ") << (current + 1) << T (" de ") << playlist.size();
+        s << tr (Txt::AutoCafTrackOf, current + 1, playlist.size());
 
     s << ". ";
 
     if (unknown > 0)
-        s << T ("Ainda calculando a duração da lista.");
+        s << tr (Txt::AutoCafCalculating);
     else
-        s << T ("Faltam ") << durationForSpeech (juce::jmax (0.0, total)) << T (" para o fim da lista.");
+        s << tr (Txt::AutoCafRemaining, durationForSpeech (juce::jmax (0.0, total)));
 
     if (Settings::autoCafRepeat())
-        s << T (" Lista em Loop.");
+        s << tr (Txt::AutoCafLoop);
 
     return s;
 }

@@ -1,6 +1,7 @@
 #include "AudioFormats.h"
 #include "MainComponent.h"
 #include "KeyModes.h"
+#include "Lang.h"
 #include "SlowLog.h"
 #include "Speech.h"
 #include "Dialogs.h"
@@ -55,8 +56,8 @@ namespace
             message.setColour (juce::Label::textColourId, Brasil::azul);
             addAndMakeVisible (message);
 
-            yesButton.setButtonText ("Sim");
-            noButton.setButtonText (T ("Não"));
+            yesButton.setButtonText (tr (Txt::Yes));
+            noButton.setButtonText (tr (Txt::No));
             yesButton.onClick = [this] { answer (true); };
             noButton.onClick  = [this] { answer (false); };
 
@@ -157,7 +158,7 @@ MainComponent::MainComponent()
             if (autoCaf.isRunning())
             {
                 autoCaf.stop (false);
-                announce ("Auto-CAF Off", false);
+                announce (tr (Txt::AutoCafOff), false);
             }
         };
 
@@ -169,14 +170,14 @@ MainComponent::MainComponent()
     addAndMakeVisible (mixerPanel);
     addAndMakeVisible (deckB);
 
-    helpButton.setButtonText (T ("Ajuda"));
-    helpButton.setHelpText (T ("Atalho: F1"));
+    helpButton.setButtonText (tr (Txt::HelpButton));
+    helpButton.setHelpText (tr (Txt::HelpButtonHint));
     helpButton.onClick = [this] { showHelp(); };
     addAndMakeVisible (helpButton);
 
     // Audio (F2) e Auto-CAF (F4) ficam dentro do Config.
-    configButton.setButtonText ("Config");
-    configButton.setHelpText (T ("Configurações: Biblioteca, Auto-CAF, Sampler, Efeitos, Controladora, Mappers, Aparência, Áudio e Avançado. Atalho: F3"));
+    configButton.setButtonText (tr (Txt::ConfigButton));
+    configButton.setHelpText (tr (Txt::ConfigButtonHint));
     configButton.onClick = [this] { showConfig(); };
     addAndMakeVisible (configButton);
 
@@ -271,20 +272,20 @@ void MainComponent::activateWindowAndFocus (bool firstTime)
             if (safe == nullptr)
                 return;
 
-            juce::String welcome = T ("Pista aberta!");
+            juce::String welcome = tr (Txt::Welcome);
 
             // Controladora ja ligada ao abrir: o aviso vem junto com a saudacao.
             if (safe->controller != nullptr && safe->controller->connectedName().isNotEmpty())
-                welcome << " " << safe->controller->connectedName() << T (" conectada.");
+                welcome << tr (Txt::WelcomeController, safe->controller->connectedName());
 
             if (! isNvdaConnected())
-                welcome << T (" Aviso: ligação direta com o NVDA não encontrada.");
+                welcome << tr (Txt::WelcomeNoNvda);
 
             // Placa com saida de fone, mas master e fones no mesmo par: o fone fica mudo.
             if (auto* device = safe->deviceManager.getCurrentAudioDevice())
                 if (device->getActiveOutputChannels().countNumberOfSetBits() >= 4
                     && Settings::masterPair() == Settings::phonesPair())
-                    welcome << T (" Atenção: fones desligados, estão no mesmo par do master. Ajuste no Config, seção Áudio.");
+                    welcome << tr (Txt::WelcomePhonesSamePair);
 
             announce (welcome, false);
         });
@@ -836,10 +837,10 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
             if (autoCaf.isRunning())
             {
                 autoCaf.stop (false);
-                announce ("Auto-CAF Off");
+                announce (tr (Txt::AutoCafOff));
             }
             else
-                announce (T ("Função Off"));
+                announce (tr (Txt::FunctionOff));
         }
         else
             return false;       // F4 sozinho fica livre para o futuro (o Auto-CAF esta no Config, F3)
@@ -902,7 +903,7 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         if (! sampler.hasSound (slot))
         {
             if (! mods.isShiftDown())
-                announce (Sampler::slotName (slot) + T (" vazio"));
+                announce (tr (Txt::SlotEmpty, Sampler::slotName (slot)));
         }
         else if (! keyPadDown[(size_t) pad])      // a tecla segurada se repete: so o primeiro toque vale
         {
@@ -975,7 +976,7 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         silenceSpeech();     // o NVDA nao fica falando "espaço" a cada batida
 
         if (tapDeck < 0)
-            announce (T ("Nenhum deck tocando. O tap acerta o BPM da música que está tocando"));
+            announce (tr (Txt::TapNoDeck));
         else
             (tapDeck == 0 ? deckA : deckB).tap();
 
@@ -1083,11 +1084,11 @@ bool MainComponent::handleModeKey (int key, const juce::ModifierKeys& mods)
         case C::samplerGroupVolume: announce (sampler.nudgeGroupVolume (cmd.param, (int) cmd.amount)); break;
         case C::samplerOutput:
             if (! hasPhonesOutput())
-                announce (T ("Sem saída de fone: o sampler fica nas caixas"));
+                announce (tr (Txt::NoPhonesSampler));
             else
             {
                 samplerPhonesOnly.store (! samplerPhonesOnly.load());
-                announce (samplerPhonesOnly.load() ? T ("Sampler só no fone") : T ("Sampler no master e no fone"));
+                announce (tr (samplerPhonesOnly.load() ? Txt::SamplerPhonesOnly : Txt::SamplerMasterAndPhones));
             }
             break;
         case C::volumeNudge: mixerPanel.nudgeVolume (cmd.deck, cmd.amount * volumeStep); break;
@@ -1096,7 +1097,7 @@ bool MainComponent::handleModeKey (int key, const juce::ModifierKeys& mods)
             // Mesma curva do knob master da controladora (posicao ao quadrado).
             const double knob = juce::jlimit (0.0, 1.0, std::sqrt ((double) masterVolume.load()) + cmd.amount * volumeStep / 100.0);
             masterVolume.store ((float) (knob * knob));
-            announce (T ("Master ") + juce::String (juce::roundToInt (knob * 100.0)) + "%");
+            announce (tr (Txt::MasterValue, juce::roundToInt (knob * 100.0)));
             break;
         }
         case C::tempoNudge:  deck.nudgeTempo (cmd.amount * tempoStep); break;
@@ -1121,7 +1122,7 @@ bool MainComponent::handleModeKey (int key, const juce::ModifierKeys& mods)
             const int d = playingDeck();
 
             if (d < 0)
-                announce (T ("Nenhum deck tocando"));
+                announce (tr (Txt::NoDeckPlaying));
             else
                 (d == 0 ? deckA : deckB).syncOff();
             break;
@@ -1144,7 +1145,7 @@ void MainComponent::recordStart()
 
     if (rate <= 0.0)
     {
-        announce (T ("O áudio não está rodando. Confira o Config, seção Áudio"));
+        announce (tr (Txt::AudioNotRunning));
         return;
     }
 
@@ -1153,19 +1154,19 @@ void MainComponent::recordStart()
 
     if (! recorder.start (Settings::recordFolder(), rate, wait))
     {
-        announce (T ("Não consegui criar o arquivo da gravação em ") + Settings::recordFolder().getFullPathName());
+        announce (tr (Txt::RecordCantCreate, Settings::recordFolder().getFullPathName()));
         return;
     }
 
     lastRecorderState = recorder.getState();
-    announce (wait ? T ("Gravação aguardando o Play") : T ("Gravando"));
+    announce (tr (wait ? Txt::RecordWaiting : Txt::Recording));
 }
 
 void MainComponent::recordStop()
 {
     if (recorder.getState() == Recorder::State::idle)
     {
-        announce (T ("Nenhuma gravação"));
+        announce (tr (Txt::NoRecording));
         return;
     }
 
@@ -1174,21 +1175,21 @@ void MainComponent::recordStop()
     lastRecorderState = Recorder::State::idle;
 
     if (saved == juce::File())
-        announce (T ("Gravação cancelada: nada foi gravado"));
+        announce (tr (Txt::RecordCancelled));
     else
-        announce (T ("Gravação salva, ") + timeForSpeech (secs));
+        announce (tr (Txt::RecordSaved, timeForSpeech (secs)));
 }
 
 juce::String MainComponent::recordStatus() const
 {
     switch (recorder.getState())
     {
-        case Recorder::State::waiting:   return T ("Gravação aguardando o Play");
-        case Recorder::State::recording: return T ("Gravando, ") + timeForSpeech (recorder.seconds());
+        case Recorder::State::waiting:   return tr (Txt::RecordWaiting);
+        case Recorder::State::recording: return tr (Txt::RecordingFor, timeForSpeech (recorder.seconds()));
         case Recorder::State::idle:      break;
     }
 
-    return T ("Nenhuma gravação");
+    return tr (Txt::NoRecording);
 }
 
 void MainComponent::changeListenerCallback (juce::ChangeBroadcaster*)
@@ -1219,7 +1220,7 @@ void MainComponent::checkPreferredCard()
         // A placa de uma controladora nao precisa de aviso: a controladora ja avisou que foi conectada.
         // Os detalhes (driver, taxa, buffer) ficam no Shift+F2 e na secao Audio.
         if (name.isNotEmpty() && ! AudioMemory::belongsToController (name))
-            announce (T ("Placa ") + name + T (" conectada"), false);
+            announce (tr (Txt::CardConnected, name), false);
     });
 }
 
@@ -1233,8 +1234,8 @@ void MainComponent::timerCallback()
         {
             const double ms = now - lastTimerMs;
             SlowLog::write ("tela parada (a janela nao respondeu)", ms);
-            SlowLog::last() = juce::Time::getCurrentTime().formatted ("%H:%M") + ", "
-                              + juce::String (ms / 1000.0, 1).replaceCharacter ('.', ',') + T (" segundos");
+            SlowLog::last() = tr (Txt::ScreenFrozenAt, juce::Time::getCurrentTime().formatted ("%H:%M"),
+                                  juce::String (ms / 1000.0, 1).replaceCharacter ('.', ','));
         }
 
         lastTimerMs = now;
@@ -1265,7 +1266,7 @@ void MainComponent::timerCallback()
         const auto rs = recorder.getState();
 
         if (lastRecorderState == Recorder::State::waiting && rs == Recorder::State::recording)
-            announce (T ("Gravação começou"), false);
+            announce (tr (Txt::RecordStarted), false);
 
         lastRecorderState = rs;
     }
@@ -1510,10 +1511,10 @@ juce::String MainComponent::headMixText (double value) const
 {
     const int caixas = juce::roundToInt ((value + 1.0) * 50.0);
 
-    if (caixas <= 2)  return T ("Mix do fone: só pré-escuta");
-    if (caixas >= 98) return T ("Mix do fone: só caixas");
+    if (caixas <= 2)  return tr (Txt::HeadMixCueOnly);
+    if (caixas >= 98) return tr (Txt::HeadMixMasterOnly);
 
-    return T ("Mix do fone: pré-escuta ") + juce::String (100 - caixas) + T ("%, caixas ") + juce::String (caixas) + "%";
+    return tr (Txt::HeadMixValue, 100 - caixas, caixas);
 }
 
 void MainComponent::setupController()
@@ -1601,12 +1602,12 @@ void MainComponent::setupController()
     a.setMasterVolume = [this] (double v)
     {
         masterVolume.store ((float) (v * v));     // curva parecida com a de um knob de volume
-        return T ("Master ") + juce::String (juce::roundToInt (v * 100.0)) + "%";
+        return tr (Txt::MasterValue, juce::roundToInt (v * 100.0));
     };
     a.setPhonesVolume = [this] (double v)
     {
         phonesVolume.store ((float) (v * v));
-        return T ("Volume do fone ") + juce::String (juce::roundToInt (v * 100.0)) + "%";
+        return tr (Txt::PhonesVolumeValue, juce::roundToInt (v * 100.0));
     };
 
     a.tap       = [deck] (int d)                       { deck (d).tap(); };
@@ -1643,18 +1644,18 @@ void MainComponent::setupController()
 
 void MainComponent::askToQuit (std::function<void (bool)> answer)
 {
-    openDialog (new ConfirmPanel (T ("Há música tocando. Deseja parar o baile?"), std::move (answer)),
-                T ("Há música tocando. Deseja parar o baile? Sim ou Não"), this);
+    openDialog (new ConfirmPanel (tr (Txt::QuitQuestion), std::move (answer)),
+                tr (Txt::QuitQuestionTitle), this);
 }
 
 void MainComponent::showAutoCaf()
 {
-    juce::String title = "Auto-CAF";
+    juce::String title = tr (Txt::AutoCafTitle);
 
     if (autoCaf.isRunning())
-        title << T (" ligado. Tocando: ") << autoCaf.currentName();
+        title = tr (Txt::AutoCafTitleOn, autoCaf.currentName());
     else if (autoCaf.created)
-        title << T (". Lista pronta com ") << autoCaf.playlist.size() << T (" faixas");
+        title = tr (Txt::AutoCafTitleReady, autoCaf.playlist.size());
 
     showConfig (ConfigPanel::autoCaf, title);
 }
@@ -1681,7 +1682,7 @@ void MainComponent::showLibrary()
         (d == 0 ? deckA : deckB).loadFromLibrary (f);
     });
 
-    openDialog (panel, T ("Biblioteca. ") + library.folder().getFileName() + ". " + library.describeCurrent(), this);
+    openDialog (panel, tr (Txt::LibraryTitle, library.folder().getFileName(), library.describeCurrent()), this);
 }
 
 void MainComponent::showConfig (int section, const juce::String& extra)
@@ -1699,9 +1700,9 @@ void MainComponent::showConfig (int section, const juce::String& extra)
     juce::String title;
 
     if (section == ConfigPanel::library)
-        title = T ("Config. Menu: ") + panel->describeSection (0) + T (". Setas escolhem a seção, Tab vai para os controles");
+        title = tr (Txt::ConfigTitleMenu, panel->describeSection (0));
     else
-        title = T ("Config, ") + panel->describeSection (section) + ". " + extra;
+        title = tr (Txt::ConfigTitleSection, panel->describeSection (section), extra);
 
     openDialog (panel, title, this);
 }
@@ -1744,12 +1745,12 @@ void MainComponent::toggleSmartFader()
 {
     smartFader = ! smartFader;
     smartArmed = false;
-    juce::String s = T ("Smart Fader ") + (smartFader ? "On" : "Off");
+    juce::String s = tr (smartFader ? Txt::SmartFaderOn : Txt::SmartFaderOff);
 
     if (smartFader)
     {
         if (! engineA.getBeats().known() || ! engineB.getBeats().known())
-            s << T (". Funciona quando os dois decks têm BPM");
+            s << tr (Txt::SmartFaderNeedsBpm);
 
         // Ja comeca valendo se o crossfader estiver numa ponta.
         smartFaderFollow ((mixerPanel.getCrossfader() + 1.0) * 0.5);
@@ -1805,12 +1806,12 @@ void MainComponent::reanalyseAll()
 
     if (! a && ! b)
     {
-        announce (T ("Nenhuma faixa carregada"));
+        announce (tr (Txt::NoTrackAnywhere));
         return;
     }
 
     if (a && b)
-        announce (T ("Analisando A e B"));
+        announce (tr (Txt::AnalysingBoth));
 
     // Cada deck fala o seu resultado quando terminar.
     if (a) deckA.reanalyseBpm (false, ! b);

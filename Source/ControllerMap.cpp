@@ -1,3 +1,4 @@
+#include "Lang.h"
 #include "ControllerMap.h"
 #include "Settings.h"
 #include "Speech.h"
@@ -21,81 +22,81 @@ namespace
 
         for (int d = 0; d < 2; ++d)
         {
-            const auto s = "_" + L (d), n = " " + L (d);
+            const auto s = "_" + L (d);
 
-            button ("play" + s,       "Play" + n,                    Act::play, d);
-            button ("cue" + s,        "Cue" + n,                     Act::cue, d);
-            button ("cueplay" + s,    T ("Cue e Play") + n,          Act::cuePlay, d);
-            button ("start" + s,      T ("Início da faixa") + n,     Act::toStart, d);
-            button ("backspin" + s,   "Backspin" + n,                Act::backspin, d);
-            button ("load" + s,       T ("Carregar faixa") + n,      Act::load, d);
-            button ("pfl" + s,        T ("Fone, pré-escuta") + n,    Act::pfl, d);
-
-            for (int i = 0; i < 8; ++i)
-                button ("hotcue" + juce::String (i + 1) + s, T ("Hot cue ") + juce::String (i + 1) + n, Act::hotCue, d, i);
+            button ("play" + s,       tr (Txt::MapPlay, L (d)),                    Act::play, d);
+            button ("cue" + s,        tr (Txt::MapCue, L (d)),                     Act::cue, d);
+            button ("cueplay" + s,    tr (Txt::MapCueplay, L (d)),          Act::cuePlay, d);
+            button ("start" + s,      tr (Txt::MapStart, L (d)),     Act::toStart, d);
+            button ("backspin" + s,   tr (Txt::MapBackspin, L (d)),                Act::backspin, d);
+            button ("load" + s,       tr (Txt::MapLoad, L (d)),      Act::load, d);
+            button ("pfl" + s,        tr (Txt::MapPfl, L (d)),    Act::pfl, d);
 
             for (int i = 0; i < 8; ++i)
-                button ("hotcueclear" + juce::String (i + 1) + s, T ("Apagar hot cue ") + juce::String (i + 1) + n, Act::hotCueClear, d, i);
+                button ("hotcue" + juce::String (i + 1) + s, tr (Txt::MapHotcue, i + 1, L (d)), Act::hotCue, d, i);
 
-            button ("hotcuedelete" + s, T ("Modo apagar hot cue") + n, Act::hotCueDeleteMode, d);
-            button ("loopin" + s,     "Loop In" + n,                 Act::loopIn, d);
-            button ("loopout" + s,    "Loop Out" + n,                Act::loopOut, d);
-            button ("reloop" + s,     "Reloop ou Exit" + n,          Act::reloop, d);
-            button ("loophalf" + s,   T ("Loop pela metade") + n,    Act::loopHalf, d);
-            button ("loopdouble" + s, T ("Loop em dobro") + n,       Act::loopDouble, d);
-            button ("fxfilter" + s,   T ("Filtro LP liga e desliga") + n, Act::effect, d, 0);
-            button ("fxecho" + s,     T ("Eco liga e desliga") + n,  Act::effect, d, 1);
-            button ("fxreverb" + s,   T ("Reverb liga e desliga") + n, Act::effect, d, 2);
-            button ("fxhighpass" + s, T ("Filtro HP liga e desliga") + n, Act::effect, d, 3);
-            button ("fxflanger" + s,  T ("Flanger liga e desliga") + n, Act::effect, d, 4);
-            button ("fxphaser" + s,   T ("Phaser liga e desliga") + n, Act::effect, d, 5);
-            button ("fxloopout" + s,  T ("Loop Out (loop de 1 batida e o som some)") + n, Act::effect, d, 6);
-            button ("seekback" + s,   T ("Voltar 5 segundos") + n,   Act::seekBack, d);
-            button ("seekfwd" + s,    T ("Avançar 5 segundos") + n,  Act::seekForward, d);
-            button ("benddown" + s,   T ("Frear um pouco") + n,      Act::bendDown, d);
-            button ("tap" + s,        "Tap" + n,                     Act::tap, d);
-            button ("sync" + s,       "Sync" + n,                    Act::sync, d);
-            button ("temporeset" + s, T ("Tempo no original") + n,   Act::tempoReset, d);
-            button ("unload" + s,     T ("Tirar a faixa do deck") + n, Act::unload, d);
-            button ("reanalyse" + s,  T ("Analisar o BPM de novo") + n, Act::reanalyse, d);
-            button ("clone" + s,      T ("Copiar a faixa do outro deck") + n, Act::cloneDeck, d);
-            button ("metronome" + s,  T ("Metrônomo") + n,           Act::metronome, d);
-            button ("bpmhalf" + s,    T ("BPM pela metade") + n,     Act::bpmHalf, d);
-            button ("bpmdouble" + s,  T ("BPM em dobro") + n,        Act::bpmDouble, d);
-            button ("gridearly" + s,  T ("Grid mais cedo") + n,      Act::gridNudge, d, -1);
-            button ("gridlate" + s,   T ("Grid mais tarde") + n,     Act::gridNudge, d, 1);
-            button ("bendup" + s,     T ("Acelerar um pouco") + n,   Act::bendUp, d);
+            for (int i = 0; i < 8; ++i)
+                button ("hotcueclear" + juce::String (i + 1) + s, tr (Txt::MapHotcueclear, i + 1, L (d)), Act::hotCueClear, d, i);
 
-            fader ("volume" + s,      "Volume" + n,                  Act::volume, d);
-            fader ("tempo" + s,       "Tempo" + n,                   Act::tempo, d);
-            fader ("eqhigh" + s,      "Agudo" + n,                   Act::eq, d, 0);
-            fader ("eqmid" + s,       T ("Médio") + n,               Act::eq, d, 1);
-            fader ("eqlow" + s,       "Grave" + n,                   Act::eq, d, 2);
-            fader ("filter" + s,      T ("Knob de filtro") + n,      Act::filter, d);
-            fader ("trim" + s,        "Trim" + n,                    Act::trim, d);
-            encoder ("jog" + s,       "Jog" + n,                     Act::jog, d);
+            button ("hotcuedelete" + s, tr (Txt::MapHotcuedelete, L (d)), Act::hotCueDeleteMode, d);
+            button ("loopin" + s,     tr (Txt::MapLoopin, L (d)),                 Act::loopIn, d);
+            button ("loopout" + s,    tr (Txt::MapLoopout, L (d)),                Act::loopOut, d);
+            button ("reloop" + s,     tr (Txt::MapReloop, L (d)),          Act::reloop, d);
+            button ("loophalf" + s,   tr (Txt::MapLoophalf, L (d)),    Act::loopHalf, d);
+            button ("loopdouble" + s, tr (Txt::MapLoopdouble, L (d)),       Act::loopDouble, d);
+            button ("fxfilter" + s,   tr (Txt::MapFxfilter, L (d)), Act::effect, d, 0);
+            button ("fxecho" + s,     tr (Txt::MapFxecho, L (d)),  Act::effect, d, 1);
+            button ("fxreverb" + s,   tr (Txt::MapFxreverb, L (d)), Act::effect, d, 2);
+            button ("fxhighpass" + s, tr (Txt::MapFxhighpass, L (d)), Act::effect, d, 3);
+            button ("fxflanger" + s,  tr (Txt::MapFxflanger, L (d)), Act::effect, d, 4);
+            button ("fxphaser" + s,   tr (Txt::MapFxphaser, L (d)), Act::effect, d, 5);
+            button ("fxloopout" + s,  tr (Txt::MapFxloopout, L (d)), Act::effect, d, 6);
+            button ("seekback" + s,   tr (Txt::MapSeekback, L (d)),   Act::seekBack, d);
+            button ("seekfwd" + s,    tr (Txt::MapSeekfwd, L (d)),  Act::seekForward, d);
+            button ("benddown" + s,   tr (Txt::MapBenddown, L (d)),      Act::bendDown, d);
+            button ("tap" + s,        tr (Txt::MapTap, L (d)),                     Act::tap, d);
+            button ("sync" + s,       tr (Txt::MapSync, L (d)),                    Act::sync, d);
+            button ("temporeset" + s, tr (Txt::MapTemporeset, L (d)),   Act::tempoReset, d);
+            button ("unload" + s,     tr (Txt::MapUnload, L (d)), Act::unload, d);
+            button ("reanalyse" + s,  tr (Txt::MapReanalyse, L (d)), Act::reanalyse, d);
+            button ("clone" + s,      tr (Txt::MapClone, L (d)), Act::cloneDeck, d);
+            button ("metronome" + s,  tr (Txt::MapMetronome, L (d)),           Act::metronome, d);
+            button ("bpmhalf" + s,    tr (Txt::MapBpmhalf, L (d)),     Act::bpmHalf, d);
+            button ("bpmdouble" + s,  tr (Txt::MapBpmdouble, L (d)),        Act::bpmDouble, d);
+            button ("gridearly" + s,  tr (Txt::MapGridearly, L (d)),      Act::gridNudge, d, -1);
+            button ("gridlate" + s,   tr (Txt::MapGridlate, L (d)),     Act::gridNudge, d, 1);
+            button ("bendup" + s,     tr (Txt::MapBendup, L (d)),   Act::bendUp, d);
+
+            fader ("volume" + s,      tr (Txt::MapVolume, L (d)),                  Act::volume, d);
+            fader ("tempo" + s,       tr (Txt::MapTempo, L (d)),                   Act::tempo, d);
+            fader ("eqhigh" + s,      tr (Txt::MapEqhigh, L (d)),                   Act::eq, d, 0);
+            fader ("eqmid" + s,       tr (Txt::MapEqmid, L (d)),               Act::eq, d, 1);
+            fader ("eqlow" + s,       tr (Txt::MapEqlow, L (d)),                   Act::eq, d, 2);
+            fader ("filter" + s,      tr (Txt::MapFilter, L (d)),      Act::filter, d);
+            fader ("trim" + s,        tr (Txt::MapTrim, L (d)),                    Act::trim, d);
+            encoder ("jog" + s,       tr (Txt::MapJog, L (d)),                     Act::jog, d);
         }
 
-        fader ("crossfader",          "Crossfader",                  Act::crossfader, 0);
-        button ("smartfader",         T ("Smart Fader liga e desliga"), Act::smartFader, 0);
-        fader ("headmix",             "Mix do fone",                 Act::headMix, 0);
-        fader ("mastervolume",        "Volume master",               Act::masterVolume, 0);
-        fader ("phonesvolume",        "Volume do fone",              Act::phonesVolume, 0);
-        encoder ("browse",            T ("Biblioteca, girar"),       Act::browse, 0);
-        button ("browseenter",        T ("Biblioteca, entrar na pasta"), Act::browseEnter, 0);
-        button ("browseup",           T ("Biblioteca, voltar uma pasta"), Act::browseUp, 0);
+        fader ("crossfader",          tr (Txt::MapCrossfader),                  Act::crossfader, 0);
+        button ("smartfader",         tr (Txt::MapSmartfader), Act::smartFader, 0);
+        fader ("headmix",             tr (Txt::MapHeadmix),                 Act::headMix, 0);
+        fader ("mastervolume",        tr (Txt::MapMastervolume),               Act::masterVolume, 0);
+        fader ("phonesvolume",        tr (Txt::MapPhonesvolume),              Act::phonesVolume, 0);
+        encoder ("browse",            tr (Txt::MapBrowse),       Act::browse, 0);
+        button ("browseenter",        tr (Txt::MapBrowseenter), Act::browseEnter, 0);
+        button ("browseup",           tr (Txt::MapBrowseup), Act::browseUp, 0);
 
         for (int i = 0; i < 8; ++i)
-            button ("sample" + juce::String (i + 1), T ("Sampler, pad ") + juce::String (i + 1), Act::sample, 0, i);
+            button ("sample" + juce::String (i + 1), tr (Txt::MapSample, i + 1), Act::sample, 0, i);
 
-        button ("samplerpagenext",    T ("Sampler, próxima página"),  Act::samplerPage, 0, 1);
-        button ("samplerpageprev",    T ("Sampler, página anterior"), Act::samplerPage, 0, -1);
-        button ("samplerpitchdown",   T ("Sampler, baixar o tom"),    Act::samplerPitch, 0, -1);
-        button ("samplerpitchup",     T ("Sampler, subir o tom"),     Act::samplerPitch, 0, 1);
-        button ("samplerpitchreset",  T ("Sampler, tom original"),    Act::samplerPitch, 0, 0);
-        button ("samplervolumedown",  T ("Sampler, diminuir o volume"), Act::samplerVolume, 0, -1);
-        button ("samplervolumeup",    T ("Sampler, aumentar o volume"), Act::samplerVolume, 0, 1);
-        button ("effectsoff",         T ("Desligar todos os efeitos"), Act::effectsOff, 0);
+        button ("samplerpagenext",    tr (Txt::MapSamplerpagenext),  Act::samplerPage, 0, 1);
+        button ("samplerpageprev",    tr (Txt::MapSamplerpageprev), Act::samplerPage, 0, -1);
+        button ("samplerpitchdown",   tr (Txt::MapSamplerpitchdown),    Act::samplerPitch, 0, -1);
+        button ("samplerpitchup",     tr (Txt::MapSamplerpitchup),     Act::samplerPitch, 0, 1);
+        button ("samplerpitchreset",  tr (Txt::MapSamplerpitchreset),    Act::samplerPitch, 0, 0);
+        button ("samplervolumedown",  tr (Txt::MapSamplervolumedown), Act::samplerVolume, 0, -1);
+        button ("samplervolumeup",    tr (Txt::MapSamplervolumeup), Act::samplerVolume, 0, 1);
+        button ("effectsoff",         tr (Txt::MapEffectsoff), Act::effectsOff, 0);
         return v;
     }
 
@@ -373,6 +374,6 @@ juce::String describeMidi (int status, int data1)
 {
     const int type = status & 0xF0;
     const int channel = (status & 0x0F) + 1;
-    return (type == 0xB0 ? T ("controle ") : T ("nota ")) + juce::String (data1) + T (", canal ") + juce::String (channel);
+    return tr (type == 0xB0 ? Txt::MidiControl : Txt::MidiNote, data1, channel);
 }
 }

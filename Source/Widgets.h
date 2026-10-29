@@ -2,6 +2,7 @@
 
 #include <JuceHeader.h>
 #include "Speech.h"
+#include "Lang.h"
 
 namespace cafdj
 {
@@ -63,10 +64,10 @@ namespace cafdj
         juce::String describe() const
         {
             juce::String s;
-            s << getTitle() << ": " << (getText().isNotEmpty() ? getText() : T ("nenhuma opção"));
+            s << getTitle() << ": " << (getText().isNotEmpty() ? getText() : tr (Txt::NoOption));
 
             if (index >= 0)
-                s << ", " << (index + 1) << T (" de ") << items.size();
+                s << tr (Txt::ItemOf, index + 1, items.size());
 
             return s;
         }
@@ -84,7 +85,7 @@ namespace cafdj
 
             if ((mods.isAltDown() && (up || down)) || code == juce::KeyPress::F4Key || code == juce::KeyPress::returnKey)
             {
-                announce (describe() + T (". Use as setas para cima e para baixo para escolher."));
+                announce (describe() + tr (Txt::UseArrows));
                 return true;
             }
 
@@ -232,7 +233,7 @@ namespace cafdj
         void clicked() override
         {
             juce::ToggleButton::clicked();
-            announce (getToggleState() ? T ("Marcado") : T ("Desmarcado"));
+            announce (tr (getToggleState() ? Txt::Checked : Txt::Unchecked));
         }
     };
 

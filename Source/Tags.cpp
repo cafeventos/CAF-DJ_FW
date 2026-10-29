@@ -1,5 +1,6 @@
 #include "Tags.h"
 #include "Speech.h"
+#include "Lang.h"
 
 namespace cafdj::Tags
 {
@@ -199,10 +200,10 @@ namespace
 
     // --- Tons ---
     // Nomes usuais de cada tom (Re bemol maior, mas Do sustenido menor; Sol sustenido menor...).
-    const char* const majorNames[12] = { "Dó", "Ré bemol", "Ré", "Mi bemol", "Mi", "Fá",
-                                         "Fá sustenido", "Sol", "Lá bemol", "Lá", "Si bemol", "Si" };
-    const char* const minorNames[12] = { "Dó", "Dó sustenido", "Ré", "Mi bemol", "Mi", "Fá",
-                                         "Fá sustenido", "Sol", "Sol sustenido", "Lá", "Si bemol", "Si" };
+    const Txt majorNames[12] = { Txt::NoteC, Txt::NoteDFlat, Txt::NoteD, Txt::NoteEFlat, Txt::NoteE, Txt::NoteF,
+                                 Txt::NoteFSharp, Txt::NoteG, Txt::NoteAFlat, Txt::NoteA, Txt::NoteBFlat, Txt::NoteB };
+    const Txt minorNames[12] = { Txt::NoteC, Txt::NoteCSharp, Txt::NoteD, Txt::NoteEFlat, Txt::NoteE, Txt::NoteF,
+                                 Txt::NoteFSharp, Txt::NoteG, Txt::NoteGSharp, Txt::NoteA, Txt::NoteBFlat, Txt::NoteB };
     // Roda Camelot: numero de cada tom (indice = nota, 0 = Do).
     const int camelotMajor[12] = { 8, 3, 10, 5, 12, 7, 2, 9, 4, 11, 6, 1 };
     const int camelotMinor[12] = { 5, 12, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10 };
@@ -295,6 +296,6 @@ juce::String keyForSpeech (const juce::String& key)
         return {};
 
     const int camelot = (minor ? camelotMinor : camelotMajor)[note];
-    return T ((minor ? minorNames : majorNames)[note]) + (minor ? T (" menor, ") : T (" maior, ")) + juce::String (camelot) + (minor ? "A" : "B");
+    return tr (minor ? Txt::KeyMinor : Txt::KeyMajor, tr ((minor ? minorNames : majorNames)[note]), juce::String (camelot) + (minor ? "A" : "B"));
 }
 }

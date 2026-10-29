@@ -1,5 +1,6 @@
 #include "WaveformView.h"
 #include "Speech.h"
+#include "Lang.h"
 #include "Theme.h"
 
 namespace cafdj
@@ -36,7 +37,7 @@ void WaveformView::paint (juce::Graphics& g)
     {
         g.setColour (colours.wave.withAlpha (0.6f));
         g.setFont (juce::FontOptions (16.0f));
-        g.drawText (T ("Forma de onda"), getLocalBounds(), juce::Justification::centred);
+        g.drawText (tr (Txt::WaveformScreen), getLocalBounds(), juce::Justification::centred);
         return;
     }
 

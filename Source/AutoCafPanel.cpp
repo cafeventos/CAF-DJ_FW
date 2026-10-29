@@ -2,6 +2,7 @@
 #include "Dialogs.h"
 #include "Settings.h"
 #include "Speech.h"
+#include "Lang.h"
 #include "Theme.h"
 
 namespace cafdj
@@ -9,7 +10,7 @@ namespace cafdj
 AutoCafPanel::AutoCafPanel (AutoCaf& autoCaf, bool openExplorerNow)
     : ac (autoCaf)
 {
-    setTitle ("Auto-CAF");
+    setTitle (tr (Txt::AutoCafTitle));
     setFocusContainerType (FocusContainerType::keyboardFocusContainer);
 
     statusLabel.setFont (juce::FontOptions (18.0f, juce::Font::bold));
@@ -17,33 +18,33 @@ AutoCafPanel::AutoCafPanel (AutoCaf& autoCaf, bool openExplorerNow)
     statusLabel.setJustificationType (juce::Justification::centredLeft);
     addAndMakeVisible (statusLabel);
 
-    list.setTitle (T ("Faixas do Auto-CAF"));
+    list.setTitle (tr (Txt::AutoCafListName));
     list.setRowHeight (30);
     list.setColour (juce::ListBox::backgroundColourId, Brasil::branco);
     list.setColour (juce::ListBox::outlineColourId, Brasil::azul);
     list.setOutlineThickness (1);
     addAndMakeVisible (list);
 
-    addButton.setButtonText ("Adicionar");
-    addButton.setHelpText (T ("Abre o Explorer. Dá para escolher várias faixas de uma vez com Ctrl ou Shift."));
+    addButton.setButtonText (tr (Txt::AddButton));
+    addButton.setHelpText (tr (Txt::AddHint));
     addButton.onClick = [this] { addTracks(); };
 
-    removeButton.setButtonText ("Remover");
-    removeButton.setHelpText (T ("Remove a faixa escolhida na lista. Atalho na lista: Delete"));
+    removeButton.setButtonText (tr (Txt::RemoveButton));
+    removeButton.setHelpText (tr (Txt::RemoveHint));
     removeButton.onClick = [this] { removeSelected(); };
 
     mainButton.onClick = [this] { mainAction(); };
 
     // Aleatorio: comeca como esta na guia Auto-CAF do Config, e vale para esta lista.
-    shuffleBox.setButtonText (T ("Aleatório"));
+    shuffleBox.setButtonText (tr (Txt::ShuffleBox));
     shuffleBox.setToggleState (ac.shuffle, juce::dontSendNotification);
     shuffleBox.onClick = [this] { ac.shuffle = shuffleBox.getToggleState(); };
     addAndMakeVisible (shuffleBox);
 
-    clearButton.setButtonText (T ("Limpar lista"));
+    clearButton.setButtonText (tr (Txt::ClearButton));
     clearButton.onClick = [this] { clearList(); };
 
-    closeButton.setButtonText (T ("Aplicar"));
+    closeButton.setButtonText (tr (Txt::Apply));
     closeButton.onClick = [this] { closeParentDialog (*this); };
 
     // Ordem do Tab: lista, Adicionar, Remover, Aleatorio, Criar (ou Play), Limpar lista, Aplicar.
@@ -98,17 +99,16 @@ void AutoCafPanel::updateUi()
     const int count = ac.playlist.size();
 
     if (ac.isRunning())
-        statusLabel.setText (T ("Tocando: ") + ac.currentName(), juce::dontSendNotification);
+        statusLabel.setText (tr (Txt::ListStatusPlaying, ac.currentName()), juce::dontSendNotification);
     else
-        statusLabel.setText (count == 0 ? T ("Lista vazia")
-                                        : juce::String (count) + (count == 1 ? T (" faixa na lista") : T (" faixas na lista")),
+        statusLabel.setText (count == 0 ? tr (Txt::ListEmpty)
+                                        : (count == 1 ? tr (Txt::OneTrackInList) : tr (Txt::TracksInList, count)),
                              juce::dontSendNotification);
 
-    mainButton.setButtonText (! ac.created ? T ("Criar")
-                              : ac.isRunning() ? T ("Parar Auto-CAF") : T ("Play"));
-    mainButton.setHelpText (! ac.created ? T ("Fecha esta janela com a lista pronta")
-                            : ac.isRunning() ? T ("Para a mixagem automática; a música continua")
-                                             : T ("Começa a mixagem automática da lista"));
+    mainButton.setButtonText (tr (! ac.created ? Txt::CreateButton
+                                  : ac.isRunning() ? Txt::StopButton : Txt::PlayButtonAuto));
+    mainButton.setHelpText (tr (! ac.created ? Txt::CreateHint
+                                : ac.isRunning() ? Txt::StopHint : Txt::PlayHintAuto));
 
     list.updateContent();
     list.repaint();
@@ -124,13 +124,8 @@ juce::String AutoCafPanel::getNameForRow (int row)
     if (! juce::isPositiveAndBelow (row, ac.playlist.size()))
         return {};
 
-    juce::String s;
-    s << (row + 1) << ". " << ac.playlist[row].getFileNameWithoutExtension();
-
-    if (ac.isRunning() && row == ac.currentTrack())
-        s << T (", tocando");
-
-    return s;
+    return tr (ac.isRunning() && row == ac.currentTrack() ? Txt::RowPlaying : Txt::RowTrack,
+               row + 1, ac.playlist[row].getFileNameWithoutExtension());
 }
 
 void AutoCafPanel::paintListBoxItem (int row, juce::Graphics& g, int width, int height, bool selected)
@@ -153,7 +148,7 @@ void AutoCafPanel::paintListBoxItem (int row, juce::Graphics& g, int width, int 
 void AutoCafPanel::speakRow (int row)
 {
     if (ac.playlist.isEmpty())
-        announce (T ("Lista vazia"));
+        announce (tr (Txt::ListEmpty));
     else if (juce::isPositiveAndBelow (row, ac.playlist.size()))
         announce (getNameForRow (row));
 }
@@ -202,7 +197,7 @@ void AutoCafPanel::addTracks()
     // Abre na ultima pasta usada (opcao da guia Auto-CAF) ou na pasta padrao das musicas.
     const auto startFolder = Settings::autoCafRememberFolder() ? Settings::autoCafLastFolder() : Settings::musicFolder();
 
-    chooser = std::make_unique<juce::FileChooser> (T ("Auto-CAF: escolha as faixas"), startFolder,
+    chooser = std::make_unique<juce::FileChooser> (tr (Txt::ChooseTracksTitle), startFolder,
                                                    "*.mp3;*.wav;*.flac;*.ogg;*.aif;*.aiff;*.m4a;*.aac;*.mp4;*.wma");
 
     chooser->launchAsync (juce::FileBrowserComponent::openMode
@@ -234,13 +229,12 @@ void AutoCafPanel::addTracks()
 
         if (added == 0)
         {
-            announce (safe->ac.playlist.isEmpty() ? T ("Nenhuma faixa adicionada. A lista está vazia.")
-                                                  : T ("Nenhuma faixa adicionada."));
+            announce (tr (safe->ac.playlist.isEmpty() ? Txt::NoneAddedEmpty : Txt::NoneAdded));
             return;
         }
 
-        announce ((added == 1 ? T ("1 faixa adicionada") : juce::String (added) + T (" faixas adicionadas"))
-                      + T (". Total: ") + juce::String (safe->ac.playlist.size()) + ".");
+        announce (added == 1 ? tr (Txt::OneAdded, safe->ac.playlist.size())
+                             : tr (Txt::ManyAdded, added, safe->ac.playlist.size()));
 
         // Proximo passo natural: Criar (primeira vez) ou Play.
         safe->mainButton.grabKeyboardFocus();
@@ -251,7 +245,7 @@ void AutoCafPanel::removeSelected()
 {
     if (ac.isRunning())
     {
-        announce (T ("Pare o Auto-CAF para remover faixas."));
+        announce (tr (Txt::StopToRemove));
         return;
     }
 
@@ -259,7 +253,7 @@ void AutoCafPanel::removeSelected()
 
     if (! juce::isPositiveAndBelow (row, ac.playlist.size()))
     {
-        announce (ac.playlist.isEmpty() ? T ("Lista vazia") : T ("Escolha uma faixa na lista primeiro."));
+        announce (tr (ac.playlist.isEmpty() ? Txt::ListEmpty : Txt::ChooseTrackFirst));
         return;
     }
 
@@ -275,7 +269,7 @@ void AutoCafPanel::removeSelected()
             list.selectRow (juce::jmin (row, ac.playlist.size() - 1));
     }
 
-    announce (T ("Removida: ") + name + T (". Restam ") + juce::String (ac.playlist.size()) + ".");
+    announce (tr (Txt::Removed, name, ac.playlist.size()));
 }
 
 void AutoCafPanel::mainAction()
@@ -284,13 +278,12 @@ void AutoCafPanel::mainAction()
     {
         if (ac.playlist.isEmpty())
         {
-            announce (T ("Adicione faixas antes de criar a lista."));
+            announce (tr (Txt::AddBeforeCreate));
             return;
         }
 
         ac.created = true;
-        announce (T ("Lista do Auto-CAF criada com ") + juce::String (ac.playlist.size())
-                  + T (" faixas. Abra o Auto-CAF de novo para tocar."));
+        announce (tr (Txt::ListCreated, ac.playlist.size()));
         closeParentDialog (*this);
         return;
     }
@@ -312,14 +305,14 @@ void AutoCafPanel::clearList()
 {
     if (ac.isRunning())
     {
-        announce (T ("Pare o Auto-CAF para limpar a lista."));
+        announce (tr (Txt::StopToClear));
         return;
     }
 
     ac.playlist.clear();
     ac.created = false;
     updateUi();
-    announce (T ("Lista limpa."));
+    announce (tr (Txt::ListCleared));
 }
 
 //==============================================================================

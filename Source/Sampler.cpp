@@ -1,5 +1,6 @@
 #include "AudioFormats.h"
 #include "Sampler.h"
+#include "Lang.h"
 #include "Settings.h"
 #include "Speech.h"
 #include "SoundTouch.h"
@@ -162,7 +163,7 @@ void Sampler::setGroupChoke (int g, Choke c)          { Settings::setSamplerGrou
 juce::String Sampler::groupName (int g)
 {
     const int first = juce::jlimit (0, groups - 1, g) * 4 + 1;
-    return T ("Grupo ") + juce::String (g + 1) + T (" (pads ") + juce::String (first) + T (" a ") + juce::String (first + 3) + ")";
+    return tr (Txt::GroupName, g + 1, first, first + 3);
 }
 
 bool Sampler::chokeOf (const juce::File& f)   { return nameSet (Settings::samplerChokes()).count (f.getFileName().toLowerCase()) > 0; }
@@ -191,7 +192,7 @@ juce::String Sampler::nudgeGroupVolume (int g, int direction)
     const float v = juce::jlimit (0.0f, 1.0f, std::round (groupVolumes[(size_t) g].load() * 10.0f + (float) direction) / 10.0f);
     groupVolumes[(size_t) g].store (v);
     Settings::setSamplerGroupVolume (g, v);
-    return T ("Grupo ") + juce::String (g + 1) + ", " + juce::String (juce::roundToInt (v * 100.0f)) + "%";
+    return tr (Txt::GroupVolume, g + 1, juce::roundToInt (v * 100.0f));
 }
 bool Sampler::quantize()                  { return Settings::samplerQuantize(); }
 void Sampler::setQuantize (bool on)       { Settings::setSamplerQuantize (on); }
@@ -328,7 +329,7 @@ void Sampler::chooseSlot (const juce::File& f, int slot)
 
 juce::String Sampler::slotName (int slot)
 {
-    return T ("Página ") + juce::String (slot / pageSize + 1) + ", pad " + juce::String (slot % pageSize + 1);
+    return tr (Txt::SlotName, slot / pageSize + 1, slot % pageSize + 1);
 }
 
 //==============================================================================
@@ -737,8 +738,7 @@ juce::String Sampler::changePage (int direction)
     currentPage.store (p);
 
     const int n = soundsOnPage (p);
-    return T ("Sampler, página ") + juce::String (p + 1) + ": "
-           + (n == 0 ? T ("vazia") : (n == 1 ? T ("1 som") : juce::String (n) + T (" sons")));
+    return tr (Txt::SamplerPage, p + 1, n == 0 ? tr (Txt::PageEmpty) : (n == 1 ? tr (Txt::OneSound) : tr (Txt::ManySounds, n)));
 }
 
 juce::String Sampler::pitchText() const
@@ -746,10 +746,9 @@ juce::String Sampler::pitchText() const
     const int s = semitones.load();
 
     if (s == 0)
-        return T ("Tom do sampler original");
+        return tr (Txt::PitchOriginal);
 
-    return T ("Tom do sampler ") + (s > 0 ? "+" : "") + juce::String (s)
-           + (std::abs (s) == 1 ? T (" semitom") : T (" semitons"));
+    return tr (std::abs (s) == 1 ? Txt::PitchSemitone : Txt::PitchSemitones, (s > 0 ? "+" : "") + juce::String (s));
 }
 
 juce::String Sampler::nudgePitch (int direction)
@@ -768,7 +767,7 @@ juce::String Sampler::nudgeVolume (int direction)
 {
     const float v = juce::jlimit (0.0f, 1.0f, std::round (volume.load() * 10.0f + (float) direction) / 10.0f);
     volume.store (v);
-    return T ("Volume do sampler ") + juce::String (juce::roundToInt (v * 100.0f)) + "%";
+    return tr (Txt::SamplerVolume, juce::roundToInt (v * 100.0f));
 }
 
 //==============================================================================

@@ -1,4 +1,5 @@
 #include "Library.h"
+#include "Lang.h"
 #include "Dialogs.h"
 #include "Settings.h"
 #include "Theme.h"
@@ -64,7 +65,7 @@ juce::String LibraryBrowser::describeCurrent()
     ensureScanned();
 
     if (entries.isEmpty())
-        return T ("Pasta vazia: ") + dir.getFileName();
+        return tr (Txt::EmptyFolder, dir.getFileName());
 
     return nameOf (current);
 }
@@ -97,24 +98,19 @@ juce::String LibraryBrowser::enter()
     const auto f = entries[current];
 
     if (! f.isDirectory())
-        return T ("Faixa: ") + f.getFileNameWithoutExtension() + T (". Load A ou Load B para carregar");
+        return tr (Txt::TrackChosen, f.getFileNameWithoutExtension());
 
     scan (f);
     changed();
 
-    juce::String s = f.getFileName() + ", ";
-
     if (entries.isEmpty())
-        s << T ("vazia");
-    else
-    {
-        if (Settings::speakFolderCount())
-            s << entries.size() << (entries.size() == 1 ? T (" item. ") : T (" itens. "));
+        return tr (Txt::FolderEmptyShort, f.getFileName());
 
-        s << nameOf (0);
-    }
+    if (! Settings::speakFolderCount())
+        return tr (Txt::FolderFirst, f.getFileName(), nameOf (0));
 
-    return s;
+    return entries.size() == 1 ? tr (Txt::FolderOneItem, f.getFileName(), nameOf (0))
+                               : tr (Txt::FolderItems, f.getFileName(), entries.size(), nameOf (0));
 }
 
 juce::String LibraryBrowser::up()
@@ -122,12 +118,12 @@ juce::String LibraryBrowser::up()
     ensureScanned();
 
     if (dir == root || ! dir.isAChildOf (root))
-        return T ("Já está na pasta principal. ") + describeCurrent();
+        return tr (Txt::AlreadyTop, describeCurrent());
 
     const auto from = dir;
     scan (dir.getParentDirectory(), from);
     changed();
-    return T ("Voltou para ") + dir.getFileName() + ". " + describeCurrent();
+    return tr (Txt::WentBackTo, dir.getFileName(), describeCurrent());
 }
 
 juce::File LibraryBrowser::selectedTrack()
@@ -144,33 +140,33 @@ juce::File LibraryBrowser::selectedTrack()
 LibraryPanel::LibraryPanel (LibraryBrowser& b, std::function<void (int, const juce::File&)> loadToDeck)
     : browser (b), loadCallback (std::move (loadToDeck))
 {
-    setTitle (T ("Biblioteca"));
+    setTitle (tr (Txt::LibraryName));
     setFocusContainerType (FocusContainerType::keyboardFocusContainer);
 
     folderLabel.setFont (juce::FontOptions (18.0f, juce::Font::bold));
     folderLabel.setColour (juce::Label::textColourId, Brasil::azul);
     addAndMakeVisible (folderLabel);
 
-    list.setTitle (T ("Músicas"));
+    list.setTitle (tr (Txt::MusicList));
     list.setRowHeight (30);
     list.setColour (juce::ListBox::backgroundColourId, Brasil::branco);
     list.setColour (juce::ListBox::outlineColourId, Brasil::azul);
     list.setOutlineThickness (1);
     addAndMakeVisible (list);
 
-    loadAButton.setButtonText (T ("Carregar no Deck A"));
-    loadAButton.setHelpText (T ("Atalho: Ctrl+L"));
+    loadAButton.setButtonText (tr (Txt::LoadIntoA));
+    loadAButton.setHelpText (tr (Txt::ShortcutOnly, "Ctrl+L"));
     loadAButton.onClick = [this] { load (0); };
 
-    loadBButton.setButtonText (T ("Carregar no Deck B"));
-    loadBButton.setHelpText (T ("Atalho: Alt+L"));
+    loadBButton.setButtonText (tr (Txt::LoadIntoB));
+    loadBButton.setHelpText (tr (Txt::ShortcutOnly, "Alt+L"));
     loadBButton.onClick = [this] { load (1); };
 
-    upButton.setButtonText (T ("Pasta acima"));
-    upButton.setHelpText (T ("Atalho: Backspace"));
+    upButton.setButtonText (tr (Txt::FolderUp));
+    upButton.setHelpText (tr (Txt::ShortcutOnly, "Backspace"));
     upButton.onClick = [this] { goUp(); };
 
-    closeButton.setButtonText (T ("Aplicar"));
+    closeButton.setButtonText (tr (Txt::Apply));
     closeButton.onClick = [this] { closeParentDialog (*this); };
 
     int order = 1;
@@ -267,7 +263,7 @@ void LibraryPanel::load (int deck)
 
     if (track == juce::File())
     {
-        announce (T ("Escolha uma faixa na lista primeiro."));
+        announce (tr (Txt::ChooseTrackFirst));
         return;
     }
 

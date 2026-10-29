@@ -7,6 +7,7 @@
 #include "Settings.h"
 #include "Platform.h"
 #include "Speech.h"
+#include "Lang.h"
 
 namespace cafdj
 {
@@ -54,9 +55,7 @@ namespace cafdj
 
                 // A janela do outro CAF-DJ vem para a frente; o NVDA fala ela, e depois o aviso.
                 juce::Thread::sleep (other == 1 ? 500 : 0);
-                announce (other == 1 ? T ("O CAF-DJ já está aberto.")
-                                     : T ("O CAF-DJ anterior ainda está fechando. Espere alguns segundos e abra de novo. "
-                                          "Se não abrir, feche o CAF-DJ pelo Gerenciador de Tarefas."),
+                announce (tr (other == 1 ? Txt::AlreadyOpen : Txt::PreviousStillClosing),
                           other != 1);
                 juce::Thread::sleep (300);
                 setApplicationReturnValue (0);

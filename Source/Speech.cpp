@@ -1,4 +1,5 @@
 #include "Speech.h"
+#include "Lang.h"
 
 namespace cafdj
 {
@@ -121,12 +122,12 @@ juce::String timeForSpeech (double seconds)
     const int m = total / 60;
     const int s = total % 60;
 
-    juce::String secs = juce::String (s) + (s == 1 ? T (" segundo") : T (" segundos"));
+    const auto secs = tr (s == 1 ? Txt::SecondOne : Txt::SecondsMany, s);
 
     if (m == 0)
         return secs;
 
-    return juce::String (m) + (m == 1 ? T (" minuto e ") : T (" minutos e ")) + secs;
+    return tr (Txt::TimeAnd, tr (m == 1 ? Txt::MinuteOne : Txt::MinutesMany, m), secs);
 }
 
 juce::String durationForSpeech (double seconds)
@@ -139,13 +140,13 @@ juce::String durationForSpeech (double seconds)
     const int h = total / 3600;
     const int m = (total % 3600) / 60;
 
-    juce::String mins = juce::String (m) + (m == 1 ? T (" minuto") : T (" minutos"));
+    const auto mins = tr (m == 1 ? Txt::MinuteOne : Txt::MinutesMany, m);
 
     if (h == 0)
         return mins;
 
-    juce::String hours = juce::String (h) + (h == 1 ? T (" hora") : T (" horas"));
-    return m == 0 ? hours : hours + T (" e ") + mins;
+    const auto hours = tr (h == 1 ? Txt::HourOne : Txt::HoursMany, h);
+    return m == 0 ? hours : tr (Txt::TimeAnd, hours, mins);
 }
 
 juce::String timeShort (double seconds)

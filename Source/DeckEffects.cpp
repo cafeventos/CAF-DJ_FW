@@ -1,4 +1,5 @@
 #include "DeckEffects.h"
+#include "Lang.h"
 #include "Speech.h"
 
 namespace cafdj
@@ -37,13 +38,13 @@ juce::String DeckEffects::nameOf (Effect e)
 {
     switch (e)
     {
-        case filter:     return T ("Filtro LP");
-        case echo:       return T ("Eco");
-        case reverb:     return T ("Reverb");
-        case highPass:   return T ("Filtro HP");
-        case flanger:    return T ("Flanger");
-        case phaser:     return T ("Phaser");
-        case loopOut:    return T ("Loop Out");
+        case filter:     return tr (Txt::FxFilterLP);
+        case echo:       return tr (Txt::FxEcho);
+        case reverb:     return tr (Txt::FxReverb);
+        case highPass:   return tr (Txt::FxFilterHP);
+        case flanger:    return tr (Txt::FxFlanger);
+        case phaser:     return tr (Txt::FxPhaser);
+        case loopOut:    return tr (Txt::FxLoopOut);
         case numEffects: break;
     }
 
@@ -54,9 +55,9 @@ juce::String DeckEffects::nameOf (Band b)
 {
     switch (b)
     {
-        case high:     return T ("Agudo");
-        case mid:      return T ("Médio");
-        case low:      return T ("Grave");
+        case high:     return tr (Txt::BandHigh);
+        case mid:      return tr (Txt::BandMid);
+        case low:      return tr (Txt::BandLow);
         case numBands: break;
     }
 
@@ -74,7 +75,7 @@ juce::String DeckEffects::nudgeEchoTime (int direction)
             nearest = i;
 
     echoMs.store (echoSteps[juce::jlimit (0, numEchoSteps - 1, nearest + direction)]);
-    return juce::String (echoMs.load()) + T (" milissegundos");
+    return tr (Txt::EchoTime, echoMs.load());
 }
 
 bool DeckEffects::toggle (Effect e)
@@ -136,7 +137,7 @@ juce::String DeckEffects::eqText (Band b) const
     const float db = eqDb[b].load();
 
     if (db <= killDb + 1.0f)
-        return T ("corte");
+        return tr (Txt::EqCut);
 
     const int rounded = juce::roundToInt (db);
 
@@ -172,9 +173,9 @@ juce::String DeckEffects::setFilterKnob (double value)
     sweep.store (v);
 
     if (std::abs (v) < 1.0e-6f)
-        return T ("centro");
+        return tr (Txt::FilterCentre);
 
-    return (v < 0 ? T ("esquerda ") : T ("direita ")) + juce::String (juce::roundToInt (std::abs (v) * 100.0f)) + "%";
+    return tr (v < 0 ? Txt::FilterLeft : Txt::FilterRight, juce::roundToInt (std::abs (v) * 100.0f));
 }
 
 //==============================================================================

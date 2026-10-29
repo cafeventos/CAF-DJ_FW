@@ -62,7 +62,7 @@ namespace cafdj
         class EntryList : public juce::ListBox
         {
         public:
-            explicit EntryList (LibraryPanel& o) : juce::ListBox (T ("Músicas"), &o), owner (o) {}
+            explicit EntryList (LibraryPanel& o) : juce::ListBox (tr (Txt::MusicList), &o), owner (o) {}
             bool keyPressed (const juce::KeyPress&) override;
             void focusGained (FocusChangeType) override;
         private:

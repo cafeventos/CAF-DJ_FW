@@ -2,6 +2,7 @@
 #include "Widgets.h"
 #include "Settings.h"
 #include "Speech.h"
+#include "Lang.h"
 
 namespace cafdj
 {
@@ -13,17 +14,17 @@ MixerPanel::MixerPanel (DeckEngine& engineA, DeckEngine& engineB, const AudioMet
     addAndMakeVisible (avatar);
     addAndMakeVisible (clock);
 
-    setTitle ("Mixer");
+    setTitle (tr (Txt::MixerTitle));
     setFocusContainerType (FocusContainerType::focusContainer);
 
-    titleLabel.setText ("MIXER", juce::dontSendNotification);
+    titleLabel.setText (tr (Txt::MixerTitle).toUpperCase(), juce::dontSendNotification);
     titleLabel.setFont (juce::FontOptions (26.0f, juce::Font::bold));
     titleLabel.setJustificationType (juce::Justification::centred);
     addAndMakeVisible (titleLabel);
 
     auto setupVolume = [this] (juce::Slider& s, juce::Label& label, const juce::String& letter, const juce::String& keys)
     {
-        label.setText (T ("Volume ") + letter, juce::dontSendNotification);
+        label.setText (tr (Txt::VolumeName, letter), juce::dontSendNotification);
         label.setJustificationType (juce::Justification::centred);
         addAndMakeVisible (label);
 
@@ -32,21 +33,21 @@ MixerPanel::MixerPanel (DeckEngine& engineA, DeckEngine& engineB, const AudioMet
         s.setRange (0.0, 100.0, 1.0);
         s.setValue (80.0, juce::dontSendNotification);
         s.textFromValueFunction = [] (double v) { return juce::String (juce::roundToInt (v)) + "%"; };
-        s.setTitle (T ("Volume ") + letter);
-        s.setHelpText (T ("Setas para cima e para baixo. Atalho: ") + keys);
+        s.setTitle (tr (Txt::VolumeName, letter));
+        s.setHelpText (tr (Txt::VolumeHint, keys));
         s.updateText();
         addAndMakeVisible (s);
     };
 
-    setupVolume (volumeA, volumeALabel, "A", T ("modo Volume, Ctrl+1 e Ctrl+2"));
-    setupVolume (volumeB, volumeBLabel, "B", T ("modo Volume, Alt+1 e Alt+2"));
+    setupVolume (volumeA, volumeALabel, "A", tr (Txt::VolumeKeysA));
+    setupVolume (volumeB, volumeBLabel, "B", tr (Txt::VolumeKeysB));
 
     volumeA.onValueChange = [this] { a.setVolume ((float) (volumeA.getValue() / 100.0)); };
     volumeB.onValueChange = [this] { b.setVolume ((float) (volumeB.getValue() / 100.0)); };
     a.setVolume (0.8f);
     b.setVolume (0.8f);
 
-    crossfaderLabel.setText ("Crossfader", juce::dontSendNotification);
+    crossfaderLabel.setText (tr (Txt::CrossfaderName), juce::dontSendNotification);
     crossfaderLabel.setJustificationType (juce::Justification::centred);
     addAndMakeVisible (crossfaderLabel);
 
@@ -58,12 +59,12 @@ MixerPanel::MixerPanel (DeckEngine& engineA, DeckEngine& engineB, const AudioMet
     crossfader.textFromValueFunction = [] (double v)
     {
         if (std::abs (v) < 0.001)
-            return T ("Centro");
+            return tr (Txt::CrossfaderCentre);
 
-        return (v < 0 ? T ("Lado A ") : T ("Lado B ")) + juce::String (juce::roundToInt (std::abs (v) * 100.0)) + "%";
+        return tr (v < 0 ? Txt::CrossfaderSideA : Txt::CrossfaderSideB, juce::roundToInt (std::abs (v) * 100.0));
     };
-    crossfader.setTitle ("Crossfader");
-    crossfader.setHelpText (T ("Atalho: G para o lado A, H para o lado B, C centraliza"));
+    crossfader.setTitle (tr (Txt::CrossfaderName));
+    crossfader.setHelpText (tr (Txt::CrossfaderHint));
     crossfader.onValueChange = [this] { applyCrossfader(); };
     crossfader.updateText();
     addAndMakeVisible (crossfader);
@@ -117,26 +118,26 @@ void MixerPanel::nudgeVolume (int deck, double delta)
 {
     auto& s = volume (deck);
     setSliderQuietly (s, s.getValue() + delta);
-    announce (T ("Volume ") + (deck == 0 ? "A " : "B ") + volumeText (deck));
+    announce (tr (Txt::VolumeValue, deck == 0 ? "A" : "B", volumeText (deck)));
 }
 
 void MixerPanel::nudgeCrossfader (double delta)
 {
     setSliderQuietly (crossfader, crossfader.getValue() + delta);
-    announce (T ("Crossfader ") + crossfaderText());
+    announce (tr (Txt::CrossfaderValue, crossfaderText()));
 }
 
 juce::String MixerPanel::setVolumeFromController (int deck, double percent)
 {
     auto& s = volume (deck);
     setSliderQuietly (s, percent);
-    return T ("Volume ") + (deck == 0 ? "A " : "B ") + volumeText (deck);
+    return tr (Txt::VolumeValue, deck == 0 ? "A" : "B", volumeText (deck));
 }
 
 juce::String MixerPanel::setCrossfaderFromController (double value)
 {
     setCrossfaderSilently (value);
-    return T ("Crossfader ") + crossfaderText();
+    return tr (Txt::CrossfaderValue, crossfaderText());
 }
 
 void MixerPanel::setCrossfaderSilently (double value)
@@ -147,7 +148,7 @@ void MixerPanel::setCrossfaderSilently (double value)
 void MixerPanel::centreCrossfader()
 {
     setSliderQuietly (crossfader, 0.0);
-    announce (T ("Crossfader no centro"));
+    announce (tr (Txt::CrossfaderCentred));
 }
 
 juce::String MixerPanel::volumeText (int deck)

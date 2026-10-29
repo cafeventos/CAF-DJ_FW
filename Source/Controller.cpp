@@ -2,6 +2,8 @@
 #include "SlowLog.h"
 #include "Settings.h"
 #include "Speech.h"
+#include "Lang.h"
+#include "DeckEffects.h"
 
 namespace cafdj
 {
@@ -18,7 +20,8 @@ namespace
 
     // Mesma ordem do DeckEffects::Effect.
     constexpr int numFx = 7;
-    const char* const fxNames[numFx] = { "Filtro LP", "Eco", "Reverb", "Filtro HP", "Flanger", "Phaser", "Loop Out" };
+    /** Nome do efeito na ordem do Beat FX (a mesma do DeckEffects). */
+    juce::String fxName (int i)         { return DeckEffects::nameOf ((DeckEffects::Effect) juce::jlimit (0, numFx - 1, i)); }
 
     // Pads dos dois decks: status 0x97 (Deck A) e 0x99 (Deck B); com SHIFT, 0x98 e 0x9A.
     constexpr int padStatus[2] = { 0x97, 0x99 };
@@ -164,7 +167,7 @@ void ControllerHub::scanDevices()
         sendKeepAlive();
 
         if (! silentConnect)
-            announce (T ("Controladora DDJ-FLX4 conectada"), false);
+            announce (tr (Txt::FlxConnected), false);
 
         if (act.controllerConnected)
             act.controllerConnected();
@@ -200,7 +203,7 @@ void ControllerHub::disconnect (bool speak)
     output.reset();
 
     if (speak && connectedDevice.isNotEmpty())
-        announce (T ("Controladora desconectada"), false);
+        announce (tr (Txt::ControllerDisconnected), false);
 
     connectedDevice.clear();
 }
@@ -676,7 +679,7 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
             for (int d : beatFxDecks())
                 act.setEffectDepth (d, fxSelected, depth);
 
-        say ("fxlevel", juce::String::fromUTF8 ("Nível do ") + fxNames[fxSelected] + " " + juce::String (juce::roundToInt (depth * 100.0f)) + "%");
+        say ("fxlevel", tr (Txt::EffectLevel, fxName (fxSelected), juce::roundToInt (depth * 100.0f)));
         return;
     }
 
@@ -788,13 +791,13 @@ void ControllerHub::handlePadMode (int deck, int note)
     send (0x90 + deck, note, 0x7F);
     const int previousMode = padMode[deck];
     juce::ignoreUnused (previousMode);
-    const juce::String L = ", " + deckLetter (deck);
+    const juce::String L = deckLetter (deck);
 
     switch (note)
     {
-        case 0x1B: announce ("Hot Cue" + L); break;
-        case 0x20: announce ("Beat Jump" + L); break;
-        case 0x6D: announce ("Beat Loop" + L); break;
+        case 0x1B: announce (tr (Txt::PadModeHotCue, L)); break;
+        case 0x20: announce (tr (Txt::PadModeBeatJump, L)); break;
+        case 0x6D: announce (tr (Txt::PadModeBeatLoop, L)); break;
 
         case 0x22:
         {
@@ -809,14 +812,14 @@ void ControllerHub::handlePadMode (int deck, int note)
             samplerLoaded = true;
 
             if (n == 0)
-                announce ("Sampler" + L + juce::String::fromUTF8 (", nenhum som na pasta Samples"));
+                announce (tr (Txt::SamplerNoSounds, L));
             else if (act.samplerControl)
                 announce (act.samplerControl (0, 0));
             break;
         }
 
         default:
-            announce (juce::String::fromUTF8 ("Modo ainda não disponível no CAF-DJ") + L);
+            announce (tr (Txt::PadModeNotAvailable, L));
             break;
     }
 
@@ -845,7 +848,7 @@ void ControllerHub::handlePad (int deck, int note, bool shifted)
 
         // O que o pad faz depende do modo (Config, secao Sampler). Shift + pad so para no modo Stutter.
         if (! shifted && act.hasSample && ! act.hasSample (slot))
-            announce ((act.samplerPadName ? act.samplerPadName (slot) : "Pad " + juce::String (slot + 1)) + " vazio");
+            announce (tr (Txt::SlotEmpty, act.samplerPadName ? act.samplerPadName (slot) : tr (Txt::PadNumber, slot + 1)));
         else if (act.sampler)
             act.sampler (slot, shifted);
     }
@@ -867,19 +870,19 @@ juce::Array<int> ControllerHub::beatFxDecks() const
 juce::String ControllerHub::beatFxTarget() const
 {
     const auto decks = beatFxDecks();
-    return decks.size() == 2 ? juce::String ("A e B") : deckLetter (decks[0]);
+    return decks.size() == 2 ? tr (Txt::BothDecks) : deckLetter (decks[0]);
 }
 
 void ControllerHub::handleBeatFx (int status, int note, int value)
 {
     // A chave CH SELECT manda a posicao tambem ao conectar: guarda sempre, mesmo no silencio inicial.
-    if (status == 0x94 && note == 0x10) { fxCh1 = value == 0x7F; say ("fxch", "Beat FX " + beatFxTarget()); return; }
-    if (status == 0x95 && note == 0x11) { fxCh2 = value == 0x7F; say ("fxch", "Beat FX " + beatFxTarget()); return; }
+    if (status == 0x94 && note == 0x10) { fxCh1 = value == 0x7F; say ("fxch", tr (Txt::BeatFxChannel, beatFxTarget())); return; }
+    if (status == 0x95 && note == 0x11) { fxCh2 = value == 0x7F; say ("fxch", tr (Txt::BeatFxChannel, beatFxTarget())); return; }
 
     if (value == 0 || nowMs() < quietUntil)
         return;
 
-    const juce::String fxName = fxNames[fxSelected];
+    const juce::String selectedName = fxName (fxSelected);
 
     switch (note)
     {
@@ -888,7 +891,7 @@ void ControllerHub::handleBeatFx (int status, int note, int value)
         {
             fxSelected = (fxSelected + (note == 0x63 ? 1 : numFx - 1)) % numFx;
             const bool on = act.isEffectOn && act.isEffectOn (beatFxDecks()[0], fxSelected);
-            announce (juce::String ("Beat FX: ") + fxNames[fxSelected] + (on ? ", On" : ", Off"));
+            announce (tr (on ? Txt::BeatFxSelectOn : Txt::BeatFxSelectOff, fxName (fxSelected)));
             break;
         }
 
@@ -908,7 +911,7 @@ void ControllerHub::handleBeatFx (int status, int note, int value)
 
             if (fxSelected != 1 || ! act.nudgeEchoTime)
             {
-                announce (juce::String::fromUTF8 ("BEAT muda o tempo do Eco"));
+                announce (tr (Txt::BeatChangesEcho));
                 break;
             }
 
@@ -917,7 +920,7 @@ void ControllerHub::handleBeatFx (int status, int note, int value)
             for (int d : beatFxDecks())
                 text = act.nudgeEchoTime (d, note == 0x4B ? 1 : -1);
 
-            announce ("Eco " + text);
+            announce (tr (Txt::EchoValue, text));
             break;
         }
 
@@ -932,7 +935,7 @@ void ControllerHub::handleBeatFx (int status, int note, int value)
             for (int d : decks)
                 act.setEffect (d, fxSelected, on);
 
-            announce (fxName + ", " + beatFxTarget() + (on ? ", On" : ", Off"));
+            announce (tr (on ? Txt::EffectOn : Txt::EffectOff, selectedName, beatFxTarget()));
             break;
         }
 
@@ -943,7 +946,7 @@ void ControllerHub::handleBeatFx (int status, int note, int value)
                     for (int fx = 0; fx < numFx; ++fx)
                         act.setEffect (d, fx, false);
 
-            announce (juce::String ("Efeitos Off"));
+            announce (tr (Txt::EffectsAllOff));
             break;
         }
 
@@ -1332,7 +1335,7 @@ void ControllerHub::openOther (const juce::MidiDeviceInfo& info)
     const bool known = ControllerMap::knownModel (info.name).isNotEmpty();
 
     if (! silentConnect && known)
-        announce (T ("Controladora ") + dev->model + T (" conectada"), false);
+        announce (tr (Txt::ControllerConnectedName, dev->model), false);
 
     updateOtherLights (*dev, true);
     others.push_back (std::move (dev));
@@ -1355,7 +1358,7 @@ void ControllerHub::closeOther (OtherDevice& dev, bool speak)
             dev.output->sendMessageNow (juce::MidiMessage ((juce::uint8) l.status, (juce::uint8) l.data1, (juce::uint8) 0));
 
     if (speak && ControllerMap::knownModel (dev.name).isNotEmpty())
-        announce (T ("Controladora ") + dev.model + T (" desconectada"), false);
+        announce (tr (Txt::ControllerDisconnectedName, dev.model), false);
 
     dev.input.reset();
     dev.output.reset();
@@ -1477,7 +1480,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
 
             case Act::hotCueDeleteMode:
                 st.deleteMode[d] = ! st.deleteMode[d];
-                announce (st.deleteMode[d] ? T ("Apagar hot cue, ") + L + T (". Aperte o hot cue") : T ("Apagar Off, ") + L);
+                announce (tr (st.deleteMode[d] ? Txt::DeleteModeOn : Txt::DeleteModeOff, L));
                 break;
 
             case Act::loopIn:       if (act.loopIn) act.loopIn (d); break;
@@ -1492,7 +1495,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                 {
                     const bool on = ! act.isEffectOn (d, e.param);
                     act.setEffect (d, e.param, on);
-                    announce (juce::String (fxNames[juce::jlimit (0, numFx - 1, e.param)]) + ", " + L + (on ? ", On" : ", Off"));
+                    announce (tr (on ? Txt::EffectOn : Txt::EffectOff, fxName (e.param), L));
                 }
                 break;
 
@@ -1506,7 +1509,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                     for (int dd = 0; dd < 2; ++dd)
                         for (int fx = 0; fx < numFx; ++fx)
                             act.setEffect (dd, fx, false);
-                announce ("Efeitos Off");
+                announce (tr (Txt::EffectsAllOff));
                 break;
 
             case Act::eqKill:
@@ -1538,15 +1541,15 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
 
             case Act::sample:
                 if (act.hasSample && ! act.hasSample (e.param))
-                    announce ((act.samplerPadName ? act.samplerPadName (e.param) : "Pad " + juce::String (e.param + 1)) + " vazio");
+                    announce (tr (Txt::SlotEmpty, act.samplerPadName ? act.samplerPadName (e.param) : tr (Txt::PadNumber, e.param + 1)));
                 else if (act.sampler)
                     act.sampler (e.param, false);
                 break;
 
             case Act::notAvailable:
             {
-                const char* what[3] = { "Sync", "Trava de tom", "Fim da faixa" };
-                announce (juce::String (what[juce::jlimit (0, 2, e.param)]) + T (": ainda não disponível no CAF-DJ"));
+                const Txt what[3] = { Txt::NotAvailableSync, Txt::NotAvailableKeyLock, Txt::NotAvailableEnd };
+                announce (tr (what[juce::jlimit (0, 2, e.param)]));
                 break;
             }
 
@@ -1598,12 +1601,11 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             case Act::effectDepth:
                 st.depth[d] = juce::jlimit (0.0, 1.0, st.depth[d] + delta / 50.0);
                 if (act.setEffectDepth) act.setEffectDepth (d, e.param, (float) st.depth[d]);
-                say ("depth" + L, juce::String::fromUTF8 ("Nível do ") + fxNames[e.param] + ", " + L + " "
-                                      + juce::String (juce::roundToInt (st.depth[d] * 100.0)) + "%");
+                say ("depth" + L, tr (Txt::EffectLevelDeck, fxName (e.param), L, juce::roundToInt (st.depth[d] * 100.0)));
                 break;
 
             case Act::echoTime:
-                if (act.nudgeEchoTime) say ("echo" + L, "Eco " + L + ", " + act.nudgeEchoTime (d, delta > 0 ? 1 : -1));
+                if (act.nudgeEchoTime) say ("echo" + L, tr (Txt::EchoDeckValue, L, act.nudgeEchoTime (d, delta > 0 ? 1 : -1)));
                 break;
 
             default: break;
@@ -1661,7 +1663,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
         case Act::trim:         if (act.setTrim) say ("trim" + L, act.setTrim (d, v)); break;
         case Act::effectDepth:
             if (act.setEffectDepth) act.setEffectDepth (d, e.param, (float) v);
-            say ("depth" + L, juce::String::fromUTF8 ("Nível do ") + fxNames[e.param] + ", " + L + " " + juce::String (juce::roundToInt (v * 100.0)) + "%");
+            say ("depth" + L, tr (Txt::EffectLevelDeck, fxName (e.param), L, juce::roundToInt (v * 100.0)));
             break;
         case Act::crossfader:   if (act.setCrossfader) say ("xf", act.setCrossfader (v * 2.0 - 1.0)); break;
         case Act::headMix:      if (act.setHeadMix) say ("headmix", act.setHeadMix (v * 2.0 - 1.0)); break;
