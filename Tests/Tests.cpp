@@ -1560,13 +1560,21 @@ public:
             expect (Sampler::loopOf (shortFile), "marcar Loop na tela nao valeu para o som escolhido");
             Sampler::setLoop (shortFile, false);
 
-            // Remover nao apaga: o arquivo vai para a pasta Removidos (e nao para a Lixeira).
+            // Remover nao apaga: o arquivo vai para a pasta del_sample (e nao para a Lixeira).
+            // A pasta Removidos das versoes antigas vira a del_sample, com o que ja estava nela.
+            const auto oldFolder = shortFile.getParentDirectory().getChildFile ("Removidos");
+            shortFile.getParentDirectory().getChildFile ("del_sample").deleteRecursively();
+            oldFolder.createDirectory();
+            oldFolder.getChildFile ("antigo.wav").replaceWithText ("x");
+
             for (auto* c : traverser.getAllComponents (&config))
                 if (auto* button = dynamic_cast<juce::Button*> (c); button != nullptr && button->getButtonText() == "Remover" && button->onClick)
                     button->onClick();      // triggerClick seria tratado depois, na fila de mensagens
 
-            const auto kept = shortFile.getParentDirectory().getChildFile ("Removidos").getChildFile (shortFile.getFileName());
-            expect (! shortFile.existsAsFile() && kept.existsAsFile(), "o som removido deveria ficar em Removidos");
+            const auto kept = shortFile.getParentDirectory().getChildFile ("del_sample").getChildFile (shortFile.getFileName());
+            expect (! shortFile.existsAsFile() && kept.existsAsFile(), "o som removido deveria ficar em del_sample");
+            expect (! oldFolder.exists() && kept.getSiblingFile ("antigo.wav").existsAsFile(), "a pasta Removidos virou del_sample");
+            kept.getSiblingFile ("antigo.wav").deleteFile();
             kept.moveFileTo (shortFile);
         }
     }

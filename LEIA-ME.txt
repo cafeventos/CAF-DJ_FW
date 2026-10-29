@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.67 - protótipo
+Versão 0.68 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -481,7 +481,7 @@ F3: tela Config. À esquerda há um menu de seções: Biblioteca, Auto-CAF,
       escolhido (ou Automático, em ordem alfabética). Se outro som estava
       naquele lugar, ele vai para o automático, e o CAF-DJ avisa.
     - Renomear e Remover (tira do sampler sem apagar: o arquivo vai para a
-      pasta Removidos, dentro de Samples). Na lista, Enter renomeia e
+      pasta del_sample, dentro de Samples). Na lista, Enter renomeia e
       Delete remove. Ao renomear: digite o nome e aperte Enter; Esc cancela.
     Não é preciso numerar os nomes: o lugar escolhido fica guardado.
     - Loop e Sync, do som escolhido na lista. Loop: o som repete até você
@@ -574,6 +574,12 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.68:
+- A pasta dos sons removidos do sampler agora se chama del_sample (dentro de
+  Samples), com o mesmo nome em qualquer idioma. A pasta Removidos das
+  versões anteriores vira del_sample sozinha, com tudo o que estava nela, na
+  próxima vez que um som for removido.
 
 Novidades da 0.67:
 - A pasta dos idiomas agora se chama lang, em qualquer idioma: lang\pt-br.txt,

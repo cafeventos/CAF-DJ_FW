@@ -604,12 +604,18 @@ void ConfigPanel::SamplerPage::removeSelected()
         return;
     }
 
-    // Tira o som do sampler sem apagar nada: o arquivo vai para a pasta "Removidos", dentro da pasta
+    // Tira o som do sampler sem apagar nada: o arquivo vai para a pasta "del_sample", dentro da pasta
     // Samples (o sampler nao le essa pasta). Para voltar, use Carregar e escolha o arquivo de la.
     const auto file = files[row];
     auto* sampler = Sampler::current();
     sampler->releaseFiles();
-    const auto removed = file.getParentDirectory().getChildFile ("Removidos");
+    // Nome fixo em qualquer idioma (como a pasta lang). A pasta Removidos das versoes antigas vira a del_sample.
+    const auto removed = file.getParentDirectory().getChildFile ("del_sample");
+    const auto old = file.getParentDirectory().getChildFile ("Removidos");
+
+    if (old.isDirectory() && ! removed.exists())
+        old.moveFileTo (removed);
+
     removed.createDirectory();
     const bool ok = file.moveFileTo (removed.getChildFile (file.getFileName()).getNonexistentSibling());
     sampler->reload();
