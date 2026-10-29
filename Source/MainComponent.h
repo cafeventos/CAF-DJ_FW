@@ -36,6 +36,8 @@ namespace cafdj
         bool keyStateChanged (bool isKeyDown) override;
 
         static juce::String helpText();
+        /** O que o F12 fala (e o relogio da tela mostra): "11:40". */
+        static juce::String clockText (const juce::Time&);
 
         /** Tem algum deck tocando? */
         bool isAnythingPlaying() const      { return engineA.isPlaying() || engineB.isPlaying(); }
@@ -56,6 +58,8 @@ namespace cafdj
         void reanalyseAll();
         void showAutoCaf();
         void showLibrary();
+        /** Ctrl+L / Alt+L: abre o Explorer depois que o DJ solta o Ctrl ou o Alt (no maximo 1,5 s). */
+        void chooseFileWhenKeysReleased (DeckPanel& deck, int triesLeft = 50);
         void loadFromLibrary (int deck);
         void activateWindowAndFocus (bool firstTime);
         static juce::File settingsFile();

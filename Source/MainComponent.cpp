@@ -745,6 +745,30 @@ void MainComponent::releaseResources()
     engineB.output().releaseResources();
 }
 
+juce::String MainComponent::clockText (const juce::Time& t)
+{
+    return t.formatted ("%H:%M");
+}
+
+void MainComponent::chooseFileWhenKeysReleased (DeckPanel& deck, int triesLeft)
+{
+    // O Explorer so abre depois que o DJ solta o Ctrl ou o Alt: soltar o Alt ja dentro da janela
+    // do Explorer liga o menu dela, e o NVDA falava coisas soltas ("esquerda") antes da lista.
+    const auto held = juce::ModifierKeys::getCurrentModifiersRealtime();
+
+    if (triesLeft > 0 && (held.isAltDown() || held.isCtrlDown()))
+    {
+        juce::Timer::callAfterDelay (30, [safe = juce::Component::SafePointer<MainComponent> (this), d = &deck, triesLeft]
+        {
+            if (safe != nullptr)
+                safe->chooseFileWhenKeysReleased (*d, triesLeft - 1);
+        });
+        return;
+    }
+
+    deck.chooseFile();
+}
+
 bool MainComponent::keyPressed (const juce::KeyPress& key)
 {
     const auto mods = key.getModifiers();
@@ -793,6 +817,11 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         else
             changeKeyMode (mods.isShiftDown() ? -1 : 1);
 
+        return true;
+    }
+    if (key.getKeyCode() == juce::KeyPress::F12Key && ! mods.isAnyModifierKeyDown())
+    {
+        announce (clockText (juce::Time::getCurrentTime()));     // F12: que horas sao
         return true;
     }
     if (key.getKeyCode() == juce::KeyPress::F3Key)  { showConfig();        return true; }
@@ -856,8 +885,11 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     // Carregar faixa, como no MallMuzik: Ctrl+L no Deck A, Alt+L no Deck B.
     if ((code == 'L' || code == 'l') && ! mods.isShiftDown())
     {
-        if (mods.isCtrlDown() && ! mods.isAltDown())  { deckA.chooseFile(); return true; }
-        if (mods.isAltDown() && ! mods.isCtrlDown())  { deckB.chooseFile(); return true; }
+        if (mods.isCtrlDown() != mods.isAltDown())
+        {
+            chooseFileWhenKeysReleased (mods.isCtrlDown() ? deckA : deckB);
+            return true;
+        }
     }
 
     // Sampler: Ctrl+1 a Ctrl+8 sao os pads da pagina atual (o que fazem depende do modo).
@@ -999,12 +1031,13 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         // Deck B
         case 'p': deckB.togglePlay();                     return true;
         case 'o': silenceSpeech(); deckB.cue();           return true;
-        case 'l': deckB.announceStatus();                 return true;
+        case 'j': deckB.announceStatus();                 return true;
         case 'k': deckB.speakRemaining();                 return true;     // tempo restante (como o F2 do MallMuzik)
 
-        // BPM falado: A no Deck A, B no Deck B
+        // BPM falado: A no Deck A, L no Deck B (em espelho: A S D na mao esquerda, L K J na direita).
+        // O B ficou livre.
         case 'a': deckA.speakBpm();                       return true;
-        case 'b': deckB.speakBpm();                       return true;
+        case 'l': deckB.speakBpm();                       return true;
 
         // Crossfader
         case 'g': mixerPanel.nudgeCrossfader (-xfaderStep); return true;
@@ -1282,6 +1315,7 @@ juce::String MainComponent::helpText()
         "W: Cue A, como num CDJ. Tocando: volta ao cue e pausa. Pausado: marca o cue onde a faixa está e toca enquanto W estiver apertado; ao soltar, volta e pausa (apertando Q junto, a música continua)\n"
         "D: a faixa e se está tocando ou parada\n"
         "S: quanto falta para a faixa acabar (\"Restando 3 minutos\")\n"
+        "A: o BPM do Deck A\n"
         "Ctrl+H: pré-escuta do Deck A no fone (On / Off)\n"
         "Ctrl+U: tirar o disco do Deck A (só com o deck parado)\n"
         "\n"
@@ -1289,8 +1323,10 @@ juce::String MainComponent::helpText()
         "Alt+L: carregar faixa no Deck B (botão Deck B)\n"
         "P: Play B, tocar ou pausar\n"
         "O: Cue B (igual ao Cue A)\n"
-        "L: a faixa e se está tocando ou parada\n"
+        "J: a faixa e se está tocando ou parada\n"
         "K: quanto falta para a faixa acabar\n"
+        "L: o BPM do Deck B\n"
+        "As teclas do Deck B são o espelho das do Deck A: A, S e D na mão esquerda; L, K e J na direita\n"
         "Alt+H: pré-escuta do Deck B no fone (On / Off)\n"
         "Alt+U: tirar o disco do Deck B (só com o deck parado)\n"
         "\n"
@@ -1317,7 +1353,7 @@ juce::String MainComponent::helpText()
         "\n"
         "BPM, TAP, METRÔNOMO E SYNC\n"
         "Ao carregar, o CAF-DJ descobre o BPM e o grid (onde caem as batidas) da faixa, sem travar nada, e fala o BPM\n"
-        "A: fala o BPM do Deck A. B: fala o BPM do Deck B (o atual e o original, se o tempo foi mudado)\n"
+        "A: fala o BPM do Deck A. L: fala o BPM do Deck B (o atual e o original, se o tempo foi mudado, e o tom)\n"
         "Barra de espaço: tap no deck que está tocando (com os dois tocando, o que mais se ouve). Bata no ritmo, pelo menos 4 vezes: o CAF-DJ acerta o BPM e o grid e liga o metrônomo. Na janela principal, os botões são acionados com Enter\n"
         "Metrônomo: no modo BPM, Ctrl+M (Deck A) e Alt+M (Deck B), On / Off. Toca no fone, no grid da faixa; mais agudo no primeiro tempo do compasso\n"
         "Ctrl+Shift+B: analisa de novo o BPM das faixas carregadas, uma ou as duas (esquece o BPM guardado e o do tap)\n"
@@ -1378,6 +1414,7 @@ juce::String MainComponent::helpText()
         "C: centralizar o crossfader\n"
         "\n"
         "GERAL\n"
+        "F12: fala a hora (\"11:40\"). Na tela, o relógio fica no alto do mixer\n"
         "F1: fala só os atalhos do modo atual. F1 duas vezes seguidas: esta lista completa (o botão Ajuda também abre)\n"
         "Shift+F2: diagnóstico do áudio (se o som picotar, aperte e conte o que ele falou). Fica guardado em diagnostico.txt, na pasta CAF-DJ do AppData\n"
         "F3: tela Config. No menu, setas para cima e para baixo escolhem a seção (Biblioteca, Auto-CAF, Opções do Auto-CAF, Sampler, Efeitos, Controladora, Mappers, Aparência, Gravação, Áudio, Avançado, Sobre) e Tab vai para os controles. Ctrl+Tab também troca de seção\n"

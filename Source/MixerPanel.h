@@ -6,6 +6,45 @@
 
 namespace cafdj
 {
+    /** Relogio da tela (como no Serato e no VirtualDJ), para quem enxerga. Fica fora do NVDA:
+        quem nao enxerga usa o F12. Assim a troca do minuto nao manda nada para o leitor de tela. */
+    class ClockView : public juce::Component, private juce::Timer
+    {
+    public:
+        ClockView()
+        {
+            setAccessible (false);
+            setInterceptsMouseClicks (false, false);
+            startTimer (1000);
+        }
+
+        void paint (juce::Graphics& g) override
+        {
+            g.setColour (juce::Colours::black.withAlpha (0.25f));
+            g.fillRoundedRectangle (getLocalBounds().toFloat(), 8.0f);
+            g.setColour (Brasil::amarelo);
+            g.setFont (juce::FontOptions ((float) juce::jmin (34, getHeight() - 4), juce::Font::bold));
+            g.drawText (shown, getLocalBounds(), juce::Justification::centred, false);
+        }
+
+        /** O texto que esta na tela agora (para os testes). */
+        juce::String text() const               { return shown; }
+
+    private:
+        void timerCallback() override
+        {
+            const auto now = juce::Time::getCurrentTime().formatted ("%H:%M");
+
+            if (now != shown)
+            {
+                shown = now;
+                repaint();
+            }
+        }
+
+        juce::String shown = juce::Time::getCurrentTime().formatted ("%H:%M");
+    };
+
     /** O mixer no meio da tela: volume de cada deck e crossfader. */
     class MixerPanel : public juce::Component
     {
@@ -45,6 +84,7 @@ namespace cafdj
         juce::Label titleLabel, volumeALabel, volumeBLabel, crossfaderLabel;
         juce::Slider volumeA, volumeB, crossfader;
         AvatarView avatar;
+        ClockView clock;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MixerPanel)
     };

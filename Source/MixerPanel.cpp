@@ -11,6 +11,7 @@ MixerPanel::MixerPanel (DeckEngine& engineA, DeckEngine& engineB, const AudioMet
     : a (engineA), b (engineB), avatar (meter)
 {
     addAndMakeVisible (avatar);
+    addAndMakeVisible (clock);
 
     setTitle ("Mixer");
     setFocusContainerType (FocusContainerType::focusContainer);
@@ -176,6 +177,8 @@ void MixerPanel::resized()
     auto area = getLocalBounds().reduced (20);
 
     titleLabel.setBounds (area.removeFromTop (36));
+    clock.setBounds (area.removeFromTop (38).withSizeKeepingCentre (juce::jmin (140, area.getWidth()), 38));
+    area.removeFromTop (4);
     avatar.setBounds (area.removeFromTop (juce::jlimit (90, 160, area.getHeight() / 3)));
     area.removeFromTop (6);
 

@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.60 - protótipo
+Versão 0.61 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -101,6 +101,7 @@ W: Cue A, como num CDJ. Tocando: volta ao cue e pausa. Pausado: marca o cue
    pausa (apertando Q junto, a música continua).
 D: a faixa e se está tocando ou parada
 S: quanto falta para a faixa acabar ("Restando 3 minutos e 20 segundos")
+A: o BPM do Deck A
 Ctrl+H: pré-escuta do Deck A no fone (On / Off)
 Ctrl+U: tirar o disco do Deck A (só com o deck parado)
 Avançar, voltar, tempo e sync ficam nos modos Avanço, BPM e Sync (abaixo).
@@ -109,8 +110,11 @@ DECK B
 Alt+L: carregar faixa no Deck B (botão Deck B)
 P: Play B, tocar ou pausar
 O: Cue B
-L: a faixa e se está tocando ou parada
+J: a faixa e se está tocando ou parada
 K: quanto falta para a faixa acabar ("Restando ...")
+L: o BPM do Deck B
+As teclas do Deck B são o espelho das do Deck A: A, S e D na mão esquerda;
+L, K e J na direita.
 Alt+H: pré-escuta do Deck B no fone (On / Off)
 Alt+U: tirar o disco do Deck B (só com o deck parado)
 
@@ -245,7 +249,7 @@ BPM, TAP, METRÔNOMO, GRID E SYNC
 Ao carregar uma faixa, o CAF-DJ descobre sozinho, sem travar nada, o BPM e o
 grid (onde caem as batidas). Isso fica guardado: na próxima vez, o BPM já
 vem no aviso de carregar.
-A e B: falam o BPM do Deck A e do Deck B (o atual e, se o tempo foi mudado, o
+A e L: falam o BPM do Deck A e do Deck B (o atual e, se o tempo foi mudado, o
     original), e o tom, quando a faixa tem.
 Barra de espaço: tap no deck que está tocando (com os dois tocando, o que
     mais se ouve nas caixas). Bata no ritmo, pelo menos 4 vezes. Quando você parar de bater, o CAF-DJ fala o BPM medido e
@@ -286,7 +290,7 @@ fala o tom: "Deck A carregado: nome. Duração 6 minutos. 126 BPM. Tom Lá
 menor, 8A". O tom vem em português e na roda Camelot (8A, 11B...), a usada
 para mixagem harmônica. Com BPM na tag, a análise só procura onde caem as
 batidas (o grid). A ordem de prioridade é: a sua correção (tap, dobro,
-metade), depois a tag, depois a análise. As teclas A e B também falam o
+metade), depois a tag, depois a análise. As teclas A e L também falam o
 tom. Lê tags ID3 (MP3, e WAV e AIFF com tag ID3) e de FLAC; o tom pode estar
 escrito como "Am", "A min", "8A", "4m" (Open Key) e outros.
 
@@ -450,6 +454,8 @@ H: crossfader para o lado B
 C: centralizar o crossfader
 
 GERAL
+F12: fala a hora ("11:40"). Para quem enxerga, o relógio fica no alto do
+    mixer, em amarelo (como no Serato e no VirtualDJ).
 F1: fala só os atalhos do modo atual ("Efeitos. Ctrl Deck A, Alt Deck B. 1:
     Filtro LP..."). F1 duas vezes seguidas: a lista completa de atalhos.
 F3: tela Config. À esquerda há um menu de seções: Biblioteca, Auto-CAF,
@@ -568,6 +574,19 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.61:
+- Teclas do Deck B em espelho com as do Deck A: A, S e D na mão esquerda
+  (BPM, tempo restante e faixa do A); L, K e J na direita (BPM, tempo
+  restante e faixa do B). O L agora fala o BPM do Deck B, o J fala a faixa e
+  se está tocando, e o B ficou livre para o futuro.
+- F12: fala a hora ("11:40").
+- Relógio na tela, no alto do mixer, em amarelo, para quem enxerga (como no
+  Serato e no VirtualDJ). O NVDA não fala o relógio sozinho a cada minuto:
+  para ouvir a hora, use o F12.
+- Ctrl+L e Alt+L: o Explorer só abre depois que você solta o Ctrl ou o Alt.
+  Soltar o Alt já dentro do Explorer ligava o menu dele, e o NVDA falava
+  palavras soltas, como "esquerda", antes da lista.
 
 Novidades da 0.60:
 - Um CAF-DJ só por vez. Abrindo o CAF-DJ com outro já aberto (de qualquer

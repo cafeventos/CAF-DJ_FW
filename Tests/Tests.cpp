@@ -921,6 +921,17 @@ public:
             return std::make_pair (a.getMasterGain() / 0.8f, b.getMasterGain() / 0.8f);
         };
 
+        // Foto do mixer, com o relogio (so quando pedido: CAFDJ_FOTO=pasta).
+        if (auto foto = juce::SystemStats::getEnvironmentVariable ("CAFDJ_FOTO", {}); foto.isNotEmpty())
+        {
+            mixer.setSize (320, 640);
+            auto img = mixer.createComponentSnapshot (mixer.getLocalBounds(), true, 1.0f);
+            juce::File out (foto + "/mixer.png");
+            out.deleteFile();
+            juce::FileOutputStream os (out);
+            juce::PNGImageFormat().writeImageToStream (img, os);
+        }
+
         Settings::setCrossfaderCurve (1);     // Completa
         mixer.reapplyCrossfaderCurve();
         expect (std::abs (gains (0.0).first - 1.0f) < 0.01f && std::abs (gains (0.0).second - 1.0f) < 0.01f, "Completa: centro");
@@ -2750,6 +2761,17 @@ public:
                 expect (spoken()[0].startsWith ("128 BPM"), "A: " + spoken()[0]);
                 expectEquals (spoken()[1], juce::String ("jog_tom. Parado"));
                 expect (spoken()[2].startsWith ("Restando 6 segundos"), "S: " + spoken()[2]);
+            }
+
+            beginTest ("Teclas do Deck B em espelho (L BPM, K restante, J faixa) e F12 a hora");
+            {
+                const auto help = MainComponent::helpText();
+                expect (help.contains ("J: a faixa e se est") && help.contains ("L: o BPM do Deck B")
+                        && help.contains ("K: quanto falta"), "a ajuda mostra J, K e L do Deck B");
+                expect (! help.contains ("B: fala o BPM") && ! help.contains ("L: a faixa"), "a ajuda nao tem mais o B e o L antigos");
+                expect (help.contains ("F12: fala a hora"), "a ajuda mostra o F12");
+                expectEquals (MainComponent::clockText (juce::Time (2026, 9, 29, 9, 5)), juce::String ("09:05"));
+                expectEquals (MainComponent::clockText (juce::Time (2026, 9, 29, 23, 40)), juce::String ("23:40"));
             }
 
             beginTest ("Jog: Play no meio do arraste toca de onde o som esta");
