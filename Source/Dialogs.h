@@ -229,10 +229,13 @@ namespace cafdj
         {
         public:
             AdvancedPage();
-            void focusFirst()   { loopMidiBox.grabKeyboardFocus(); }
+            void focusFirst()   { languageBox.grabKeyboardFocus(); }
             void resized() override;
             void paint (juce::Graphics&) override;
         private:
+            juce::Label languageLabel;
+            CafSelector languageBox;
+            juce::StringArray languageCodes;      // "auto", "pt", "es"... na ordem da caixa
             juce::Label infoLabel;
             CafCheckBox loopMidiBox;
             CafButton reconnectButton;

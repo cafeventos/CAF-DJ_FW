@@ -30,6 +30,8 @@ namespace cafdj
         bool avatarEnabled();
         /** Qual DJ avatar: 0 = DJ de oculos rosa, 1 = DJ Anderson Farias, 2 = desligado. */
         int avatarStyle();
+        /** Idioma (Config, secao Avancado): "auto" (o do Windows) ou o codigo ("pt", "es"...). */
+        juce::String language();          void setLanguage (const juce::String& code);
         void setAvatarStyle (int style);
 
         /** Ao carregar uma faixa nova, desligar os efeitos do deck. Padrao: nao. */

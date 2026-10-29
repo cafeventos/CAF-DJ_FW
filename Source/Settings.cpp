@@ -104,6 +104,9 @@ bool avatarEnabled()
     return file()->getBoolValue ("avatar", true);
 }
 
+juce::String language()                     { return file()->getValue ("language", "auto"); }
+void setLanguage (const juce::String& code) { file()->setValue ("language", code); file()->saveIfNeeded(); }
+
 int avatarStyle()
 {
     // Antes so havia ligado (DJ de oculos rosa) ou desligado.

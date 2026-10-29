@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.65 - protótipo
+Versão 0.66 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -574,6 +574,27 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.66 (tradução, escolha do idioma):
+- Os arquivos de idioma agora têm o código do idioma no nome, sem acentos:
+  Idiomas\pt-br.txt (o português do Brasil, que vem dentro do programa e
+  serve de modelo), pt-pt.txt (para quem quiser adaptar para Portugal),
+  en.txt, es.txt, it.txt... O Português.txt das versões anteriores pode ser
+  apagado.
+- Config, seção Avançado, nova caixa Idioma: "Automático (idioma do
+  Windows)" ou um dos idiomas da pasta Idiomas. A escolha vale na próxima
+  vez que o CAF-DJ abrir.
+- No automático, o CAF-DJ usa o idioma do Windows: primeiro o da mesma
+  região (pt-pt num Windows de Portugal), depois o mesmo idioma de outra
+  região (um Windows em espanhol do México usa o es.txt), e, se não houver
+  arquivo, o português do Brasil.
+- O CAF-DJ procura os idiomas em duas pastas: Idiomas, ao lado do
+  CAF-DJ.exe, e %APPDATA%\CAF-DJ\Idiomas. A segunda vale mais: a tradução
+  feita por você ali não se perde ao trocar a pasta do programa.
+- Arquivo de idioma salvo como UTF-8 ou como ANSI (o padrão antigo do Bloco
+  de Notas): os acentos saem certos nos dois.
+- Frase que faltar no arquivo sai em português.
+- Ainda não há outro idioma pronto; o editor de tradução é o próximo passo.
 
 Novidades da 0.65 (tradução, terceira etapa):
 - Entraram no arquivo de idioma (Idiomas\Português.txt) todas as telas do

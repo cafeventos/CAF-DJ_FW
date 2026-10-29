@@ -768,3 +768,9 @@ TXT (Diagnostico, PeakLoop,           "um loop repetindo",     "causa de pico")
 TXT (Diagnostico, PeakFileLoud,       " O pico de @1% foi às @2, sem efeitos nem EQ aumentado: o próprio arquivo é alto.", "@1 = porcentagem, @2 = hora")
 TXT (Diagnostico, PeakWith,           " O pico de @1% foi às @2, com @3.", "@1 = porcentagem, @2 = hora, @3 = causas")
 TXT (Ajuda, HelpWindowTitle,          "Ajuda do CAF-DJ",       "título da janela da Ajuda")
+
+// ---- Idioma (Config, seção Avançado) ----
+TXT (Idioma, LanguageLabel,           "Idioma",                "caixa de escolha do idioma")
+TXT (Idioma, LanguageAuto,            "Automático (idioma do Windows: @1)", "primeira opção da caixa de idioma; @1 = idioma do Windows")
+TXT (Idioma, LanguageHint,            "Os idiomas vêm da pasta Idiomas, ao lado do CAF-DJ.exe, e de %APPDATA%\\CAF-DJ\\Idiomas", "dica da caixa de idioma")
+TXT (Idioma, LanguageOnRestart,       ". O idioma muda na próxima vez que o CAF-DJ abrir.", "continua a fala da caixa de idioma")

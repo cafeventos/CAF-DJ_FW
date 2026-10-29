@@ -49,6 +49,10 @@ namespace cafdj
 
         void initialise (const juce::String&) override
         {
+            // Configuracoes e idioma primeiro: ate o aviso de "ja esta aberto" sai no idioma escolhido.
+            Settings::initialise();
+            Lang::initialise();
+
             if (const int other = platform::claimSingleInstance(); other != 0)
             {
                 secondCopy = true;
@@ -63,8 +67,6 @@ namespace cafdj
                 return;
             }
 
-            Settings::initialise();
-
             // A janela so e criada DEPOIS que a inicializacao termina.
             // Durante a inicializacao, o JUCE nao responde as perguntas do NVDA sobre a janela;
             // se a janela aparecesse nesse momento, o NVDA as vezes ficava sem enxerga-la
@@ -78,7 +80,10 @@ namespace cafdj
         void shutdown() override
         {
             if (secondCopy)
-                return;     // a segunda copia nao abriu nada
+            {
+                Settings::shutdown();     // a segunda copia so leu as configuracoes
+                return;
+            }
 
             mainWindow = nullptr;
             HotCues::shutdown();

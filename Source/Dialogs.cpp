@@ -889,6 +889,40 @@ ConfigPanel::AdvancedPage::AdvancedPage()
 {
     setTitle (tr (Txt::Avancado));
 
+    // Idioma: o do Windows (automatico) ou um dos arquivos da pasta Idiomas. Vale ao abrir o CAF-DJ de novo.
+    {
+        const auto list = Lang::scan (Lang::folders());
+        juce::String windowsName = Lang::windowsCode();
+
+        for (auto& a : list)
+            if (a.code == windowsName)
+                windowsName = a.name;
+
+        juce::StringArray names { tr (Txt::LanguageAuto, windowsName.isNotEmpty() ? windowsName : juce::String ("?")) };
+        languageCodes = { "auto" };
+
+        for (auto& a : list)
+        {
+            names.add (a.name);
+            languageCodes.add (a.code);
+        }
+
+        languageLabel.setText (tr (Txt::LanguageLabel), juce::dontSendNotification);
+        languageLabel.setColour (juce::Label::textColourId, juce::Colours::black);
+        languageLabel.setJustificationType (juce::Justification::centredLeft);
+        addAndMakeVisible (languageLabel);
+
+        languageBox.setTitle (tr (Txt::LanguageLabel));
+        languageBox.setHelpText (tr (Txt::LanguageHint));
+        languageBox.setOptions (names, juce::jmax (0, languageCodes.indexOf (Settings::language())));
+        languageBox.onChange = [this]
+        {
+            Settings::setLanguage (languageCodes[languageBox.getSelectedIndex()]);
+            announce (languageBox.describe() + tr (Txt::LanguageOnRestart));
+        };
+        addAndMakeVisible (languageBox);
+    }
+
     loopMidiBox.setButtonText (tr (Txt::FecharLoopmidiEnquantoCafDj));
     loopMidiBox.setToggleState (Settings::stopLoopMidi(), juce::dontSendNotification);
     loopMidiBox.onClick = [this]
@@ -948,6 +982,12 @@ void ConfigPanel::AdvancedPage::paint (juce::Graphics& g)
 void ConfigPanel::AdvancedPage::resized()
 {
     auto r = getLocalBounds().reduced (20);
+    {
+        auto row = r.removeFromTop (40);
+        languageLabel.setBounds (row.removeFromLeft (90));
+        languageBox.setBounds (row.removeFromLeft (360));
+    }
+    r.removeFromTop (12);
     loopMidiBox.setBounds (r.removeFromTop (54));
     r.removeFromTop (8);
     reconnectButton.setBounds (r.removeFromTop (40).removeFromLeft (300));

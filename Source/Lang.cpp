@@ -1,4 +1,5 @@
 #include "Lang.h"
+#include "Settings.h"
 
 namespace cafdj::Lang
 {
@@ -15,7 +16,7 @@ namespace
 
     /** As frases do idioma em uso (vazio = portugues). Trocado so pela janela; lido de qualquer thread. */
     std::shared_ptr<const std::vector<juce::String>> current;
-    juce::String currentLanguageCode = "pt";
+    juce::String currentLanguageCode = "pt-br";
     juce::SpinLock currentLock;
 
     std::shared_ptr<const std::vector<juce::String>> snapshot()
@@ -148,6 +149,36 @@ int File::toReview() const
     return n;
 }
 
+juce::String readFile (const juce::File& file)
+{
+    juce::MemoryBlock data;
+
+    if (! file.loadFileAsData (data))
+        return {};
+
+    auto* bytes = static_cast<const char*> (data.getData());
+    auto size = data.getSize();
+
+    // Marca de UTF-8 (o Bloco de Notas poe): pula.
+    if (size >= 3 && (juce::uint8) bytes[0] == 0xEF && (juce::uint8) bytes[1] == 0xBB && (juce::uint8) bytes[2] == 0xBF)
+    {
+        bytes += 3;
+        size -= 3;
+    }
+
+    if (juce::CharPointer_UTF8::isValidString (bytes, (int) size))
+        return juce::String::fromUTF8 (bytes, (int) size);
+
+    // Salvo como ANSI: cada byte e uma letra (Windows-1252, quase igual ao Latin-1 nos acentos).
+    juce::String text;
+    text.preallocateBytes (size * 2);
+
+    for (size_t i = 0; i < size; ++i)
+        text += juce::String::charToString ((juce::juce_wchar) (juce::uint8) bytes[i]);
+
+    return text;
+}
+
 File parse (const juce::String& content)
 {
     File f;
@@ -253,8 +284,8 @@ juce::String write (const File& f, bool portugueseItself)
 File portugueseFile()
 {
     File f;
-    f.name = juce::String::fromUTF8 ("Português");
-    f.code = "pt";
+    f.name = juce::String::fromUTF8 ("Português (Brasil)");
+    f.code = "pt-br";
     f.version = ProjectInfo::versionString;
 
     for (int i = 0; i < count; ++i)
@@ -263,12 +294,93 @@ File portugueseFile()
     return f;
 }
 
+std::vector<Available> scan (const juce::Array<juce::File>& dirs)
+{
+    std::vector<Available> list { { juce::String::fromUTF8 ("Português (Brasil)"), "pt-br", {} } };
+
+    for (auto& dir : dirs)
+    {
+        for (auto& f : dir.findChildFiles (juce::File::findFiles, false, "*.txt"))
+        {
+            // So o cabecalho importa aqui (o arquivo inteiro e lido quando o idioma for usado).
+            const auto parsed = parse (readFile (f).substring (0, 2000));
+
+            if (parsed.code.isEmpty() || parsed.code == "pt-br")
+                continue;       // o portugues do Brasil vem dentro do programa; o pt-br.txt e so referencia
+
+            const auto name = parsed.name.isNotEmpty() ? parsed.name : f.getFileNameWithoutExtension();
+            auto same = std::find_if (list.begin(), list.end(), [&] (const Available& a) { return a.code == parsed.code; });
+
+            if (same != list.end())
+                *same = { name, parsed.code, f };
+            else
+                list.push_back ({ name, parsed.code, f });
+        }
+    }
+
+    return list;
+}
+
+juce::Array<juce::File> folders()
+{
+    return { juce::File::getSpecialLocation (juce::File::currentExecutableFile).getParentDirectory().getChildFile ("Idiomas"),
+             Settings::dataFolder().getChildFile ("Idiomas") };
+}
+
+juce::String windowsCode()
+{
+    // "pt-BR", "pt-PT", "es-ES": com a regiao, em minusculas ("pt-br").
+    return juce::SystemStats::getDisplayLanguage().replaceCharacter ('_', '-').trim().toLowerCase();
+}
+
+juce::String choose (const juce::String& setting, const juce::String& windows, const std::vector<Available>& list)
+{
+    auto has = [&list] (const juce::String& code)
+    {
+        return std::any_of (list.begin(), list.end(), [&] (const Available& a) { return a.code == code; });
+    };
+
+    if (setting.isNotEmpty() && setting != "auto" && has (setting))
+        return setting;
+
+    // O do Windows: primeiro o idioma com a regiao (pt-pt), depois o mesmo idioma de outra regiao
+    // (um Windows es-MX usa o es-es ou o es), e por ultimo o portugues do Brasil.
+    if (has (windows))
+        return windows;
+
+    const auto language = windows.upToFirstOccurrenceOf ("-", false, false);
+
+    for (auto& a : list)
+        if (language.isNotEmpty() && a.code.upToFirstOccurrenceOf ("-", false, false) == language)
+            return a.code;
+
+    return "pt-br";
+}
+
+void initialise()
+{
+    const auto list = scan (folders());
+    const auto code = choose (Settings::language(), windowsCode(), list);
+
+    for (auto& a : list)
+    {
+        if (a.code != code || a.file == juce::File())
+            continue;
+
+        const auto f = parse (readFile (a.file));
+        use (&f);
+        return;
+    }
+
+    use (nullptr);
+}
+
 void use (const File* f)
 {
     std::shared_ptr<const std::vector<juce::String>> next;
-    juce::String code = "pt";
+    juce::String code = "pt-br";
 
-    if (f != nullptr && f->code != "pt")
+    if (f != nullptr && f->code != "pt-br")
     {
         auto v = std::make_shared<std::vector<juce::String>> ((size_t) count);
 

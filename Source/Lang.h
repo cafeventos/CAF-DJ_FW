@@ -3,6 +3,7 @@
 #include <JuceHeader.h>
 #include <initializer_list>
 #include <map>
+#include <vector>
 
 namespace cafdj
 {
@@ -64,6 +65,9 @@ namespace cafdj
             bool needsReview (Txt) const;
         };
 
+        /** O texto de um arquivo .txt: UTF-8 (com ou sem marca) ou, se nao for, ANSI do Windows. */
+        juce::String readFile (const juce::File&);
+
         /** Le o texto de um arquivo de idioma. As linhas que nao entende sao ignoradas. */
         File parse (const juce::String& content);
 
@@ -75,9 +79,35 @@ namespace cafdj
         /** O arquivo do portugues, montado do catalogo. */
         File portugueseFile();
 
+        //==============================================================================
+        /** Um idioma que o DJ pode escolher. */
+        struct Available
+        {
+            juce::String name;          // "Español"
+            juce::String code;          // "es"
+            juce::File file;            // vazio = o portugues, que vem dentro do programa
+        };
+
+        /** O portugues e os arquivos .txt destas pastas (o mesmo codigo numa pasta mais adiante vale mais). */
+        std::vector<Available> scan (const juce::Array<juce::File>& folders);
+
+        /** As pastas onde o CAF-DJ procura: Idiomas, ao lado do CAF-DJ.exe, e %APPDATA%\CAF-DJ\Idiomas
+            (a do usuario vale mais: a traducao feita por ele nao se perde ao trocar a pasta do programa). */
+        juce::Array<juce::File> folders();
+
+        /** O codigo do idioma do Windows, com a regiao ("pt-br", "pt-pt", "es-es"...). */
+        juce::String windowsCode();
+
+        /** O idioma que vale: o escolhido (setting), ou, com "auto", o do Windows se houver arquivo,
+            senao o portugues. Devolve o codigo. */
+        juce::String choose (const juce::String& setting, const juce::String& windows, const std::vector<Available>&);
+
+        /** Ao abrir o programa: escolhe e carrega o idioma (Config, secao Avancado). */
+        void initialise();
+
         /** Passa a usar este idioma (nullptr = portugues). As frases que faltam saem em portugues. */
         void use (const File*);
-        /** O codigo do idioma em uso ("pt", "es"...). */
+        /** O codigo do idioma em uso ("pt-br", "es"...). Tambem e o nome do arquivo: Idiomas\\pt-br.txt. */
         juce::String currentCode();
     }
 

@@ -1093,7 +1093,8 @@ public:
         if (auto foto = juce::SystemStats::getEnvironmentVariable ("CAFDJ_FOTO", {}); foto.isNotEmpty())
         {
             for (auto [section, name] : { std::pair<ConfigPanel::Section, const char*> { ConfigPanel::about, "sobre.png" },
-                                          { ConfigPanel::audio, "audio.png" } })
+                                          { ConfigPanel::audio, "audio.png" },
+                                          { ConfigPanel::advanced, "avancado.png" } })
             {
                 ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, section);
                 config.setSize (900, 560);
@@ -2640,14 +2641,13 @@ public:
                 juce::MemoryOutputStream data;
                 data.writeByte ((char) 0xEF); data.writeByte ((char) 0xBB); data.writeByte ((char) 0xBF);
                 data.writeText (ptText, false, false, nullptr);
-                expect (dir.getChildFile (juce::String::fromUTF8 ("Português.txt")).replaceWithData (data.getData(), data.getDataSize()),
-                        "gravou o Português.txt");
+                expect (dir.getChildFile ("pt-br.txt").replaceWithData (data.getData(), data.getDataSize()), "gravou o pt-br.txt");
             }
-            expect (ptText.contains ("; Idioma: " + juce::String::fromUTF8 ("Português")) && ptText.contains ("[Loop]")
+            expect (ptText.contains ("; Idioma: " + juce::String::fromUTF8 ("Português (Brasil)")) && ptText.contains ("[Loop]")
                     && ptText.contains ("LoopFailed = \"" + juce::String::fromUTF8 ("Não consegui criar o loop") + "\""),
                     "o arquivo do portugues tem cabecalho, secoes e frases");
             auto back = Lang::parse (ptText);
-            expectEquals (back.code, juce::String ("pt"));
+            expectEquals (back.code, juce::String ("pt-br"));
             expect (back.missing() == 0, "o portugues lido de volta esta completo: faltam " + juce::String (back.missing()));
             expectEquals (back.translations["DeckBpm"].text, juce::String ("@1: @2"));
 
@@ -2682,6 +2682,64 @@ public:
             expectEquals (odd.translations["LoopFailed"].text, juce::String ("Diga \"oi\"\nagora"));
         }
 
+        beginTest ("Idiomas da pasta: achar, escolher o do Windows e o escolhido pelo DJ");
+        {
+            auto root = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("cafdj_idiomas_teste");
+            root.deleteRecursively();
+            auto program = root.getChildFile ("programa"), user = root.getChildFile ("usuario");
+            program.createDirectory();
+            user.createDirectory();
+
+            auto writeFile = [] (const juce::File& f, const juce::String& name, const juce::String& code, const juce::String& loopFailed)
+            {
+                f.replaceWithText (juce::String::fromUTF8 ("; Idioma: ") + name + juce::String::fromUTF8 ("\n; Código: ") + code
+                                   + "\n[Loop]\nLoopFailed = \"" + loopFailed + "\"\n");
+            };
+
+            writeFile (program.getChildFile ("Espanol.txt"), juce::String::fromUTF8 ("Español"), "es", "No pude crear el loop");
+            writeFile (program.getChildFile ("English.txt"), "English", "en", "Could not create the loop");
+            writeFile (user.getChildFile ("Meu espanhol.txt"), juce::String::fromUTF8 ("Español (meu)"), "es", juce::String::fromUTF8 ("No logré crear el loop"));
+            program.getChildFile ("pt-br.txt").replaceWithText (Lang::write (Lang::portugueseFile(), true));
+            program.getChildFile ("sem cabecalho.txt").replaceWithText ("qualquer coisa");
+
+            const auto list = Lang::scan ({ program, user });
+            expectEquals ((int) list.size(), 3, "portugues, espanhol e ingles (o pt-br.txt e o arquivo sem cabecalho nao contam)");
+            expectEquals (list[0].code, juce::String ("pt-br"));
+
+            auto es = std::find_if (list.begin(), list.end(), [] (const Lang::Available& x) { return x.code == "es"; });
+            expect (es != list.end() && es->file.getParentDirectory() == user, "o arquivo do usuario vale mais");
+
+            expectEquals (Lang::choose ("auto", "es", list), juce::String ("es"));
+            expectEquals (Lang::choose ("auto", "es-mx", list), juce::String ("es"), "Windows es-MX usa o espanhol que houver");
+            expectEquals (Lang::choose ("auto", "pt-pt", list), juce::String ("pt-br"), "Windows de Portugal sem pt-pt.txt: portugues do Brasil");
+            expectEquals (Lang::choose ("auto", "en-us", list), juce::String ("en"));
+            expectEquals (Lang::choose ("auto", "fr-fr", list), juce::String ("pt-br"), "Windows em frances, sem arquivo: portugues");
+            expectEquals (Lang::choose ("en", "es", list), juce::String ("en"), "o escolhido vale mais que o Windows");
+            expectEquals (Lang::choose ("it", "es", list), juce::String ("es"), "escolhido sem arquivo: volta ao automatico");
+            expectEquals (Lang::choose ({}, "pt-br", list), juce::String ("pt-br"));
+
+            // Portugal: um pt-pt.txt adaptado pelo usuario vale para o Windows pt-PT.
+            writeFile (user.getChildFile ("pt-pt.txt"), juce::String::fromUTF8 ("Português (Portugal)"), "pt-pt", "Nao consegui criar o ciclo");
+            const auto withPortugal = Lang::scan ({ program, user });
+            expectEquals ((int) withPortugal.size(), 4, "o pt-pt.txt entra na lista");
+            expectEquals (Lang::choose ("auto", "pt-pt", withPortugal), juce::String ("pt-pt"));
+            expectEquals (Lang::choose ("auto", "pt-br", withPortugal), juce::String ("pt-br"));
+
+            // Arquivo salvo como ANSI (Bloco de Notas antigo): os acentos continuam certos.
+            {
+                auto ansi = root.getChildFile ("ansi.txt");
+                const char bytes[] = "; C\xf3digo: es\n[Loop]\nLoopFailed = \"Acci\xf3n\"\n";
+                ansi.replaceWithData (bytes, sizeof (bytes) - 1);
+                expectEquals (Lang::parse (Lang::readFile (ansi)).translations["LoopFailed"].text, juce::String::fromUTF8 ("Acción"));
+            }
+
+            auto loaded = Lang::parse (Lang::readFile (es->file));
+            Lang::use (&loaded);
+            expectEquals (tr (Txt::LoopFailed), juce::String::fromUTF8 ("No logré crear el loop"));
+            Lang::use (nullptr);
+            root.deleteRecursively();
+        }
+
         beginTest ("Usar um idioma: frase traduzida, a que falta sai em portugues");
         {
             Lang::File es;
@@ -2694,7 +2752,7 @@ public:
             expectEquals (tr (Txt::LoopSize, "A", "4"), juce::String ("Loop A: 4"));
             expectEquals (tr (Txt::LoopOff, "A"), juce::String ("Loop A Off"));
             Lang::use (nullptr);
-            expectEquals (Lang::currentCode(), juce::String ("pt"));
+            expectEquals (Lang::currentCode(), juce::String ("pt-br"));
             expectEquals (tr (Txt::LoopFailed), juce::String::fromUTF8 ("Não consegui criar o loop"));
         }
     }
