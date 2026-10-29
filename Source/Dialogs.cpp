@@ -85,6 +85,31 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     setupBox (phonesBox, phonesLabel, T ("Fones"));
     setupBox (rateBox,   rateLabel,   T ("Taxa de amostragem"));
     setupBox (bufferBox, bufferLabel, T ("Buffer (latência)"));
+    setupBox (levelBox,  levelLabel,  T ("Nível do master"));
+
+    // Volume (nao e efeito): nivel do master e ganho automatico por faixa.
+    levelBox.setHelpText (T ("Folga para o volume físico da controladora"));
+    levelBox.setOptions ({ "0 dB", "-3 dB", "-6 dB", "-9 dB", "-12 dB" }, juce::jlimit (0, 4, -Settings::masterLevelDb() / 3));
+    levelBox.onChange = [this]
+    {
+        const int db = -3 * levelBox.getSelectedIndex();
+        Settings::setMasterLevelDb (db);
+        Loudness::setMasterLevelDb (db);
+        announce (levelBox.describe());
+    };
+
+    autoGainBox.setButtonText (T ("Ganho automático: deixar todas as faixas no mesmo volume"));
+    autoGainBox.setHelpText (T ("Mede o volume médio de cada faixa (LUFS, padrão EBU R128) e ajusta o deck para -14 LUFS, entre -12 e +6 dB, sem deixar o pico passar de -1 dB"));
+    autoGainBox.setColour (juce::ToggleButton::textColourId, juce::Colours::white);
+    autoGainBox.setColour (juce::ToggleButton::tickColourId, juce::Colours::white);
+    autoGainBox.setColour (juce::ToggleButton::tickDisabledColourId, juce::Colours::white);
+    autoGainBox.setToggleState (Settings::autoGain(), juce::dontSendNotification);
+    autoGainBox.onClick = [this]
+    {
+        Settings::setAutoGain (autoGainBox.getToggleState());
+        Loudness::setEnabled (autoGainBox.getToggleState());
+    };
+    addAndMakeVisible (autoGainBox);
 
     typeBox.onChange   = [this] { announce (typeBox.describe());   schedule ([this] { typeChosen(); }); };
     deviceBox.onChange = [this] { announce (deviceBox.describe()); schedule ([this] { deviceChosen(); }); };
@@ -126,7 +151,7 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     int order = 1;
 
     for (juce::Component* c : std::initializer_list<juce::Component*> { &typeBox, &deviceBox, &masterBox, &phonesBox, &rateBox,
-                                                                        &bufferBox, &testButton, &defaultButton, &closeButton })
+                                                                        &bufferBox, &levelBox, &autoGainBox, &testButton, &defaultButton, &closeButton })
         c->setExplicitFocusOrder (order++);
 
     for (auto* b : { &testButton, &defaultButton, &closeButton })
@@ -428,11 +453,14 @@ void AudioSettingsPanel::resized()
     auto r = getLocalBounds().reduced (16);
     r.removeFromLeft (190);   // espaco para os rotulos a esquerda
 
-    for (auto* box : { &typeBox, &deviceBox, &masterBox, &phonesBox, &rateBox, &bufferBox })
+    for (auto* box : { &typeBox, &deviceBox, &masterBox, &phonesBox, &rateBox, &bufferBox, &levelBox })
     {
         box->setBounds (r.removeFromTop (36));
-        r.removeFromTop (12);
+        r.removeFromTop (10);
     }
+
+    autoGainBox.setBounds (r.removeFromTop (32));
+    r.removeFromTop (8);
 
     infoLabel.setBounds (getLocalBounds().reduced (16).withY (r.getY()).withHeight (28));
     r.removeFromTop (40);
@@ -958,31 +986,6 @@ ConfigPanel::EffectsPage::EffectsPage()
     startBox.onClick = [this] { Settings::setStartAtSound (startBox.getToggleState()); };
     addAndMakeVisible (startBox);
 
-    autoGainBox.setButtonText (T ("Ganho automático: deixar todas as faixas no mesmo volume"));
-    autoGainBox.setHelpText (T ("Mede o volume médio de cada faixa (LUFS, padrão EBU R128) e ajusta o deck para -14 LUFS, entre -12 e +6 dB, sem deixar o pico passar de -1 dB"));
-    autoGainBox.setToggleState (Settings::autoGain(), juce::dontSendNotification);
-    autoGainBox.onClick = [this]
-    {
-        Settings::setAutoGain (autoGainBox.getToggleState());
-        Loudness::setEnabled (autoGainBox.getToggleState());
-    };
-    addAndMakeVisible (autoGainBox);
-
-    levelLabel.setText (T ("Nível do master"), juce::dontSendNotification);
-    levelLabel.setColour (juce::Label::textColourId, Brasil::azul);
-    addAndMakeVisible (levelLabel);
-    levelBox.setTitle (T ("Nível do master"));
-    levelBox.setHelpText (T ("Folga para o volume físico da controladora"));
-    levelBox.setOptions ({ "0 dB", "-3 dB", "-6 dB", "-9 dB", "-12 dB" }, juce::jlimit (0, 4, -Settings::masterLevelDb() / 3));
-    levelBox.onChange = [this]
-    {
-        const int db = -3 * levelBox.getSelectedIndex();
-        Settings::setMasterLevelDb (db);
-        Loudness::setMasterLevelDb (db);
-        announce (levelBox.describe());
-    };
-    addAndMakeVisible (levelBox);
-
     infoLabel.setText (T ("Efeitos: Filtro LP, Eco, Reverb, Filtro HP, Flanger, Phaser e Loop Out. Equalizador: agudo, médio e grave.\n")
                        + T ("Vale para o Deck A e para o Deck B. Espaço marca e desmarca."), juce::dontSendNotification);
     infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
@@ -992,8 +995,6 @@ ConfigPanel::EffectsPage::EffectsPage()
     resetEffects.setExplicitFocusOrder (1);
     resetEq.setExplicitFocusOrder (2);
     startBox.setExplicitFocusOrder (3);
-    autoGainBox.setExplicitFocusOrder (4);
-    levelBox.setExplicitFocusOrder (5);
 }
 
 void ConfigPanel::EffectsPage::paint (juce::Graphics& g)
@@ -1010,12 +1011,6 @@ void ConfigPanel::EffectsPage::resized()
     resetEq.setBounds (r.removeFromTop (36));
     r.removeFromTop (6);
     startBox.setBounds (r.removeFromTop (36));
-    r.removeFromTop (6);
-    autoGainBox.setBounds (r.removeFromTop (36));
-    r.removeFromTop (6);
-    auto levelRow = r.removeFromTop (36);
-    levelLabel.setBounds (levelRow.removeFromLeft (170));
-    levelBox.setBounds (levelRow.removeFromLeft (200));
     r.removeFromTop (16);
     infoLabel.setBounds (r.removeFromTop (50));
 }

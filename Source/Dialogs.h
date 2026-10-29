@@ -53,8 +53,9 @@ namespace cafdj
         juce::File file;
         bool updating = false;
 
-        juce::Label typeLabel, deviceLabel, masterLabel, phonesLabel, rateLabel, bufferLabel, infoLabel;
-        CafSelector typeBox, deviceBox, masterBox, phonesBox, rateBox, bufferBox;
+        juce::Label typeLabel, deviceLabel, masterLabel, phonesLabel, rateLabel, bufferLabel, levelLabel, infoLabel;
+        CafSelector typeBox, deviceBox, masterBox, phonesBox, rateBox, bufferBox, levelBox;
+        CafCheckBox autoGainBox;
         CafButton testButton, defaultButton, closeButton;
 
         juce::Array<double> rates;
@@ -167,9 +168,8 @@ namespace cafdj
             void resized() override;
             void paint (juce::Graphics&) override;
         private:
-            juce::Label titleLabel, infoLabel, levelLabel;
-            CafCheckBox resetEffects, resetEq, startBox, autoGainBox;
-            CafSelector levelBox;
+            juce::Label titleLabel, infoLabel;
+            CafCheckBox resetEffects, resetEq, startBox;
         };
 
         /** Guia Auto-CAF: tempo de transicao, aleatorio, repetir e ultima pasta. */

@@ -1078,13 +1078,17 @@ public:
         // Foto da secao Sobre (so quando pedido: CAFDJ_FOTO=pasta).
         if (auto foto = juce::SystemStats::getEnvironmentVariable ("CAFDJ_FOTO", {}); foto.isNotEmpty())
         {
-            ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, ConfigPanel::about);
-            config.setSize (900, 560);
-            auto img = config.createComponentSnapshot (config.getLocalBounds(), true, 1.0f);
-            juce::File out (foto + "/sobre.png");
-            out.deleteFile();
-            juce::FileOutputStream os (out);
-            juce::PNGImageFormat().writeImageToStream (img, os);
+            for (auto [section, name] : { std::pair<ConfigPanel::Section, const char*> { ConfigPanel::about, "sobre.png" },
+                                          { ConfigPanel::audio, "audio.png" } })
+            {
+                ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, section);
+                config.setSize (900, 560);
+                auto img = config.createComponentSnapshot (config.getLocalBounds(), true, 1.0f);
+                juce::File out (foto + "/" + name);
+                out.deleteFile();
+                juce::FileOutputStream os (out);
+                juce::PNGImageFormat().writeImageToStream (img, os);
+            }
         }
 
         beginTest ("A versao do programa (secao Sobre) e a mesma do LEIA-ME");

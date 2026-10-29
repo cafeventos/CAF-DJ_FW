@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.51 - protótipo
+Versão 0.52 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -532,6 +532,10 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 O QUE TESTAR E CONTAR
 
+Novidades da 0.52:
+- O nível do master e o ganho automático foram para a seção Áudio do Config
+  (volume não é efeito), logo depois do Buffer.
+
 Novidades da 0.51 (soluções trazidas do CAF-DJ Android):
 - Jog com a faixa parada (vinyl mode): o som agora "arrasta" de verdade,
   para a frente ou para trás, como num CDJ, em vez de tocar pedacinhos. Cada
@@ -544,8 +548,8 @@ Novidades da 0.51 (soluções trazidas do CAF-DJ Android):
   com o ouvido humano e ignora o silêncio) e ajusta o deck para -14 LUFS,
   entre -12 e +6 dB, sem deixar o pico passar de -1 dB. A medida fica
   guardada por faixa (volume.xml). O status do deck (D ou L) fala o ajuste
-  ("Ganho automático +3 dB"). Opção no Config, seção Efeitos.
-- Nível do master (Config, seção Efeitos): 0, -3, -6, -9 ou -12 dB, padrão
+  ("Ganho automático +3 dB"). Opção no Config, seção Áudio.
+- Nível do master (Config, seção Áudio): 0, -3, -6, -9 ou -12 dB, padrão
   -3 dB, para deixar folga ao volume físico da controladora.
 
 Novidades da 0.50:
