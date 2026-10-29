@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.53 - protótipo
+Versão 0.54 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -87,7 +87,8 @@ DECK A
 Ctrl+L: carregar faixa no Deck A (botão Deck A)
 Q: Play A, tocar ou pausar
 W: Cue A, como num CDJ (veja "Novidades da 0.18").
-D: falar o status do deck
+D: a faixa, se está tocando ou parada, e o tom
+S: quanto falta para a faixa acabar ("A restando 3 minutos e 20 segundos")
 Ctrl+H: pré-escuta do Deck A no fone (On / Off)
 Ctrl+U: tirar o disco do Deck A (só com o deck parado)
 Avançar, voltar, tempo e sync ficam nos modos Avanço, BPM e Sync (abaixo).
@@ -96,7 +97,8 @@ DECK B
 Alt+L: carregar faixa no Deck B (botão Deck B)
 P: Play B, tocar ou pausar
 O: Cue B
-L: falar o status do deck
+L: a faixa, se está tocando ou parada, e o tom
+K: quanto falta para a faixa acabar ("B restando ...")
 Alt+H: pré-escuta do Deck B no fone (On / Off)
 Alt+U: tirar o disco do Deck B (só com o deck parado)
 
@@ -104,7 +106,6 @@ EFEITOS
 Os efeitos ficam no modo Efeitos do teclado (veja abaixo).
 O CAF-DJ confirma curto: "Eco, A, On" ou "Eco, A, Off".
 Os botões de efeito na tela são para quem usa o mouse: eles ficam fora do Tab.
-O status do deck (D ou L) também fala os efeitos ligados.
 
 MODOS DO TECLADO (F11)
 Para as teclas não acabarem, as teclas com Ctrl ou Alt mudam de função
@@ -531,6 +532,14 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.54 (falas curtas, como no MallMuzik):
+- A e B (como o Shift+F1 e o Shift+F2 do MallMuzik): falam direto o BPM
+  ("126 BPM"), sem "Deck A".
+- D e L (como o Ctrl+F1 e o Ctrl+F2): só a faixa, se está tocando ou
+  parada, e o tom. O resto saiu (volume, tempo, efeitos, EQ, trim, ganho).
+- S e K (como o F1 e o F2): só o que falta tocar, "A restando 3 minutos e
+  20 segundos", "B restando ...".
 
 Novidades da 0.53:
 - Analisar o BPM de novo fala só "Analisando A", "Analisando B" ou

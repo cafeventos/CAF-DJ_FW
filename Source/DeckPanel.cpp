@@ -672,11 +672,12 @@ void DeckPanel::speakBpm()
 
     if (! b.known())
     {
-        announce (name + T (": BPM ainda não detectado. Use o tap"));
+        announce (T ("BPM ainda não detectado. Use o tap"));
         return;
     }
 
-    juce::String s = name + ": " + Beats::bpmText (engine.currentBpm());
+    // A e B: so o valor (o DJ ja sabe de qual deck pediu).
+    juce::String s = Beats::bpmText (engine.currentBpm());
 
     if (std::abs (engine.getPlayRatio() - 1.0) > 0.0005)
         s << T (", original ") << Beats::bpmText (b.bpm);
@@ -1589,51 +1590,21 @@ void DeckPanel::announceStatus()
         return;
     }
 
-    juce::String s;
-    s << name << ", " << engine.getTrackName() << ". "
-      << (engine.isPlaying() ? T ("Tocando") : T ("Parado")) << ". "
-      << T ("Faltam ") << timeForSpeech (engine.getRemaining()) << ". ";
+    // D e L, como o Ctrl+F1 do MallMuzik, mas curto: a faixa, se esta tocando, e o tom.
+    // (O tempo restante tem tecla propria: S e K. O BPM: A e B.)
+    announce (engine.getTrackName() + ". " + (engine.isPlaying() ? T ("Tocando") : T ("Parado")) + keyText());
+}
 
-    if (volumeTextProvider)
-        s << T ("Volume ") << volumeTextProvider() << ". ";
+void DeckPanel::speakRemaining()
+{
+    // S e K, como o F1 e o F2 do MallMuzik: so o que falta tocar.
+    if (! engine.isLoaded())
+    {
+        announce (letter + T (" vazio"));
+        return;
+    }
 
-    s << T ("Tempo ") << tempoText() << ".";
-
-    if (engine.getBeats().known())
-        s << " " << Beats::bpmText (engine.currentBpm()) << ".";
-
-    s << keyText();
-
-    // Trim fora do 0 dB: avisa (no mudo, o deck nao sai nas caixas).
-    const float trim = engine.getTrimGain();
-
-    if (trim <= 0.0f)
-        s << T (" Trim no mudo!");
-    else if (std::abs (juce::Decibels::gainToDecibels (trim)) >= 0.5f)
-        s << T (" Trim ") << (trim > 1.0f ? "+" : "") << juce::roundToInt (juce::Decibels::gainToDecibels (trim)) << " dB.";
-
-    // Ganho automatico (so fala se mudou alguma coisa).
-    if (Loudness::enabled() && std::abs (engine.getAutoGainDb()) >= 0.5f)
-        s << T (" Ganho automático ") << (engine.getAutoGainDb() > 0.0f ? "+" : "")
-          << juce::roundToInt (engine.getAutoGainDb()) << " dB.";
-
-    juce::StringArray fxOn;
-
-    for (int i = 0; i < DeckEffects::numEffects; ++i)
-        if (engine.getEffects().isOn ((DeckEffects::Effect) i))
-            fxOn.add (DeckEffects::nameOf ((DeckEffects::Effect) i));
-
-    if (! fxOn.isEmpty())
-        s << T (" Efeitos ligados: ") << fxOn.joinIntoString (", ") << ".";
-
-    auto& fx = engine.getEffects();
-
-    if (! fx.isEqFlat())
-        s << T (" Equalizador: agudo ") << fx.eqText (DeckEffects::high)
-          << T (", médio ") << fx.eqText (DeckEffects::mid)
-          << T (", grave ") << fx.eqText (DeckEffects::low) << ".";
-
-    announce (s);
+    announce (letter + T (" restando ") + timeForSpeech (engine.getRemaining()));
 }
 
 void DeckPanel::refresh (bool updateText)

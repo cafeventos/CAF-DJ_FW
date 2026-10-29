@@ -989,6 +989,7 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         case 'q': deckA.togglePlay();                     return true;
         case 'w': silenceSpeech(); deckA.cue();           return true;
         case 'd': deckA.announceStatus();                 return true;
+        case 's': deckA.speakRemaining();                 return true;     // tempo restante (como o F1 do MallMuzik)
         // Os numeros sozinhos nao fazem nada (pedido do DJ: um dedo escapando nao liga efeito).
         // Efeitos e volume ficam nos modos Efeitos e Volume (F11).
 
@@ -996,6 +997,7 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         case 'p': deckB.togglePlay();                     return true;
         case 'o': silenceSpeech(); deckB.cue();           return true;
         case 'l': deckB.announceStatus();                 return true;
+        case 'k': deckB.speakRemaining();                 return true;     // tempo restante (como o F2 do MallMuzik)
 
         // BPM falado: A no Deck A, B no Deck B
         case 'a': deckA.speakBpm();                       return true;
@@ -1255,7 +1257,8 @@ juce::String MainComponent::helpText()
         "Q: Play A, tocar ou pausar\n"
         "Ao carregar, a agulha vai para onde o som começa (opção em Config, seção Efeitos)\n"
         "W: Cue A, como num CDJ. Tocando: volta ao cue e pausa. Pausado: marca o cue onde a faixa está e toca enquanto W estiver apertado; ao soltar, volta e pausa (apertando Q junto, a música continua)\n"
-        "D: falar o status do deck\n"
+        "D: a faixa, se está tocando ou parada, e o tom\n"
+        "S: quanto falta para a faixa acabar (\"A restando 3 minutos\")\n"
         "Ctrl+H: pré-escuta do Deck A no fone (On / Off)\n"
         "Ctrl+U: tirar o disco do Deck A (só com o deck parado)\n"
         "\n"
@@ -1263,7 +1266,8 @@ juce::String MainComponent::helpText()
         "Alt+L: carregar faixa no Deck B (botão Deck B)\n"
         "P: Play B, tocar ou pausar\n"
         "O: Cue B (igual ao Cue A)\n"
-        "L: falar o status do deck\n"
+        "L: a faixa, se está tocando ou parada, e o tom\n"
+        "K: quanto falta para a faixa acabar\n"
         "Alt+H: pré-escuta do Deck B no fone (On / Off)\n"
         "Alt+U: tirar o disco do Deck B (só com o deck parado)\n"
         "\n"
