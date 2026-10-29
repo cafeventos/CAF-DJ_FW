@@ -906,7 +906,7 @@ void DeckPanel::syncTo (const DeckEngine& other, const juce::String& otherLetter
             target *= f;
 
     const double pct = percentFor (target);
-    tempoSlider.setValue (juce::jlimit (-8.0, 8.0, pct), juce::sendNotificationSync);
+    setSliderQuietly (tempoSlider, juce::jlimit (-8.0, 8.0, pct));
 
     // Batidas alinhadas: os bumbos das duas faixas caem juntos.
     const double scale = other.currentBpm() > 0.0 ? target / other.currentBpm() : 1.0;   // 2 = esta faixa no dobro do BPM da outra
@@ -1291,7 +1291,7 @@ void DeckPanel::seek (double deltaSeconds)
 void DeckPanel::nudgeTempo (double deltaPercent)
 {
     glideStartMs = -1.0;     // mexer no tempo cancela a volta do sync
-    tempoSlider.setValue (tempoSlider.getValue() + deltaPercent, juce::sendNotificationSync);
+    setSliderQuietly (tempoSlider, tempoSlider.getValue() + deltaPercent);
     announce (tempoSpeech());
 }
 
@@ -1388,7 +1388,7 @@ void DeckPanel::updateEffectButtons()
 juce::String DeckPanel::setTempoFromController (double percent)
 {
     glideStartMs = -1.0;
-    tempoSlider.setValue (percent, juce::sendNotificationSync);
+    setSliderQuietly (tempoSlider, percent);
     return tempoSpeech();
 }
 
@@ -1492,7 +1492,7 @@ void DeckPanel::cloneFrom (const DeckEngine& other, double otherTempoPercent, co
     }
 
     // Mesmo andamento e mesmo grid (e a mesma faixa: o BPM e o mesmo).
-    tempoSlider.setValue (otherTempoPercent, juce::sendNotificationSync);
+    setSliderQuietly (tempoSlider, otherTempoPercent);
 
     if (other.getBeats().known())
         engine.setBeats (other.getBeats());
@@ -1572,13 +1572,13 @@ void DeckPanel::updateTempoGlide()
     if (t >= 1.0)
         glideStartMs = -1.0;
 
-    tempoSlider.setValue (value, juce::sendNotificationSync);
+    setSliderQuietly (tempoSlider, value);
 }
 
 void DeckPanel::resetTempo()
 {
     glideStartMs = -1.0;
-    tempoSlider.setValue (0.0, juce::sendNotificationSync);
+    setSliderQuietly (tempoSlider, 0.0);
     announce (T ("Tempo ") + letter + T (" no original"));
 }
 

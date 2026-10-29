@@ -1,4 +1,5 @@
 #include "MixerPanel.h"
+#include "Widgets.h"
 #include "Settings.h"
 #include "Speech.h"
 
@@ -114,20 +115,20 @@ MixerPanel* MixerPanel::current()   { return currentMixer; }
 void MixerPanel::nudgeVolume (int deck, double delta)
 {
     auto& s = volume (deck);
-    s.setValue (s.getValue() + delta, juce::sendNotificationSync);
+    setSliderQuietly (s, s.getValue() + delta);
     announce (T ("Volume ") + (deck == 0 ? "A " : "B ") + volumeText (deck));
 }
 
 void MixerPanel::nudgeCrossfader (double delta)
 {
-    crossfader.setValue (crossfader.getValue() + delta, juce::sendNotificationSync);
+    setSliderQuietly (crossfader, crossfader.getValue() + delta);
     announce (T ("Crossfader ") + crossfaderText());
 }
 
 juce::String MixerPanel::setVolumeFromController (int deck, double percent)
 {
     auto& s = volume (deck);
-    s.setValue (percent, juce::sendNotificationSync);
+    setSliderQuietly (s, percent);
     return T ("Volume ") + (deck == 0 ? "A " : "B ") + volumeText (deck);
 }
 
@@ -139,12 +140,12 @@ juce::String MixerPanel::setCrossfaderFromController (double value)
 
 void MixerPanel::setCrossfaderSilently (double value)
 {
-    crossfader.setValue (juce::jlimit (-1.0, 1.0, value), juce::sendNotificationSync);
+    setSliderQuietly (crossfader, juce::jlimit (-1.0, 1.0, value));
 }
 
 void MixerPanel::centreCrossfader()
 {
-    crossfader.setValue (0.0, juce::sendNotificationSync);
+    setSliderQuietly (crossfader, 0.0);
     announce (T ("Crossfader no centro"));
 }
 

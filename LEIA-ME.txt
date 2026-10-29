@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.57 - protótipo
+Versão 0.58 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -533,6 +533,14 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.58:
+- Menos trabalho para o NVDA: quando a controladora, o teclado, o Auto-CAF ou
+  o Sync mexem no volume, no crossfader ou no tempo, o CAF-DJ não manda mais
+  um aviso de acessibilidade ao Windows a cada mudança (com a controladora,
+  eram centenas por segundo, todos indo para o NVDA). O CAF-DJ continua
+  falando o valor como antes. Pode ser a causa do NVDA e do computador
+  ficarem lentos.
 
 Novidades da 0.57:
 - Sampler: Remover não manda mais o arquivo para a Lixeira. O som sai do

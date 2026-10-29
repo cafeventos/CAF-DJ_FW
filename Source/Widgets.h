@@ -194,6 +194,18 @@ namespace cafdj
     };
 
     /** Caixa de selecao que responde ao Espaco e ao Enter e fala "marcado" ou "desmarcado". */
+    /** Muda um controle deslizante pelo programa (teclado, controladora, Auto-CAF, Sync...) sem mandar
+        evento de acessibilidade ao Windows. Com a controladora, sao centenas de mudancas por segundo:
+        cada evento ia para o NVDA e podia deixar o NVDA (e o computador) lento. O CAF-DJ ja fala o valor. */
+    inline void setSliderQuietly (juce::Slider& s, double value)
+    {
+        const double before = s.getValue();
+        s.setValue (value, juce::dontSendNotification);
+
+        if (! juce::approximatelyEqual (s.getValue(), before) && s.onValueChange)
+            s.onValueChange();
+    }
+
     class CafCheckBox : public juce::ToggleButton
     {
     public:
