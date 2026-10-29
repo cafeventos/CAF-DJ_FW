@@ -1,4 +1,4 @@
-// Catalogo das frases do CAF-DJ que podem ser traduzidas (arquivo de idioma: Idiomas\<Idioma>.txt).
+// Catalogo das frases do CAF-DJ que podem ser traduzidas (arquivo de idioma: lang\<codigo>.txt, como lang\pt-br.txt).
 //
 // TXT (secao, nome, "texto em portugues", "contexto para quem traduz")
 //
@@ -772,5 +772,5 @@ TXT (Ajuda, HelpWindowTitle,          "Ajuda do CAF-DJ",       "título da janel
 // ---- Idioma (Config, seção Avançado) ----
 TXT (Idioma, LanguageLabel,           "Idioma",                "caixa de escolha do idioma")
 TXT (Idioma, LanguageAuto,            "Automático (idioma do Windows: @1)", "primeira opção da caixa de idioma; @1 = idioma do Windows")
-TXT (Idioma, LanguageHint,            "Os idiomas vêm da pasta Idiomas, ao lado do CAF-DJ.exe, e de %APPDATA%\\CAF-DJ\\Idiomas", "dica da caixa de idioma")
+TXT (Idioma, LanguageHint,            "Os idiomas vêm da pasta lang, ao lado do CAF-DJ.exe, e de %APPDATA%\\CAF-DJ\\lang", "dica da caixa de idioma")
 TXT (Idioma, LanguageOnRestart,       ". O idioma muda na próxima vez que o CAF-DJ abrir.", "continua a fala da caixa de idioma")

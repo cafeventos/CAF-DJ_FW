@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.66 - protótipo
+Versão 0.67 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -574,6 +574,12 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.67:
+- A pasta dos idiomas agora se chama lang, em qualquer idioma: lang\pt-br.txt,
+  lang\es.txt... (ao lado do CAF-DJ.exe e em %APPDATA%\CAF-DJ\lang). O
+  nome da pasta não muda quando o idioma muda. A pasta Idiomas das versões
+  anteriores pode ser apagada.
 
 Novidades da 0.66 (tradução, escolha do idioma):
 - Os arquivos de idioma agora têm o código do idioma no nome, sem acentos:

@@ -43,7 +43,7 @@ namespace cafdj
         juce::String fill (juce::String pattern, std::initializer_list<juce::String> values);
 
         //==============================================================================
-        /** Um arquivo de idioma (Idiomas\Español.txt, por exemplo). */
+        /** Um arquivo de idioma (lang\es.txt, por exemplo). */
         struct File
         {
             juce::String name;              // "Español"
@@ -91,7 +91,7 @@ namespace cafdj
         /** O portugues e os arquivos .txt destas pastas (o mesmo codigo numa pasta mais adiante vale mais). */
         std::vector<Available> scan (const juce::Array<juce::File>& folders);
 
-        /** As pastas onde o CAF-DJ procura: Idiomas, ao lado do CAF-DJ.exe, e %APPDATA%\CAF-DJ\Idiomas
+        /** As pastas onde o CAF-DJ procura: lang, ao lado do CAF-DJ.exe, e %APPDATA%\CAF-DJ\lang
             (a do usuario vale mais: a traducao feita por ele nao se perde ao trocar a pasta do programa). */
         juce::Array<juce::File> folders();
 
@@ -107,7 +107,7 @@ namespace cafdj
 
         /** Passa a usar este idioma (nullptr = portugues). As frases que faltam saem em portugues. */
         void use (const File*);
-        /** O codigo do idioma em uso ("pt-br", "es"...). Tambem e o nome do arquivo: Idiomas\\pt-br.txt. */
+        /** O codigo do idioma em uso ("pt-br", "es"...). Tambem e o nome do arquivo: lang\\pt-br.txt. */
         juce::String currentCode();
     }
 

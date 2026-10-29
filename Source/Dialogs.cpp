@@ -889,7 +889,7 @@ ConfigPanel::AdvancedPage::AdvancedPage()
 {
     setTitle (tr (Txt::Avancado));
 
-    // Idioma: o do Windows (automatico) ou um dos arquivos da pasta Idiomas. Vale ao abrir o CAF-DJ de novo.
+    // Idioma: o do Windows (automatico) ou um dos arquivos da pasta lang. Vale ao abrir o CAF-DJ de novo.
     {
         const auto list = Lang::scan (Lang::folders());
         juce::String windowsName = Lang::windowsCode();

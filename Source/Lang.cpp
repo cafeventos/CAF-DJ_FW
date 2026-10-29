@@ -323,8 +323,8 @@ std::vector<Available> scan (const juce::Array<juce::File>& dirs)
 
 juce::Array<juce::File> folders()
 {
-    return { juce::File::getSpecialLocation (juce::File::currentExecutableFile).getParentDirectory().getChildFile ("Idiomas"),
-             Settings::dataFolder().getChildFile ("Idiomas") };
+    return { juce::File::getSpecialLocation (juce::File::currentExecutableFile).getParentDirectory().getChildFile ("lang"),
+             Settings::dataFolder().getChildFile ("lang") };
 }
 
 juce::String windowsCode()
