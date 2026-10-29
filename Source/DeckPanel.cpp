@@ -5,6 +5,7 @@
 #include "Beats.h"
 #include "Tags.h"
 #include "KeyDetect.h"
+#include "Lang.h"
 
 namespace cafdj
 {
@@ -24,17 +25,17 @@ namespace
         if (n.containsChar (','))
             n = n.trimCharactersAtEnd ("0").trimCharactersAtEnd (",");
 
-        return n + (std::abs (s - 1.0) < 0.001 ? T (" segundo") : T (" segundos"));
+        return tr (std::abs (s - 1.0) < 0.001 ? Txt::SecondOne : Txt::SecondsMany, n);
     }
 
     juce::String hint (const juce::String& action, const juce::String& key)
     {
-        return action + T (". Atalho: ") + key;
+        return tr (Txt::ShortcutHint, action, key);
     }
 }
 
 DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, const DeckKeys& keys, const Palette& p)
-    : letter (deckLetter), name (T ("Deck ") + deckLetter), engine (deckEngine), palette (p),
+    : letter (deckLetter), name (tr (Txt::DeckName, deckLetter)), engine (deckEngine), palette (p),
       waveform (deckEngine, { p.button, p.text, p.thumb,
                              deckLetter == "A" ? Brasil::azul : juce::Colour (0xffc8102e) }),
       gridView (deckEngine, waveform.getThumbnail(),
@@ -49,7 +50,7 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
     titleLabel.setJustificationType (juce::Justification::centred);
     addAndMakeVisible (titleLabel);
 
-    trackLabel.setText (T ("Nenhuma faixa carregada"), juce::dontSendNotification);
+    trackLabel.setText (tr (Txt::NoTrackLoaded), juce::dontSendNotification);
     trackLabel.setFont (juce::FontOptions (18.0f));
     trackLabel.setJustificationType (juce::Justification::centred);
     addAndMakeVisible (trackLabel);
@@ -64,16 +65,16 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
 
     // Nomes curtos e objetivos: "Deck A", "Play A", "Cue A".
     loadButton.setButtonText (name);
-    loadButton.setHelpText (hint (T ("Carregar faixa"), keys.load));
+    loadButton.setHelpText (hint (tr (Txt::LoadTrackHint), keys.load));
     addAndMakeVisible (loadButton);
 
-    playButton.setButtonText (T ("Play ") + letter);
-    playButton.setHelpText (hint (T ("Tocar ou pausar"), keys.play));
+    playButton.setButtonText (tr (Txt::PlayButton, letter));
+    playButton.setHelpText (hint (tr (Txt::PlayHint), keys.play));
     playButton.setToggleable (true);   // o NVDA diz "pressionado" enquanto toca
     addAndMakeVisible (playButton);
 
-    cueButton.setButtonText (T ("Cue ") + letter);
-    cueButton.setHelpText (hint (T ("Parado, marca o cue. Tocando, volta ao cue"), keys.cue));
+    cueButton.setButtonText (tr (Txt::CueButton, letter));
+    cueButton.setHelpText (hint (tr (Txt::CueHint), keys.cue));
     addAndMakeVisible (cueButton);
 
     // Na janela principal, a barra de espaco e o tap (Enter aciona os botoes).
@@ -85,7 +86,7 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
     cueButton.onClick  = [this] { cue(); };
 
     // Tempo (pitch)
-    tempoLabel.setText (T ("Tempo"), juce::dontSendNotification);
+    tempoLabel.setText (tr (Txt::TempoLabel), juce::dontSendNotification);
     tempoLabel.setJustificationType (juce::Justification::centred);
     addAndMakeVisible (tempoLabel);
     tempoSlider.setSliderStyle (juce::Slider::LinearHorizontal);
@@ -96,18 +97,18 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
     tempoSlider.textFromValueFunction = [] (double v)
     {
         if (std::abs (v) < 0.005)
-            return T ("0% (original)");
+            return tr (Txt::TempoZero);
         const bool fine = std::abs (v * 10.0 - std::round (v * 10.0)) > 0.05;
         return (v > 0 ? juce::String ("+") : juce::String()) + percent (v, fine ? 2 : 1);
     };
-    tempoSlider.setTitle (T ("Tempo ") + letter);
-    tempoSlider.setHelpText (hint (T ("Tempo"), keys.tempo));
+    tempoSlider.setTitle (tr (Txt::TempoTitle, letter));
+    tempoSlider.setHelpText (hint (tr (Txt::TempoLabel), keys.tempo));
     tempoSlider.onValueChange = [this] { engine.setTempoPercent (tempoSlider.getValue()); };
     tempoSlider.updateText();
     addAndMakeVisible (tempoSlider);
 
     // Efeitos: Filtro LP, Eco, Reverb, Filtro HP, Flanger, Phaser e Loop Out (botoes de alternancia: o NVDA diz "pressionado" quando ligado).
-    effectsLabel.setText (T ("Efeitos"), juce::dontSendNotification);
+    effectsLabel.setText (tr (Txt::EffectsLabel), juce::dontSendNotification);
     effectsLabel.setJustificationType (juce::Justification::centred);
     addAndMakeVisible (effectsLabel);
 
@@ -117,13 +118,13 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
 
     // Os efeitos ficam no modo Efeitos (F11): Ctrl (Deck A) ou Alt (Deck B) e o numero do efeito.
     const juce::String mod = letter == "A" ? "Ctrl+" : "Alt+";
-    const juce::String effectKeys[] = { T ("modo Efeitos, ") + mod + "1",      // Filtro LP
-                                        T ("modo Efeitos, ") + mod + "3",      // Eco
-                                        T ("modo Efeitos, ") + mod + "4",      // Reverb
-                                        T ("modo Efeitos, ") + mod + "2",      // Filtro HP
-                                        T ("modo Efeitos, ") + mod + "5",      // Flanger
-                                        T ("modo Efeitos, ") + mod + "6",      // Phaser
-                                        T ("modo Efeitos, ") + mod + "7" };    // Loop Out
+    const juce::String effectKeys[] = { tr (Txt::EffectsModeKey, mod + "1"),      // Filtro LP
+                                        tr (Txt::EffectsModeKey, mod + "3"),      // Eco
+                                        tr (Txt::EffectsModeKey, mod + "4"),      // Reverb
+                                        tr (Txt::EffectsModeKey, mod + "2"),      // Filtro HP
+                                        tr (Txt::EffectsModeKey, mod + "5"),      // Flanger
+                                        tr (Txt::EffectsModeKey, mod + "6"),      // Phaser
+                                        tr (Txt::EffectsModeKey, mod + "7") };    // Loop Out
     static_assert (DeckEffects::numEffects == 7, "faltou a tecla de um efeito");
 
     for (int i = 0; i < DeckEffects::numEffects; ++i)
@@ -131,7 +132,7 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
         auto fx = (DeckEffects::Effect) i;
         auto& b = effectButtons[i];
         b.setButtonText (DeckEffects::nameOf (fx) + " " + letter);
-        b.setHelpText (hint (T ("Liga ou desliga o efeito"), effectKeys[i]));
+        b.setHelpText (hint (tr (Txt::EffectToggleHint), effectKeys[i]));
         b.setToggleable (true);
         b.onClick = [this, fx] { toggleEffect (fx); };
         // So mouse: fora do Tab (quem usa teclado tem o modo Efeitos, F11).
@@ -152,7 +153,7 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
 
 void DeckPanel::chooseFile()
 {
-    chooser = std::make_unique<juce::FileChooser> (T ("Carregar faixa no ") + name,
+    chooser = std::make_unique<juce::FileChooser> (tr (Txt::LoadTrackInto, name),
                                                    Settings::musicFolder(),
                                                    "*.mp3;*.wav;*.flac;*.ogg;*.aif;*.aiff;*.m4a;*.aac;*.mp4;*.wma");
 
@@ -166,7 +167,7 @@ void DeckPanel::chooseFile()
 
         if (engine.isPlaying())
         {
-            announce (name + T (" está tocando. Pause antes de carregar outra faixa."));
+            announce (tr (Txt::PlayingCantLoad, name));
             return;
         }
 
@@ -178,16 +179,16 @@ void DeckPanel::loadFromLibrary (const juce::File& file)
 {
     if (engine.isPlaying())
     {
-        announce (name + T (" está tocando. Pause antes de carregar outra faixa."));
+        announce (tr (Txt::PlayingCantLoad, name));
         return;
     }
 
     if (loadFile (file))
     {
-        juce::String s = name + T (" carregado: ") + engine.getTrackName();
+        juce::String s = tr (Txt::Loaded, name, engine.getTrackName());
 
         if (Settings::speakDurationOnLoad())
-            s << T (". Duração ") + timeForSpeech (engine.getLength());
+            s << tr (Txt::LoadedDuration, timeForSpeech (engine.getLength()));
 
         int cues = 0;
 
@@ -195,8 +196,8 @@ void DeckPanel::loadFromLibrary (const juce::File& file)
             if (engine.hasHotCue (i))
                 ++cues;
 
-        if (cues == 1)     s << T (". 1 hot cue");
-        else if (cues > 1) s << ". " << cues << T (" hot cues");
+        if (cues == 1)     s << tr (Txt::LoadedOneHotCue);
+        else if (cues > 1) s << tr (Txt::LoadedHotCues, cues);
 
         if (Settings::speakBpmNotices())
         {
@@ -217,18 +218,17 @@ void DeckPanel::hotCue (int index, bool erase, bool keyboard)
 {
     if (! engine.isLoaded())
     {
-        announce (name + T (" vazio."));
+        announce (tr (Txt::Empty, name));
         return;
     }
 
-    const juce::String n = T ("Hot cue ") + juce::String (index + 1);
-
+    
     if (erase)
     {
         // Controladora: "Pad B3 vazio". Teclado (ja no modo Hot Cue): "Apagado 3".
         engine.clearHotCue (index);
-        announce (keyboard ? T ("Apagado ") + juce::String (index + 1)
-                           : T ("Pad ") + letter + juce::String (index + 1) + T (" vazio"));
+        announce (keyboard ? tr (Txt::HotCueErased, index + 1)
+                           : tr (Txt::PadEmpty, letter, index + 1));
     }
     else if (! engine.hasHotCue (index))
     {
@@ -236,7 +236,7 @@ void DeckPanel::hotCue (int index, bool erase, bool keyboard)
         engine.setHotCue (index, engine.getPosition());
 
         if (keyboard)
-            announce (T ("Marcado ") + juce::String (index + 1));
+            announce (tr (Txt::HotCueSet, index + 1));
     }
     else
     {
@@ -252,7 +252,7 @@ void DeckPanel::hotCue (int index, bool erase, bool keyboard)
             updatePlayButton();
         }
         else if (! engine.isPlaying())
-            announce (n + ", " + timeShort (engine.getHotCue (index)));
+            announce (tr (Txt::HotCueAt, index + 1, timeShort (engine.getHotCue (index))));
     }
 
     refresh();
@@ -286,10 +286,10 @@ namespace
         if (std::abs (beats - std::round (beats)) < 0.01)
         {
             const int n = juce::roundToInt (beats);
-            return juce::String (n) + (n == 1 ? T (" batida") : T (" batidas"));
+            return tr (n == 1 ? Txt::BeatOne : Txt::BeatsMany, n);
         }
 
-        return juce::String (beats, 2).replaceCharacter ('.', ',') + T (" de batida");
+        return tr (Txt::BeatFraction, juce::String (beats, 2).replaceCharacter ('.', ','));
     }
 }
 
@@ -341,7 +341,7 @@ void DeckPanel::loopIn()
 
     if (! engine.isLoaded())
     {
-        announce (name + T (" vazio."));
+        announce (tr (Txt::Empty, name));
         return;
     }
 
@@ -357,7 +357,7 @@ void DeckPanel::loopIn()
         pendingLoopIn = juce::jmax (0.0, nearestBeat (engine.getBeats(), pendingLoopIn));
 
     if (Settings::speakLoopInOut())
-        announce (T ("Loop In ") + letter);
+        announce (tr (Txt::LoopIn, letter));
 }
 
 void DeckPanel::loopOut()
@@ -369,9 +369,9 @@ void DeckPanel::loopOut()
     if (pendingLoopIn < 0.0)
     {
         if (engine.getLoop().isActive())
-            announce (T ("Loop ") + letter + T (" já está ligado. Reloop sai do loop"));
+            announce (tr (Txt::LoopAlreadyOn, letter));
         else
-            announce (T ("Marque o Loop In primeiro, ") + letter);
+            announce (tr (Txt::MarkLoopInFirst, letter));
         return;
     }
 
@@ -379,13 +379,13 @@ void DeckPanel::loopOut()
 
     if (length < 0.05)
     {
-        announce (T ("Loop curto demais, ") + letter);
+        announce (tr (Txt::LoopTooShort, letter));
         return;
     }
 
     if (length > DeckLoop::maxSeconds)
     {
-        announce (T ("Loop maior que 32 segundos, ") + letter + T (". Marque o Loop In de novo"));
+        announce (tr (Txt::LoopTooLongAgain, letter));
         pendingLoopIn = -1.0;
         return;
     }
@@ -405,10 +405,10 @@ void DeckPanel::loopOut()
         if (engine.getLoop().activate (pendingLoopIn, end, false, false))
         {
             if (Settings::speakLoopInOut())
-                announce (T ("Loop ") + letter + ", " + beatsText (beats));
+                announce (tr (Txt::LoopSize, letter, beatsText (beats)));
         }
         else
-            announce (T ("Não consegui criar o loop"));
+            announce (tr (Txt::LoopFailed));
 
         pendingLoopIn = -1.0;
         refresh();
@@ -418,10 +418,10 @@ void DeckPanel::loopOut()
     if (engine.getLoop().activate (pendingLoopIn, engine.getPosition(), true, false))
     {
         if (Settings::speakLoopInOut())
-            announce (T ("Loop ") + letter + ", " + secondsText (length));
+            announce (tr (Txt::LoopSize, letter, secondsText (length)));
     }
     else
-        announce (T ("Não consegui criar o loop"));
+        announce (tr (Txt::LoopFailed));
 
     pendingLoopIn = -1.0;
     refresh();
@@ -438,15 +438,15 @@ void DeckPanel::reloopExit()
     if (loop.isActive())
     {
         loop.exit();
-        announce (T ("Loop ") + letter + " Off");
+        announce (tr (Txt::LoopOff, letter));
     }
     else if (loop.reloop())
     {
-        announce (T ("Reloop ") + letter);
+        announce (tr (Txt::Reloop, letter));
     }
     else
     {
-        announce (T ("Nenhum loop guardado, ") + letter);
+        announce (tr (Txt::NoLoopStored, letter));
     }
 
     refresh();
@@ -460,7 +460,7 @@ void DeckPanel::reloopAndStop()
 
     if (! engine.getLoop().hasLoop())
     {
-        announce (T ("Nenhum loop guardado, ") + letter);
+        announce (tr (Txt::NoLoopStored, letter));
         return;
     }
 
@@ -475,7 +475,7 @@ void DeckPanel::reloopAndStop()
 
     engine.getLoop().reloop();
     updatePlayButton();
-    announce (T ("Reloop ") + letter + T (", parado"));
+    announce (tr (Txt::ReloopStopped, letter));
     refresh();
 }
 
@@ -489,7 +489,7 @@ void DeckPanel::loopResize (double factor)
 
     if (! loop.hasLoop())
     {
-        announce (T ("Nenhum loop, ") + letter);
+        announce (tr (Txt::NoLoop, letter));
         return;
     }
 
@@ -503,9 +503,9 @@ void DeckPanel::loopResize (double factor)
     };
 
     if (loop.resize (factor))
-        announce (T ("Loop ") + letter + ", " + sizeText());
+        announce (tr (Txt::LoopSize, letter, sizeText()));
     else
-        announce (T ("Limite do loop, ") + letter + ", " + sizeText());
+        announce (tr (Txt::LoopLimit, letter, sizeText()));
 
     refresh();
 }
@@ -515,7 +515,7 @@ void DeckPanel::autoLoop (double seconds)
     LoopLog log (*this, "PAD DE LOOP " + juce::String (seconds, 2));
     if (! engine.isLoaded())
     {
-        announce (name + T (" vazio."));
+        announce (tr (Txt::Empty, name));
         return;
     }
 
@@ -527,7 +527,7 @@ void DeckPanel::autoLoop (double seconds)
     if (loop.isActive() && std::abs (loop.length() - length) < 0.01)
     {
         loop.exit();
-        announce (T ("Loop ") + letter + " Off");
+        announce (tr (Txt::LoopOff, letter));
         return;
     }
 
@@ -539,9 +539,9 @@ void DeckPanel::autoLoop (double seconds)
     // Com Quantize, o loop comeca na batida mais perto; se o fim ja passou, volta para o inicio na hora.
     // Loop pelos pads: o som ja mostra o loop, nao precisa falar o tamanho.
     if (! loop.activate (start, end, false, loop.isRepeating()))
-        announce (T ("Não consegui criar o loop"));
+        announce (tr (Txt::LoopFailed));
     else if (quantized)
-        announce (T ("Loop ") + letter + ", " + beatsText (seconds));     // em segundos, o som ja basta (pedido do DJ)
+        announce (tr (Txt::LoopSize, letter, beatsText (seconds)));     // em segundos, o som ja basta (pedido do DJ)
 
     pendingLoopIn = -1.0;
     refresh();
@@ -553,13 +553,13 @@ void DeckPanel::beatLoop (double beats)
 
     if (! engine.isLoaded())
     {
-        announce (name + T (" vazio."));
+        announce (tr (Txt::Empty, name));
         return;
     }
 
     if (! engine.getBeats().known())
     {
-        announce (name + T (": BPM ainda não detectado. Use o tap"));
+        announce (tr (Txt::BpmUnknownDeck, name));
         return;
     }
 
@@ -570,13 +570,13 @@ void DeckPanel::beatLoop (double beats)
     if (loop.isActive() && std::abs (loop.length() - length) < 0.01)
     {
         loop.exit();
-        announce (T ("Loop ") + letter + " Off");
+        announce (tr (Txt::LoopOff, letter));
         return;
     }
 
     if (length > DeckLoop::maxSeconds)
     {
-        announce (T ("Loop maior que 32 segundos, ") + letter);
+        announce (tr (Txt::LoopTooLong, letter));
         return;
     }
 
@@ -584,9 +584,9 @@ void DeckPanel::beatLoop (double beats)
     const double start = Settings::loopQuantize() ? juce::jmax (0.0, nearestBeat (engine.getBeats(), now)) : now;
 
     if (loop.activate (start, start + length, false, loop.isRepeating()))
-        announce (T ("Loop ") + letter + ", " + beatsText (beats));
+        announce (tr (Txt::LoopSize, letter, beatsText (beats)));
     else
-        announce (T ("Não consegui criar o loop"));
+        announce (tr (Txt::LoopFailed));
 
     pendingLoopIn = -1.0;
     refresh();
@@ -606,16 +606,16 @@ void DeckPanel::reloopOnly()
 
     if (! engine.isLoaded())
     {
-        announce (name + T (" vazio."));
+        announce (tr (Txt::Empty, name));
         return;
     }
 
     auto& loop = engine.getLoop();
 
     if (! loop.hasLoop())
-        announce (T ("Nenhum loop guardado, ") + letter);
+        announce (tr (Txt::NoLoopStored, letter));
     else if (loop.reloop())
-        announce (T ("Reloop ") + letter);
+        announce (tr (Txt::Reloop, letter));
 
     refresh();
 }
@@ -626,7 +626,7 @@ void DeckPanel::exitLoop()
 
     if (! engine.isLoaded())
     {
-        announce (name + T (" vazio."));
+        announce (tr (Txt::Empty, name));
         return;
     }
 
@@ -635,10 +635,10 @@ void DeckPanel::exitLoop()
     if (engine.getLoop().isActive())
     {
         engine.getLoop().exit();
-        announce (T ("Loop ") + letter + " Off");
+        announce (tr (Txt::LoopOff, letter));
     }
     else
-        announce (T ("Nenhum loop ligado, ") + letter);
+        announce (tr (Txt::NoLoopOn, letter));
 
     refresh();
 }
@@ -657,14 +657,14 @@ juce::String DeckPanel::keyText() const
         return {};
 
     const auto spoken = Tags::keyForSpeech (key);
-    return T (". Tom ") + (spoken.isNotEmpty() ? spoken : key);
+    return ". " + tr (Txt::KeySpoken, spoken.isNotEmpty() ? spoken : key);
 }
 
 void DeckPanel::speakBpm()
 {
     if (! engine.isLoaded())
     {
-        announce (name + T (" vazio."));
+        announce (tr (Txt::Empty, name));
         return;
     }
 
@@ -672,7 +672,7 @@ void DeckPanel::speakBpm()
 
     if (! b.known())
     {
-        announce (T ("BPM ainda não detectado. Use o tap"));
+        announce (tr (Txt::BpmUnknown));
         return;
     }
 
@@ -680,12 +680,12 @@ void DeckPanel::speakBpm()
     juce::String s = Beats::bpmText (engine.currentBpm());
 
     if (std::abs (engine.getPlayRatio() - 1.0) > 0.0005)
-        s << T (", original ") << Beats::bpmText (b.bpm);
+        s << tr (Txt::BpmOriginal, Beats::bpmText (b.bpm));
 
     if (b.fromTap)
-        s << T (", ajustado por você");
+        s << tr (Txt::BpmByYou);
     else if (engine.getTags().bpm > 0.0 && std::abs (engine.getTags().bpm - b.bpm) < 0.05)
-        s << T (", da tag do arquivo");
+        s << tr (Txt::BpmFromTag);
 
     s << keyText();
     announce (s);
@@ -695,7 +695,7 @@ void DeckPanel::tap()
 {
     if (! engine.isLoaded())
     {
-        announce (name + T (" vazio."));
+        announce (tr (Txt::Empty, name));
         return;
     }
 
@@ -759,14 +759,14 @@ void DeckPanel::scaleBpm (double factor)
     if (! b.known())
     {
         if (Settings::speakBpmNotices())
-            announce (name + T (": BPM ainda não detectado. Use o tap"));
+            announce (tr (Txt::BpmUnknownDeck, name));
         return;
     }
 
     b.bpm *= factor;
     b.fromTap = true;
     engine.setBeats (b);
-    announce (T ("BPM ") + letter + ", " + (factor > 1.0 ? T ("dobro: ") : T ("metade: ")) + Beats::bpmText (engine.currentBpm()));
+    announce (tr (factor > 1.0 ? Txt::BpmDouble : Txt::BpmHalf, letter, Beats::bpmText (engine.currentBpm())));
 }
 
 void DeckPanel::shiftDownbeat (int beatsToMove)
@@ -775,7 +775,7 @@ void DeckPanel::shiftDownbeat (int beatsToMove)
 
     if (! b.known())
     {
-        announce (name + T (": BPM ainda não detectado. Use o tap"));
+        announce (tr (Txt::BpmUnknownDeck, name));
         return;
     }
 
@@ -784,7 +784,7 @@ void DeckPanel::shiftDownbeat (int beatsToMove)
     b.fromTap = true;
     engine.setBeats (b);
     refresh();
-    announce (T ("Compasso ") + letter + (beatsToMove < 0 ? T (", uma batida antes") : T (", uma batida depois")));
+    announce (tr (beatsToMove < 0 ? Txt::DownbeatEarlier : Txt::DownbeatLater, letter));
 }
 
 void DeckPanel::downbeatHere()
@@ -793,7 +793,7 @@ void DeckPanel::downbeatHere()
 
     if (! engine.isLoaded() || ! b.known())
     {
-        announce (engine.isLoaded() ? name + T (": BPM ainda não detectado. Use o tap") : name + T (" vazio."));
+        announce (tr (engine.isLoaded() ? Txt::BpmUnknownDeck : Txt::Empty, name));
         return;
     }
 
@@ -808,7 +808,7 @@ void DeckPanel::downbeatHere()
     engine.setBeats (b);
     gridShiftMs = 0.0;
     refresh();
-    announce (T ("Batida 1 aqui, ") + letter);
+    announce (tr (Txt::DownbeatHere, letter));
 }
 
 void DeckPanel::speakGridPosition()
@@ -817,16 +817,16 @@ void DeckPanel::speakGridPosition()
 
     if (! engine.isLoaded() || ! b.known())
     {
-        announce (engine.isLoaded() ? name + T (": BPM ainda não detectado. Use o tap") : name + T (" vazio."));
+        announce (tr (engine.isLoaded() ? Txt::BpmUnknownDeck : Txt::Empty, name));
         return;
     }
 
     const auto p = GridView::positionOf (b, engine.getPosition());
 
     if (p.bar < 1)
-        announce (T ("Antes do primeiro compasso, ") + letter);
+        announce (tr (Txt::BeforeFirstBar, letter));
     else
-        announce (T ("Compasso ") + juce::String (p.bar) + T (", batida ") + juce::String (p.beatInBar));
+        announce (tr (Txt::BarAndBeat, p.bar, p.beatInBar));
 }
 
 void DeckPanel::nudgeGrid (double milliseconds)
@@ -836,7 +836,7 @@ void DeckPanel::nudgeGrid (double milliseconds)
     if (! b.known())
     {
         if (Settings::speakBpmNotices())
-            announce (name + T (": BPM ainda não detectado. Use o tap"));
+            announce (tr (Txt::BpmUnknownDeck, name));
         return;
     }
 
@@ -847,14 +847,10 @@ void DeckPanel::nudgeGrid (double milliseconds)
     gridShiftMs += milliseconds;
 
     const int total = juce::roundToInt (gridShiftMs);
-    juce::String s = T ("Grid ") + letter + ", ";
-
     if (total == 0)
-        s << T ("de volta ao ponto inicial");
+        announce (tr (Txt::GridBack, letter));
     else
-        s << std::abs (total) << T (" milissegundos ") << (total < 0 ? T ("mais cedo") : T ("mais tarde"));
-
-    announce (s);
+        announce (tr (total < 0 ? Txt::GridEarlier : Txt::GridLater, letter, std::abs (total)));
 }
 
 void DeckPanel::toggleMetronome (bool hasHeadphoneOutput)
@@ -862,17 +858,17 @@ void DeckPanel::toggleMetronome (bool hasHeadphoneOutput)
     if (! engine.getBeats().known())
     {
         if (Settings::speakBpmNotices())
-            announce (name + T (": BPM ainda não detectado. Use o tap"));
+            announce (tr (Txt::BpmUnknownDeck, name));
         return;
     }
 
     const bool on = ! engine.isMetronomeOn();
     engine.setMetronome (on);
 
-    juce::String s = T ("Metrônomo ") + letter + (on ? ", On" : ", Off");
+    juce::String s = tr (on ? Txt::MetronomeOn : Txt::MetronomeOff, letter);
 
     if (on && ! hasHeadphoneOutput)
-        s << T (". Atenção: sem saída de fone, o metrônomo vai para as caixas.");
+        s << tr (Txt::MetronomeNoPhones);
 
     announce (s);
 }
@@ -885,13 +881,13 @@ void DeckPanel::syncTo (const DeckEngine& other, const juce::String& otherLetter
     if (! engine.isLoaded() || ! mine.known())
     {
         if (Settings::speakBpmNotices())
-            announce (name + T (": BPM ainda não detectado. Use o tap"));
+            announce (tr (Txt::BpmUnknownDeck, name));
         return;
     }
 
     if (! other.isLoaded() || ! other.getBeats().known())
     {
-        announce (T ("Deck ") + otherLetter + T (" sem BPM. Nada a acompanhar"));
+        announce (tr (Txt::OtherNoBpm, otherLetter));
         return;
     }
 
@@ -912,10 +908,10 @@ void DeckPanel::syncTo (const DeckEngine& other, const juce::String& otherLetter
     const double scale = other.currentBpm() > 0.0 ? target / other.currentBpm() : 1.0;   // 2 = esta faixa no dobro do BPM da outra
     alignBeatsWith (other, scale);
 
-    juce::String s = T ("Sync ") + letter + ": " + Beats::bpmText (before) + T (" para ") + Beats::bpmText (engine.currentBpm());
+    juce::String s = tr (Txt::SyncResult, letter, Beats::bpmText (before), Beats::bpmText (engine.currentBpm()));
 
     if (std::abs (pct) > 8.0)
-        s << T (". Atenção: passou da faixa de 8% do tempo, ficou no limite");
+        s << tr (Txt::SyncAtLimit);
 
     announce (s);
 }
@@ -967,8 +963,8 @@ void DeckPanel::jump (double seconds)
     // Quantize: o Beat Jump e em batidas (1, 2, 4, 8...), e nao em segundos.
     const bool inBeats = Settings::loopQuantize() && engine.getBeats().known();
     const double amount = seconds;
-    const juce::String amountText = (amount >= 0.0 ? T ("Mais ") : T ("Menos "))
-                                    + (inBeats ? beatsText (std::abs (amount)) : secondsText (std::abs (amount)));
+    const juce::String amountText = tr (amount >= 0.0 ? Txt::JumpForward : Txt::JumpBack,
+                                         inBeats ? beatsText (std::abs (amount)) : secondsText (std::abs (amount)));
 
     if (inBeats)
         seconds *= engine.getBeats().period();
@@ -987,7 +983,7 @@ void DeckPanel::jump (double seconds)
 
 juce::String DeckPanel::setTrimFromController (double value01)
 {
-    return T ("Trim ") + letter + ", " + engine.setTrimKnob (value01);
+    return tr (Txt::TrimValue, letter, engine.setTrimKnob (value01));
 }
 
 void DeckPanel::setEffect (DeckEffects::Effect fx, bool on)
@@ -1009,7 +1005,7 @@ bool DeckPanel::startLoopOut()
     // So faz sentido com a musica tocando: loop de 1 batida onde esta, e o som some em 6 batidas.
     if (! engine.isLoaded() || ! engine.isPlaying())
     {
-        announce (name + T (" parado"));
+        announce (tr (Txt::Stopped, name));
         return false;
     }
 
@@ -1021,7 +1017,7 @@ bool DeckPanel::startLoopOut()
 
     if (! loop.activate (start, start + beat, false, loop.isRepeating()))
     {
-        announce (T ("Não consegui criar o loop"));
+        announce (tr (Txt::LoopFailed));
         return false;
     }
 
@@ -1050,7 +1046,7 @@ bool DeckPanel::loadFile (const juce::File& file)
     {
         if (! engine.load (file))
         {
-            announce (T ("Não consegui abrir o arquivo ") + file.getFileName());
+            announce (tr (Txt::CantOpenFile, file.getFileName()));
             return false;
         }
 
@@ -1135,7 +1131,7 @@ bool DeckPanel::loadFile (const juce::File& file)
                 if (! result.known())
                 {
                     if (tagBpm <= 0.0 && Settings::speakBpmNotices())
-                        announce (safe->name + T (": não consegui detectar o BPM. Use o tap"), false);
+                        announce (tr (Txt::BpmFailed, safe->name), false);
                     return;
                 }
 
@@ -1143,7 +1139,7 @@ bool DeckPanel::loadFile (const juce::File& file)
 
                 // O BPM da tag ja foi falado ao carregar; o da analise e falado agora (se o aviso estiver ligado).
                 if (tagBpm <= 0.0 && Settings::speakBpmNotices())
-                    announce (safe->name + ": " + Beats::bpmText (result.bpm), false);
+                    announce (tr (Txt::DeckBpm, safe->name, Beats::bpmText (result.bpm)), false);
             });
         }
 
@@ -1177,7 +1173,7 @@ void DeckPanel::togglePlay()
 
     if (! engine.isLoaded())
     {
-        announce (name + T (" vazio. Carregue uma faixa primeiro."));
+        announce (tr (Txt::EmptyLoadFirst, name));
         updatePlayButton();
         return;
     }
@@ -1209,7 +1205,7 @@ void DeckPanel::cue()
     //   (apertando Play durante isso, a musica continua tocando ao soltar o Cue).
     if (! engine.isLoaded())
     {
-        announce (name + T (" vazio."));
+        announce (tr (Txt::Empty, name));
         return;
     }
 
@@ -1219,7 +1215,7 @@ void DeckPanel::cue()
     if (engine.isPlaying() && automixing && ! Settings::autoCafCueStops())
     {
         // Opcao da secao Auto-CAF: o Cue nao para a musica durante a mixagem automatica.
-        announce (T ("Cue ") + letter + T (" bloqueado pelo Auto-CAF"));
+        announce (tr (Txt::CueBlocked, letter));
         return;
     }
 
@@ -1300,7 +1296,7 @@ void DeckPanel::unload()
     // Nunca tira o disco que esta tocando.
     if (engine.isPlaying())
     {
-        announce (T ("Tocando, ") + letter);
+        announce (tr (Txt::StillPlaying, letter));
         return;
     }
 
@@ -1308,13 +1304,13 @@ void DeckPanel::unload()
     {
         engine.unload();
         waveform.clear();
-        trackLabel.setText (T ("Nenhuma faixa carregada"), juce::dontSendNotification);
+        trackLabel.setText (tr (Txt::NoTrackLoaded), juce::dontSendNotification);
         timeLabel.setText ("0:00 / 0:00", juce::dontSendNotification);
         warnedThirtySeconds = false;
         updatePlayButton();
     }
 
-    announce (T ("Vazio, ") + letter);
+    announce (tr (Txt::Unloaded, letter));
 }
 
 void DeckPanel::toggleEffect (DeckEffects::Effect fx)
@@ -1325,43 +1321,41 @@ void DeckPanel::toggleEffect (DeckEffects::Effect fx)
         setEffect (fx, on);
 
         if (engine.getEffects().isOn (fx) == on)
-            announce (DeckEffects::nameOf (fx) + ", " + letter + (on ? ", On" : ", Off"));
+            announce (tr (on ? Txt::EffectOn : Txt::EffectOff, DeckEffects::nameOf (fx), letter));
 
         return;
     }
 
     const bool on = engine.getEffects().toggle (fx);
     updateEffectButtons();
-    announce (DeckEffects::nameOf (fx) + ", " + letter + (on ? ", On" : ", Off"));
+    announce (tr (on ? Txt::EffectOn : Txt::EffectOff, DeckEffects::nameOf (fx), letter));
 }
 
 void DeckPanel::nudgeEq (DeckEffects::Band band, int direction)
 {
     const auto value = engine.getEffects().nudgeEq (band, direction);
     updateEqLabel();
-    announce (DeckEffects::nameOf (band) + ", " + letter + ", " + value);
+    announce (tr (Txt::EqValue, DeckEffects::nameOf (band), letter, value));
 }
 
 void DeckPanel::resetEq()
 {
     engine.getEffects().resetEq();
     updateEqLabel();
-    announce (T ("EQ ") + letter + T (" zerado"));
+    announce (tr (Txt::EqReset, letter));
 }
 
 void DeckPanel::effectsOff()
 {
     engine.getEffects().allEffectsOff();
     updateEffectButtons();
-    announce (T ("Efeitos ") + letter + " Off");
+    announce (tr (Txt::AllEffectsOff, letter));
 }
 
 void DeckPanel::updateEqLabel()
 {
     auto& fx = engine.getEffects();
-    eqLabel.setText ("EQ:  " + T ("Agudo ") + fx.eqText (DeckEffects::high)
-                       + T ("   Médio ") + fx.eqText (DeckEffects::mid)
-                       + T ("   Grave ") + fx.eqText (DeckEffects::low),
+    eqLabel.setText (tr (Txt::EqLabel, fx.eqText (DeckEffects::high), fx.eqText (DeckEffects::mid), fx.eqText (DeckEffects::low)),
                      juce::dontSendNotification);
 }
 
@@ -1400,19 +1394,19 @@ juce::String DeckPanel::tempoSpeech()
     if (b.known())
         return Beats::bpmText (b.bpm * (1.0 + tempoSlider.getValue() / 100.0));
 
-    return T ("Tempo ") + letter + " " + tempoSlider.getTextFromValue (tempoSlider.getValue());
+    return tr (Txt::TempoValue, letter, tempoSlider.getTextFromValue (tempoSlider.getValue()));
 }
 
 juce::String DeckPanel::setEqFromController (DeckEffects::Band band, double value01)
 {
     const auto value = engine.getEffects().setEqKnob (band, value01);
     updateEqLabel();
-    return DeckEffects::nameOf (band) + ", " + letter + ", " + value;
+    return tr (Txt::EqValue, DeckEffects::nameOf (band), letter, value);
 }
 
 juce::String DeckPanel::setFilterFromController (double value)
 {
-    return T ("Filtro ") + letter + ", " + engine.getEffects().setFilterKnob (value);
+    return tr (Txt::FilterValue, letter, engine.getEffects().setFilterKnob (value));
 }
 
 juce::String DeckPanel::toggleHeadphoneCue (bool hasHeadphoneOutput)
@@ -1420,10 +1414,10 @@ juce::String DeckPanel::toggleHeadphoneCue (bool hasHeadphoneOutput)
     const bool on = ! engine.isHeadphoneCue();
     engine.setHeadphoneCue (on);
 
-    juce::String s = T ("Fone ") + letter + (on ? ", On" : ", Off");
+    juce::String s = tr (on ? Txt::PhonesOn : Txt::PhonesOff, letter);
 
     if (on && ! hasHeadphoneOutput)
-        s << T (". Atenção: a placa de som escolhida não tem saída separada para o fone.");
+        s << tr (Txt::PhonesNoOutput);
 
     return s;
 }
@@ -1432,14 +1426,14 @@ void DeckPanel::reanalyseBpm (bool waitForResult, bool speakStart)
 {
     if (! engine.isLoaded())
     {
-        announce (name + T (" vazio."));
+        announce (tr (Txt::Empty, name));
         return;
     }
 
     const auto file = engine.getFile();
 
     if (speakStart)
-        announce (T ("Analisando ") + letter);
+        announce (tr (Txt::Analysing, letter));
     clearTaps();
     gridShiftMs = 0.0;
 
@@ -1448,12 +1442,12 @@ void DeckPanel::reanalyseBpm (bool waitForResult, bool speakStart)
     {
         if (! result.known())
         {
-            announce (panel.name + T (": não consegui detectar o BPM. Use o tap"));
+            announce (tr (Txt::BpmFailed, panel.name));
             return;
         }
 
         panel.engine.setBeats (result);       // guarda no lugar do antigo
-        announce (panel.name + ": " + Beats::bpmText (result.bpm));
+        announce (tr (Txt::DeckBpm, panel.name, Beats::bpmText (result.bpm)));
     };
 
     if (waitForResult)
@@ -1475,19 +1469,19 @@ void DeckPanel::cloneFrom (const DeckEngine& other, double otherTempoPercent, co
 {
     if (engine.isPlaying())
     {
-        announce (name + T (" está tocando. Pause antes de copiar a faixa."));
+        announce (tr (Txt::PlayingCantCopy, name));
         return;
     }
 
     if (! other.isLoaded())
     {
-        announce (T ("Deck ") + otherLetter + T (" vazio. Nada para copiar"));
+        announce (tr (Txt::OtherEmptyNoCopy, otherLetter));
         return;
     }
 
     if (! loadFile (other.getFile()))
     {
-        announce (T ("Não consegui copiar a faixa"));
+        announce (tr (Txt::CopyFailed));
         return;
     }
 
@@ -1508,7 +1502,7 @@ void DeckPanel::cloneFrom (const DeckEngine& other, double otherTempoPercent, co
 
     updatePlayButton();
     refresh();
-    announce (name + T (": cópia do Deck ") + otherLetter);
+    announce (tr (Txt::CopiedFrom, name, otherLetter));
 }
 
 void DeckPanel::jumpToStart()
@@ -1518,14 +1512,14 @@ void DeckPanel::jumpToStart()
 
     engine.setPosition (0.0);
     refresh();
-    announce (T ("Início ") + letter);
+    announce (tr (Txt::StartOfTrack, letter));
 }
 
 void DeckPanel::cuePlay()
 {
     if (! engine.isLoaded())
     {
-        announce (name + T (" vazio."));
+        announce (tr (Txt::Empty, name));
         return;
     }
 
@@ -1546,19 +1540,19 @@ void DeckPanel::syncOff()
     // "Desliga o sync": o tempo volta ao original devagar (sem tranco na musica que esta no ar).
     if (! engine.isLoaded())
     {
-        announce (name + T (" vazio."));
+        announce (tr (Txt::Empty, name));
         return;
     }
 
     if (std::abs (tempoSlider.getValue()) < 0.005)
     {
-        announce (T ("Sync ") + letter + T (" já está no tempo original"));
+        announce (tr (Txt::SyncAlreadyOriginal, letter));
         return;
     }
 
     glideFrom = tempoSlider.getValue();
     glideStartMs = juce::Time::getMillisecondCounterHiRes();
-    announce (T ("Sync ") + letter + " Off");
+    announce (tr (Txt::SyncOff, letter));
 }
 
 void DeckPanel::updateTempoGlide()
@@ -1579,20 +1573,20 @@ void DeckPanel::resetTempo()
 {
     glideStartMs = -1.0;
     setSliderQuietly (tempoSlider, 0.0);
-    announce (T ("Tempo ") + letter + T (" no original"));
+    announce (tr (Txt::TempoBackToOriginal, letter));
 }
 
 void DeckPanel::announceStatus()
 {
     if (! engine.isLoaded())
     {
-        announce (name + T (" vazio."));
+        announce (tr (Txt::Empty, name));
         return;
     }
 
     // D e L, como o Ctrl+F1 do MallMuzik, mas curto: so a faixa e se esta tocando.
     // (O tempo restante tem tecla propria: S e K. O BPM e o tom: A e B.)
-    announce (engine.getTrackName() + ". " + (engine.isPlaying() ? T ("Tocando") : T ("Parado")));
+    announce (tr (engine.isPlaying() ? Txt::StatusPlaying : Txt::StatusStopped, engine.getTrackName()));
 }
 
 void DeckPanel::speakRemaining()
@@ -1600,11 +1594,11 @@ void DeckPanel::speakRemaining()
     // S e K, como o F1 e o F2 do MallMuzik: so o que falta tocar.
     if (! engine.isLoaded())
     {
-        announce (letter + T (" vazio"));
+        announce (tr (Txt::LetterEmpty, letter));
         return;
     }
 
-    announce (T ("Restando ") + timeForSpeech (engine.getRemaining()));
+    announce (tr (Txt::Remaining, timeForSpeech (engine.getRemaining())));
 }
 
 void DeckPanel::refresh (bool updateText)
@@ -1630,8 +1624,8 @@ void DeckPanel::refresh (bool updateText)
     if (! updateText)
         return;
 
-    timeLabel.setText (timeShort (engine.getPosition()) + " / " + timeShort (engine.getLength())
-                           + T ("   (faltam ") + timeShort (engine.getRemaining()) + ")",
+    timeLabel.setText (tr (Txt::TimeWithRemaining, timeShort (engine.getPosition()), timeShort (engine.getLength()),
+                          timeShort (engine.getRemaining())),
                        juce::dontSendNotification);
 
     // Aviso falado quando faltam 30 segundos: hora de preparar a proxima faixa.
@@ -1641,7 +1635,7 @@ void DeckPanel::refresh (bool updateText)
         warnedThirtySeconds = true;
 
         if (Settings::speakThirtySeconds())
-            announce (name + T (": faltam 30 segundos"), false);
+            announce (tr (Txt::ThirtySeconds, name), false);
     }
 }
 
@@ -1650,7 +1644,7 @@ void DeckPanel::playStateChanged()
     updatePlayButton();
 
     if (! engine.isPlaying() && engine.hasFinished() && ! userStopped && ! automixing && Settings::speakTrackEnd())
-        announce (name + T (": a faixa terminou"), false);
+        announce (tr (Txt::TrackEnded, name), false);
 }
 
 void DeckPanel::updatePlayButton()

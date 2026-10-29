@@ -45,6 +45,8 @@ jobs:
         run: |
           $exe = Get-ChildItem 'build/CAFDJTests_artefacts' -Recurse -Filter '*.exe' | Select-Object -First 1
           if (-not $exe) { throw 'Programa de testes nao encontrado' }
+          # Os testes tambem gravam o arquivo de idioma do portugues (Idiomas\Português.txt), que vai no zip.
+          $env:CAFDJ_IDIOMAS = Join-Path $PWD 'Idiomas'
           & $exe.FullName 2>&1 | Tee-Object -FilePath testes.log
           $code = $LASTEXITCODE
           # Testes que falharam viram anotacoes; o resumo tambem.
@@ -62,6 +64,8 @@ jobs:
           New-Item -ItemType Directory -Force $out | Out-Null
           Copy-Item 'build/CAFDJ_artefacts/Release/CAF-DJ.exe' $out
           Copy-Item 'LEIA-ME.txt', 'LICENCA.txt' $out
+          if (-not (Test-Path 'Idiomas')) { throw 'Pasta Idiomas nao foi gerada pelos testes' }
+          Copy-Item -Recurse 'Idiomas' $out
 
           # Ligacao direta com o NVDA (NV Access, LGPL 2.1)
           Invoke-WebRequest -Uri 'https://download.nvaccess.org/releases/2024.4/nvda_2024.4_controllerClient.zip' -OutFile 'nvda_client.zip'

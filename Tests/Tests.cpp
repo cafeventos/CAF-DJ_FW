@@ -34,6 +34,8 @@
 #include "Loudness.h"
 #include "AvatarView.h"
 #include "DeckEffects.h"
+#include "Lang.h"
+#include <set>
 
 using namespace cafdj;
 
@@ -2579,6 +2581,126 @@ public:
 };
 
 static KeyModeTests keyModeTests;
+
+//==============================================================================
+class LangTests : public juce::UnitTest
+{
+public:
+    LangTests() : juce::UnitTest ("Idiomas", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        beginTest ("Catalogo: nomes unicos, @1..@n em sequencia, sem aspas no texto");
+        {
+            std::set<juce::String> keys;
+
+            for (int i = 0; i < Lang::count; ++i)
+            {
+                const auto& e = Lang::entry ((Txt) i);
+                const auto pt = Lang::portuguese ((Txt) i);
+                expect (keys.insert (e.key).second, juce::String ("nome repetido: ") + e.key);
+                expect (Lang::find (e.key) == (Txt) i, juce::String ("find: ") + e.key);
+                expect (! pt.containsChar ('"'), juce::String ("aspas em ") + e.key);
+                expect (pt.isNotEmpty(), juce::String ("vazio: ") + e.key);
+
+                int highest = 0;
+
+                for (int n = 1; n <= 9; ++n)
+                    if (pt.contains ("@" + juce::String (n)))
+                        highest = n;
+
+                for (int n = 1; n <= highest; ++n)
+                    expect (pt.contains ("@" + juce::String (n)), juce::String ("falta @") + juce::String (n) + " em " + e.key);
+            }
+
+            expect (Lang::find ("NaoExiste") == Txt::count);
+        }
+
+        beginTest ("Valores no lugar de @1, @2 (uma passada so)");
+        {
+            expectEquals (tr (Txt::Loaded, "Deck A", "Faixa @2 boa"), juce::String ("Deck A carregado: Faixa @2 boa"));
+            expectEquals (tr (Txt::PadEmpty, "B", 3), juce::String ("Pad B3 vazio"));
+            expectEquals (tr (Txt::BarAndBeat, 12, 3), juce::String ("Compasso 12, batida 3"));
+            expectEquals (Lang::fill ("@2 e @1, @3 fica", { "um", "dois" }), juce::String ("dois e um, @3 fica"));
+            expectEquals (tr (Txt::LoopFailed), juce::String::fromUTF8 ("Não consegui criar o loop"));
+        }
+
+        beginTest ("Arquivo de idioma: gravar, ler, TRADUZIR e REVISAR");
+        {
+            auto pt = Lang::portugueseFile();
+            expect (pt.missing() == 0 && pt.toReview() == 0, "portugues completo");
+
+            const auto ptText = Lang::write (pt, true);
+
+            // O arquivo do portugues que vai no zip (o CI pede: CAFDJ_IDIOMAS=pasta).
+            if (auto folder = juce::SystemStats::getEnvironmentVariable ("CAFDJ_IDIOMAS", {}); folder.isNotEmpty())
+            {
+                juce::File dir (folder);
+                dir.createDirectory();
+                juce::MemoryOutputStream data;
+                data.writeByte ((char) 0xEF); data.writeByte ((char) 0xBB); data.writeByte ((char) 0xBF);
+                data.writeText (ptText, false, false, nullptr);
+                expect (dir.getChildFile (juce::String::fromUTF8 ("Português.txt")).replaceWithData (data.getData(), data.getDataSize()),
+                        "gravou o Português.txt");
+            }
+            expect (ptText.contains ("; Idioma: " + juce::String::fromUTF8 ("Português")) && ptText.contains ("[Loop]")
+                    && ptText.contains ("LoopFailed = \"" + juce::String::fromUTF8 ("Não consegui criar o loop") + "\""),
+                    "o arquivo do portugues tem cabecalho, secoes e frases");
+            auto back = Lang::parse (ptText);
+            expectEquals (back.code, juce::String ("pt"));
+            expect (back.missing() == 0, "o portugues lido de volta esta completo: faltam " + juce::String (back.missing()));
+            expectEquals (back.translations["DeckBpm"].text, juce::String ("@1: @2"));
+
+            // Um idioma com duas frases: uma em dia, outra com o original antigo.
+            Lang::File es;
+            es.name = juce::String::fromUTF8 ("Español");
+            es.code = "es";
+            es.version = "0.62";
+            es.translations["LoopFailed"] = { "No pude crear el loop", Lang::portuguese (Txt::LoopFailed) };
+            es.translations["HotCueSet"]  = { "Marcado @1", "Hot cue @1 marcado" };
+            expect (es.missing() == Lang::count - 2, "faltam as outras");
+            expect (es.needsReview (Txt::HotCueSet) && ! es.needsReview (Txt::LoopFailed), "so o HotCueSet para revisar");
+
+            const auto esText = Lang::write (es);
+            expect (esText.contains ("; TRADUZIR") && esText.contains ("; REVISAR"), "marcas no arquivo");
+
+            // Lido de novo: o que esta marcado TRADUZIR nao vale como traducao; o REVISAR continua.
+            auto esBack = Lang::parse (esText);
+            expectEquals (esBack.name, es.name);
+            expectEquals (esBack.code, juce::String ("es"));
+            expectEquals (esBack.translations.size(), (size_t) 2);
+            expectEquals (esBack.translations["LoopFailed"].text, juce::String ("No pude crear el loop"));
+            expect (esBack.needsReview (Txt::HotCueSet), "o REVISAR fica ate o tradutor apagar a marca");
+            expect (esBack.missing() == Lang::count - 2);
+
+            // O tradutor confere e apaga a linha do REVISAR: a frase fica em dia.
+            auto edited = esText.replace ("; REVISAR. Antes: Hot cue @1 marcado\r\n", "");
+            expect (! Lang::parse (edited).needsReview (Txt::HotCueSet), "sem a marca, a frase fica em dia");
+
+            // Aspas no meio e ^ (quebra de linha).
+            auto odd = Lang::parse (juce::String::fromUTF8 ("; Idioma: X\n; Código: xx\n[Deck]\nLoopFailed = \"Diga \"oi\"^agora\"\n"));
+            expectEquals (odd.translations["LoopFailed"].text, juce::String ("Diga \"oi\"\nagora"));
+        }
+
+        beginTest ("Usar um idioma: frase traduzida, a que falta sai em portugues");
+        {
+            Lang::File es;
+            es.code = "es";
+            es.translations["LoopFailed"] = { "No pude crear el loop", {} };
+            es.translations["LoopSize"] = { "Loop @1: @2", {} };
+            Lang::use (&es);
+            expectEquals (Lang::currentCode(), juce::String ("es"));
+            expectEquals (tr (Txt::LoopFailed), juce::String ("No pude crear el loop"));
+            expectEquals (tr (Txt::LoopSize, "A", "4"), juce::String ("Loop A: 4"));
+            expectEquals (tr (Txt::LoopOff, "A"), juce::String ("Loop A Off"));
+            Lang::use (nullptr);
+            expectEquals (Lang::currentCode(), juce::String ("pt"));
+            expectEquals (tr (Txt::LoopFailed), juce::String::fromUTF8 ("Não consegui criar o loop"));
+        }
+    }
+};
+
+static LangTests langTests;
 
 //==============================================================================
 // 15. Ganho automatico (LUFS) e o jog com a faixa parada (som arrastado, como no CAF-DJ Android)

@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.61 - protótipo
+Versão 0.62 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -574,6 +574,17 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.62 (começo da tradução para outros idiomas):
+- Nova pasta Idiomas, ao lado do CAF-DJ.exe, com o arquivo Português.txt: as
+  frases do CAF-DJ no formato do arquivo de idioma do MallMuzik (seções,
+  nome = "texto"), cada uma com uma linha de contexto dizendo onde aparece e
+  @1, @2 no lugar dos valores (o deck, o número, o nome da faixa).
+- Nesta primeira etapa entraram as frases dos decks (carregar, hot cues,
+  loops, BPM, grid, sync, efeitos e EQ do deck). As outras partes (mixer,
+  sampler, controladora, Config, Ajuda) entram nas próximas versões.
+- Nada muda no que o CAF-DJ fala: o arquivo ainda é só de referência. A
+  escolha do idioma, a detecção automática e o editor de tradução vêm depois.
 
 Novidades da 0.61:
 - Teclas do Deck B em espelho com as do Deck A: A, S e D na mão esquerda

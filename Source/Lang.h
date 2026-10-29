@@ -1,0 +1,93 @@
+#pragma once
+
+#include <JuceHeader.h>
+#include <initializer_list>
+#include <map>
+
+namespace cafdj
+{
+    /** Todas as frases do CAF-DJ que podem ser traduzidas, com um nome fixo cada uma.
+        A lista fica em Textos.def (secao, nome, texto em portugues e contexto para o tradutor). */
+    enum class Txt
+    {
+       #define TXT(section, key, portuguese, context) key,
+       #include "Textos.def"
+       #undef TXT
+        count
+    };
+
+    /** Os idiomas: frases do catalogo, arquivos .txt no formato do MallMuzik e o idioma em uso. */
+    namespace Lang
+    {
+        struct Entry
+        {
+            const char* section;
+            const char* key;
+            const char* portuguese;     // UTF-8
+            const char* context;        // UTF-8, para o tradutor (vazio = sem nota)
+        };
+
+        constexpr int count = (int) Txt::count;
+
+        /** A frase do catalogo (nome, portugues, contexto). */
+        const Entry& entry (Txt);
+        juce::String portuguese (Txt);
+        /** O nome da frase no arquivo ("DeckEmpty"); Txt::count se nao existir. */
+        Txt find (const juce::String& key);
+
+        /** A frase no idioma em uso (portugues, se o idioma nao tiver a frase). */
+        juce::String text (Txt);
+
+        /** Troca @1, @2... pelos valores (ate @9). */
+        juce::String fill (juce::String pattern, std::initializer_list<juce::String> values);
+
+        //==============================================================================
+        /** Um arquivo de idioma (Idiomas\Español.txt, por exemplo). */
+        struct File
+        {
+            juce::String name;              // "Español"
+            juce::String code;              // "es"
+            juce::String version;           // versao do CAF-DJ em que o arquivo foi atualizado
+
+            struct Translation
+            {
+                juce::String text;          // a traducao
+                juce::String original;      // o portugues da epoca da traducao (para saber se mudou)
+            };
+
+            std::map<juce::String, Translation> translations;     // pelo nome da frase
+
+            /** Frases do catalogo sem traducao neste arquivo. */
+            int missing() const;
+            /** Frases traduzidas cujo original em portugues mudou depois (para revisar). */
+            int toReview() const;
+            bool needsReview (Txt) const;
+        };
+
+        /** Le o texto de um arquivo de idioma. As linhas que nao entende sao ignoradas. */
+        File parse (const juce::String& content);
+
+        /** O texto do arquivo, com todas as frases do catalogo, por secao, cada uma com o contexto.
+            Frase sem traducao sai com o texto em portugues e a marca TRADUZIR; frase com o original
+            mudado sai com a marca REVISAR. Com portugueseItself, e o proprio arquivo do portugues. */
+        juce::String write (const File&, bool portugueseItself = false);
+
+        /** O arquivo do portugues, montado do catalogo. */
+        File portugueseFile();
+
+        /** Passa a usar este idioma (nullptr = portugues). As frases que faltam saem em portugues. */
+        void use (const File*);
+        /** O codigo do idioma em uso ("pt", "es"...). */
+        juce::String currentCode();
+    }
+
+    /** A frase no idioma em uso. */
+    inline juce::String tr (Txt t)      { return Lang::text (t); }
+
+    /** A frase no idioma em uso, com os valores no lugar de @1, @2... */
+    template <typename... Values>
+    juce::String tr (Txt t, const Values&... values)
+    {
+        return Lang::fill (Lang::text (t), { juce::String (values)... });
+    }
+}
