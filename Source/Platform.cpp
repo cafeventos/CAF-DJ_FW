@@ -53,6 +53,104 @@ void forceForeground (void* nativeWindowHandle)
 #if defined (_WIN32)
 namespace
 {
+    /** Nome do arquivo do programa de um processo ("caf-dj.exe"), em minusculas. */
+    std::wstring exeNameOf (DWORD pid)
+    {
+        std::wstring name;
+
+        if (auto process = OpenProcess (PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid))
+        {
+            wchar_t path[MAX_PATH * 2] = {};
+            DWORD size = (DWORD) (sizeof (path) / sizeof (path[0]));
+
+            if (QueryFullProcessImageNameW (process, 0, path, &size))
+            {
+                name.assign (path, size);
+                const auto slash = name.find_last_of (L"\\/");
+
+                if (slash != std::wstring::npos)
+                    name = name.substr (slash + 1);
+            }
+
+            CloseHandle (process);
+        }
+
+        std::transform (name.begin(), name.end(), name.begin(), [] (wchar_t c) { return (wchar_t) std::towlower (c); });
+        return name;
+    }
+
+    struct OtherWindowSearch
+    {
+        DWORD ourPid = 0;
+        std::wstring ourExe;
+        HWND main = nullptr, any = nullptr;
+    };
+
+    BOOL CALLBACK findOtherCafDj (HWND hwnd, LPARAM param)
+    {
+        auto& s = *reinterpret_cast<OtherWindowSearch*> (param);
+
+        if (! IsWindowVisible (hwnd) && ! IsIconic (hwnd))
+            return TRUE;
+
+        DWORD pid = 0;
+        GetWindowThreadProcessId (hwnd, &pid);
+
+        if (pid == 0 || pid == s.ourPid || exeNameOf (pid) != s.ourExe)
+            return TRUE;
+
+        wchar_t title[256] = {};
+        GetWindowTextW (hwnd, title, 255);
+
+        if (std::wstring (title) == L"CAF-DJ for Windows")
+        {
+            s.main = hwnd;
+            return FALSE;
+        }
+
+        if (s.any == nullptr && title[0] != 0)
+            s.any = hwnd;
+
+        return TRUE;
+    }
+}
+
+int claimSingleInstance()
+{
+    // A trava fica com este processo ate ele fechar (o Windows solta sozinho, mesmo se o programa cair).
+    static HANDLE lock = nullptr;
+
+    if (lock != nullptr)
+        return 0;
+
+    lock = CreateMutexW (nullptr, FALSE, L"Local\\CAF-DJ for Windows - um so");
+
+    if (lock == nullptr || GetLastError() != ERROR_ALREADY_EXISTS)
+        return 0;
+
+    CloseHandle (lock);
+    lock = nullptr;
+
+    OtherWindowSearch s;
+    s.ourPid = GetCurrentProcessId();
+    s.ourExe = exeNameOf (s.ourPid);
+    EnumWindows (&findOtherCafDj, reinterpret_cast<LPARAM> (&s));
+
+    const HWND other = s.main != nullptr ? s.main : s.any;
+
+    if (other == nullptr)
+        return 2;
+
+    if (IsIconic (other))
+        ShowWindow (other, SW_RESTORE);
+
+    // Este processo acabou de ser aberto pelo DJ: o Windows deixa ele passar o foco para o outro.
+    SetForegroundWindow (other);
+    return 1;
+}
+
+namespace
+{
     std::vector<std::wstring> stoppedPrograms;
 
     std::wstring lower (std::wstring s)
@@ -92,6 +190,8 @@ namespace
         return {};
     }
 }
+#else
+int claimSingleInstance() { return 0; }
 #endif
 
 int stopLoopMidi()

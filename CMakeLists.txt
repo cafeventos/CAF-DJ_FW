@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(CAFDJ VERSION 0.59 LANGUAGES C CXX)   # versao do CAF-DJ (a mesma do LEIA-ME; aparece na secao Sobre)
+project(CAFDJ VERSION 0.60 LANGUAGES C CXX)   # versao do CAF-DJ (a mesma do LEIA-ME; aparece na secao Sobre)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

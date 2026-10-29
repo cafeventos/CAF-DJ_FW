@@ -5,6 +5,8 @@
 #include "KeyDetect.h"
 #include "Loudness.h"
 #include "Settings.h"
+#include "Platform.h"
+#include "Speech.h"
 
 namespace cafdj
 {
@@ -40,10 +42,28 @@ namespace cafdj
     public:
         const juce::String getApplicationName() override    { return "CAF-DJ for Windows"; }
         const juce::String getApplicationVersion() override { return ProjectInfo::versionString; }
-        bool moreThanOneInstanceAllowed() override          { return false; }
+        // Um CAF-DJ so: quem cuida e o initialise (platform::claimSingleInstance). O jeito do JUCE
+        // mandava mensagem para todas as janelas do Windows e fechava a segunda copia em silencio.
+        bool moreThanOneInstanceAllowed() override          { return true; }
 
         void initialise (const juce::String&) override
         {
+            if (const int other = platform::claimSingleInstance(); other != 0)
+            {
+                secondCopy = true;
+
+                // A janela do outro CAF-DJ vem para a frente; o NVDA fala ela, e depois o aviso.
+                juce::Thread::sleep (other == 1 ? 500 : 0);
+                announce (other == 1 ? T ("O CAF-DJ já está aberto.")
+                                     : T ("O CAF-DJ anterior ainda está fechando. Espere alguns segundos e abra de novo. "
+                                          "Se não abrir, feche o CAF-DJ pelo Gerenciador de Tarefas."),
+                          other != 1);
+                juce::Thread::sleep (300);
+                setApplicationReturnValue (0);
+                quit();
+                return;
+            }
+
             Settings::initialise();
 
             // A janela so e criada DEPOIS que a inicializacao termina.
@@ -58,6 +78,9 @@ namespace cafdj
 
         void shutdown() override
         {
+            if (secondCopy)
+                return;     // a segunda copia nao abriu nada
+
             mainWindow = nullptr;
             HotCues::shutdown();
             Beats::shutdown();
@@ -102,6 +125,7 @@ namespace cafdj
     private:
         std::unique_ptr<MainWindow> mainWindow;
         bool askingToQuit = false;
+        bool secondCopy = false;
     };
 }
 

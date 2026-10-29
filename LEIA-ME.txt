@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.59 - protótipo
+Versão 0.60 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -568,6 +568,18 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.60:
+- Um CAF-DJ só por vez. Abrindo o CAF-DJ com outro já aberto (de qualquer
+  pasta, de qualquer versão), a janela do que está aberto vem para a frente
+  e o CAF-DJ fala "O CAF-DJ já está aberto". Duas cópias brigariam pela
+  placa de som e pela controladora.
+- Se o CAF-DJ anterior ainda estiver fechando (ou travado, sem janela), ele
+  avisa: "O CAF-DJ anterior ainda está fechando. Espere alguns segundos e
+  abra de novo". Se não abrir mesmo assim, feche o CAF-DJ pelo Gerenciador
+  de Tarefas (Ctrl+Shift+Esc).
+- A segunda cópia não manda mais mensagem para todas as janelas do Windows
+  (o jeito antigo podia deixar a abertura lenta).
 
 Novidades da 0.59 (limpeza, sem mudar o que o CAF-DJ faz):
 - Ajuda (F1 duas vezes) e este LEIA-ME conferidos com o programa, tecla por
