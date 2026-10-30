@@ -111,23 +111,36 @@ void ScrubSource::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
     double p = position.load();
     const double baseStep = fileRate / deviceRate;
 
-    // A velocidade vai atras do alvo, suavizada (som "arrastado" do CDJ), ate 6 vezes a normal.
-    velocity = 0.6 * velocity + 0.4 * (t - p) / n;
-    velocity = juce::jlimit (-maxSpeed * baseStep, maxSpeed * baseStep, velocity);
-
-    if (std::abs (t - p) < 2.0)
+    // A velocidade vai atras do alvo como o disco sob a mao: a distancia que falta e percorrida em
+    // cerca de 60 ms (e nao num bloco so, que soava em "pedacinhos"). Ate 6 vezes a velocidade normal.
+    // Dentro do bloco, a velocidade muda aos poucos (sem degrau no som).
+    if (std::abs (t - p) < 1.0)
     {
         velocity = 0.0;
         position.store (t);
         return;     // chegou: silencio
     }
 
+    const double startVelocity = velocity;
+    double wanted = (t - p) / (followSeconds * deviceRate);
+    wanted = juce::jlimit (-maxSpeed * baseStep, maxSpeed * baseStep, wanted);
+
+    // No fim do caminho, nao se arrasta para sempre: no minimo um quarto da velocidade normal.
+    if (std::abs (wanted) < 0.25 * baseStep)
+        wanted = (t > p ? 0.25 : -0.25) * baseStep;
+    const double endVelocity = 0.5 * startVelocity + 0.5 * wanted;
+    velocity = endVelocity;
+
     const int len = window.getNumSamples();
     const int channels = juce::jmin (2, info.buffer->getNumChannels());
 
+    double moved = 0.0;
+
     for (int i = 0; i < n; ++i)
     {
-        const double idx = p + velocity * i - (double) windowStart;
+        const double v = startVelocity + (endVelocity - startVelocity) * (double) i / (double) n;
+        const double idx = p + moved - (double) windowStart;
+        moved += v;
 
         if (idx < 0.0 || idx >= len - 1)
             continue;
@@ -142,7 +155,7 @@ void ScrubSource::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
         }
     }
 
-    p = juce::jlimit (0.0, (double) juce::jmax ((juce::int64) 0, lengthFrames - 1), p + velocity * n);
+    p = juce::jlimit (0.0, (double) juce::jmax ((juce::int64) 0, lengthFrames - 1), p + moved);
 
     // Nao passa do alvo.
     if ((velocity > 0.0 && p > t) || (velocity < 0.0 && p < t))

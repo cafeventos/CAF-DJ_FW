@@ -37,6 +37,9 @@ namespace cafdj
         void getNextAudioBlock (const juce::AudioSourceChannelInfo&) override;
 
         static constexpr double maxSpeed = 6.0, windowSeconds = 16.0, idleStopMs = 125.0;
+        /** O som vai atras do jog com este atraso (segundos): perto o bastante para responder na hora,
+            longe o bastante para os pulsos do jog virarem um som continuo, como o disco sob a mao. */
+        static constexpr double followSeconds = 0.06;
 
     private:
         void ensureWindow (double frame);

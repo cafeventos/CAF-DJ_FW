@@ -87,7 +87,15 @@ juce::File recordFolder()
     if (path.isNotEmpty())
         return juce::File (path);
 
-    return juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile (juce::String::fromUTF8 ("CAF-DJ Gravações"));
+    // Nome fixo em qualquer idioma. A pasta das versoes antigas (CAF-DJ Gravações) vira a nova.
+    const auto music = juce::File::getSpecialLocation (juce::File::userMusicDirectory);
+    const auto folder = music.getChildFile ("CAF-DJ Recordings");
+    const auto old = music.getChildFile (juce::String::fromUTF8 ("CAF-DJ Gravações"));
+
+    if (old.isDirectory() && ! folder.exists())
+        old.moveFileTo (folder);
+
+    return folder;
 }
 
 void setRecordFolder (const juce::File& folder)
@@ -152,6 +160,13 @@ void setAutoCafLastFolder (const juce::File& f)
     file()->setValue ("autoCafLastFolder", f.getFullPathName());
     file()->saveIfNeeded();
 }
+
+bool autoCafPlayOnCreate()                  { return file()->getBoolValue ("autoCafPlayOnCreate", false); }
+void setAutoCafPlayOnCreate (bool on)       { file()->setValue ("autoCafPlayOnCreate", on); file()->saveIfNeeded(); }
+bool autoCafSaveList()                      { return file()->getBoolValue ("autoCafSaveList", false); }
+void setAutoCafSaveList (bool on)           { file()->setValue ("autoCafSaveList", on); file()->saveIfNeeded(); }
+juce::String autoCafListName()              { return file()->getValue ("autoCafListName"); }
+void setAutoCafListName (const juce::String& n) { file()->setValue ("autoCafListName", n); file()->saveIfNeeded(); }
 
 bool autoCafCueStops()                      { return file()->getBoolValue ("autoCafCueStops", true); }
 void setAutoCafCueStops (bool on)           { file()->setValue ("autoCafCueStops", on); file()->saveIfNeeded(); }

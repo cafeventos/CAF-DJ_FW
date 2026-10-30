@@ -923,6 +923,12 @@ ConfigPanel::AdvancedPage::AdvancedPage()
         addAndMakeVisible (languageBox);
     }
 
+    playOnCreateBox.setButtonText (tr (Txt::PlayOnCreateBox));
+    playOnCreateBox.setHelpText (tr (Txt::PlayOnCreateHint));
+    playOnCreateBox.setToggleState (Settings::autoCafPlayOnCreate(), juce::dontSendNotification);
+    playOnCreateBox.onClick = [this] { Settings::setAutoCafPlayOnCreate (playOnCreateBox.getToggleState()); };
+    addAndMakeVisible (playOnCreateBox);
+
     loopMidiBox.setButtonText (tr (Txt::FecharLoopmidiEnquantoCafDj));
     loopMidiBox.setToggleState (Settings::stopLoopMidi(), juce::dontSendNotification);
     loopMidiBox.onClick = [this]
@@ -988,6 +994,8 @@ void ConfigPanel::AdvancedPage::resized()
         languageBox.setBounds (row.removeFromLeft (360));
     }
     r.removeFromTop (12);
+    playOnCreateBox.setBounds (r.removeFromTop (40));
+    r.removeFromTop (4);
     loopMidiBox.setBounds (r.removeFromTop (54));
     r.removeFromTop (8);
     reconnectButton.setBounds (r.removeFromTop (40).removeFromLeft (300));

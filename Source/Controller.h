@@ -17,7 +17,9 @@ namespace cafdj
         std::function<juce::String (int deck, int band, double value01)> setEq;
         std::function<juce::String (int deck, double value)> setFilter;
         std::function<juce::String (double value)> setCrossfader, setHeadMix;
-        std::function<void (int deck, int delta)> jog;
+        /** Jog: delta = quantos "dentes" girou; secondsPerTick = quanto da faixa cada dente vale no
+            vinyl mode (o mesmo que um disco de 33 rpm: uma volta inteira = 1,8 segundo). */
+        std::function<void (int deck, int delta, double secondsPerTick)> jog;
         std::function<juce::String (int deck, double value01)> setTrim;
 
         // Pads

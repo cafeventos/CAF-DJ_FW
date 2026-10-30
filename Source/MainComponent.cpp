@@ -825,14 +825,19 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
             announce (autoCaf.describeRemaining());   // Shift+F4: onde esta e quanto falta
         else if (mods.isCtrlDown())
         {
-            // Ctrl+F4: desliga o Auto-CAF sem abrir a janela; a musica continua.
+            // Ctrl+F4: Play e Stop da lista do Auto-CAF, sem abrir a janela. No Stop, a musica continua.
             if (autoCaf.isRunning())
             {
                 autoCaf.stop (false);
                 announce (tr (Txt::AutoCafOff));
             }
+            else if (autoCaf.playlist.isEmpty())
+                announce (tr (Txt::AutoCafNoList));
             else
-                announce (tr (Txt::FunctionOff));
+            {
+                autoCaf.created = true;
+                autoCaf.start();     // o Auto-CAF fala a primeira faixa (ou por que nao comecou)
+            }
         }
         else
             return false;       // F4 sozinho fica livre para o futuro (o Auto-CAF esta no Config, F3)
@@ -1539,7 +1544,7 @@ void MainComponent::setupController()
     a.setCrossfader = [this] (double v)         { return mixerPanel.setCrossfaderFromController (v); };
     a.setHeadMix = [this] (double v)            { headMix.store ((float) v); return headMixText (v); };
 
-    a.jog = [eng] (int d, int delta)
+    a.jog = [eng] (int d, int delta, double secondsPerTick)
     {
         auto& e = eng (d);
 
@@ -1549,7 +1554,7 @@ void MainComponent::setupController()
         if (e.isPlaying())
             e.nudge (delta * 0.15);                                  // empurra ou segura o "prato"
         else if (Settings::vinylMode())
-            e.scrubBy (delta * 0.01);                                // vinyl mode: o som "arrasta" ate o ponto, como num CDJ
+            e.scrubBy (delta * secondsPerTick);                      // vinyl mode: o som "arrasta" ate o ponto, como num CDJ
         else
             e.setPosition (e.getPosition() + delta * 0.01);          // parado: so anda pela faixa
     };

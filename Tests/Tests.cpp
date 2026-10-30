@@ -179,7 +179,7 @@ namespace
             a.autoLoop     = [r] (int d, double s)       { r->add ("autoloop " + juce::String (d) + " " + juce::String (s, 2)); };
             a.beatJump     = [r] (int d, double s)       { r->add ("jump " + juce::String (d) + " " + juce::String (s, 2)); };
             a.hotCue       = [r] (int d, int p, bool e)  { r->add ("hotcue " + juce::String (d) + " " + juce::String (p) + (e ? " apagar" : "")); };
-            a.jog          = [r] (int d, int delta)      { r->add ("jog " + juce::String (d) + " " + juce::String (delta)); };
+            a.jog          = [r] (int d, int delta, double) { r->add ("jog " + juce::String (d) + " " + juce::String (delta)); };
             a.toggleHeadphoneCue = [r] (int d)           { r->add ("fone " + juce::String (d)); return juce::String(); };
             a.setVolume    = [r] (int d, double v)       { r->add ("volume " + juce::String (d) + " " + juce::String (v, 2)); return r->volumeText; };
             a.setTempo     = [r] (int d, double p)       { r->add ("tempo " + juce::String (d) + " " + juce::String (p, 1)); return juce::String ("Tempo"); };
@@ -1094,7 +1094,8 @@ public:
         {
             for (auto [section, name] : { std::pair<ConfigPanel::Section, const char*> { ConfigPanel::about, "sobre.png" },
                                           { ConfigPanel::audio, "audio.png" },
-                                          { ConfigPanel::advanced, "avancado.png" } })
+                                          { ConfigPanel::advanced, "avancado.png" },
+                                          { ConfigPanel::autoCaf, "autocaf.png" } })
             {
                 ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, section);
                 config.setSize (900, 560);
@@ -1139,7 +1140,31 @@ public:
             expect (texts (ConfigPanel::sampler).contains ("Samples"), "Sampler sem a lista Samples");
         }
 
-        beginTest ("Auto-CAF: Tab na ordem Adicionar, Remover, Aleatorio, Criar, Limpar lista, Aplicar");
+        beginTest ("Auto-CAF: salvar e abrir lista (.m3u8, .m3u relativo e .pls)");
+        {
+            auto dir = testRoot().getChildFile ("listas");
+            dir.deleteRecursively();
+            dir.createDirectory();
+            auto one = dir.getChildFile (juce::String::fromUTF8 ("Faixa Ação.mp3")), two = dir.getChildFile ("Two.wav");
+            one.replaceWithText ("x");
+            two.replaceWithText ("x");
+
+            const auto m3u8 = dir.getChildFile ("sub").getChildFile ("Baile.m3u8");
+            expect (AutoCaf::savePlaylist ({ one, two }, m3u8), "salvou");
+            auto back = AutoCaf::readPlaylist (m3u8);
+            expect (back.size() == 2 && back[0] == one && back[1] == two, "leu de volta: " + juce::String (back.size()));
+
+            dir.getChildFile ("rel.m3u").replaceWithText ("#EXTM3U\nTwo.wav\nnao existe.mp3\n");
+            back = AutoCaf::readPlaylist (dir.getChildFile ("rel.m3u"));
+            expect (back.size() == 1 && back[0] == two, "m3u com caminho relativo, sem o arquivo que falta");
+
+            dir.getChildFile ("a.pls").replaceWithText ("[playlist]\nFile1=" + one.getFullPathName() + "\nTitle1=x\nNumberOfEntries=1\n");
+            back = AutoCaf::readPlaylist (dir.getChildFile ("a.pls"));
+            expect (back.size() == 1 && back[0] == one, "pls");
+            dir.deleteRecursively();
+        }
+
+        beginTest ("Auto-CAF: Tab na ordem Adicionar, Remover, Abrir lista, Aleatorio, Salvar lista, Criar, Limpar lista, Aplicar");
         {
             ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, ConfigPanel::autoCaf);
             juce::KeyboardFocusTraverser traverser;
@@ -1150,7 +1175,8 @@ public:
                     if (button->findParentComponentOfClass<AutoCafPanel>() != nullptr || button->getButtonText() == "Aplicar")
                         order.add (button->getButtonText());
 
-            const juce::StringArray expected { "Adicionar", "Remover", juce::String::fromUTF8 ("Aleatório"), "Criar", "Limpar lista", "Aplicar" };
+            const juce::StringArray expected { "Adicionar", "Remover", "Abrir lista", juce::String::fromUTF8 ("Aleatório"), "Salvar lista",
+                                               "Criar", "Limpar lista", "Aplicar" };
             expect (order == expected, "ordem do Tab: " + order.joinIntoString (", "));
         }
 
@@ -2932,6 +2958,35 @@ public:
                 deckA.cueReleased();
                 pull (a, 0.05);
                 expect (! a.isPlaying() && std::abs (a.getPosition() - 3.3) < 0.01, "soltar o Cue volta ao ponto e pausa");
+            }
+
+            beginTest ("Jog girando devagar e sem parar: o som sai continuo (sem pedacinhos)");
+            {
+                a.stop();
+                a.setPosition (2.0);
+                pull (a, 0.05);
+                juce::AudioBuffer<float> buf (2, 512);
+                int blocks = 0, withSound = 0;
+
+                // Um pulso do jog a cada bloco de som (como a mao girando o disco).
+                for (int i = 0; i < 60; ++i)
+                {
+                    a.scrubBy (4 * 1.8 / 720.0);       // 4 dentes da FLX4
+                    buf.clear();
+                    juce::AudioSourceChannelInfo info (&buf, 0, 512);
+                    a.output().getNextAudioBlock (info);
+
+                    if (i >= 5)
+                    {
+                        ++blocks;
+                        withSound += buf.getMagnitude (0, 0, 512) > 0.02f ? 1 : 0;
+                    }
+                }
+
+                expect (withSound >= blocks * 9 / 10, "blocos com som: " + juce::String (withSound) + " de " + juce::String (blocks));
+                pull (a, 0.4);
+                expect (! a.isScrubbing() && std::abs (a.getPosition() - (2.0 + 60 * 4 * 1.8 / 720.0)) < 0.002,
+                        "parou no ponto do jog: " + juce::String (a.getPosition(), 4));
             }
 
             beginTest ("Falas curtas: A/B o BPM, D/L a faixa e o estado, S/K o tempo restante");

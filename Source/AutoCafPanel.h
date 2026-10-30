@@ -48,6 +48,9 @@ namespace cafdj
         void addTracks();
         void removeSelected();
         void mainAction();
+        void openList();
+        /** Com "Salvar lista" marcado: grava a lista (playlists\\nome.m3u8). Devolve o que falar. */
+        juce::String saveListIfWanted();
         void clearList();
         void updateUi();
 
@@ -56,8 +59,10 @@ namespace cafdj
 
         juce::Label statusLabel;
         TrackList list { *this };
-        CafButton addButton, removeButton, mainButton, clearButton, closeButton;
-        CafCheckBox shuffleBox;
+        CafButton addButton, removeButton, openButton, mainButton, clearButton, closeButton;
+        CafCheckBox shuffleBox, saveBox;
+        juce::Label nameLabel;
+        juce::TextEditor nameEditor;
         std::unique_ptr<juce::FileChooser> chooser;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AutoCafPanel)

@@ -7,6 +7,10 @@
 
 namespace cafdj
 {
+    /** Vinyl mode: quanto da faixa cada "dente" do jog anda. Um disco de 33 rpm da uma volta a cada 1,8 s. */
+    constexpr double flx4SecondsPerTick = 1.8 / 720.0;     // DDJ-FLX4: 720 dentes por volta
+    constexpr double otherSecondsPerTick = 0.01;           // as outras (Numark, Hercules, Mappers): como antes
+
 namespace
 {
     ControllerHub* currentHub = nullptr;
@@ -708,7 +712,8 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
             }
             else if (act.jog)
             {
-                act.jog (deck, delta);
+                // A FLX4 manda 720 dentes por volta (como no Mixxx): cada dente = 1,8 s / 720.
+                act.jog (deck, delta, flx4SecondsPerTick);
             }
 
             // Parado (ou na busca rapida): fala onde a faixa esta quando o jog para.
@@ -1587,7 +1592,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
         switch (e.act)
         {
             case Act::jog:
-                if (act.jog) act.jog (d, delta);
+                if (act.jog) act.jog (d, delta, otherSecondsPerTick);
                 if (act.isPlaying && ! act.isPlaying (d) && act.positionText && Settings::speakJogPosition())
                     sayAlways ("jog" + L, act.positionText (d));
                 break;

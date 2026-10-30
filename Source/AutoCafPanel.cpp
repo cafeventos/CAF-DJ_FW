@@ -33,7 +33,35 @@ AutoCafPanel::AutoCafPanel (AutoCaf& autoCaf, bool openExplorerNow)
     removeButton.setHelpText (tr (Txt::RemoveHint));
     removeButton.onClick = [this] { removeSelected(); };
 
+    openButton.setButtonText (tr (Txt::OpenListButton));
+    openButton.setHelpText (tr (Txt::OpenListHint));
+    openButton.onClick = [this] { openList(); };
+
     mainButton.onClick = [this] { mainAction(); };
+
+    // Salvar lista: marcado, aparece o campo Nome; a lista e gravada ao Criar (ou ao dar Play).
+    saveBox.setButtonText (tr (Txt::SaveListBox));
+    saveBox.setHelpText (tr (Txt::SaveListHint));
+    saveBox.setToggleState (Settings::autoCafSaveList(), juce::dontSendNotification);
+    saveBox.onClick = [this]
+    {
+        Settings::setAutoCafSaveList (saveBox.getToggleState());
+        nameLabel.setVisible (saveBox.getToggleState());
+        nameEditor.setVisible (saveBox.getToggleState());
+    };
+    addAndMakeVisible (saveBox);
+
+    nameLabel.setText (tr (Txt::ListNameLabel), juce::dontSendNotification);
+    nameLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    nameLabel.attachToComponent (&nameEditor, true);
+    addChildComponent (nameLabel);
+    nameEditor.setTitle (tr (Txt::ListNameLabel));
+    nameEditor.setText (Settings::autoCafListName(), juce::dontSendNotification);
+    nameEditor.onTextChange = [this] { Settings::setAutoCafListName (nameEditor.getText().trim()); };
+    nameEditor.onReturnKey = [this] { mainButton.grabKeyboardFocus(); };
+    addChildComponent (nameEditor);
+    nameLabel.setVisible (saveBox.getToggleState());
+    nameEditor.setVisible (saveBox.getToggleState());
 
     // Aleatorio: comeca como esta na guia Auto-CAF do Config, e vale para esta lista.
     shuffleBox.setButtonText (tr (Txt::ShuffleBox));
@@ -47,17 +75,21 @@ AutoCafPanel::AutoCafPanel (AutoCaf& autoCaf, bool openExplorerNow)
     closeButton.setButtonText (tr (Txt::Apply));
     closeButton.onClick = [this] { closeParentDialog (*this); };
 
-    // Ordem do Tab: lista, Adicionar, Remover, Aleatorio, Criar (ou Play), Limpar lista, Aplicar.
+    // Ordem do Tab: lista, Adicionar, Remover, Abrir lista, Aleatorio, Salvar lista, Nome, Criar (ou Play),
+    // Limpar lista, Aplicar.
     int order = 1;
     list.setExplicitFocusOrder (order++);
     addButton.setExplicitFocusOrder (order++);
     removeButton.setExplicitFocusOrder (order++);
+    openButton.setExplicitFocusOrder (order++);
     shuffleBox.setExplicitFocusOrder (order++);
+    saveBox.setExplicitFocusOrder (order++);
+    nameEditor.setExplicitFocusOrder (order++);
     mainButton.setExplicitFocusOrder (order++);
     clearButton.setExplicitFocusOrder (order++);
     closeButton.setExplicitFocusOrder (order++);
 
-    for (auto* b : { &mainButton, &addButton, &removeButton, &clearButton, &closeButton })
+    for (auto* b : { &mainButton, &addButton, &removeButton, &openButton, &clearButton, &closeButton })
     {
         b->setColour (juce::TextButton::buttonColourId, Brasil::azul);
         b->setColour (juce::TextButton::textColourOffId, Brasil::branco);
@@ -236,8 +268,8 @@ void AutoCafPanel::addTracks()
         announce (added == 1 ? tr (Txt::OneAdded, safe->ac.playlist.size())
                              : tr (Txt::ManyAdded, added, safe->ac.playlist.size()));
 
-        // Proximo passo natural: Criar (primeira vez) ou Play.
-        safe->mainButton.grabKeyboardFocus();
+        // O foco volta ao Adicionar: e comum adicionar faixas de varias pastas, uma de cada vez.
+        safe->addButton.grabKeyboardFocus();
     });
 }
 
@@ -283,7 +315,20 @@ void AutoCafPanel::mainAction()
         }
 
         ac.created = true;
-        announce (tr (Txt::ListCreated, ac.playlist.size()));
+        const auto saved = saveListIfWanted();
+
+        // Config, secao Avancado: "Dar Play na lista ao criar".
+        if (Settings::autoCafPlayOnCreate())
+        {
+            if (saved.isNotEmpty())
+                announce (saved.trimCharactersAtStart (". "));
+
+            ac.start();
+            closeParentDialog (*this);
+            return;
+        }
+
+        announce (tr (Txt::ListCreated, ac.playlist.size()) + saved);
         closeParentDialog (*this);
         return;
     }
@@ -299,6 +344,52 @@ void AutoCafPanel::mainAction()
 
     if (ac.isRunning())
         closeParentDialog (*this);   // volta para os decks; o Auto-CAF fala cada faixa nova
+}
+
+juce::String AutoCafPanel::saveListIfWanted()
+{
+    if (! saveBox.getToggleState() || ac.playlist.isEmpty())
+        return {};
+
+    auto name = juce::File::createLegalFileName (nameEditor.getText().trim());
+
+    if (name.isEmpty())
+        name = "CAF-DJ " + juce::Time::getCurrentTime().formatted ("%Y-%m-%d %H-%M");
+
+    const auto file = AutoCaf::playlistFolder().getChildFile (name + ".m3u8");
+
+    if (! AutoCaf::savePlaylist (ac.playlist, file))
+        return tr (Txt::ListSaveFailed, file.getFullPathName());
+
+    return tr (Txt::ListSaved, name);
+}
+
+void AutoCafPanel::openList()
+{
+    const auto folder = AutoCaf::playlistFolder();
+    chooser = std::make_unique<juce::FileChooser> (tr (Txt::OpenListTitle), folder.isDirectory() ? folder : Settings::musicFolder(),
+                                                   "*.m3u;*.m3u8;*.pls");
+
+    chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+                          [safe = juce::Component::SafePointer<AutoCafPanel> (this)] (const juce::FileChooser& fc)
+    {
+        if (safe == nullptr || fc.getResult() == juce::File())
+            return;
+
+        const auto tracks = AutoCaf::readPlaylist (fc.getResult());
+
+        if (tracks.isEmpty())
+        {
+            announce (tr (Txt::ListNoTracks, fc.getResult().getFileNameWithoutExtension()));
+            return;
+        }
+
+        safe->ac.playlist.addArray (tracks);
+        safe->ac.listChanged();
+        safe->updateUi();
+        announce (tr (Txt::ListOpened, fc.getResult().getFileNameWithoutExtension(), tracks.size(), safe->ac.playlist.size()));
+        safe->mainButton.grabKeyboardFocus();
+    });
 }
 
 void AutoCafPanel::clearList()
@@ -329,12 +420,18 @@ void AutoCafPanel::resized()
     r.removeFromTop (6);
 
     auto bottom = r.removeFromBottom (44);
+    auto saveRow = r.removeFromBottom (44).withTrimmedBottom (6);
     auto top = r.removeFromBottom (54).withTrimmedBottom (10);
 
-    const int w = top.getWidth() / 3;
+    const int w = top.getWidth() / 4;
     addButton.setBounds (top.removeFromLeft (w).reduced (4, 0));
     removeButton.setBounds (top.removeFromLeft (w).reduced (4, 0));
+    openButton.setBounds (top.removeFromLeft (w).reduced (4, 0));
     shuffleBox.setBounds (top.reduced (4, 0));
+
+    saveBox.setBounds (saveRow.removeFromLeft (200));
+    saveRow.removeFromLeft (70);       // rotulo Nome
+    nameEditor.setBounds (saveRow.reduced (4, 4));
 
     const int third = bottom.getWidth() / 3;
     mainButton.setBounds (bottom.removeFromLeft (third).reduced (4, 0));

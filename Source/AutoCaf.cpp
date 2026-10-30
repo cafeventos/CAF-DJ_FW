@@ -335,4 +335,79 @@ juce::String AutoCaf::describeRemaining()
 
     return s;
 }
+
+//==============================================================================
+juce::File AutoCaf::playlistFolder()
+{
+    return Settings::musicFolder().getChildFile ("playlists");
+}
+
+bool AutoCaf::savePlaylist (const juce::Array<juce::File>& tracks, const juce::File& destination)
+{
+    juce::String text = "#EXTM3U\r\n";
+
+    for (auto& f : tracks)
+        text << "#EXTINF:-1," << f.getFileNameWithoutExtension() << "\r\n" << f.getFullPathName() << "\r\n";
+
+    destination.getParentDirectory().createDirectory();
+    return destination.replaceWithText (text, false, false, nullptr);
+}
+
+juce::Array<juce::File> AutoCaf::readPlaylist (const juce::File& list)
+{
+    juce::Array<juce::File> tracks;
+    juce::MemoryBlock data;
+
+    if (! list.loadFileAsData (data))
+        return tracks;
+
+    // UTF-8 (com ou sem marca) ou ANSI.
+    auto* bytes = static_cast<const char*> (data.getData());
+    int size = (int) data.getSize();
+
+    if (size >= 3 && (juce::uint8) bytes[0] == 0xEF && (juce::uint8) bytes[1] == 0xBB && (juce::uint8) bytes[2] == 0xBF)
+    {
+        bytes += 3;
+        size -= 3;
+    }
+
+    juce::String text;
+
+    if (juce::CharPointer_UTF8::isValidString (bytes, size))
+        text = juce::String::fromUTF8 (bytes, size);
+    else
+        for (int i = 0; i < size; ++i)
+            text += juce::String::charToString ((juce::juce_wchar) (juce::uint8) bytes[i]);
+
+    const bool pls = list.hasFileExtension ("pls");
+
+    for (auto line : juce::StringArray::fromLines (text))
+    {
+        line = line.trim();
+
+        if (pls)
+        {
+            // [playlist] / File1=caminho / Title1=... / NumberOfEntries=...
+            if (! line.startsWithIgnoreCase ("File") || ! line.containsChar ('='))
+                continue;
+
+            line = line.fromFirstOccurrenceOf ("=", false, false).trim();
+        }
+        else if (line.isEmpty() || line.startsWithChar ('#'))
+        {
+            continue;
+        }
+
+        if (line.startsWithIgnoreCase ("file:"))
+            line = juce::URL::removeEscapeChars (line.fromFirstOccurrenceOf ("file:", false, true).trimCharactersAtStart ("/"));
+
+        // Caminho relativo: a partir da pasta da lista.
+        const auto f = juce::File::isAbsolutePath (line) ? juce::File (line) : list.getParentDirectory().getChildFile (line);
+
+        if (f.existsAsFile())
+            tracks.add (f);
+    }
+
+    return tracks;
+}
 }

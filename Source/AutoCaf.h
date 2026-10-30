@@ -55,6 +55,13 @@ namespace cafdj
         /** Texto do Shift+F4: em que faixa esta e quanto falta para a lista acabar. */
         juce::String describeRemaining();
 
+        /** Grava a lista em M3U (UTF-8, .m3u8): o formato aberto que VirtualDJ, Winamp, VLC e outros leem. */
+        static bool savePlaylist (const juce::Array<juce::File>& tracks, const juce::File& destination);
+        /** Le uma lista .m3u, .m3u8 ou .pls (so as faixas que existem). */
+        static juce::Array<juce::File> readPlaylist (const juce::File& list);
+        /** Pasta das listas salvas: playlists, dentro da pasta das musicas (nome fixo em qualquer idioma). */
+        static juce::File playlistFolder();
+
         /** Pede o calculo das duracoes (chamado quando a lista muda). */
         void listChanged()                  { durations.request (playlist); }
 

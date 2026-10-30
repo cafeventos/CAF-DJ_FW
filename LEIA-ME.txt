@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.68 - protótipo
+Versão 0.69 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -200,7 +200,7 @@ Modo Gravação (Shift+R), só com Alt (a gravação não é de um deck):
   Config, seção Gravação: "Esperar o Play para começar a gravar" (marcada no
   início). Marcada, o Alt+I deixa a gravação aguardando, e ela começa de
   verdade quando um deck tocar ("Gravação começou"). Ali também ficam a pasta
-  (padrão: Músicas\CAF-DJ Gravações), "Trocar a pasta" e "Abrir a pasta".
+  (padrão: Músicas\CAF-DJ Recordings), "Trocar a pasta" e "Abrir a pasta".
 Modo Sync: Ctrl+S = Sync A (o Deck A acompanha o BPM e a batida do B);
   Alt+S = Sync B. Ctrl+D desliga o sync do deck que está tocando: o tempo
   volta ao original em 4 segundos, devagar, sem tranco na música.
@@ -215,15 +215,25 @@ AUTO-CAF (CONFIG, F3, SEÇÃO AUTO-CAF): MIXAGEM AUTOMÁTICA
 1. Na primeira vez, o Explorer abre sozinho. Escolha várias faixas de uma vez
    (Ctrl ou Shift com as setas e a Barra de Espaço) e confirme.
 2. Na seção Auto-CAF, "Adicionar" abre o Explorer de novo; as
-   faixas novas vão para o fim da lista. Na lista, as setas falam cada faixa
-   e Delete remove a faixa escolhida. A caixa "Aleatório" embaralha a ordem.
-3. "Criar" fecha a janela com a lista pronta.
-4. Abrindo o Auto-CAF de novo, o botão Play começa a mixagem.
+   faixas novas vão para o fim da lista, e o foco volta ao Adicionar. Na
+   lista, as setas falam cada faixa e Delete remove a faixa escolhida. A
+   caixa "Aleatório" embaralha a ordem. "Abrir lista" junta as faixas de uma
+   lista salva (.m3u, .m3u8 ou .pls, inclusive de outros programas).
+3. "Salvar lista": marcada, aparece o campo Nome; ao Criar, a lista é salva
+   em .m3u8 (formato aberto, que VirtualDJ, VLC e Winamp também abrem) na
+   pasta playlists, dentro da pasta das músicas. Sem nome, ela recebe a data
+   e a hora.
+4. "Criar" fecha a janela com a lista pronta. Com "Dar Play na lista do
+   Auto-CAF ao criar" marcado (Config, seção Avançado), o Criar já começa a
+   mixagem.
+5. Abrindo o Auto-CAF de novo, o botão Play começa a mixagem. Ou, sem abrir
+   nada, Ctrl+F4 dá Play (e, tocando, Stop).
 Enquanto a mixagem automática estiver ligada, o botão se chama "Auto-CAF On".
 Shift+F4 fala a faixa que está tocando e quanto falta para a lista acabar;
 com o Auto-CAF desligado, fala apenas "Função Off". Com a repetição ligada,
 ele avisa "Lista em Loop".
-Ctrl+F4 desliga o Auto-CAF sem abrir a janela (a música continua).
+Ctrl+F4 dá Play e Stop na lista do Auto-CAF sem abrir a janela (no Stop, a
+música continua).
 Pausar ou dar cue no deck que está tocando, pela janela principal, desliga o
 Auto-CAF sozinho (ele fala "Auto-CAF Off"): o DJ assumiu os decks.
 Se preferir que o Cue não pare a música por engano durante o Auto-CAF,
@@ -574,6 +584,28 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.69:
+- Auto-CAF: depois de escolher as faixas no Explorer, o foco volta ao botão
+  Adicionar (para adicionar de outras pastas).
+- Auto-CAF: "Salvar lista". Marcada, aparece o campo Nome; ao Criar, a lista
+  é salva em .m3u8 (formato aberto, sem licença, que VirtualDJ, VLC e Winamp
+  também abrem) na pasta playlists, dentro da pasta das músicas.
+- Auto-CAF: botão "Abrir lista", que junta as faixas de uma lista .m3u,
+  .m3u8 ou .pls (também listas feitas em outros programas).
+- Config, seção Avançado: "Dar Play na lista do Auto-CAF ao criar". Marcada,
+  o Criar já começa a mixagem automática.
+- Ctrl+F4 agora dá Play na lista do Auto-CAF (e, tocando, Stop), sem abrir
+  a janela.
+- Vinyl mode na FLX4: o jog agora anda como um disco de 33 rpm (uma volta
+  inteira = 1,8 segundo da faixa; antes era 4 vezes mais), e o som segue o
+  jog de forma contínua, sem "pedacinhos": acompanha a mão com um atraso
+  de cerca de 60 milissegundos e, quando a mão para, chega ao ponto
+  exato e para. Na Numark e na Hercules, a distância por volta não mudou.
+- A pasta das gravações agora se chama CAF-DJ Recordings (em Músicas), com
+  o mesmo nome em qualquer idioma. A pasta CAF-DJ Gravações das versões
+  anteriores vira a nova sozinha, com as gravações dentro (se você não
+  escolheu outra pasta).
 
 Novidades da 0.68:
 - A pasta dos sons removidos do sampler agora se chama del_sample (dentro de

@@ -237,7 +237,7 @@ namespace cafdj
             CafSelector languageBox;
             juce::StringArray languageCodes;      // "auto", "pt", "es"... na ordem da caixa
             juce::Label infoLabel;
-            CafCheckBox loopMidiBox;
+            CafCheckBox loopMidiBox, playOnCreateBox;
             CafButton reconnectButton;
         };
 

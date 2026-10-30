@@ -62,6 +62,11 @@ namespace cafdj
             durante o Auto-CAF, para nao parar a musica por engano. Padrao: sim. */
         bool autoCafCueStops();
         void setAutoCafCueStops (bool);
+        /** Config, secao Avancado: o botao Criar do Auto-CAF ja da o Play na lista. */
+        bool autoCafPlayOnCreate();         void setAutoCafPlayOnCreate (bool);
+        /** Auto-CAF: salvar a lista ao criar, e o nome do arquivo. */
+        bool autoCafSaveList();             void setAutoCafSaveList (bool);
+        juce::String autoCafListName();     void setAutoCafListName (const juce::String&);
 
         /** Falar o que for mexido na controladora. Padrao: sim. */
         bool controllerSpeech();
