@@ -1490,6 +1490,33 @@ MedeVolumeMedioCadaFaixa = "Mide el volumen medio de cada pista (LUFS, norma EBU
 ; janelas do Config, Áudio e Ajuda; texto da tela ou falado
 ; original: Testar som
 TestarSom = "Probar sonido"
+; botão do Config, seção Áudio
+; original: Volume do NVDA
+NvdaButton = "Volumen del NVDA"
+; dica do botão Volume do NVDA
+; original: Diz se o NVDA abaixa o som do CAF-DJ enquanto fala, e como mudar
+NvdaButtonHint = "Dice si el NVDA baja el sonido de CAF-DJ mientras habla, y cómo cambiarlo"
+; falado pelo botão Volume do NVDA
+; original: Não achei a configuração do NVDA neste computador (NVDA portátil ou outro leitor de tela).
+NvdaNotFound = "No encontré la configuración del NVDA en este equipo (NVDA portátil u otro lector de pantalla)."
+; falado pelo botão Volume do NVDA
+; original: O NVDA não abaixa o som do CAF-DJ enquanto fala.
+NvdaDuckingOff = "El NVDA no baja el sonido de CAF-DJ mientras habla."
+; @1 = nome do perfil de configuração do NVDA
+; original: O NVDA não abaixa o som do CAF-DJ: o perfil @1 do NVDA cuida disso.
+NvdaDuckingOffProfile = "El NVDA no baja el sonido de CAF-DJ: el perfil @1 del NVDA se encarga de eso."
+; @1 = enquanto fala ou o tempo todo
+; original: O NVDA abaixa o som do CAF-DJ @1.
+NvdaDuckingOn = "El NVDA baja el sonido de CAF-DJ @1."
+; modo do NVDA; completa a frase “abaixa o som do CAF-DJ”
+; original: enquanto fala
+NvdaModeSpeaking = "mientras habla"
+; modo do NVDA; completa a frase “abaixa o som do CAF-DJ”
+; original: o tempo todo
+NvdaModeAlways = "todo el tiempo"
+; continua a fala do botão Volume do NVDA
+; original: Para desligar só no CAF-DJ: com o CAF-DJ em foco, NVDA+Ctrl+P, Novo, nome CAF-DJ, usar no aplicativo atual, OK. Depois NVDA+Shift+D até ele dizer que não abaixa, e NVDA+Ctrl+C para salvar. Nos outros programas, nada muda.
+NvdaDuckingSteps = "Para desactivarlo solo en CAF-DJ: con CAF-DJ en primer plano, NVDA+Ctrl+P, Nuevo, nombre CAF-DJ, usar en la aplicación actual, Aceptar. Después NVDA+Shift+D hasta que diga que no baja el volumen, y NVDA+Ctrl+C para guardar. En los demás programas no cambia nada."
 ; janelas do Config, Áudio e Ajuda; texto da tela ou falado
 ; original: Tocando som de teste
 TocandoSomTeste = "Sonando sonido de prueba"
@@ -2193,6 +2220,9 @@ DiagKnobs = " Perilla master de la controladora en @1%, perilla de auriculares e
 ; @1 = quantos
 ; original:  Atenção: @1 controles da controladora estão com mapeamento seu, na seção Mappers do Config.
 DiagUserMappings = " Atención: @1 controles de la controladora tienen un mapeo tuyo, en la sección Mappers de Config."
+; @1 = enquanto fala ou o tempo todo
+; original:  Atenção: o NVDA abaixa o som do CAF-DJ @1. Veja o botão Volume do NVDA, no Config, seção Áudio.
+DiagNvdaDucking = " Atención: el NVDA baja el sonido de CAF-DJ @1. Mira el botón Volumen del NVDA, en Config, sección Audio."
 ; @1 = hora e duração
 ; original:  A tela ficou parada às @1. Detalhes em lentidao.txt.
 DiagScreenFrozen = " La pantalla se congeló a las @1. Detalles en lentidao.txt."

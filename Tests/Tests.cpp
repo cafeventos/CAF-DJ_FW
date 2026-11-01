@@ -36,6 +36,7 @@
 #include "DeckEffects.h"
 #include "Lang.h"
 #include "TranslationEditor.h"
+#include "NvdaInfo.h"
 #include <set>
 
 using namespace cafdj;
@@ -2886,6 +2887,59 @@ public:
 };
 
 static LangTests langTests;
+
+//==============================================================================
+// NVDA abaixando o som do CAF-DJ (ducking): so le a configuracao do NVDA
+//==============================================================================
+class NvdaInfoTests : public juce::UnitTest
+{
+public:
+    NvdaInfoTests() : juce::UnitTest ("Volume do NVDA", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        beginTest ("Ducking do NVDA: configuracao normal e perfil ligado ao CAF-DJ");
+
+        auto root = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("cafdj_nvda_teste");
+        root.deleteRecursively();
+
+        expect (! NvdaInfo::read (root).found, "sem nvda.ini: nao achou");
+        expect (NvdaInfo::warning (NvdaInfo::read (root)).isEmpty());
+
+        root.createDirectory();
+        root.getChildFile ("nvda.ini").replaceWithText ("schemaVersion = 11\n[general]\n\tlanguage = pt_BR\n[audio]\n\taudioDuckingMode = 1\n"
+                                                        "\t[[sub]]\n\taudioDuckingMode = 2\n[speech]\n\taudioDuckingMode = 2\n");
+        auto d = NvdaInfo::read (root);
+        expect (d.found);
+        expectEquals (d.mode, 1, "abaixa enquanto fala");
+        expect (NvdaInfo::warning (d).isNotEmpty(), "o Shift+F2 avisa");
+        expect (NvdaInfo::describe (d).contains ("NVDA+Ctrl+P"), "ensina o perfil");
+
+        // Perfil do NVDA ligado ao CAF-DJ que desliga o ducking.
+        root.getChildFile ("profileTriggers.ini").replaceWithText ("[appProfiles]\n\tcaf-dj = CAF-DJ\n\texplorer = Outro\n");
+        root.getChildFile ("profiles").createDirectory();
+        root.getChildFile ("profiles").getChildFile ("CAF-DJ.ini").replaceWithText ("[audio]\n\taudioDuckingMode = 0\n");
+        d = NvdaInfo::read (root);
+        expectEquals (d.profile, juce::String ("CAF-DJ"));
+        expect (d.profileSetsMode && d.mode == 0, "o perfil vale dentro do CAF-DJ");
+        expect (NvdaInfo::warning (d).isEmpty(), "sem aviso");
+        expect (NvdaInfo::describe (d).contains ("CAF-DJ"));
+
+        // Perfil que nao mexe no ducking: vale a configuracao normal.
+        root.getChildFile ("profiles").getChildFile ("CAF-DJ.ini").replaceWithText ("[speech]\n\trate = 70\n");
+        d = NvdaInfo::read (root);
+        expect (! d.profileSetsMode && d.mode == 1);
+
+        // Configuracao sem a chave: o padrao do NVDA e nao abaixar.
+        root.getChildFile ("nvda.ini").replaceWithText ("[general]\n\tlanguage = pt_BR\n");
+        root.getChildFile ("profileTriggers.ini").deleteFile();
+        expectEquals (NvdaInfo::read (root).mode, 0);
+
+        root.deleteRecursively();
+    }
+};
+
+static NvdaInfoTests nvdaInfoTests;
 
 //==============================================================================
 // 15. Ganho automatico (LUFS) e o jog com a faixa parada (som arrastado, como no CAF-DJ Android)

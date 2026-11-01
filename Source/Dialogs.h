@@ -57,7 +57,7 @@ namespace cafdj
         juce::Label typeLabel, deviceLabel, masterLabel, phonesLabel, rateLabel, bufferLabel, levelLabel, infoLabel;
         CafSelector typeBox, deviceBox, masterBox, phonesBox, rateBox, bufferBox, levelBox;
         CafCheckBox autoGainBox;
-        CafButton testButton, defaultButton, closeButton;
+        CafButton testButton, defaultButton, nvdaButton, closeButton;
 
         juce::Array<double> rates;
         juce::Array<int> buffers;

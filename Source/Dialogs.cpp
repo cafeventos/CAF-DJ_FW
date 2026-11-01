@@ -1,3 +1,4 @@
+#include "NvdaInfo.h"
 #include "SlowLog.h"
 #include "Lang.h"
 #include "Dialogs.h"
@@ -141,6 +142,12 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     defaultButton.onClick = [this] { restoreDefaults(); };
     addAndMakeVisible (defaultButton);
 
+    // So le a configuracao do NVDA, na hora do clique (o DJ pode ter acabado de mudar o perfil).
+    nvdaButton.setButtonText (tr (Txt::NvdaButton));
+    nvdaButton.setHelpText (tr (Txt::NvdaButtonHint));
+    nvdaButton.onClick = [] { announce (NvdaInfo::describe (NvdaInfo::read())); };
+    addAndMakeVisible (nvdaButton);
+
     closeButton.setButtonText (tr (Txt::Apply));
     closeButton.onClick = [this] { closeParentDialog (*this); };
     addAndMakeVisible (closeButton);
@@ -148,10 +155,10 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     int order = 1;
 
     for (juce::Component* c : std::initializer_list<juce::Component*> { &typeBox, &deviceBox, &masterBox, &phonesBox, &rateBox,
-                                                                        &bufferBox, &levelBox, &autoGainBox, &testButton, &defaultButton, &closeButton })
+                                                                        &bufferBox, &levelBox, &autoGainBox, &testButton, &defaultButton, &nvdaButton, &closeButton })
         c->setExplicitFocusOrder (order++);
 
-    for (auto* b : { &testButton, &defaultButton, &closeButton })
+    for (auto* b : { &testButton, &defaultButton, &nvdaButton, &closeButton })
     {
         b->setColour (juce::TextButton::buttonColourId, Brasil::azul);
         b->setColour (juce::TextButton::textColourOffId, Brasil::branco);
@@ -461,9 +468,10 @@ void AudioSettingsPanel::resized()
     r.removeFromTop (40);
 
     auto buttons = getLocalBounds().reduced (16).removeFromBottom (44);
-    const int w = buttons.getWidth() / 3;
+    const int w = buttons.getWidth() / (closeButton.isVisible() ? 4 : 3);
     testButton.setBounds (buttons.removeFromLeft (w).reduced (4, 0));
     defaultButton.setBounds (buttons.removeFromLeft (w).reduced (4, 0));
+    nvdaButton.setBounds (buttons.removeFromLeft (w).reduced (4, 0));
     closeButton.setBounds (buttons.reduced (4, 0));
 }
 

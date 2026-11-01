@@ -75,6 +75,7 @@ set(CAFDJ_SOURCES
     Source/Loudness.cpp
     Source/Lang.cpp
     Source/TranslationEditor.cpp
+    Source/NvdaInfo.cpp
     Source/ScrubSource.cpp)
 
 target_sources(CAFDJ PRIVATE Source/Main.cpp ${CAFDJ_SOURCES})

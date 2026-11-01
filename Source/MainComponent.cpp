@@ -1,3 +1,4 @@
+#include "NvdaInfo.h"
 #include "AudioFormats.h"
 #include "MainComponent.h"
 #include "KeyModes.h"
@@ -470,6 +471,9 @@ juce::String MainComponent::audioDiagnosis (bool reset)
     // Mapeamentos do usuario mudam o que a controladora faz: sempre bom saber.
     if (controller != nullptr && controller->userMappingCount() > 0)
         s << tr (Txt::DiagUserMappings, controller->userMappingCount());
+
+    // O NVDA abaixando o som dos outros programas enquanto fala: parece o CAF-DJ falhando no baile.
+    s << NvdaInfo::warning (NvdaInfo::read());
 
     // A tela ficou parada (travou) em algum momento?
     if (SlowLog::last().isNotEmpty())

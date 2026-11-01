@@ -544,6 +544,10 @@ F3: tela Config. À esquerda há um menu de seções: Biblioteca, Auto-CAF,
     Nível do master (0 a -12 dB, padrão -3 dB, folga para o volume da
     controladora) e Ganho automático por faixa (cada música medida pela
     norma EBU R128 e levada a -14 LUFS, entre -12 e +6 dB).
+    Botão Volume do NVDA: diz se o NVDA abaixa o som do CAF-DJ enquanto fala
+    (o "ducking") e ensina a desligar só dentro do CAF-DJ, com um perfil do
+    próprio NVDA ligado ao CAF-DJ; nos outros programas nada muda. O CAF-DJ
+    só lê a configuração do NVDA, nunca mexe nela.
     Seção Idiomas: o idioma do CAF-DJ (Automático, pelo idioma do Windows,
     Português do Brasil, English, Español ou Italiano; vale na próxima vez
     que o CAF-DJ abrir) e o botão Traduzir o CAF-DJ, que abre o editor de
@@ -610,6 +614,10 @@ Novidades da 0.70:
   para o deck, para a tela e o som não engasgarem num HD antigo. O Auto-CAF
   também já deixa a próxima faixa lida com antecedência.
 - O Config abre mais rápido: cada seção só é montada quando você entra nela.
+- Config, seção Áudio, novo botão Volume do NVDA: diz se o NVDA está
+  abaixando o som do CAF-DJ enquanto fala e ensina o perfil do NVDA que
+  desliga isso só no CAF-DJ. O Shift+F2 também avisa quando o NVDA abaixa
+  o som.
 - Shift+F2: quando um bloco de som demora muito, o diagnóstico fala também
   a hora ("O bloco mais demorado foi às 15:53:45"). E todo bloco de 200 ms
   ou mais (o som travou) fica anotado no lentidao.txt, junto das vezes em
