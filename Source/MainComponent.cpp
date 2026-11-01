@@ -340,7 +340,13 @@ void MainComponent::getNextAudioBlock (const juce::AudioSourceChannelInfo& buffe
     totalBlocks.fetch_add (1);
 
     if (tookMs > worstBlockMs.load())
+    {
         worstBlockMs.store (tookMs);
+        worstBlockAt.store (juce::Time::currentTimeMillis());
+    }
+
+    if (tookMs >= 200.0 && tookMs > audioStallMs.load())
+        audioStallMs.store (tookMs);        // o timer da janela anota no lentidao.txt
 
     if (budget > 0.0 && tookMs > budget * 0.8)
         slowBlocks.fetch_add (1);
@@ -414,6 +420,10 @@ juce::String MainComponent::audioDiagnosis (bool reset)
         s << tr (Txt::DiagBlocks, ms (blockBudgetMs.load()), ms (worstBlockMs.load()), slowBlocks.load(),
                  lateCallbacks.load(), limiterBlocks.load(), invalidFixes.load());
 
+    // Um bloco que passou muito do tempo: a que horas, para cruzar com o lentidao.txt.
+    if (totalBlocks.load() > 0 && worstBlockAt.load() > 0 && worstBlockMs.load() > juce::jmax (20.0, blockBudgetMs.load() * 2.0))
+        s << tr (Txt::DiagWorstAt, juce::Time (worstBlockAt.load()).formatted ("%H:%M:%S"));
+
     // Cada deck, etapa por etapa: onde o som some?
     DeckEngine* engines[2] = { &engineA, &engineB };
     auto pct = [] (float v) { return juce::String (juce::roundToInt (v * 100.0f)) + "%"; };
@@ -475,6 +485,7 @@ juce::String MainComponent::audioDiagnosis (bool reset)
     if (reset)
     {
         worstBlockMs.store (0.0);
+        worstBlockAt.store (0);
         slowBlocks.store (0);
         lateCallbacks.store (0);
         totalBlocks.store (0);
@@ -1237,6 +1248,10 @@ void MainComponent::timerCallback()
 
         lastTimerMs = now;
     }
+
+    // O som travou (um bloco de audio levou 200 ms ou mais): fica no lentidao.txt, junto da tela parada.
+    if (const double stall = audioStallMs.exchange (0.0); stall > 0.0)
+        SlowLog::write ("som travado (um bloco de audio demorou)", stall);
 
     // Transicao do DJ: a outra faixa passou a ser a que mais se ouve (e ficou assim por 1,5 s).
     // O DJ avatar comemora.

@@ -2168,6 +2168,9 @@ DiagNotRunning = "The audio is not running. Check Settings, Audio section."
 ; @1 e @2 = tempos, @3 a @6 = contagens
 ; original: Cada bloco tem @1. O mais demorado levou @2. Blocos quase no limite: @3. Vezes que a placa ficou esperando: @4. Limitador agiu em @5 blocos. Valores inválidos corrigidos: @6.
 DiagBlocks = "Each block is @1. The slowest took @2. Blocks near the limit: @3. Times the sound card was left waiting: @4. The limiter acted on @5 blocks. Invalid values corrected: @6."
+; @1 = hora, como 15:53:45; vem logo depois da frase dos blocos
+; original:  O bloco mais demorado foi às @1.
+DiagWorstAt = " The slowest block was at @1."
 ; @1 = A ou B
 ; original:  Deck @1: vazio.
 DiagDeckEmpty = " Deck @1: empty."

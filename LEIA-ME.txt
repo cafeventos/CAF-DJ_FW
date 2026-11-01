@@ -610,6 +610,10 @@ Novidades da 0.70:
   para o deck, para a tela e o som não engasgarem num HD antigo. O Auto-CAF
   também já deixa a próxima faixa lida com antecedência.
 - O Config abre mais rápido: cada seção só é montada quando você entra nela.
+- Shift+F2: quando um bloco de som demora muito, o diagnóstico fala também
+  a hora ("O bloco mais demorado foi às 15:53:45"). E todo bloco de 200 ms
+  ou mais (o som travou) fica anotado no lentidao.txt, junto das vezes em
+  que a tela parou: dá para ver se o som e a tela travaram juntos.
 - Frases que emendam em outra (as do Shift+F2, por exemplo) não ficam mais
   marcadas para revisar sem motivo, e o editor guarda o espaço do começo.
 

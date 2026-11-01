@@ -134,6 +134,8 @@ namespace cafdj
 
         // Diagnostico do audio (Shift+F2): quanto cada bloco leva e se a placa ficou esperando.
         std::atomic<double> worstBlockMs { 0.0 }, blockBudgetMs { 0.0 };
+        std::atomic<juce::int64> worstBlockAt { 0 };     // hora (ms) do bloco mais demorado
+        std::atomic<double> audioStallMs { 0.0 };        // bloco de 200 ms ou mais, para o lentidao.txt
         std::atomic<int> slowBlocks { 0 }, lateCallbacks { 0 }, totalBlocks { 0 }, limiterBlocks { 0 }, invalidFixes { 0 };
         float limiterGain = 1.0f, lastLimiterGain = 1.0f;
         // Metronomo de cada deck: um "tic" curto em cada batida do grid (mais agudo no 1 do compasso).
