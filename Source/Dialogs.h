@@ -114,7 +114,7 @@ namespace cafdj
     {
     public:
         /** As secoes, na ordem do menu. */
-        enum Section { library, autoCaf, autoCafOptions, sampler, effects, controller, mappers, appearance, recording, audio, advanced, about };
+        enum Section { library, autoCaf, autoCafOptions, sampler, effects, controller, mappers, appearance, recording, audio, languages, advanced, about };
 
         ConfigPanel (juce::AudioDeviceManager& deviceManager, const juce::File& audioSettingsFile,
                      AutoCaf& autoCaf, bool openAutoCafExplorer, Section startSection = library);
@@ -224,18 +224,30 @@ namespace cafdj
             AboutText text;
         };
 
+        /** Secao Idiomas: o idioma do CAF-DJ e o editor de traducao. */
+        class LanguagePage : public juce::Component
+        {
+        public:
+            LanguagePage();
+            void focusFirst()   { languageBox.grabKeyboardFocus(); }
+            void resized() override;
+            void paint (juce::Graphics&) override;
+        private:
+            juce::Label languageLabel, infoLabel;
+            CafSelector languageBox;
+            juce::StringArray languageCodes;      // "auto", "pt-br", "es"... na ordem da caixa
+            CafButton translateButton;
+        };
+
         /** Secao Avancado: ajustes para problemas do Windows com algumas controladoras. */
         class AdvancedPage : public juce::Component
         {
         public:
             AdvancedPage();
-            void focusFirst()   { languageBox.grabKeyboardFocus(); }
+            void focusFirst()   { playOnCreateBox.grabKeyboardFocus(); }
             void resized() override;
             void paint (juce::Graphics&) override;
         private:
-            juce::Label languageLabel;
-            CafSelector languageBox;
-            juce::StringArray languageCodes;      // "auto", "pt", "es"... na ordem da caixa
             juce::Label infoLabel;
             CafCheckBox loopMidiBox, playOnCreateBox;
             CafButton reconnectButton;
@@ -371,13 +383,17 @@ namespace cafdj
         void paintListBoxItem (int row, juce::Graphics&, int width, int height, bool selected) override;
         void selectedRowsChanged (int lastRowSelected) override;
 
-        void addSection (const juce::String& name, juce::Component* page);
+        /** A secao so e montada quando for aberta (o Config abre mais rapido). */
+        void addSection (const juce::String& name, std::function<juce::Component*()> makePage);
+        juce::Component* page (int index);
         void showSection (int index, bool speak, bool focusControls);
         void focusCurrentPage();
         bool startedOnSection = false;      // aberto pelo F2 ou F4: o foco vai direto para os controles
 
         juce::StringArray names;
-        juce::OwnedArray<juce::Component> pages;
+        std::vector<std::function<juce::Component*()>> makers;
+        std::vector<std::unique_ptr<juce::Component>> pages;      // nullptr = ainda nao montada
+        juce::Rectangle<int> pageArea;
         int current = 0;
         bool quiet = false;
         SectionMenu menu { *this };

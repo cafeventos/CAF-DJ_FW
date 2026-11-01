@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.69 - protótipo
+Versão 0.70 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -470,7 +470,7 @@ F1: fala só os atalhos do modo atual ("Efeitos. Ctrl Deck A, Alt Deck B. 1:
     Filtro LP..."). F1 duas vezes seguidas: a lista completa de atalhos.
 F3: tela Config. À esquerda há um menu de seções: Biblioteca, Auto-CAF,
     Opções do Auto-CAF, Sampler, Efeitos, Controladora, Mappers, Aparência,
-    Gravação, Áudio, Avançado e Sobre. Setas para cima e para baixo escolhem a seção, e Tab
+    Gravação, Áudio, Idiomas, Avançado e Sobre. Setas para cima e para baixo escolhem a seção, e Tab
     vai para os controles dela.
     Ctrl+Tab e Ctrl+Shift+Tab também trocam de seção.
     Seção Biblioteca: pasta padrão das músicas (por exemplo, D:\).
@@ -544,6 +544,17 @@ F3: tela Config. À esquerda há um menu de seções: Biblioteca, Auto-CAF,
     Nível do master (0 a -12 dB, padrão -3 dB, folga para o volume da
     controladora) e Ganho automático por faixa (cada música medida pela
     norma EBU R128 e levada a -14 LUFS, entre -12 e +6 dB).
+    Seção Idiomas: o idioma do CAF-DJ (Automático, pelo idioma do Windows,
+    Português do Brasil, English, Español ou Italiano; vale na próxima vez
+    que o CAF-DJ abrir) e o botão Traduzir o CAF-DJ, que abre o editor de
+    tradução: escolha o idioma (ou Novo idioma...), e cada frase aparece com
+    o original, onde ela aparece e o campo da tradução. Enter salva e vai
+    para a próxima, Page Down e Page Up andam sem salvar, F9 fala a frase com
+    valores de exemplo. A caixa Mostrar escolhe Para traduzir, Para revisar
+    (o original mudou depois da tradução) ou Todas. As traduções feitas ali
+    ficam em %APPDATA%\CAF-DJ\lang e valem na hora para o idioma em uso.
+    Seção Avançado: dar Play na lista do Auto-CAF ao criar, fechar o
+    loopMIDI enquanto o CAF-DJ estiver aberto e reconectar as controladoras.
     Seção Sobre: nome, versão e créditos do CAF-DJ.
 F5: Biblioteca (veja acima)
 Shift+F2: diagnóstico do áudio. Fala quanto tempo cada bloco de som levou, se
@@ -577,13 +588,30 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
   toca-discos.
 - Eco no tempo da batida (BPM).
 - Duração do backspin ajustável.
-- Auto-CAF: salvar e abrir listas, mudar a ordem das faixas.
-- Ler playlists de outros programas (M3U do VirtualDJ, iTunes, Serato, Rekordbox).
+- Auto-CAF: mudar a ordem das faixas.
+- Ler as listas guardadas dentro do Serato e do Rekordbox (as M3U já abrem).
 - Busca por nome na biblioteca.
 - Ajuste fino do loop pelo jog (Shift + LOOP IN/OUT).
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.70:
+- Nova seção Idiomas no Config (entre Áudio e Avançado): a caixa do idioma
+  saiu do Avançado e foi para lá, junto com o botão Traduzir o CAF-DJ.
+- Editor de tradução dentro do próprio CAF-DJ: frase por frase, com o
+  original, onde ela aparece e o campo da tradução. Ele confere os @ e as
+  aspas antes de salvar, e cria um idioma novo (nome e código, como fr ou
+  pt-pt). Ninguém precisa abrir o .txt no Bloco de Notas.
+- Primeiros idiomas prontos: English, Español e Italiano (lang\en.txt,
+  lang\es.txt e lang\it.txt), feitos por IA a partir do português. Precisam
+  da revisão de quem fala o idioma: podem ser corrigidos no próprio editor.
+- Carregar faixa: o arquivo é aberto e lido em segundo plano antes de ir
+  para o deck, para a tela e o som não engasgarem num HD antigo. O Auto-CAF
+  também já deixa a próxima faixa lida com antecedência.
+- O Config abre mais rápido: cada seção só é montada quando você entra nela.
+- Frases que emendam em outra (as do Shift+F2, por exemplo) não ficam mais
+  marcadas para revisar sem motivo, e o editor guarda o espaço do começo.
 
 Novidades da 0.69:
 - Auto-CAF: depois de escolher as faixas no Explorer, o foco volta ao botão

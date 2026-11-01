@@ -22,6 +22,9 @@ namespace cafdj
 
         // Acoes chamadas pelos botoes e pelos atalhos de teclado.
         void chooseFile();
+        /** Carrega sem deixar a tela parada: prepara o arquivo fora da tela e depois carrega (Load da
+            controladora, Biblioteca, Explorer). */
+        void loadInBackground (const juce::File& file);
         void togglePlay();
         void cue();
         /** Soltou o Cue (teclado ou controladora). */
@@ -186,6 +189,7 @@ namespace cafdj
         /** Atraso da placa de som (o MainComponent atualiza), para o tap cair na batida certa. */
         static double outputLatencySeconds;
     private:
+        juce::File pendingLoad;     // faixa sendo preparada para carregar (loadInBackground)
         bool userStopped = false;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DeckPanel)

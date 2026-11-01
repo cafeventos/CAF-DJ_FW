@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(CAFDJ VERSION 0.69 LANGUAGES C CXX)   # versao do CAF-DJ (a mesma do LEIA-ME; aparece na secao Sobre)
+project(CAFDJ VERSION 0.70 LANGUAGES C CXX)   # versao do CAF-DJ (a mesma do LEIA-ME; aparece na secao Sobre)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -74,6 +74,7 @@ set(CAFDJ_SOURCES
     Source/GridView.cpp
     Source/Loudness.cpp
     Source/Lang.cpp
+    Source/TranslationEditor.cpp
     Source/ScrubSource.cpp)
 
 target_sources(CAFDJ PRIVATE Source/Main.cpp ${CAFDJ_SOURCES})

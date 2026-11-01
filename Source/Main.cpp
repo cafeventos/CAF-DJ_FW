@@ -4,6 +4,7 @@
 #include "Beats.h"
 #include "KeyDetect.h"
 #include "Loudness.h"
+#include "DeckEngine.h"
 #include "Settings.h"
 #include "Platform.h"
 #include "Speech.h"
@@ -90,6 +91,7 @@ namespace cafdj
             Beats::shutdown();
             KeyDetect::shutdown();
             Loudness::shutdown();
+            DeckEngine::shutdownWarmUp();
             Settings::shutdown();
         }
 

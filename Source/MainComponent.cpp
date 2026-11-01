@@ -1668,7 +1668,7 @@ void MainComponent::loadFromLibrary (int d)
     if (track == juce::File())
         panel.chooseFile();
     else
-        panel.loadFromLibrary (track);
+        panel.loadInBackground (track);
 }
 
 void MainComponent::showLibrary()
@@ -1677,7 +1677,7 @@ void MainComponent::showLibrary()
     SlowLog::lastAction() = "abriu a Biblioteca";
     auto* panel = new LibraryPanel (library, [this] (int d, const juce::File& f)
     {
-        (d == 0 ? deckA : deckB).loadFromLibrary (f);
+        (d == 0 ? deckA : deckB).loadInBackground (f);
     });
 
     openDialog (panel, tr (Txt::LibraryTitle, library.folder().getFileName(), library.describeCurrent()), this);

@@ -183,6 +183,15 @@ bool AutoCaf::prepareNext()
 
     for (int next = current + 1; next < playlist.size(); ++next)
     {
+        // A proxima faixa e preparada fora da tela primeiro (o update tenta de novo logo depois):
+        // assim a tela nao para no meio da musica.
+        if (! DeckEngine::isWarm (playlist[next]) && playlist[next].existsAsFile())
+        {
+            DeckEngine::warmUp (playlist[next]);
+            preloaded = -1;
+            return false;
+        }
+
         if (panel (other).loadFile (playlist[next]))
         {
             preloaded = next;

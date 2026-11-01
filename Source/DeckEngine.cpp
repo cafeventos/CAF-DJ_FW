@@ -1,4 +1,8 @@
 #include "DeckEngine.h"
+#include <map>
+#include <set>
+#include "Tags.h"
+#include "AudioFormats.h"
 #include "Speech.h"
 #include "Lang.h"
 #include "KeyDetect.h"
@@ -189,12 +193,115 @@ void DeckEngine::updateScrub()
         endScrub (true);
 }
 
+namespace
+{
+    /** Faixas ja preparadas (e onde o som comeca em cada uma), pelo caminho, tamanho e data. */
+    struct WarmCache
+    {
+        juce::CriticalSection lock;
+        std::map<juce::String, double> audioStart;      // -1 = preparada, inicio ainda nao calculado
+        std::set<juce::String> busy;
+
+        static juce::String keyOf (const juce::File& f)
+        {
+            return f.getFullPathName() + "|" + juce::String (f.getSize()) + "|" + juce::String (f.getLastModificationTime().toMilliseconds());
+        }
+    };
+
+    WarmCache& warmCache()
+    {
+        static WarmCache c;
+        return c;
+    }
+
+    juce::ThreadPool& warmPool()
+    {
+        static juce::ThreadPool p (juce::ThreadPoolOptions{}.withThreadName ("CAF-DJ preparar faixa").withNumberOfThreads (1));
+        return p;
+    }
+}
+
+void DeckEngine::shutdownWarmUp()
+{
+    warmPool().removeAllJobs (true, 3000);
+}
+
+bool DeckEngine::isWarm (const juce::File& file)
+{
+    auto& c = warmCache();
+    const juce::ScopedLock sl (c.lock);
+    return c.audioStart.count (WarmCache::keyOf (file)) > 0;
+}
+
+void DeckEngine::warmUp (const juce::File& file, std::function<void()> done)
+{
+    auto& c = warmCache();
+    const auto key = WarmCache::keyOf (file);
+
+    {
+        const juce::ScopedLock sl (c.lock);
+
+        if (c.audioStart.count (key) > 0 || c.busy.count (key) > 0)
+        {
+            if (done && c.busy.count (key) == 0)
+                juce::MessageManager::callAsync (done);
+            else if (done)
+                juce::Timer::callAfterDelay (50, [file, done] { warmUp (file, done); });   // outro pedido em andamento
+            return;
+        }
+
+        c.busy.insert (key);
+    }
+
+    warmPool().addJob ([file, key, done]
+    {
+        juce::AudioFormatManager formats;
+        registerAudioFormats (formats);
+        // findAudioStart abre o arquivo (o MP3 e lido inteiro para achar a duracao) e guarda o inicio do som.
+        findAudioStart (formats, file);
+        Tags::read (file);
+
+        auto& cache = warmCache();
+        {
+            const juce::ScopedLock sl (cache.lock);
+            cache.busy.erase (key);
+
+            if (cache.audioStart.count (key) == 0)
+                cache.audioStart[key] = -1.0;
+
+            if (cache.audioStart.size() > 400)     // nao cresce sem fim
+                cache.audioStart.clear();
+        }
+
+        if (done)
+            juce::MessageManager::callAsync (done);
+    });
+}
+
 double DeckEngine::findAudioStart (juce::AudioFormatManager& formats, const juce::File& file)
 {
+    const auto key = WarmCache::keyOf (file);
+
+    {
+        auto& c = warmCache();
+        const juce::ScopedLock sl (c.lock);
+
+        if (auto it = c.audioStart.find (key); it != c.audioStart.end() && it->second >= 0.0)
+            return it->second;
+    }
+
+    auto remember = [&key] (double seconds)
+    {
+        auto& c = warmCache();
+        const juce::ScopedLock sl (c.lock);
+        c.audioStart[key] = seconds;
+        return seconds;
+    };
+
     std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (file));
 
     if (reader == nullptr || reader->sampleRate <= 0.0)
-        return 0.0;
+        return remember (0.0);
 
     // Procura nos primeiros 30 segundos o primeiro trecho de 10 ms com som (acima de -45 dB).
     const int window = juce::jmax (1, (int) (reader->sampleRate * 0.01));
@@ -210,10 +317,10 @@ double DeckEngine::findAudioStart (juce::AudioFormatManager& formats, const juce
 
         for (int w = 0; w + window <= n; w += window)
             if (buf.getMagnitude (w, window) > threshold)
-                return juce::jmax (0.0, (double) (pos + w) / reader->sampleRate - 0.005);
+                return remember (juce::jmax (0.0, (double) (pos + w) / reader->sampleRate - 0.005));
     }
 
-    return 0.0;
+    return remember (0.0);
 }
 
 void DeckEngine::setPosition (double seconds)

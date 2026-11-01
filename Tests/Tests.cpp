@@ -35,6 +35,7 @@
 #include "AvatarView.h"
 #include "DeckEffects.h"
 #include "Lang.h"
+#include "TranslationEditor.h"
 #include <set>
 
 using namespace cafdj;
@@ -1078,15 +1079,16 @@ public:
 
         {
             ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, ConfigPanel::audio);
-            expectEquals (config.sectionCount(), 12);
-            expectEquals (config.describeSection (ConfigPanel::library), juce::String ("Biblioteca, 1 de 12"));
-            expectEquals (config.describeSection (ConfigPanel::autoCaf), juce::String ("Auto-CAF, 2 de 12"));
-            expectEquals (config.describeSection (ConfigPanel::autoCafOptions), juce::String::fromUTF8 ("Opções do Auto-CAF, 3 de 12"));
-            expectEquals (config.describeSection (ConfigPanel::controller), juce::String ("Controladora, 6 de 12"));
-            expectEquals (config.describeSection (ConfigPanel::recording), juce::String::fromUTF8 ("Gravação, 9 de 12"));
-            expectEquals (config.describeSection (ConfigPanel::audio), juce::String::fromUTF8 ("Áudio, 10 de 12"));
-            expectEquals (config.describeSection (ConfigPanel::advanced), juce::String::fromUTF8 ("Avançado, 11 de 12"));
-            expectEquals (config.describeSection (ConfigPanel::about), juce::String ("Sobre, 12 de 12"));
+            expectEquals (config.sectionCount(), 13);
+            expectEquals (config.describeSection (ConfigPanel::library), juce::String ("Biblioteca, 1 de 13"));
+            expectEquals (config.describeSection (ConfigPanel::autoCaf), juce::String ("Auto-CAF, 2 de 13"));
+            expectEquals (config.describeSection (ConfigPanel::autoCafOptions), juce::String::fromUTF8 ("Opções do Auto-CAF, 3 de 13"));
+            expectEquals (config.describeSection (ConfigPanel::controller), juce::String ("Controladora, 6 de 13"));
+            expectEquals (config.describeSection (ConfigPanel::recording), juce::String::fromUTF8 ("Gravação, 9 de 13"));
+            expectEquals (config.describeSection (ConfigPanel::audio), juce::String::fromUTF8 ("Áudio, 10 de 13"));
+            expectEquals (config.describeSection (ConfigPanel::advanced), juce::String::fromUTF8 ("Avançado, 12 de 13"));
+            expectEquals (config.describeSection (ConfigPanel::about), juce::String ("Sobre, 13 de 13"));
+            expectEquals (config.describeSection (ConfigPanel::languages), juce::String ("Idiomas, 11 de 13"));
         }
 
         // Foto da secao Sobre (so quando pedido: CAFDJ_FOTO=pasta).
@@ -1095,7 +1097,8 @@ public:
             for (auto [section, name] : { std::pair<ConfigPanel::Section, const char*> { ConfigPanel::about, "sobre.png" },
                                           { ConfigPanel::audio, "audio.png" },
                                           { ConfigPanel::advanced, "avancado.png" },
-                                          { ConfigPanel::autoCaf, "autocaf.png" } })
+                                          { ConfigPanel::autoCaf, "autocaf.png" },
+                                          { ConfigPanel::languages, "idiomas.png" } })
             {
                 ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, section);
                 config.setSize (900, 560);
@@ -2774,6 +2777,96 @@ public:
             root.deleteRecursively();
         }
 
+        beginTest ("Editor de traducao: confere os @, salva frase por frase e a frase vale na hora");
+        {
+            expect (TranslationEditor::checkPlaceholders ("Loop @1, @2", "Loop @2, @1").isEmpty(), "ordem livre");
+            expect (TranslationEditor::checkPlaceholders ("Loop @1, @2", "Loop @1").isNotEmpty(), "faltou o @2");
+            expect (TranslationEditor::checkPlaceholders ("Loop @1", "Loop @1 @3").isNotEmpty(), "@3 a mais");
+            expect (TranslationEditor::checkPlaceholders ("Loop", "Loop \"x\"").isNotEmpty(), "aspas");
+            expectEquals (TranslationEditor::sample ("Loop @1, @2"), juce::String ("Loop A, 3"));
+
+            auto userLang = Settings::dataFolder().getChildFile ("lang");
+            userLang.createDirectory();
+            auto esFile = userLang.getChildFile ("es.txt");
+            esFile.replaceWithText (juce::String::fromUTF8 ("; Idioma: Español\n; Código: es\n"));
+
+            {
+                TranslationEditor editor;
+                auto temp = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("cafdj_editor_teste");
+                temp.deleteRecursively();
+                editor.destinationFolder = temp;
+                editor.choose (0, 0);
+                expectEquals (editor.phraseCount(), Lang::count, "todas para traduzir");
+
+                if (auto foto = juce::SystemStats::getEnvironmentVariable ("CAFDJ_FOTO", {}); foto.isNotEmpty())
+                {
+                    editor.setSize (760, 600);
+                    auto img = editor.createComponentSnapshot (editor.getLocalBounds(), true, 1.0f);
+                    juce::File out (foto + "/editor.png");
+                    out.deleteFile();
+                    juce::FileOutputStream os (out);
+                    juce::PNGImageFormat().writeImageToStream (img, os);
+                }
+                const auto first = editor.currentPhrase();
+                expect (! editor.saveCurrent ("sem os valores"), "nao salva sem os @") ;
+
+                // Uma traducao com os mesmos @ do original.
+                juce::String good = "ES";
+                for (int n = 1; n <= 9; ++n)
+                    if (Lang::portuguese (first).contains ("@" + juce::String (n)))
+                        good << " @" << n;
+
+                expect (editor.saveCurrent (good), "salvou");
+                expectEquals (editor.phraseCount(), Lang::count - 1, "a frase traduzida saiu da lista");
+                auto saved = Lang::parse (Lang::readFile (temp.getChildFile ("es.txt")));
+                expectEquals (saved.translations[Lang::entry (first).key].text, good);
+                expectEquals (saved.code, juce::String ("es"));
+                temp.deleteRecursively();
+            }
+
+            esFile.deleteFile();
+        }
+
+        beginTest ("Idiomas que vao no zip (lang/en, es, it): completos, mesmos @, sem aspas, gravados como o editor grava");
+        {
+            auto langFolder = juce::File (__FILE__).getParentDirectory().getParentDirectory().getChildFile ("lang");
+            int checked = 0;
+
+            for (auto code : { "en", "es", "it" })
+            {
+                auto file = langFolder.getChildFile (juce::String (code) + ".txt");
+                expect (file.existsAsFile(), "falta o " + file.getFileName());
+
+                if (! file.existsAsFile())
+                    continue;
+
+                const auto text = Lang::readFile (file);
+                auto f = Lang::parse (text);
+                expectEquals (f.code, juce::String (code));
+                expect (f.name.isNotEmpty(), "nome do idioma");
+                expectEquals (f.missing(), 0, juce::String (code) + ": frases sem traducao");
+                expectEquals (f.toReview(), 0, juce::String (code) + ": frases para revisar");
+
+                for (int i = 0; i < Lang::count; ++i)
+                {
+                    const auto& e = Lang::entry ((Txt) i);
+                    const auto it = f.translations.find (e.key);
+
+                    if (it == f.translations.end())
+                        continue;
+
+                    auto problem = TranslationEditor::checkPlaceholders (Lang::portuguese ((Txt) i), it->second.text);
+                    expect (problem.isEmpty(), juce::String (code) + " " + e.key + ": " + problem);
+                    ++checked;
+                }
+
+                // Gravar de novo da o mesmo arquivo: o editor nao bagunca nada ao salvar.
+                expect (Lang::write (f) == text, juce::String (code) + ": gravado de novo fica igual");
+            }
+
+            expectEquals (checked, 3 * Lang::count);
+        }
+
         beginTest ("Usar um idioma: frase traduzida, a que falta sai em portugues");
         {
             Lang::File es;
@@ -2958,6 +3051,22 @@ public:
                 deckA.cueReleased();
                 pull (a, 0.05);
                 expect (! a.isPlaying() && std::abs (a.getPosition() - 3.3) < 0.01, "soltar o Cue volta ao ponto e pausa");
+            }
+
+            beginTest ("Faixa preparada fora da tela: depois carrega rapido, com o mesmo inicio do som");
+            {
+                const auto f = writeTone ("preparar.wav", 4.0, 0.8);
+                expect (! DeckEngine::isWarm (f), "ainda nao preparada");
+                DeckEngine::warmUp (f);
+
+                for (int i = 0; i < 200 && ! DeckEngine::isWarm (f); ++i)
+                    juce::Thread::sleep (10);
+
+                expect (DeckEngine::isWarm (f), "preparou");
+                juce::AudioFormatManager formats;
+                registerAudioFormats (formats);
+                expect (std::abs (DeckEngine::findAudioStart (formats, f) - 0.795) < 0.02,
+                        "inicio do som: " + juce::String (DeckEngine::findAudioStart (formats, f), 3));
             }
 
             beginTest ("Jog girando devagar e sem parar: o som sai continuo (sem pedacinhos)");

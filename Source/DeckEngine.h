@@ -47,6 +47,14 @@ namespace cafdj
 
         /** Onde o som comeca de verdade (pula o silencio do inicio), em segundos. */
         static double findAudioStart (juce::AudioFormatManager&, const juce::File&);
+
+        /** Prepara uma faixa fora da tela: abre o arquivo uma vez (no HD, a primeira leitura e a lenta) e
+            ja calcula onde o som comeca. Depois, carregar a faixa no deck e rapido e a tela nao para.
+            done (opcional) e chamado na thread da janela quando terminar. */
+        static void warmUp (const juce::File&, std::function<void()> done = {});
+        /** A faixa ja foi preparada (ou nao precisa)? */
+        static bool isWarm (const juce::File&);
+        static void shutdownWarmUp();
         bool hasFinished() const                    { return transport.hasStreamFinished(); }
 
         double getPosition() const                  { return scrubbing ? scrubber.positionSeconds() : loop.currentPosition (transport.getCurrentPosition()); }

@@ -1,0 +1,2349 @@
+﻿; CAF-DJ for Windows - arquivo de idioma
+; Idioma: Italiano
+; Código: it
+; Versão: 0.70
+;
+; Notas para quem traduz:
+; - Traduza só o texto entre aspas. O nome antes do = não muda.
+; - @1, @2, @3 são valores que o CAF-DJ coloca na hora (o deck, um número, o nome da
+;   faixa...). Deixe todos na frase, na ordem que soar melhor no seu idioma.
+; - ^ é uma quebra de linha.
+; - A linha de comentário acima de cada frase diz onde ela aparece.
+; - TRADUZIR: frase nova, ainda em português. REVISAR: o original mudou depois da
+;   tradução. Traduza ou confira e apague a marca.
+; - As frases são curtas de propósito: muitas são faladas pelo leitor de tela no
+;   meio do baile.
+
+[Unidades]
+; tamanho em segundos, quando é 1; @1 = o número
+; original: @1 segundo
+SecondOne = "@1 secondo"
+; tamanho em segundos; @1 = o número, como 2,5
+; original: @1 segundos
+SecondsMany = "@1 secondi"
+; tamanho em batidas, quando é 1; @1 = o número
+; original: @1 batida
+BeatOne = "@1 battito"
+; tamanho em batidas; @1 = o número
+; original: @1 batidas
+BeatsMany = "@1 battiti"
+; pedaço de batida; @1 = 0,5 ou 0,25
+; original: @1 de batida
+BeatFraction = "@1 di battito"
+; duração falada; @1 = 1
+; original: @1 minuto
+MinuteOne = "@1 minuto"
+; duração falada; @1 = o número
+; original: @1 minutos
+MinutesMany = "@1 minuti"
+; duração falada; @1 = 1
+; original: @1 hora
+HourOne = "@1 ora"
+; duração falada; @1 = o número
+; original: @1 horas
+HoursMany = "@1 ore"
+; junta duas partes de uma duração: 3 minutos e 20 segundos, 1 hora e 5 minutos
+; original: @1 e @2
+TimeAnd = "@1 e @2"
+
+[Deck]
+; nome do deck; @1 = A ou B
+; original: Deck @1
+DeckName = "Deck @1"
+; na tela, deck sem faixa
+; original: Nenhuma faixa carregada
+NoTrackLoaded = "Nessuna traccia caricata"
+; dica dos botões, lida pelo NVDA; @1 = o que o botão faz, @2 = a tecla
+; original: @1. Atalho: @2
+ShortcutHint = "@1. Scorciatoia: @2"
+; dica do botão Deck A e Deck B
+; original: Carregar faixa
+LoadTrackHint = "Carica traccia"
+; botão; @1 = A ou B
+; original: Play @1
+PlayButton = "Play @1"
+; dica do botão Play
+; original: Tocar ou pausar
+PlayHint = "Riproduci o metti in pausa"
+; botão; @1 = A ou B
+; original: Cue @1
+CueButton = "Cue @1"
+; dica do botão Cue
+; original: Parado, marca o cue. Tocando, volta ao cue
+CueHint = "Fermo, imposta il cue. In riproduzione, torna al cue"
+; rótulo e dica do controle de tempo (pitch)
+; original: Tempo
+TempoLabel = "Tempo"
+; valor do controle de tempo no meio
+; original: 0% (original)
+TempoZero = "0% (originale)"
+; nome do controle de tempo; @1 = A ou B
+; original: Tempo @1
+TempoTitle = "Tempo @1"
+; falado ao mexer no tempo sem BPM; @1 = A ou B, @2 = porcentagem
+; original: Tempo @1 @2
+TempoValue = "Tempo @1 @2"
+; rótulo dos botões de efeito
+; original: Efeitos
+EffectsLabel = "Effetti"
+; dica dos botões de efeito; @1 = a tecla, como Ctrl+3
+; original: modo Efeitos, @1
+EffectsModeKey = "modalità Effetti, @1"
+; dica dos botões de efeito
+; original: Liga ou desliga o efeito
+EffectToggleHint = "Attiva o disattiva l'effetto"
+; na tela, embaixo dos efeitos; @1, @2, @3 = valores em dB
+; original: EQ:  Agudo @1   Médio @2   Grave @3
+EqLabel = "EQ:  Alti @1   Medi @2   Bassi @3"
+; na tela: posição / duração (tempo que falta)
+; original: @1 / @2   (faltam @3)
+TimeWithRemaining = "@1 / @2   (mancano @3)"
+; título da janela do Explorer; @1 = Deck A ou Deck B
+; original: Carregar faixa no @1
+LoadTrackInto = "Carica traccia nel @1"
+; @1 = Deck A ou Deck B
+; original: @1 está tocando. Pause antes de carregar outra faixa.
+PlayingCantLoad = "Il @1 è in riproduzione. Metti in pausa prima di caricare un'altra traccia."
+; @1 = Deck A ou Deck B, @2 = nome da faixa
+; original: @1 carregado: @2
+Loaded = "@1 caricato: @2"
+; continua o aviso de carregar; @1 = duração falada
+; original: . Duração @1
+LoadedDuration = ". Durata @1"
+; continua o aviso de carregar
+; original: . 1 hot cue
+LoadedOneHotCue = ". 1 hot cue"
+; continua o aviso de carregar; @1 = quantos
+; original: . @1 hot cues
+LoadedHotCues = ". @1 hot cue"
+; @1 = nome do arquivo
+; original: Não consegui abrir o arquivo @1
+CantOpenFile = "Non sono riuscito ad aprire il file @1"
+; deck sem faixa; @1 = Deck A ou Deck B
+; original: @1 vazio.
+Empty = "@1 vuoto."
+; Play com o deck sem faixa; @1 = Deck A ou Deck B
+; original: @1 vazio. Carregue uma faixa primeiro.
+EmptyLoadFirst = "@1 vuoto. Carica prima una traccia."
+; tecla S ou K com o deck sem faixa; @1 = A ou B
+; original: @1 vazio
+LetterEmpty = "@1 vuoto"
+; Loop Out com o deck parado; @1 = Deck A ou Deck B
+; original: @1 parado
+Stopped = "@1 fermo"
+; tirar o disco com o deck tocando; @1 = A ou B
+; original: Tocando, @1
+StillPlaying = "In riproduzione, @1"
+; disco tirado do deck; @1 = A ou B
+; original: Vazio, @1
+Unloaded = "Vuoto, @1"
+; teclas D e J; @1 = nome da faixa
+; original: @1. Tocando
+StatusPlaying = "@1. In riproduzione"
+; teclas D e J; @1 = nome da faixa
+; original: @1. Parado
+StatusStopped = "@1. Ferma"
+; teclas S e K; @1 = tempo falado, como 3 minutos e 20 segundos
+; original: Restando @1
+Remaining = "Mancano @1"
+; aviso de fim de faixa; @1 = Deck A ou Deck B
+; original: @1: faltam 30 segundos
+ThirtySeconds = "@1: mancano 30 secondi"
+; @1 = Deck A ou Deck B
+; original: @1: a faixa terminou
+TrackEnded = "@1: la traccia è finita"
+; voltou ao começo da faixa; @1 = A ou B
+; original: Início @1
+StartOfTrack = "Inizio @1"
+; beat jump para a frente, parado; @1 = tamanho, como 8 batidas
+; original: Mais @1
+JumpForward = "Avanti @1"
+; beat jump para trás, parado; @1 = tamanho
+; original: Menos @1
+JumpBack = "Indietro @1"
+; @1 = A ou B
+; original: Cue @1 bloqueado pelo Auto-CAF
+CueBlocked = "Cue @1 bloccato dall'Auto-CAF"
+; duplo toque no Load; @1 = Deck A ou Deck B
+; original: @1 está tocando. Pause antes de copiar a faixa.
+PlayingCantCopy = "Il @1 è in riproduzione. Metti in pausa prima di copiare la traccia."
+; @1 = A ou B
+; original: Deck @1 vazio. Nada para copiar
+OtherEmptyNoCopy = "Deck @1 vuoto. Niente da copiare"
+; original: Não consegui copiar a faixa
+CopyFailed = "Non sono riuscito a copiare la traccia"
+; @1 = Deck A ou Deck B, @2 = A ou B
+; original: @1: cópia do Deck @2
+CopiedFrom = "@1: copia del Deck @2"
+; pré-escuta ligada; @1 = A ou B
+; original: Fone @1, On
+PhonesOn = "Cuffie @1, On"
+; pré-escuta desligada; @1 = A ou B
+; original: Fone @1, Off
+PhonesOff = "Cuffie @1, Off"
+; continua o aviso do fone
+; original: . Atenção: a placa de som escolhida não tem saída separada para o fone.
+PhonesNoOutput = ". Attenzione: la scheda audio scelta non ha un'uscita separata per le cuffie."
+; knob de ganho; @1 = A ou B, @2 = valor em dB
+; original: Trim @1, @2
+TrimValue = "Trim @1, @2"
+; knob de filtro; @1 = A ou B, @2 = posição
+; original: Filtro @1, @2
+FilterValue = "Filtro @1, @2"
+; knob de ganho todo para a esquerda
+; original: mudo
+TrimMute = "muto"
+; na tela, deck sem faixa, no lugar da forma de onda
+; original: Forma de onda
+WaveformScreen = "Forma d'onda"
+
+[HotCue]
+; pulou para o hot cue, parado; @1 = número, @2 = posição, como 1:23
+; original: Hot cue @1, @2
+HotCueAt = "Hot cue @1, @2"
+; modo Hot Cue do teclado; @1 = número do hot cue
+; original: Apagado @1
+HotCueErased = "Cancellato @1"
+; modo Hot Cue do teclado; @1 = número do hot cue
+; original: Marcado @1
+HotCueSet = "Impostato @1"
+; Shift + pad apagou o hot cue; @1 = A ou B, @2 = número do pad (fala Pad A3)
+; original: Pad @1@2 vazio
+PadEmpty = "Pad @1@2 vuoto"
+
+[Loop]
+; @1 = A ou B
+; original: Loop In @1
+LoopIn = "Loop In @1"
+; @1 = A ou B
+; original: Loop @1 já está ligado. Reloop sai do loop
+LoopAlreadyOn = "Il loop @1 è già attivo. Reloop esce dal loop"
+; @1 = A ou B
+; original: Marque o Loop In primeiro, @1
+MarkLoopInFirst = "Imposta prima il Loop In, @1"
+; @1 = A ou B
+; original: Loop curto demais, @1
+LoopTooShort = "Loop troppo corto, @1"
+; @1 = A ou B
+; original: Loop maior que 32 segundos, @1. Marque o Loop In de novo
+LoopTooLongAgain = "Loop più lungo di 32 secondi, @1. Imposta di nuovo il Loop In"
+; @1 = A ou B
+; original: Loop maior que 32 segundos, @1
+LoopTooLong = "Loop più lungo di 32 secondi, @1"
+; @1 = A ou B, @2 = tamanho, como 4 batidas
+; original: Loop @1, @2
+LoopSize = "Loop @1, @2"
+; não dá para dobrar ou cortar mais; @1 = A ou B, @2 = tamanho
+; original: Limite do loop, @1, @2
+LoopLimit = "Limite del loop, @1, @2"
+; original: Não consegui criar o loop
+LoopFailed = "Non sono riuscito a creare il loop"
+; @1 = A ou B
+; original: Loop @1 Off
+LoopOff = "Loop @1 Off"
+; @1 = A ou B
+; original: Reloop @1
+Reloop = "Reloop @1"
+; @1 = A ou B
+; original: Reloop @1, parado
+ReloopStopped = "Reloop @1, fermo"
+; @1 = A ou B
+; original: Nenhum loop guardado, @1
+NoLoopStored = "Nessun loop salvato, @1"
+; @1 = A ou B
+; original: Nenhum loop, @1
+NoLoop = "Nessun loop, @1"
+; @1 = A ou B
+; original: Nenhum loop ligado, @1
+NoLoopOn = "Nessun loop attivo, @1"
+
+[Bpm]
+; original: BPM ainda não detectado. Use o tap
+BpmUnknown = "BPM non ancora rilevato. Usa il tap"
+; @1 = Deck A ou Deck B
+; original: @1: BPM ainda não detectado. Use o tap
+BpmUnknownDeck = "@1: BPM non ancora rilevato. Usa il tap"
+; @1 = Deck A ou Deck B
+; original: @1: não consegui detectar o BPM. Use o tap
+BpmFailed = "@1: non sono riuscito a rilevare il BPM. Usa il tap"
+; BPM descoberto; @1 = Deck A ou Deck B, @2 = como 128 BPM
+; original: @1: @2
+DeckBpm = "@1: @2"
+; teclas A e L, tempo mudado; @1 = como 128 BPM
+; original: , original @1
+BpmOriginal = ", originale @1"
+; teclas A e L, BPM corrigido pelo DJ
+; original: , ajustado por você
+BpmByYou = ", regolato da te"
+; teclas A e L, BPM da tag
+; original: , da tag do arquivo
+BpmFromTag = ", dal tag del file"
+; tom musical; @1 = como Lá menor, 8A
+; original: Tom @1
+KeySpoken = "Tonalità @1"
+; tom menor; @1 = nota, @2 = número Camelot, como 8A
+; original: @1 menor, @2
+KeyMinor = "@1 minore, @2"
+; tom maior; @1 = nota, @2 = número Camelot, como 8B
+; original: @1 maior, @2
+KeyMajor = "@1 maggiore, @2"
+; nota musical C
+; original: Dó
+NoteC = "Do"
+; nota musical C#
+; original: Dó sustenido
+NoteCSharp = "Do diesis"
+; nota musical Db
+; original: Ré bemol
+NoteDFlat = "Re bemolle"
+; nota musical D
+; original: Ré
+NoteD = "Re"
+; nota musical Eb
+; original: Mi bemol
+NoteEFlat = "Mi bemolle"
+; nota musical E
+; original: Mi
+NoteE = "Mi"
+; nota musical F
+; original: Fá
+NoteF = "Fa"
+; nota musical F#
+; original: Fá sustenido
+NoteFSharp = "Fa diesis"
+; nota musical G
+; original: Sol
+NoteG = "Sol"
+; nota musical G#
+; original: Sol sustenido
+NoteGSharp = "Sol diesis"
+; nota musical Ab
+; original: Lá bemol
+NoteAFlat = "La bemolle"
+; nota musical A
+; original: Lá
+NoteA = "La"
+; nota musical Bb
+; original: Si bemol
+NoteBFlat = "Si bemolle"
+; nota musical B
+; original: Si
+NoteB = "Si"
+; na tela, no lugar do grid
+; original: BPM ainda não detectado
+BpmNotDetectedScreen = "BPM non ancora rilevato"
+; @1 = A ou B, @2 = como 128 BPM
+; original: BPM @1, dobro: @2
+BpmDouble = "BPM @1, doppio: @2"
+; @1 = A ou B, @2 = como 64 BPM
+; original: BPM @1, metade: @2
+BpmHalf = "BPM @1, metà: @2"
+; Ctrl+Shift+B; @1 = A ou B
+; original: Analisando @1
+Analysing = "Analisi @1"
+; @1 = A ou B
+; original: Metrônomo @1, On
+MetronomeOn = "Metronomo @1, On"
+; @1 = A ou B
+; original: Metrônomo @1, Off
+MetronomeOff = "Metronomo @1, Off"
+; continua o aviso do metrônomo
+; original: . Atenção: sem saída de fone, o metrônomo vai para as caixas.
+MetronomeNoPhones = ". Attenzione: senza uscita cuffie, il metronomo va alle casse."
+
+[Grid]
+; modo Grid; @1 = A ou B
+; original: Compasso @1, uma batida antes
+DownbeatEarlier = "Battuta @1, un battito prima"
+; modo Grid; @1 = A ou B
+; original: Compasso @1, uma batida depois
+DownbeatLater = "Battuta @1, un battito dopo"
+; modo Grid; @1 = A ou B
+; original: Batida 1 aqui, @1
+DownbeatHere = "Battito 1 qui, @1"
+; @1 = A ou B
+; original: Antes do primeiro compasso, @1
+BeforeFirstBar = "Prima della prima battuta, @1"
+; @1 = número do compasso, @2 = batida de 1 a 4
+; original: Compasso @1, batida @2
+BarAndBeat = "Battuta @1, battito @2"
+; ajuste fino do grid; @1 = A ou B
+; original: Grid @1, de volta ao ponto inicial
+GridBack = "Grid @1, di nuovo al punto iniziale"
+; ajuste fino do grid; @1 = A ou B, @2 = número
+; original: Grid @1, @2 milissegundos mais cedo
+GridEarlier = "Grid @1, @2 millisecondi prima"
+; ajuste fino do grid; @1 = A ou B, @2 = número
+; original: Grid @1, @2 milissegundos mais tarde
+GridLater = "Grid @1, @2 millisecondi dopo"
+
+[Sync]
+; @1 = A ou B
+; original: Deck @1 sem BPM. Nada a acompanhar
+OtherNoBpm = "Deck @1 senza BPM. Niente da seguire"
+; @1 = A ou B, @2 e @3 = como 126 BPM
+; original: Sync @1: @2 para @3
+SyncResult = "Sync @1: da @2 a @3"
+; continua o aviso do Sync
+; original: . Atenção: passou da faixa de 8% do tempo, ficou no limite
+SyncAtLimit = ". Attenzione: oltre l'intervallo dell'8% del tempo, è rimasto al limite"
+; @1 = A ou B
+; original: Sync @1 já está no tempo original
+SyncAlreadyOriginal = "Sync @1 è già al tempo originale"
+; @1 = A ou B
+; original: Sync @1 Off
+SyncOff = "Sync @1 Off"
+; @1 = A ou B
+; original: Tempo @1 no original
+TempoBackToOriginal = "Tempo @1 all'originale"
+
+[Efeitos]
+; nome do efeito: filtro passa-baixa (abafa)
+; original: Filtro LP
+FxFilterLP = "Filtro LP"
+; nome do efeito
+; original: Eco
+FxEcho = "Eco"
+; nome do efeito
+; original: Reverb
+FxReverb = "Riverbero"
+; nome do efeito: filtro passa-alta (tira o grave)
+; original: Filtro HP
+FxFilterHP = "Filtro HP"
+; nome do efeito
+; original: Flanger
+FxFlanger = "Flanger"
+; nome do efeito
+; original: Phaser
+FxPhaser = "Phaser"
+; nome do efeito: loop de 1 batida que some aos poucos
+; original: Loop Out
+FxLoopOut = "Loop Out"
+; banda do EQ
+; original: Agudo
+BandHigh = "Alti"
+; banda do EQ
+; original: Médio
+BandMid = "Medi"
+; banda do EQ
+; original: Grave
+BandLow = "Bassi"
+; valor do EQ no fim da escala (som da banda cortado)
+; original: corte
+EqCut = "taglio"
+; tempo do Eco; @1 = número
+; original: @1 milissegundos
+EchoTime = "@1 millisecondi"
+; knob de filtro no meio (desligado)
+; original: centro
+FilterCentre = "centro"
+; knob de filtro para a esquerda (abafa); @1 = porcentagem
+; original: esquerda @1%
+FilterLeft = "sinistra @1%"
+; knob de filtro para a direita (afina); @1 = porcentagem
+; original: direita @1%
+FilterRight = "destra @1%"
+; todos os efeitos dos dois decks desligados
+; original: Efeitos Off
+EffectsAllOff = "Effetti Off"
+; knob do efeito na FLX4; @1 = efeito, @2 = porcentagem
+; original: Nível do @1 @2%
+EffectLevel = "Livello di @1 @2%"
+; knob do efeito; @1 = efeito, @2 = A ou B, @3 = porcentagem
+; original: Nível do @1, @2 @3%
+EffectLevelDeck = "Livello di @1, @2 @3%"
+; BEAT da FLX4; @1 = tempo do Eco
+; original: Eco @1
+EchoValue = "Eco @1"
+; knob do tempo do Eco; @1 = A ou B, @2 = tempo
+; original: Eco @1, @2
+EchoDeckValue = "Eco @1, @2"
+; @1 = nome do efeito, @2 = A ou B
+; original: @1, @2, On
+EffectOn = "@1, @2, On"
+; @1 = nome do efeito, @2 = A ou B
+; original: @1, @2, Off
+EffectOff = "@1, @2, Off"
+; @1 = Grave, Médio ou Agudo, @2 = A ou B, @3 = valor
+; original: @1, @2, @3
+EqValue = "@1, @2, @3"
+; @1 = A ou B
+; original: EQ @1 zerado
+EqReset = "EQ @1 azzerato"
+; @1 = A ou B
+; original: Efeitos @1 Off
+AllEffectsOff = "Effetti @1 Off"
+
+[Mixer]
+; nome do painel do meio (na tela sai em maiúsculas)
+; original: Mixer
+MixerTitle = "Mixer"
+; rótulo e nome do fader de volume; @1 = A ou B
+; original: Volume @1
+VolumeName = "Volume @1"
+; dica do fader de volume; @1 = as teclas
+; original: Setas para cima e para baixo. Atalho: @1
+VolumeHint = "Frecce su e giù. Scorciatoia: @1"
+; teclas do volume A, para a dica
+; original: modo Volume, Ctrl+1 e Ctrl+2
+VolumeKeysA = "modalità Volume, Ctrl+1 e Ctrl+2"
+; teclas do volume B, para a dica
+; original: modo Volume, Alt+1 e Alt+2
+VolumeKeysB = "modalità Volume, Alt+1 e Alt+2"
+; falado ao mexer no volume; @1 = A ou B, @2 = como 80%
+; original: Volume @1 @2
+VolumeValue = "Volume @1 @2"
+; rótulo e nome do crossfader
+; original: Crossfader
+CrossfaderName = "Crossfader"
+; dica do crossfader
+; original: Atalho: G para o lado A, H para o lado B, C centraliza
+CrossfaderHint = "Scorciatoia: G verso il lato A, H verso il lato B, C centra"
+; valor do crossfader no meio
+; original: Centro
+CrossfaderCentre = "Centro"
+; valor do crossfader; @1 = porcentagem
+; original: Lado A @1%
+CrossfaderSideA = "Lato A @1%"
+; valor do crossfader; @1 = porcentagem
+; original: Lado B @1%
+CrossfaderSideB = "Lato B @1%"
+; falado ao mexer no crossfader; @1 = Centro ou Lado A 40%
+; original: Crossfader @1
+CrossfaderValue = "Crossfader @1"
+; tecla C
+; original: Crossfader no centro
+CrossfaderCentred = "Crossfader al centro"
+
+[Modos]
+; nome do modo, falado ao trocar de modo
+; original: Loop
+ModeLoop = "Loop"
+; nome do modo
+; original: Hot Cue
+ModeHotCue = "Hot Cue"
+; nome do modo
+; original: Sampler
+ModeSampler = "Sampler"
+; nome do modo
+; original: Equalizador
+ModeEq = "Equalizzatore"
+; nome do modo
+; original: Efeitos
+ModeEffects = "Effetti"
+; nome do modo
+; original: Volume
+ModeVolume = "Volume"
+; nome do modo
+; original: BPM
+ModeBpm = "BPM"
+; nome do modo
+; original: Grid
+ModeGrid = "Grid"
+; nome do modo (avançar e voltar na faixa)
+; original: Avanço
+ModeSeek = "Avanzamento"
+; nome do modo
+; original: Sync
+ModeSync = "Sync"
+; nome do modo
+; original: Gravação
+ModeRecord = "Registrazione"
+; F1 no modo Loop: os atalhos do modo, falados
+; original: Loop. Ctrl Deck A, Alt Deck B. 1: 1 batida. 2: 2 batidas. 3: Loop In e Loop Out. 4: 1 compasso. 5: 2 compassos. 6: 4 compassos. 7: Reloop. 8: metade. 9: dobro. 0: sai do loop
+HelpLoop = "Loop. Ctrl Deck A, Alt Deck B. 1: 1 battito. 2: 2 battiti. 3: Loop In e Loop Out. 4: 1 battuta. 5: 2 battute. 6: 4 battute. 7: Reloop. 8: metà. 9: doppio. 0: esce dal loop"
+; F1 no modo Hot Cue
+; original: Hot Cue. Ctrl Deck A, Alt Deck B. 1 a 9 e 0: hot cues 1 a 10, marca ou toca. Com Shift junto: apaga
+HelpHotCue = "Hot Cue. Ctrl Deck A, Alt Deck B. Da 1 a 9 e 0: hot cue da 1 a 10, imposta o riproduce. Con Shift: cancella"
+; F1 no modo Sampler
+; original: Sampler. Ctrl 1 a 8: pads. Ctrl Shift e número: Shift mais pad. Alt 1 a 8: volume dos grupos, 1 e 2 grupo 1, 3 e 4 grupo 2, 5 e 6 grupo 3, 7 e 8 grupo 4. Alt 9: sampler só no fone ou no master. Alt 0: tom original. Ctrl Page Down e Page Up: páginas. Alt Menos e Igual: tom. Shift Menos e Igual: volume
+HelpSampler = "Sampler. Ctrl da 1 a 8: pad. Ctrl Shift e numero: Shift più pad. Alt da 1 a 8: volume dei gruppi, 1 e 2 gruppo 1, 3 e 4 gruppo 2, 5 e 6 gruppo 3, 7 e 8 gruppo 4. Alt 9: sampler solo in cuffia o nel master. Alt 0: tonalità originale. Ctrl Page Down e Page Up: pagine. Alt Meno e Uguale: tonalità. Shift Meno e Uguale: volume"
+; F1 no modo Equalizador
+; original: Equalizador. Ctrl Deck A, Alt Deck B. 1 e 2: agudo. 3 e 4: médio. 5 e 6: grave. 0: zera o EQ
+HelpEq = "Equalizzatore. Ctrl Deck A, Alt Deck B. 1 e 2: alti. 3 e 4: medi. 5 e 6: bassi. 0: azzera l'EQ"
+; F1 no modo Efeitos
+; original: Efeitos. Ctrl Deck A, Alt Deck B. 1: Filtro LP. 2: Filtro HP. 3: Eco. 4: Reverb. 5: Flanger. 6: Phaser. 7: Loop Out. 0: desliga os efeitos
+HelpEffects = "Effetti. Ctrl Deck A, Alt Deck B. 1: Filtro LP. 2: Filtro HP. 3: Eco. 4: Riverbero. 5: Flanger. 6: Phaser. 7: Loop Out. 0: spegne gli effetti"
+; F1 no modo Volume
+; original: Volume. Ctrl 1 e 2: volume A. Alt 1 e 2: volume B. Ctrl 3 e 4: master
+HelpVolume = "Volume. Ctrl 1 e 2: volume A. Alt 1 e 2: volume B. Ctrl 3 e 4: master"
+; F1 no modo BPM
+; original: BPM. Ctrl Deck A, Alt Deck B. A: aumenta. B: baixa. 0: tempo original. 8: metade do BPM. 9: dobro do BPM. M: metrônomo
+HelpBpm = "BPM. Ctrl Deck A, Alt Deck B. A: aumenta. B: diminuisce. 0: tempo originale. 8: metà del BPM. 9: doppio del BPM. M: metronomo"
+; F1 no modo Grid
+; original: Grid. Ctrl Deck A, Alt Deck B. 1 e 2: o 1 do compasso uma batida antes e depois. 3: batida 1 aqui. 9: fala o compasso. 0: analisa o BPM. M: metrônomo. Setas: ajuste fino
+HelpGrid = "Grid. Ctrl Deck A, Alt Deck B. 1 e 2: il primo battito della battuta un battito prima e dopo. 3: battito 1 qui. 9: dice la battuta. 0: analizza il BPM. M: metronomo. Frecce: regolazione fine"
+; F1 no modo Avanço
+; original: Avanço. Ctrl Deck A, Alt Deck B. A: avança 5 segundos. V: volta 5 segundos. 0: início da faixa
+HelpSeek = "Avanzamento. Ctrl Deck A, Alt Deck B. A: avanti 5 secondi. V: indietro 5 secondi. 0: inizio della traccia"
+; F1 no modo Sync
+; original: Sync. Ctrl S: sync do Deck A. Alt S: sync do Deck B. Ctrl D: desliga o sync do deck que está tocando
+HelpSync = "Sync. Ctrl S: sync del Deck A. Alt S: sync del Deck B. Ctrl D: disattiva il sync del deck in riproduzione"
+; F1 no modo Gravação
+; original: Gravação. Alt I: inicia. Alt P: para e salva. Alt S: duração
+HelpRecord = "Registrazione. Alt I: avvia. Alt P: ferma e salva. Alt S: durata"
+
+[Principal]
+; botão das perguntas de Sim ou Não
+; original: Sim
+Yes = "Sì"
+; botão das perguntas de Sim ou Não
+; original: Não
+No = "No"
+; botão embaixo da janela principal
+; original: Ajuda
+HelpButton = "Aiuto"
+; dica do botão Ajuda
+; original: Atalho: F1
+HelpButtonHint = "Scorciatoia: F1"
+; botão embaixo da janela principal
+; original: Config
+ConfigButton = "Impostazioni"
+; dica do botão Config
+; original: Configurações: Biblioteca, Auto-CAF, Sampler, Efeitos, Controladora, Mappers, Aparência, Gravação, Áudio, Idiomas, Avançado e Sobre. Atalho: F3
+ConfigButtonHint = "Impostazioni: Libreria, Auto-CAF, Sampler, Effetti, Controller, Mappers, Aspetto, Registrazione, Audio, Lingue, Avanzate e Informazioni. Scorciatoia: F3"
+; saudação falada ao abrir o CAF-DJ
+; original: Pista aberta!
+Welcome = "Pista aperta!"
+; continua a saudação; @1 = nome da controladora
+; original:  @1 conectada.
+WelcomeController = " @1 collegata."
+; continua a saudação
+; original:  Aviso: ligação direta com o NVDA não encontrada.
+WelcomeNoNvda = " Avviso: collegamento diretto con NVDA non trovato."
+; continua a saudação
+; original:  Atenção: fones desligados, estão no mesmo par do master. Ajuste no Config, seção Áudio.
+WelcomePhonesSamePair = " Attenzione: cuffie spente, sono sulla stessa coppia del master. Regola in Impostazioni, sezione Audio."
+; placa de som ligada com o programa aberto; @1 = nome da placa
+; original: Placa @1 conectada
+CardConnected = "Scheda @1 collegata"
+; Alt+F4 com música tocando
+; original: Há música tocando. Deseja parar o baile?
+QuitQuestion = "C'è musica in riproduzione. Vuoi fermare la serata?"
+; título da pergunta de sair, falado ao abrir
+; original: Há música tocando. Deseja parar o baile? Sim ou Não
+QuitQuestionTitle = "C'è musica in riproduzione. Vuoi fermare la serata? Sì o No"
+; original: Nenhum deck tocando
+NoDeckPlaying = "Nessun deck in riproduzione"
+; barra de espaço sem música tocando
+; original: Nenhum deck tocando. O tap acerta o BPM da música que está tocando
+TapNoDeck = "Nessun deck in riproduzione. Il tap regola il BPM della musica in riproduzione"
+; Ctrl+Shift+B com os dois decks vazios
+; original: Nenhuma faixa carregada
+NoTrackAnywhere = "Nessuna traccia caricata"
+; Ctrl+Shift+B
+; original: Analisando A e B
+AnalysingBoth = "Analisi di A e B"
+; original: O áudio não está rodando. Confira o Config, seção Áudio
+AudioNotRunning = "L'audio non è attivo. Controlla Impostazioni, sezione Audio"
+; volume master; @1 = número
+; original: Master @1%
+MasterValue = "Master @1%"
+; knob do fone da controladora; @1 = número
+; original: Volume do fone @1%
+PhonesVolumeValue = "Volume cuffie @1%"
+; knob de mixagem do fone todo para a esquerda
+; original: Mix do fone: só pré-escuta
+HeadMixCueOnly = "Mix cuffie: solo preascolto"
+; knob de mixagem do fone todo para a direita
+; original: Mix do fone: só caixas
+HeadMixMasterOnly = "Mix cuffie: solo master"
+; knob de mixagem do fone; @1 e @2 = porcentagens
+; original: Mix do fone: pré-escuta @1%, caixas @2%
+HeadMixValue = "Mix cuffie: preascolto @1%, master @2%"
+; Ctrl+F
+; original: Smart Fader On
+SmartFaderOn = "Smart Fader On"
+; Ctrl+F
+; original: Smart Fader Off
+SmartFaderOff = "Smart Fader Off"
+; continua o aviso do Smart Fader
+; original: . Funciona quando os dois decks têm BPM
+SmartFaderNeedsBpm = ". Funziona quando entrambi i deck hanno il BPM"
+; a mixagem automática foi desligada
+; original: Auto-CAF Off
+AutoCafOff = "Auto-CAF Off"
+; Ctrl+F4 ou Shift+F4 com o Auto-CAF desligado
+; original: Função Off
+FunctionOff = "Funzione Off"
+; nome da mixagem automática
+; original: Auto-CAF
+AutoCafTitle = "Auto-CAF"
+; título da seção Auto-CAF; @1 = nome da faixa
+; original: Auto-CAF ligado. Tocando: @1
+AutoCafTitleOn = "Auto-CAF attivo. In riproduzione: @1"
+; título da seção Auto-CAF; @1 = quantas
+; original: Auto-CAF. Lista pronta com @1 faixas
+AutoCafTitleReady = "Auto-CAF. Lista pronta con @1 tracce"
+; título da Biblioteca (F5), falado ao abrir; @1 = pasta, @2 = item escolhido
+; original: Biblioteca. @1. @2
+LibraryTitle = "Libreria. @1. @2"
+; título do Config (F3), falado ao abrir; @1 = seção
+; original: Config. Menu: @1. Setas escolhem a seção, Tab vai para os controles
+ConfigTitleMenu = "Impostazioni. Menu: @1. Le frecce scelgono la sezione, Tab va ai controlli"
+; título do Config aberto numa seção; @1 = seção, @2 = mais detalhes
+; original: Config, @1. @2
+ConfigTitleSection = "Impostazioni, @1. @2"
+; quando a tela ficou parada, para o Shift+F2; @1 = hora, @2 = quanto tempo
+; original: @1, @2 segundos
+ScreenFrozenAt = "@1, @2 secondi"
+
+[Sampler]
+; lugar de um som do sampler; @1 = página, @2 = pad
+; original: Página @1, pad @2
+SlotName = "Pagina @1, pad @2"
+; grupo do sampler; @1 = número, @2 e @3 = primeiro e último pad
+; original: Grupo @1 (pads @2 a @3)
+GroupName = "Gruppo @1 (pad da @2 a @3)"
+; volume do grupo; @1 = número, @2 = porcentagem
+; original: Grupo @1, @2%
+GroupVolume = "Gruppo @1, @2%"
+; troca de página; @1 = número, @2 = quantos sons
+; original: Sampler, página @1: @2
+SamplerPage = "Sampler, pagina @1: @2"
+; página sem sons
+; original: vazia
+PageEmpty = "vuota"
+; original: 1 som
+OneSound = "1 suono"
+; @1 = quantos
+; original: @1 sons
+ManySounds = "@1 suoni"
+; original: Tom do sampler original
+PitchOriginal = "Tonalità del sampler originale"
+; @1 = +1 ou -1
+; original: Tom do sampler @1 semitom
+PitchSemitone = "Tonalità del sampler @1 semitono"
+; @1 = como +3 ou -2
+; original: Tom do sampler @1 semitons
+PitchSemitones = "Tonalità del sampler @1 semitoni"
+; @1 = porcentagem
+; original: Volume do sampler @1%
+SamplerVolume = "Volume del sampler @1%"
+; pad do sampler sem som; @1 = como Página 1, pad 3
+; original: @1 vazio
+SlotEmpty = "@1 vuoto"
+; Alt+9 no modo Sampler, sem saída de fone
+; original: Sem saída de fone: o sampler fica nas caixas
+NoPhonesSampler = "Senza uscita cuffie: il sampler resta sulle casse"
+; Alt+9 no modo Sampler
+; original: Sampler só no fone
+SamplerPhonesOnly = "Sampler solo in cuffia"
+; Alt+9 no modo Sampler
+; original: Sampler no master e no fone
+SamplerMasterAndPhones = "Sampler nel master e in cuffia"
+
+[Gravacao]
+; @1 = pasta
+; original: Não consegui criar o arquivo da gravação em @1
+RecordCantCreate = "Non sono riuscito a creare il file della registrazione in @1"
+; Alt+I com a opção de esperar o Play
+; original: Gravação aguardando o Play
+RecordWaiting = "Registrazione in attesa del Play"
+; Alt+I
+; original: Gravando
+Recording = "Registrazione in corso"
+; Alt+S; @1 = duração falada
+; original: Gravando, @1
+RecordingFor = "Registrazione in corso, @1"
+; Alt+P ou Alt+S sem gravação
+; original: Nenhuma gravação
+NoRecording = "Nessuna registrazione"
+; Alt+P antes do Play
+; original: Gravação cancelada: nada foi gravado
+RecordCancelled = "Registrazione annullata: non è stato registrato nulla"
+; Alt+P; @1 = duração falada
+; original: Gravação salva, @1
+RecordSaved = "Registrazione salvata, @1"
+; a gravação que esperava o Play começou
+; original: Gravação começou
+RecordStarted = "Registrazione iniziata"
+
+[Controladora]
+; original: Controladora DDJ-FLX4 conectada
+FlxConnected = "Controller DDJ-FLX4 collegato"
+; original: Controladora desconectada
+ControllerDisconnected = "Controller scollegato"
+; @1 = modelo da controladora
+; original: Controladora @1 conectada
+ControllerConnectedName = "Controller @1 collegato"
+; @1 = modelo da controladora
+; original: Controladora @1 desconectada
+ControllerDisconnectedName = "Controller @1 scollegato"
+; botão de modo dos pads; @1 = A ou B
+; original: Hot Cue, @1
+PadModeHotCue = "Hot Cue, @1"
+; botão de modo dos pads; @1 = A ou B
+; original: Beat Jump, @1
+PadModeBeatJump = "Beat Jump, @1"
+; botão de modo dos pads; @1 = A ou B
+; original: Beat Loop, @1
+PadModeBeatLoop = "Beat Loop, @1"
+; botão SAMPLER; @1 = A ou B
+; original: Sampler, @1, nenhum som na pasta Samples
+SamplerNoSounds = "Sampler, @1, nessun suono nella cartella Samples"
+; botão de modo dos pads; @1 = A ou B
+; original: Modo ainda não disponível no CAF-DJ, @1
+PadModeNotAvailable = "Modalità non ancora disponibile in CAF-DJ, @1"
+; pad sem nome; @1 = número
+; original: Pad @1
+PadNumber = "Pad @1"
+; os dois decks (Beat FX no MASTER)
+; original: A e B
+BothDecks = "A e B"
+; chave CH SELECT; @1 = A, B ou A e B
+; original: Beat FX @1
+BeatFxChannel = "Beat FX @1"
+; SELECT escolheu o efeito; @1 = efeito
+; original: Beat FX: @1, On
+BeatFxSelectOn = "Beat FX: @1, On"
+; SELECT escolheu o efeito; @1 = efeito
+; original: Beat FX: @1, Off
+BeatFxSelectOff = "Beat FX: @1, Off"
+; BEAT com outro efeito escolhido
+; original: BEAT muda o tempo do Eco
+BeatChangesEcho = "BEAT cambia il tempo dell'Eco"
+; botão Delete da Numark; @1 = A ou B
+; original: Apagar hot cue, @1. Aperte o hot cue
+DeleteModeOn = "Cancella hot cue, @1. Premi l'hot cue"
+; @1 = A ou B
+; original: Apagar Off, @1
+DeleteModeOff = "Cancella Off, @1"
+; botão sem função ainda
+; original: Sync: ainda não disponível no CAF-DJ
+NotAvailableSync = "Sync: non ancora disponibile in CAF-DJ"
+; botão Key Lock sem função ainda
+; original: Trava de tom: ainda não disponível no CAF-DJ
+NotAvailableKeyLock = "Blocco tonalità: non ancora disponibile in CAF-DJ"
+; botão sem função ainda
+; original: Fim da faixa: ainda não disponível no CAF-DJ
+NotAvailableEnd = "Fine traccia: non ancora disponibile in CAF-DJ"
+
+[AutoCaf]
+; faixa nova na mixagem automática; @3 = nome da faixa
+; original: Auto-CAF, faixa @1 de @2: @3
+AutoCafTrack = "Auto-CAF, traccia @1 di @2: @3"
+; original: A lista do Auto-CAF está vazia.
+AutoCafEmpty = "La lista dell'Auto-CAF è vuota."
+; original: Os dois decks estão tocando. Pause um deles para o Auto-CAF começar.
+AutoCafBothPlaying = "Entrambi i deck sono in riproduzione. Metti in pausa uno dei due per far partire l'Auto-CAF."
+; original: Nenhuma faixa da lista pôde ser aberta.
+AutoCafNoneOpened = "Non è stato possibile aprire nessuna traccia della lista."
+; original: Auto-CAF parado. A música continua: os decks são seus.
+AutoCafStopped = "Auto-CAF fermato. La musica continua: i deck sono tuoi."
+; original: Auto-CAF terminou a lista.
+AutoCafFinished = "L'Auto-CAF ha finito la lista."
+; Shift+F4; @1 = nome da faixa
+; original: Tocando: @1
+AutoCafPlaying = "In riproduzione: @1"
+; continua o Shift+F4
+; original: , faixa @1 de @2
+AutoCafTrackOf = ", traccia @1 di @2"
+; Shift+F4
+; original: Ainda calculando a duração da lista.
+AutoCafCalculating = "Sto ancora calcolando la durata della lista."
+; Shift+F4; @1 = duração falada
+; original: Faltam @1 para o fim da lista.
+AutoCafRemaining = "Mancano @1 alla fine della lista."
+; continua o Shift+F4
+; original:  Lista em Loop.
+AutoCafLoop = " Lista in loop."
+; nome da lista de faixas
+; original: Faixas do Auto-CAF
+AutoCafListName = "Tracce dell'Auto-CAF"
+; botão
+; original: Adicionar
+AddButton = "Aggiungi"
+; dica do botão Adicionar
+; original: Abre o Explorer. Dá para escolher várias faixas de uma vez com Ctrl ou Shift.
+AddHint = "Apre Esplora file. Puoi scegliere più tracce insieme con Ctrl o Shift."
+; botão
+; original: Remover
+RemoveButton = "Rimuovi"
+; dica do botão Remover
+; original: Remove a faixa escolhida na lista. Atalho na lista: Delete
+RemoveHint = "Rimuove la traccia scelta dalla lista. Scorciatoia nella lista: Canc"
+; caixa de marcar: toca a lista embaralhada
+; original: Aleatório
+ShuffleBox = "Casuale"
+; botão
+; original: Limpar lista
+ClearButton = "Svuota lista"
+; na tela; @1 = nome da faixa
+; original: Tocando: @1
+ListStatusPlaying = "In riproduzione: @1"
+; original: Lista vazia
+ListEmpty = "Lista vuota"
+; original: 1 faixa na lista
+OneTrackInList = "1 traccia nella lista"
+; @1 = quantas
+; original: @1 faixas na lista
+TracksInList = "@1 tracce nella lista"
+; botão: fecha a janela com a lista pronta
+; original: Criar
+CreateButton = "Crea"
+; botão
+; original: Parar Auto-CAF
+StopButton = "Ferma Auto-CAF"
+; botão que começa a mixagem automática
+; original: Play
+PlayButtonAuto = "Play"
+; dica do botão Criar
+; original: Fecha esta janela com a lista pronta
+CreateHint = "Chiude questa finestra con la lista pronta"
+; dica do botão Parar
+; original: Para a mixagem automática; a música continua
+StopHint = "Ferma il mix automatico; la musica continua"
+; dica do botão Play
+; original: Começa a mixagem automática da lista
+PlayHintAuto = "Avvia il mix automatico della lista"
+; linha da lista; @1 = número, @2 = faixa
+; original: @1. @2, tocando
+RowPlaying = "@1. @2, in riproduzione"
+; linha da lista; @1 = número, @2 = faixa
+; original: @1. @2
+RowTrack = "@1. @2"
+; título da janela do Explorer
+; original: Auto-CAF: escolha as faixas
+ChooseTracksTitle = "Auto-CAF: scegli le tracce"
+; original: Nenhuma faixa adicionada. A lista está vazia.
+NoneAddedEmpty = "Nessuna traccia aggiunta. La lista è vuota."
+; original: Nenhuma faixa adicionada.
+NoneAdded = "Nessuna traccia aggiunta."
+; @1 = total na lista
+; original: 1 faixa adicionada. Total: @1.
+OneAdded = "1 traccia aggiunta. Totale: @1."
+; @1 = quantas, @2 = total na lista
+; original: @1 faixas adicionadas. Total: @2.
+ManyAdded = "@1 tracce aggiunte. Totale: @2."
+; original: Pare o Auto-CAF para remover faixas.
+StopToRemove = "Ferma l'Auto-CAF per rimuovere tracce."
+; @1 = faixa, @2 = quantas restam
+; original: Removida: @1. Restam @2.
+Removed = "Rimossa: @1. Ne restano @2."
+; original: Adicione faixas antes de criar a lista.
+AddBeforeCreate = "Aggiungi tracce prima di creare la lista."
+; @1 = quantas
+; original: Lista do Auto-CAF criada com @1 faixas. Abra o Auto-CAF de novo para tocar.
+ListCreated = "Lista dell'Auto-CAF creata con @1 tracce. Apri di nuovo l'Auto-CAF per riprodurre."
+; original: Pare o Auto-CAF para limpar a lista.
+StopToClear = "Ferma l'Auto-CAF per svuotare la lista."
+; original: Lista limpa.
+ListCleared = "Lista svuotata."
+; botão: abre uma lista salva (m3u, m3u8 ou pls)
+; original: Abrir lista
+OpenListButton = "Apri lista"
+; dica do botão Abrir lista
+; original: Abre uma lista salva (.m3u, .m3u8 ou .pls) e junta as faixas no fim da lista
+OpenListHint = "Apre una lista salvata (.m3u, .m3u8 o .pls) e aggiunge le tracce alla fine della lista"
+; título da janela do Explorer
+; original: Auto-CAF: escolha a lista
+OpenListTitle = "Auto-CAF: scegli la lista"
+; @1 = nome da lista, @2 = quantas entraram, @3 = total
+; original: Lista @1: @2 faixas. Total: @3.
+ListOpened = "Lista @1: @2 tracce. Totale: @3."
+; @1 = nome da lista
+; original: Nenhuma faixa da lista @1 foi encontrada
+ListNoTracks = "Nessuna traccia della lista @1 è stata trovata"
+; caixa de marcar; marcada, aparece o campo Nome
+; original: Salvar lista
+SaveListBox = "Salva lista"
+; dica da caixa Salvar lista
+; original: A lista é salva ao Criar, na pasta playlists, dentro da pasta das músicas
+SaveListHint = "La lista viene salvata con Crea, nella cartella playlists dentro la cartella della musica"
+; nome da lista a salvar
+; original: Nome
+ListNameLabel = "Nome"
+; continua o aviso do Criar; @1 = nome da lista
+; original: . Lista salva: @1
+ListSaved = ". Lista salvata: @1"
+; @1 = caminho
+; original: . Não consegui salvar a lista em @1
+ListSaveFailed = ". Non sono riuscito a salvare la lista in @1"
+; Ctrl+F4 sem lista
+; original: Nenhuma lista do Auto-CAF. Monte a lista em Config, seção Auto-CAF
+AutoCafNoList = "Nessuna lista dell'Auto-CAF. Prepara la lista in Impostazioni, sezione Auto-CAF"
+; caixa de marcar da seção Avançado
+; original: Dar Play na lista do Auto-CAF ao criar
+PlayOnCreateBox = "Riproduci la lista dell'Auto-CAF quando viene creata"
+; dica da caixa
+; original: Marcado: o botão Criar já começa a mixagem automática. Ctrl+F4 também dá Play e Stop na lista
+PlayOnCreateHint = "Selezionata: il pulsante Crea avvia già il mix automatico. Ctrl+F4 avvia e ferma anche la lista"
+
+[Biblioteca]
+; nome da janela (F5)
+; original: Biblioteca
+LibraryName = "Libreria"
+; nome da lista de pastas e faixas
+; original: Músicas
+MusicList = "Musica"
+; botão
+; original: Carregar no Deck A
+LoadIntoA = "Carica nel Deck A"
+; botão
+; original: Carregar no Deck B
+LoadIntoB = "Carica nel Deck B"
+; botão
+; original: Pasta acima
+FolderUp = "Cartella superiore"
+; botão que fecha a janela (tudo já fica salvo)
+; original: Aplicar
+Apply = "Applica"
+; dica de botão; @1 = a tecla
+; original: Atalho: @1
+ShortcutOnly = "Scorciatoia: @1"
+; @1 = nome da pasta
+; original: Pasta vazia: @1
+EmptyFolder = "Cartella vuota: @1"
+; apertou o BROWSE numa faixa; @1 = nome
+; original: Faixa: @1. Load A ou Load B para carregar
+TrackChosen = "Traccia: @1. Load A o Load B per caricarla"
+; entrou numa pasta vazia; @1 = nome da pasta
+; original: @1, vazia
+FolderEmptyShort = "@1, vuota"
+; entrou na pasta; @1 = pasta, @2 = primeiro item
+; original: @1, 1 item. @2
+FolderOneItem = "@1, 1 elemento. @2"
+; entrou na pasta; @1 = pasta, @2 = quantos, @3 = primeiro item
+; original: @1, @2 itens. @3
+FolderItems = "@1, @2 elementi. @3"
+; entrou na pasta (sem contar os itens); @1 = pasta, @2 = primeiro item
+; original: @1, @2
+FolderFirst = "@1, @2"
+; @1 = item escolhido
+; original: Já está na pasta principal. @1
+AlreadyTop = "Sei già nella cartella principale. @1"
+; @1 = pasta, @2 = item escolhido
+; original: Voltou para @1. @2
+WentBackTo = "Tornato a @1. @2"
+; original: Escolha uma faixa na lista primeiro.
+ChooseTrackFirst = "Scegli prima una traccia nella lista."
+
+[Tela]
+; caixa de escolha vazia
+; original: nenhuma opção
+NoOption = "nessuna opzione"
+; posição na caixa de escolha, como 3 de 5
+; original: , @1 de @2
+ItemOf = ", @1 di @2"
+; continua a fala da caixa de escolha
+; original: . Use as setas para cima e para baixo para escolher.
+UseArrows = ". Usa le frecce su e giù per scegliere."
+; caixa de marcar
+; original: Marcado
+Checked = "Selezionato"
+; caixa de marcar
+; original: Desmarcado
+Unchecked = "Non selezionato"
+; abriu o CAF-DJ com ele já aberto
+; original: O CAF-DJ já está aberto.
+AlreadyOpen = "CAF-DJ è già aperto."
+; abriu o CAF-DJ com o anterior ainda fechando
+; original: O CAF-DJ anterior ainda está fechando. Espere alguns segundos e abra de novo. Se não abrir, feche o CAF-DJ pelo Gerenciador de Tarefas.
+PreviousStillClosing = "Il CAF-DJ precedente si sta ancora chiudendo. Aspetta qualche secondo e riaprilo. Se non si apre, chiudi CAF-DJ da Gestione attività."
+
+[Mappers]
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Play @1
+MapPlay = "Play @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Cue @1
+MapCue = "Cue @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Cue e Play @1
+MapCueplay = "Cue e Play @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Início da faixa @1
+MapStart = "Inizio traccia @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Backspin @1
+MapBackspin = "Backspin @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Carregar faixa @1
+MapLoad = "Carica traccia @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Fone, pré-escuta @1
+MapPfl = "Cuffie, preascolto @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Modo apagar hot cue @1
+MapHotcuedelete = "Modalità cancella hot cue @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Loop In @1
+MapLoopin = "Loop In @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Loop Out @1
+MapLoopout = "Loop Out @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Reloop ou Exit @1
+MapReloop = "Reloop o Exit @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Loop pela metade @1
+MapLoophalf = "Loop a metà @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Loop em dobro @1
+MapLoopdouble = "Loop al doppio @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Filtro LP liga e desliga @1
+MapFxfilter = "Filtro LP attiva e disattiva @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Eco liga e desliga @1
+MapFxecho = "Eco attiva e disattiva @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Reverb liga e desliga @1
+MapFxreverb = "Riverbero attiva e disattiva @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Filtro HP liga e desliga @1
+MapFxhighpass = "Filtro HP attiva e disattiva @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Flanger liga e desliga @1
+MapFxflanger = "Flanger attiva e disattiva @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Phaser liga e desliga @1
+MapFxphaser = "Phaser attiva e disattiva @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Loop Out (loop de 1 batida e o som some) @1
+MapFxloopout = "Loop Out (loop di 1 battito che sfuma) @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Voltar 5 segundos @1
+MapSeekback = "Indietro 5 secondi @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Avançar 5 segundos @1
+MapSeekfwd = "Avanti 5 secondi @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Frear um pouco @1
+MapBenddown = "Rallenta un po' @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Tap @1
+MapTap = "Tap @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Sync @1
+MapSync = "Sync @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Tempo no original @1
+MapTemporeset = "Tempo all'originale @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Tirar a faixa do deck @1
+MapUnload = "Togli la traccia dal deck @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Analisar o BPM de novo @1
+MapReanalyse = "Analizza di nuovo il BPM @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Copiar a faixa do outro deck @1
+MapClone = "Copia la traccia dall'altro deck @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Metrônomo @1
+MapMetronome = "Metronomo @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: BPM pela metade @1
+MapBpmhalf = "BPM a metà @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: BPM em dobro @1
+MapBpmdouble = "BPM al doppio @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Grid mais cedo @1
+MapGridearly = "Grid prima @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Grid mais tarde @1
+MapGridlate = "Grid dopo @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Acelerar um pouco @1
+MapBendup = "Accelera un po' @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Volume @1
+MapVolume = "Volume @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Tempo @1
+MapTempo = "Tempo @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Agudo @1
+MapEqhigh = "Alti @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Médio @1
+MapEqmid = "Medi @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Grave @1
+MapEqlow = "Bassi @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Knob de filtro @1
+MapFilter = "Manopola del filtro @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Trim @1
+MapTrim = "Trim @1"
+; controladora, nome da função no Mappers; @1 = A ou B
+; original: Jog @1
+MapJog = "Jog @1"
+; controladora, Mappers; @1 = número, @2 = A ou B
+; original: Hot cue @1 @2
+MapHotcue = "Hot cue @1 @2"
+; controladora, Mappers; @1 = número, @2 = A ou B
+; original: Apagar hot cue @1 @2
+MapHotcueclear = "Cancella hot cue @1 @2"
+; controladora, Mappers; @1 = número do pad
+; original: Sampler, pad @1
+MapSample = "Sampler, pad @1"
+; controladora, nome da função no Mappers
+; original: Crossfader
+MapCrossfader = "Crossfader"
+; controladora, nome da função no Mappers
+; original: Smart Fader liga e desliga
+MapSmartfader = "Smart Fader attiva e disattiva"
+; controladora, nome da função no Mappers
+; original: Mix do fone
+MapHeadmix = "Mix cuffie"
+; controladora, nome da função no Mappers
+; original: Volume master
+MapMastervolume = "Volume master"
+; controladora, nome da função no Mappers
+; original: Volume do fone
+MapPhonesvolume = "Volume cuffie"
+; controladora, nome da função no Mappers
+; original: Biblioteca, girar
+MapBrowse = "Libreria, ruota"
+; controladora, nome da função no Mappers
+; original: Biblioteca, entrar na pasta
+MapBrowseenter = "Libreria, entra nella cartella"
+; controladora, nome da função no Mappers
+; original: Biblioteca, voltar uma pasta
+MapBrowseup = "Libreria, torna alla cartella superiore"
+; controladora, nome da função no Mappers
+; original: Sampler, próxima página
+MapSamplerpagenext = "Sampler, pagina successiva"
+; controladora, nome da função no Mappers
+; original: Sampler, página anterior
+MapSamplerpageprev = "Sampler, pagina precedente"
+; controladora, nome da função no Mappers
+; original: Sampler, baixar o tom
+MapSamplerpitchdown = "Sampler, abbassa la tonalità"
+; controladora, nome da função no Mappers
+; original: Sampler, subir o tom
+MapSamplerpitchup = "Sampler, alza la tonalità"
+; controladora, nome da função no Mappers
+; original: Sampler, tom original
+MapSamplerpitchreset = "Sampler, tonalità originale"
+; controladora, nome da função no Mappers
+; original: Sampler, diminuir o volume
+MapSamplervolumedown = "Sampler, abbassa il volume"
+; controladora, nome da função no Mappers
+; original: Sampler, aumentar o volume
+MapSamplervolumeup = "Sampler, alza il volume"
+; controladora, nome da função no Mappers
+; original: Desligar todos os efeitos
+MapEffectsoff = "Spegni tutti gli effetti"
+; mensagem MIDI de knob ou fader; @1 = número, @2 = canal
+; original: controle @1, canal @2
+MidiControl = "controllo @1, canale @2"
+; mensagem MIDI de botão; @1 = número, @2 = canal
+; original: nota @1, canal @2
+MidiNote = "nota @1, canale @2"
+
+[Config]
+; Config (F3), texto da tela ou falado
+; original: Posição do Sample
+PosicaoSample = "Posizione del sample"
+; Config (F3), texto da tela ou falado
+; original: Automático, em ordem alfabética
+AutomaticoOrdemAlfabetica = "Automatico, in ordine alfabetico"
+; Config (F3), texto da tela ou falado
+; original: Modo do grupo
+ModoGrupo = "Modalità del gruppo"
+; Config (F3), texto da tela ou falado
+; original: Liga e desliga: o pad toca e o mesmo pad para
+LigaDesligaPadTocaMesmo = "Attiva e disattiva: il pad suona e lo stesso pad ferma"
+; Config (F3), texto da tela ou falado
+; original: Segurar: toca enquanto o pad estiver apertado
+SegurarTocaEnquantoPadEstiver = "Tieni premuto: suona finché il pad è premuto"
+; Config (F3), texto da tela ou falado
+; original: Stutter: cada toque recomeça; Shift + pad para
+StutterCadaToqueRecomecaShift = "Stutter: ogni pressione ricomincia; Shift + pad ferma"
+; Config (F3), texto da tela ou falado
+; original: Toca a cada toque: cada toque soa inteiro, mesmo por cima do anterior (bateria)
+TocaCadaToqueCadaToque = "Suona a ogni pressione: ogni pressione suona intera, anche sopra la precedente (batteria)"
+; Config (F3), texto da tela ou falado
+; original: Corte
+Corte = "Taglio"
+; Config (F3), texto da tela ou falado
+; original: Nenhum: os pads da linha tocam juntos
+NenhumPadsLinhaTocamJuntos = "Nessuno: i pad della riga suonano insieme"
+; Config (F3), texto da tela ou falado
+; original: Todo o grupo: cada pad cala os outros da linha (notas de uma voz só)
+TodoGrupoCadaPadCala = "Tutto il gruppo: ogni pad zittisce gli altri della riga (una sola voce)"
+; Config (F3), texto da tela ou falado
+; original: Só os sons marcados com Corte calam um ao outro
+SoSonsMarcadosCorteCalam = "Solo i suoni con Taglio si zittiscono a vicenda"
+; Config (F3), texto da tela ou falado
+; original: Novo nome
+NovoNome = "Nuovo nome"
+; Config (F3), texto da tela ou falado
+; original: Sampler: escolha os sons
+SamplerEscolhaSons = "Sampler: scegli i suoni"
+; Config (F3), texto da tela ou falado
+; original: Nenhum som na lista. Use o botão Carregar
+NenhumSomListaUseBotao = "Nessun suono nella lista. Usa il pulsante Carica"
+; Config (F3), texto da tela ou falado
+; original: Nenhuma função
+NenhumaFuncao = "Nessuna funzione"
+; Config (F3), texto da tela ou falado
+; original: Samples
+Samples = "Samples"
+; Config (F3), texto da tela ou falado
+; original: Grupo
+Grupo = "Gruppo"
+; Config (F3), texto da tela ou falado
+; original: Quantize
+Quantize = "Quantize"
+; Config (F3), texto da tela ou falado
+; original: Carregar
+Carregar = "Carica"
+; Config (F3), texto da tela ou falado
+; original: Renomear
+Renomear = "Rinomina"
+; Config (F3), texto da tela ou falado
+; original: Mappers
+Mappers = "Mappers"
+; Config (F3), texto da tela ou falado
+; original: Controladora
+Controladora = "Controller"
+; Config (F3), texto da tela ou falado
+; original: Aprender
+Aprender = "Impara"
+; Config (F3), texto da tela ou falado
+; original: Apagar
+Apagar = "Cancella"
+; Config (F3), texto da tela ou falado
+; original: Apagar tudo
+ApagarTudo = "Cancella tutto"
+; Config (F3), texto da tela ou falado
+; original: O som escolhido repete até você parar
+SomEscolhidoRepeteAteVoce = "Il suono scelto si ripete finché non lo fermi"
+; Config (F3), texto da tela ou falado
+; original: O som escolhido acompanha o BPM da faixa que está tocando (sons de até 10 segundos)
+SomEscolhidoAcompanhaBpmFaixa = "Il suono scelto segue il BPM della traccia in riproduzione (suoni fino a 10 secondi)"
+; Config (F3), texto da tela ou falado
+; original: Com o corte do grupo em “Só os sons marcados”, os sons marcados da mesma linha calam um ao outro (chimbal aberto e fechado)
+CorteGrupoSoSonsMarcados = "Con il taglio del gruppo su “Solo i suoni con Taglio”, i suoni con Taglio della stessa riga si zittiscono a vicenda (charleston aperto e chiuso)"
+; Config (F3), texto da tela ou falado
+; original: Corte do grupo
+CorteGrupo = "Taglio del gruppo"
+; Config (F3), texto da tela ou falado
+; original: Volume do grupo
+VolumeGrupo = "Volume del gruppo"
+; Config (F3), texto da tela ou falado
+; original: 16 pads: na FLX4, os pads do Deck B tocam a página seguinte
+N16PadsFlx4PadsDeck = "16 pad: sulla FLX4, i pad del Deck B suonano la pagina successiva"
+; Config (F3), texto da tela ou falado
+; original: Desmarcado, os pads dos dois decks tocam a mesma página
+DesmarcadoPadsDoisDecksTocam = "Non selezionato, i pad dei due deck suonano la stessa pagina"
+; Config (F3), texto da tela ou falado
+; original: O som espera a próxima batida da faixa que está tocando
+SomEsperaProximaBatidaFaixa = "Il suono aspetta il prossimo battito della traccia in riproduzione"
+; Config (F3), texto da tela ou falado
+; original: Abre o Explorer. Dá para escolher vários sons de uma vez com Ctrl ou Shift. Eles são copiados para a pasta Samples.
+AbreExplorerEscolherVariosSons = "Apre Esplora file. Puoi scegliere più suoni insieme con Ctrl o Shift. Vengono copiati nella cartella Samples."
+; Config (F3), texto da tela ou falado
+; original: Muda o nome do som escolhido na lista. Dica: comece com 01, 02, 03 para escolher o pad
+MudaNomeSomEscolhidoLista = "Rinomina il suono scelto nella lista. Suggerimento: inizia con 01, 02, 03 per scegliere il pad"
+; Config (F3), texto da tela ou falado
+; original: Tira o som do sampler sem apagar: o arquivo vai para a pasta del_sample, dentro da pasta Samples. Atalho na lista: Delete
+TiraSomSamplerSemApagar = "Toglie il suono dal sampler senza cancellarlo: il file va nella cartella del_sample, dentro la cartella Samples. Scorciatoia nella lista: Canc"
+; Config (F3), texto da tela ou falado
+; original: Escolha um som na lista primeiro.
+EscolhaSomListaPrimeiro = "Scegli prima un suono nella lista."
+; Config (F3), texto da tela ou falado
+; original: Cancelado
+Cancelado = "Annullato"
+; Config (F3), texto da tela ou falado
+; original: Não consegui renomear o arquivo
+NaoConseguiRenomearArquivo = "Non sono riuscito a rinominare il file"
+; Config (F3), texto da tela ou falado
+; original: Não consegui remover o som
+NaoConseguiRemoverSom = "Non sono riuscito a rimuovere il suono"
+; Config (F3), texto da tela ou falado
+; original: Funções
+Funcoes = "Funzioni"
+; Config (F3), texto da tela ou falado
+; original: Depois de apertar, mexa o botão, fader ou knob da controladora. Atalho na lista: Enter
+DepoisApertarMexaBotaoFader = "Dopo aver premuto, muovi il pulsante, il fader o la manopola del controller. Scorciatoia nella lista: Invio"
+; Config (F3), texto da tela ou falado
+; original: Apaga o mapeamento da função escolhida. Atalho na lista: Delete
+ApagaMapeamentoFuncaoEscolhidaAtalho = "Cancella la mappatura della funzione scelta. Scorciatoia nella lista: Canc"
+; Config (F3), texto da tela ou falado
+; original: Apaga todos os mapeamentos desta controladora (o mapa pronto continua valendo)
+ApagaTodosMapeamentosDestaControladora = "Cancella tutte le mappature di questo controller (la mappa predefinita resta valida)"
+; Config (F3), texto da tela ou falado
+; original: Nenhuma controladora MIDI conectada
+NenhumaControladoraMidiConectada = "Nessun controller MIDI collegato"
+; Config (F3), texto da tela ou falado
+; original: Nenhuma controladora MIDI conectada.
+NenhumaControladoraMidiConectada2 = "Nessun controller MIDI collegato."
+; Config (F3), texto da tela ou falado
+; original: Escolha uma função na lista primeiro.
+EscolhaFuncaoListaPrimeiro = "Scegli prima una funzione nella lista."
+; Config (F3), texto da tela ou falado
+; original: Todos os mapeamentos desta controladora foram apagados
+TodosMapeamentosDestaControladoraForam = "Tutte le mappature di questo controller sono state cancellate"
+; Config (F3), texto da tela ou falado
+; original: Tempo esgotado. Nada foi mudado.
+TempoEsgotadoNadaFoiMudado = "Tempo scaduto. Non è stato cambiato nulla."
+; lista do sampler, som que ficou sem pad; @1 = quantos lugares existem
+; original: Sem lugar (já há @1 sons)
+SampleNoSlot = "Senza posto (ci sono già @1 suoni)"
+; lista do sampler, o som tem lugar escolhido pelo DJ
+; original: , lugar escolhido
+SampleSlotChosen = ", posto scelto"
+; lista do sampler, o som está marcado com Corte
+; original: , corte
+SampleChoke = ", taglio"
+; o som que estava no lugar escolhido; @1 = nome do som
+; original: . @1 foi para o automático
+SampleMovedToAuto = ". @1 è passato ad automatico"
+; texto da seção Sampler; @1 = pasta dos sons; ^ = quebra de linha
+; original: Pasta: @1^4 páginas de 8 pads; cada linha de 4 pads é um grupo, com modo, corte e volume próprios. A caixa Posição do Sample escolhe o pad de cada som.^Na lista: Enter renomeia, Delete remove. Ctrl+Page Down troca a página.
+SamplerInfo = "Cartella: @1^4 pagine da 8 pad; ogni riga di 4 pad è un gruppo, con modalità, taglio e volume propri. La casella Posizione del sample sceglie il pad di ogni suono.^Nella lista: Invio rinomina, Canc rimuove. Ctrl+Pagina giù cambia pagina."
+; @1 = total de sons
+; original: 1 som carregado. Total: @1.
+OneSoundLoaded = "1 suono caricato. Totale: @1."
+; @1 = quantos, @2 = total
+; original: @1 sons carregados. Total: @2.
+SoundsLoaded = "@1 suoni caricati. Totale: @2."
+; @1 = nomes dos sons
+; original:  Já existiam na pasta: @1.
+SoundsAlreadyThere = " Erano già nella cartella: @1."
+; @1 = quantos lugares existem
+; original:  Atenção: só os @1 primeiros ganham lugar nos pads.
+TooManySounds = " Attenzione: solo i primi @1 hanno un posto sui pad."
+; @1 = nome atual do som
+; original: Novo nome para @1. Digite e aperte Enter. Esc cancela.
+NewNameFor = "Nuovo nome per @1. Scrivilo e premi Invio. Esc annulla."
+; original: Já existe um som com o nome @1
+SoundNameExists = "Esiste già un suono con il nome @1"
+; @1 = o som na lista
+; original: Renomeado: @1
+SoundRenamed = "Rinominato: @1"
+; @1 = nome do som, @2 = quantos restam
+; original: Removido do sampler: @1. O arquivo ficou guardado na pasta del_sample. Restam @2.
+SoundRemoved = "Rimosso dal sampler: @1. Il file è stato conservato nella cartella del_sample. Ne restano @2."
+; texto da seção Mappers; ^ = quebra de linha
+; original: Escolha a controladora, ande pela lista de funções e aperte Enter (ou Aprender).^Depois mexa o controle da mesa: o CAF-DJ fala o que ficou ligado. Esc cancela.^O que você ensina vale mais que o mapa pronto da mesa.
+MappersInfo = "Scegli il controller, scorri la lista delle funzioni e premi Invio (o Impara).^Poi muovi il controllo sulla console: CAF-DJ dice cosa è stato collegato. Esc annulla.^Quello che insegni vale più della mappa predefinita del controller."
+; Mappers; @1 = função
+; original: @1: aguardando o controle
+MapWaiting = "@1: in attesa del controllo"
+; Mappers; @1 = função
+; original: @1: não mapeado
+MapNotMapped = "@1: non mappato"
+; Mappers; @1 = função, @2 = o controle, como nota 11, canal 1
+; original: @1: @2
+MapMappedTo = "@1: @2"
+; Mappers, aprendendo; @1 = função
+; original: Mexa o fader ou knob para @1. Esc cancela.
+MoveFaderFor = "Muovi il fader o la manopola per @1. Esc annulla."
+; Mappers, aprendendo; @1 = função
+; original: Mexa o botão para @1. Esc cancela.
+PressButtonFor = "Premi il pulsante per @1. Esc annulla."
+; continua o aviso do Mappers
+; original:  Atenção: esta controladora já tem mapa pronto. O controle que você mexer passa a fazer só isto.
+MapOverridesReady = " Attenzione: questo controller ha già una mappa predefinita. Il controllo che muovi farà solo questo."
+; @1 = função
+; original: Isso foi um botão. Para @1, mexa um fader ou knob. Esc cancela.
+ThatWasAButton = "Quello era un pulsante. Per @1, muovi un fader o una manopola. Esc annulla."
+; Mappers; @1 = função, @2 = o controle
+; original: @1 ligado a @2
+MapLinked = "@1 collegato a @2"
+; Mappers; @1 = função
+; original: @1: mapeamento apagado
+MapCleared = "@1: mappatura cancellata"
+
+[Janelas]
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Áudio
+Audio = "Audio"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Tipo de driver
+TipoDriver = "Tipo di driver"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Placa
+Placa = "Scheda"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Master
+Master = "Master"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Fones
+Fones = "Cuffie"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Taxa de amostragem
+TaxaAmostragem = "Frequenza di campionamento"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Buffer (latência)
+BufferLatencia = "Buffer (latenza)"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Nível do master
+NivelMaster = "Livello del master"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Folga para o volume físico da controladora
+FolgaVolumeFisicoControladora = "Margine per il volume fisico del controller"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Ganho automático: deixar todas as faixas no mesmo volume
+GanhoAutomaticoDeixarTodasFaixas = "Guadagno automatico: tutte le tracce allo stesso volume"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Mede o volume médio de cada faixa (LUFS, padrão EBU R128) e ajusta o deck para -14 LUFS, entre -12 e +6 dB, sem deixar o pico passar de -1 dB
+MedeVolumeMedioCadaFaixa = "Misura il volume medio di ogni traccia (LUFS, standard EBU R128) e regola il deck a -14 LUFS, tra -12 e +6 dB, senza far superare al picco -1 dB"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Testar som
+TestarSom = "Prova audio"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Tocando som de teste
+TocandoSomTeste = "Riproduzione del suono di prova"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Restaura as configurações padrão do Windows
+RestauraConfiguracoesPadraoWindows = "Ripristina le impostazioni predefinite di Windows"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Nenhuma saída de áudio ativa
+NenhumaSaidaAudioAtiva = "Nessuna uscita audio attiva"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Nenhuma saída de áudio ativa.
+NenhumaSaidaAudioAtiva2 = "Nessuna uscita audio attiva."
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Atalhos do CAF-DJ
+AtalhosCafDj = "Scorciatoie di CAF-DJ"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Abrir no Bloco de Notas
+AbrirBlocoNotas = "Apri nel Blocco note"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Não consegui abrir o Bloco de Notas.
+NaoConseguiAbrirBlocoNotas = "Non sono riuscito ad aprire il Blocco note."
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Pasta padrão das músicas
+PastaPadraoMusicas = "Cartella predefinita della musica"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: É onde o carregar faixa começa a procurar
+OndeCarregarFaixaComecaProcurar = "È da dove carica traccia inizia a cercare"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Escolha a pasta das músicas
+EscolhaPastaMusicas = "Scegli la cartella della musica"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Aparência
+Aparencia = "Aspetto"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: DJ avatar no mixer
+DjAvatarMixer = "DJ avatar sul mixer"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: DJ avatar
+DjAvatar = "DJ avatar"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: DJ de óculos rosa
+DjOculosRosa = "DJ con gli occhiali rosa"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: DJ Anderson Farias
+DjAndersonFarias = "DJ Anderson Farias"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Desligado
+Desligado = "Spento"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Esperar o Play para começar a gravar
+EsperarPlayComecarGravar = "Aspetta il Play per iniziare a registrare"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Marcado: o Alt+I do modo Gravação deixa a gravação esperando, e ela começa quando um deck tocar
+MarcadoAltIModoGravacao = "Selezionato: Alt+I in modalità Registrazione mette la registrazione in attesa, e parte quando un deck suona"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Trocar a pasta
+TrocarPasta = "Cambia cartella"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Escolha a pasta das gravações
+EscolhaPastaGravacoes = "Scegli la cartella delle registrazioni"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Abrir a pasta
+AbrirPasta = "Apri la cartella"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Abre a pasta das gravações no Explorer
+AbrePastaGravacoesExplorer = "Apre la cartella delle registrazioni in Esplora file"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Sobre
+Sobre = "Informazioni"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Sobre o CAF-DJ
+SobreCafDj = "Informazioni su CAF-DJ"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Avançado
+Avancado = "Avanzate"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Fechar o loopMIDI enquanto o CAF-DJ estiver aberto (evita conflito com algumas controladoras)
+FecharLoopmidiEnquantoCafDj = "Chiudi loopMIDI mentre CAF-DJ è aperto (evita conflitti con alcuni controller)"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: loopMIDI fechado. Controladoras conectadas de novo
+LoopmidiFechadoControladorasConectadasNovo = "loopMIDI chiuso. Controller ricollegati"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: O loopMIDI não está aberto agora
+LoopmidiNaoEstaAbertoAgora = "loopMIDI non è aperto adesso"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Reconectar controladoras
+ReconectarControladoras = "Ricollega i controller"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Fecha e abre de novo a ligação com as controladoras, como tirar e religar o cabo
+FechaAbreNovoLigacaoControladoras = "Chiude e riapre il collegamento con i controller, come staccare e riattaccare il cavo"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Controladoras reconectadas
+ControladorasReconectadas = "Controller ricollegati"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Ao carregar uma faixa
+AoCarregarFaixa = "Quando si carica una traccia"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Zerar efeitos ao carregar nova faixa
+ZerarEfeitosAoCarregarNova = "Azzera gli effetti quando si carica una nuova traccia"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Zerar equalizador ao carregar nova faixa
+ZerarEqualizadorAoCarregarNova = "Azzera l'equalizzatore quando si carica una nuova traccia"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Pôr a agulha onde o som começa ao carregar nova faixa
+PorAgulhaOndeSomComeca = "Metti la puntina dove inizia il suono quando si carica una nuova traccia"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Pula o silêncio do início da faixa; o cue também fica ali
+PulaSilencioInicioFaixaCue = "Salta il silenzio all'inizio della traccia; anche il cue resta lì"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Aleatório no início
+AleatorioInicio = "Casuale all'inizio"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Lista em loop
+ListaLoop = "Lista in loop"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Cue desliga Auto-CAF
+CueDesligaAutoCaf = "Cue disattiva l'Auto-CAF"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Desmarcado: durante o Auto-CAF o Cue fica bloqueado, para não parar a música por engano
+DesmarcadoDuranteAutoCafCue = "Non selezionato: durante l'Auto-CAF il Cue è bloccato, per non fermare la musica per errore"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Lembrar última pasta usada
+LembrarUltimaPastaUsada = "Ricorda l'ultima cartella usata"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Falar o valor dos faders e knobs (volume, EQ, filtro, crossfader...)
+FalarValorFadersKnobsVolume = "Pronuncia il valore di fader e manopole (volume, EQ, filtro, crossfader...)"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Falar o BPM ao mexer no fader de tempo (“126 BPM”)
+FalarBpmAoMexerFader = "Pronuncia il BPM quando muovi il fader del tempo (“126 BPM”)"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Informar a duração da faixa ao carregá-la
+InformarDuracaoFaixaAoCarrega = "Annuncia la durata della traccia quando la carichi"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Avisar quando a faixa termina
+AvisarQuandoFaixaTermina = "Avvisa quando la traccia finisce"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Avisar quando faltam 30 segundos
+AvisarQuandoFaltam30Segundos = "Avvisa quando mancano 30 secondi"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Informar o BPM da faixa ao carregá-la (e quando a detecção terminar)
+InformarBpmFaixaAoCarrega = "Annuncia il BPM della traccia quando la carichi (e quando il rilevamento finisce)"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Informar o tom da faixa ao carregá-la
+InformarTomFaixaAoCarrega = "Annuncia la tonalità della traccia quando la carichi"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Informar o número de itens ao entrar numa pasta
+InformarNumeroItensAoEntrar = "Annuncia il numero di elementi quando entri in una cartella"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Fader start: subir o volume a partir do zero dá Play; descer até o zero volta ao cue
+FaderStartSubirVolumePartir = "Fader start: alzare il volume da zero avvia il Play; abbassarlo a zero torna al cue"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Quantize nos loops e no Beat Jump: tudo cai nas batidas da faixa
+QuantizeNosLoopsBeatJump = "Quantize su loop e Beat Jump: tutto cade sui battiti della traccia"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Falar Loop In e Loop Out
+FalarLoopInLoopOut = "Pronuncia Loop In e Loop Out"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Vinyl mode: com a faixa parada, o jog toca o som enquanto gira
+VinylModeFaixaParadaJog = "Vinyl mode: a traccia ferma, il jog riproduce il suono mentre gira"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Falar a posição ao girar o jog com a faixa parada
+FalarPosicaoAoGirarJog = "Pronuncia la posizione quando giri il jog a traccia ferma"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Curva do crossfader
+CurvaCrossfader = "Curva del crossfader"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Suave: as faixas se misturam aos poucos
+SuaveFaixasMisturamAosPoucos = "Morbida: le tracce si mescolano gradualmente"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Completa: no centro, as duas no volume cheio
+CompletaCentroDuasVolumeCheio = "Piena: al centro, entrambe a volume pieno"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Corte: a faixa entra na hora, para scratch
+CorteFaixaEntraHoraScratch = "Taglio: la traccia entra subito, per lo scratch"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Inverter o sentido do fader de tempo
+InverterSentidoFaderTempo = "Inverti la direzione del fader del tempo"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Marque se o fader de tempo acelerar para o lado errado
+MarqueFaderTempoAcelerarLado = "Selezionalo se il fader del tempo accelera dalla parte sbagliata"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Nenhuma controladora conectada
+NenhumaControladoraConectada = "Nessun controller collegato"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Seções do Config
+SecoesConfig = "Sezioni delle Impostazioni"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Opções do Auto-CAF
+OpcoesAutoCaf = "Opzioni dell'Auto-CAF"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Default
+Default = "Predefinito"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Trocar
+Trocar = "Cambia"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: segundo
+Segundo = "secondo"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: segundos
+Segundos = "secondi"
+; Opções do Auto-CAF: tempo da transição entre as faixas
+; original: Intervalo
+FadeInterval = "Intervallo"
+; par de canais da placa, como 3 e 4
+; original: @1 e @2
+ChannelPair = "@1 e @2"
+; seção Áudio; @1 = quantas saídas, @2 e @3 = pares de canais
+; original: @1 saídas. Master nos canais @2, fones nos canais @3.
+OutputsMasterPhones = "@1 uscite. Master sui canali @2, cuffie sui canali @3."
+; seção Áudio
+; original: @1 saídas. Master nos canais @2. Sem saída separada para os fones.
+OutputsNoPhones = "@1 uscite. Master sui canali @2. Nessuna uscita separata per le cuffie."
+; seção Áudio
+; original: @1 saídas. Master nos canais @2. Fones desligados: escolha um par diferente do master.
+OutputsPhonesOff = "@1 uscite. Master sui canali @2. Cuffie spente: scegli una coppia diversa dal master."
+; tamanho do buffer; @1 = número
+; original: @1 amostras
+BufferSamples = "@1 campioni"
+; seção Áudio, continua a fala da caixa
+; original: . Atenção: mesmo par do master, fones desligados
+SamePairWarning = ". Attenzione: stessa coppia del master, cuffie spente"
+; seção Áudio; @1 = número, @2 = as saídas
+; original: Latência aproximada: @1 ms.  @2
+LatencyInfo = "Latenza approssimativa: @1 ms.  @2"
+; seção Áudio, depois de trocar a placa; @1 = descrição
+; original: Ativo: @1
+AudioActive = "Attivo: @1"
+; @1 = erro do Windows
+; original: Não foi possível usar esta saída: @1
+CantUseOutput = "Impossibile usare questa uscita: @1"
+; @1 = erro do Windows
+; original: Erro: @1
+ErrorText = "Errore: @1"
+; botão Default da seção Áudio; @1 = descrição
+; original: Configurações padrão restauradas. @1
+DefaultsRestored = "Impostazioni predefinite ripristinate. @1"
+; descrição do áudio; @1 = tipo de driver, @2 = placa, @3 = taxa, @4 = buffer, @5 = saídas
+; original: @1, @2, @3 Hz, buffer @4. @5
+AudioDescription = "@1, @2, @3 Hz, buffer @4. @5"
+; seção Biblioteca; @1 = caminho da pasta
+; original: Músicas do Windows (@1)
+WindowsMusic = "Musica di Windows (@1)"
+; seção Biblioteca; @1 = pasta
+; original: O botão Deck A e o botão Deck B abrem a busca de faixas nesta pasta.^Atual: @1
+LibraryInfo = "I pulsanti Deck A e Deck B aprono la ricerca delle tracce in questa cartella.^Attuale: @1"
+; @1 = pasta
+; original: Pasta padrão: @1
+DefaultFolder = "Cartella predefinita: @1"
+; seção Aparência
+; original: O DJ avatar dança no ritmo da música, para quem tem baixa visão.^DJ Anderson Farias: depois de cada transição, ele comemora levantando o fone, ora numa mão, ora na outra.
+AppearanceInfo = "Il DJ avatar balla a ritmo di musica, per chi ha una visione ridotta.^DJ Anderson Farias: dopo ogni transizione, festeggia alzando le cuffie, ora in una mano, ora nell'altra."
+; @1 = pasta
+; original: Pasta das gravações: @1
+RecordFolderIs = "Cartella delle registrazioni: @1"
+; seção Gravação
+; original: Modo Gravação: Shift+R (ou F11). Alt+I inicia, Alt+P para e salva, Alt+S fala a duração.^Grava em WAV de 24 bits o som do master, sem depender do knob master da controladora. Cada gravação vira um arquivo com a data e a hora no nome.
+RecordingInfo = "Modalità Registrazione: Shift+R (o F11). Alt+I avvia, Alt+P ferma e salva, Alt+S dice la durata.^Registra in WAV a 24 bit il suono del master, indipendentemente dalla manopola master del controller. Ogni registrazione diventa un file con data e ora nel nome."
+; @1 = pasta
+; original: Pasta: @1
+FolderIs = "Cartella: @1"
+; @1 = pasta
+; original: Pasta atual: @1
+CurrentFolderIs = "Cartella attuale: @1"
+; seção Sobre; @1 = versão. Cadê a Faixa DJ é o nome do programa: pode manter ou explicar entre parênteses
+; original: CAF-DJ: Cadê a Faixa DJ? — Versão @1^^Idealizado por DJ Anderson Farias para aproximar mais pessoas cegas ou com baixa visão do universo da discotecagem. Sem abrir mão de ferramentas completas como o VirtualDJ, o CAF-DJ nasce como uma alternativa leve, acessível e intuitiva, desenvolvida para tornar o aprendizado e a prática da mixagem cada vez mais inclusivos.
+AboutText = "CAF-DJ: Cadê a Faixa DJ? (Dov'è la traccia, DJ?) — Versione @1^^Ideato da DJ Anderson Farias per avvicinare più persone cieche o ipovedenti al mondo del DJing. Senza rinunciare a strumenti completi come VirtualDJ, CAF-DJ nasce come un'alternativa leggera, accessibile e intuitiva, sviluppata per rendere l'apprendimento e la pratica del mixaggio sempre più inclusivi."
+; seção Avançado
+; original: O loopMIDI cria portas MIDI virtuais (usadas, por exemplo, com o rekordbox). Com ele aberto, algumas controladoras, como a Numark Mixtrack Pro, conectam mas não mandam nenhum comando.^Marcado: o CAF-DJ fecha o loopMIDI ao abrir e o abre de novo ao sair.
+LoopMidiInfo = "loopMIDI crea porte MIDI virtuali (usate, per esempio, con rekordbox). Quando è aperto, alcuni controller, come il Numark Mixtrack Pro, si collegano ma non inviano nessun comando.^Selezionato: CAF-DJ chiude loopMIDI all'avvio e lo riapre all'uscita."
+; seção Efeitos
+; original: Efeitos: Filtro LP, Eco, Reverb, Filtro HP, Flanger, Phaser e Loop Out. Equalizador: agudo, médio e grave.^Vale para o Deck A e para o Deck B. Espaço marca e desmarca.
+EffectsInfo = "Effetti: Filtro LP, Eco, Riverbero, Filtro HP, Flanger, Phaser e Loop Out. Equalizzatore: alti, medi e bassi.^Vale per il Deck A e il Deck B. Spazio seleziona e deseleziona."
+; seção Controladora
+; original: Controladoras prontas: Pioneer DDJ-FLX4, Numark Mixtrack Pro e Hercules DJ Console RMX 2.^Basta conectar o cabo. A fala acontece quando o controle para de se mexer.^Outra controladora, ou um botão que você quer trocar: seção Mappers.
+ControllerInfo = "Controller pronti: Pioneer DDJ-FLX4, Numark Mixtrack Pro e Hercules DJ Console RMX 2.^Basta collegare il cavo. La voce parla quando il controllo smette di muoversi.^Un altro controller, o un pulsante che vuoi cambiare: sezione Mappers."
+; seção Controladora; @1 = nome da controladora
+; original: Conectada: @1
+ConnectedIs = "Collegato: @1"
+; seção do Config; @1 = nome, @2 = posição, @3 = total
+; original: @1, @2 de @3
+SectionOf = "@1, @2 di @3"
+; menu de seções do Config; @1 = seção
+; original: Menu: @1
+MenuIs = "Menu: @1"
+
+[Ajuda]
+; linha da Ajuda completa (F1 duas vezes)
+; original: CAF-DJ for Windows - atalhos de teclado
+HelpInicio01 = "CAF-DJ for Windows - scorciatoie da tastiera"
+; linha da Ajuda completa (F1 duas vezes)
+; original: A tela tem três partes: Deck A à esquerda, Mixer no meio (com o DJ avatar) e Deck B à direita.
+HelpInicio02 = "La schermata ha tre parti: Deck A a sinistra, il Mixer al centro (con il DJ avatar) e Deck B a destra."
+; linha da Ajuda completa (F1 duas vezes)
+; original: Use as setas para cima e para baixo para ler esta lista linha por linha.
+HelpInicio03 = "Usa le frecce su e giù per leggere questa lista riga per riga."
+; linha da Ajuda completa (F1 duas vezes)
+; original: Use Tab para andar entre os controles. Os atalhos funcionam de qualquer lugar da janela principal.
+HelpInicio04 = "Usa Tab per spostarti tra i controlli. Le scorciatoie funzionano da qualsiasi punto della finestra principale."
+; linha da Ajuda completa (F1 duas vezes)
+; original: DECK A
+HelpDeckA01 = "DECK A"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Ctrl+L: carregar faixa no Deck A (botão Deck A)
+HelpDeckA02 = "Ctrl+L: carica una traccia nel Deck A (pulsante Deck A)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Q: Play A, tocar ou pausar
+HelpDeckA03 = "Q: Play A, riproduci o metti in pausa"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Ao carregar, a agulha vai para onde o som começa (opção em Config, seção Efeitos)
+HelpDeckA04 = "Al caricamento, la puntina va dove inizia il suono (opzione in Impostazioni, sezione Effetti)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: W: Cue A, como num CDJ. Tocando: volta ao cue e pausa. Pausado: marca o cue onde a faixa está e toca enquanto W estiver apertado; ao soltar, volta e pausa (apertando Q junto, a música continua)
+HelpDeckA05 = "W: Cue A, come su un CDJ. In riproduzione: torna al cue e mette in pausa. In pausa: imposta il cue dove si trova la traccia e suona finché W è premuto; al rilascio, torna e mette in pausa (premendo Q insieme, la musica continua)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: D: a faixa e se está tocando ou parada
+HelpDeckA06 = "D: la traccia e se è in riproduzione o ferma"
+; linha da Ajuda completa (F1 duas vezes)
+; original: S: quanto falta para a faixa acabar (“Restando 3 minutos”)
+HelpDeckA07 = "S: quanto manca alla fine della traccia (“Mancano 3 minuti”)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: A: o BPM do Deck A
+HelpDeckA08 = "A: il BPM del Deck A"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Ctrl+H: pré-escuta do Deck A no fone (On / Off)
+HelpDeckA09 = "Ctrl+H: preascolto del Deck A in cuffia (On / Off)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Ctrl+U: tirar o disco do Deck A (só com o deck parado)
+HelpDeckA10 = "Ctrl+U: togli la traccia dal Deck A (solo con il deck fermo)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: DECK B
+HelpDeckB01 = "DECK B"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Alt+L: carregar faixa no Deck B (botão Deck B)
+HelpDeckB02 = "Alt+L: carica una traccia nel Deck B (pulsante Deck B)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: P: Play B, tocar ou pausar
+HelpDeckB03 = "P: Play B, riproduci o metti in pausa"
+; linha da Ajuda completa (F1 duas vezes)
+; original: O: Cue B (igual ao Cue A)
+HelpDeckB04 = "O: Cue B (come il Cue A)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: J: a faixa e se está tocando ou parada
+HelpDeckB05 = "J: la traccia e se è in riproduzione o ferma"
+; linha da Ajuda completa (F1 duas vezes)
+; original: K: quanto falta para a faixa acabar
+HelpDeckB06 = "K: quanto manca alla fine della traccia"
+; linha da Ajuda completa (F1 duas vezes)
+; original: L: o BPM do Deck B
+HelpDeckB07 = "L: il BPM del Deck B"
+; linha da Ajuda completa (F1 duas vezes)
+; original: As teclas do Deck B são o espelho das do Deck A: A, S e D na mão esquerda; L, K e J na direita
+HelpDeckB08 = "I tasti del Deck B sono lo specchio di quelli del Deck A: A, S e D con la mano sinistra; L, K e J con la destra"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Alt+H: pré-escuta do Deck B no fone (On / Off)
+HelpDeckB09 = "Alt+H: preascolto del Deck B in cuffia (On / Off)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Alt+U: tirar o disco do Deck B (só com o deck parado)
+HelpDeckB10 = "Alt+U: togli la traccia dal Deck B (solo con il deck fermo)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: MODOS DO TECLADO (F11)
+HelpModosDoTecladoF1101 = "MODALITÀ DELLA TASTIERA (F11)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: F11: próximo modo. Shift+F11: modo anterior. Ctrl+F11: fala o modo atual. O CAF-DJ sempre abre no modo Efeitos
+HelpModosDoTecladoF1102 = "F11: modalità successiva. Shift+F11: modalità precedente. Ctrl+F11: dice la modalità attuale. CAF-DJ si apre sempre in modalità Effetti"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Os modos são Loop, Hot Cue, Sampler, Equalizador, Efeitos, Volume, BPM, Grid, Avanço, Sync e Gravação
+HelpModosDoTecladoF1103 = "Le modalità sono Loop, Hot Cue, Sampler, Equalizzatore, Effetti, Volume, BPM, Grid, Avanzamento, Sync e Registrazione"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Atalhos diretos: Shift+S Sampler, Shift+L Loop, Shift+B BPM, Shift+V Volume, Shift+H Hot Cue, Shift+Q Equalizador, Shift+E Efeitos, Shift+A Avanço, Shift+R Gravação, Shift+G Grid
+HelpModosDoTecladoF1104 = "Scorciatoie dirette: Shift+S Sampler, Shift+L Loop, Shift+B BPM, Shift+V Volume, Shift+H Hot Cue, Shift+Q Equalizzatore, Shift+E Effetti, Shift+A Avanzamento, Shift+R Registrazione, Shift+G Grid"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Em todos os modos: Ctrl age no Deck A e Alt no Deck B. Os números e letras sozinhos não mudam o som (um dedo escapando não liga efeito nem muda volume)
+HelpModosDoTecladoF1105 = "In tutte le modalità: Ctrl agisce sul Deck A e Alt sul Deck B. Numeri e lettere da soli non cambiano il suono (un dito che scivola non attiva un effetto né cambia il volume)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Modo Loop: 1 = loop de 1 batida, 2 = 2 batidas, 3 = Loop In e, no segundo toque, Loop Out, 4 = 1 compasso, 5 = 2 compassos, 6 = 4 compassos, 7 = Reloop, 8 = metade do loop ligado, 9 = dobro do loop ligado, 0 = sai do loop. A mesma tecla de novo sai do loop. Precisa do BPM
+HelpModosDoTecladoF1106 = "Modalità Loop: 1 = loop di 1 battito, 2 = 2 battiti, 3 = Loop In e, alla seconda pressione, Loop Out, 4 = 1 battuta, 5 = 2 battute, 6 = 4 battute, 7 = Reloop, 8 = metà del loop attivo, 9 = doppio del loop attivo, 0 = esce dal loop. Lo stesso tasto di nuovo esce dal loop. Serve il BPM"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Modo Hot Cue: 1 a 9 e 0 = hot cues 1 a 10. Vazio marca (“Marcado 3”); marcado pula para o ponto e já toca. Com Shift junto (Ctrl+Shift ou Alt+Shift), apaga (“Apagado 3”)
+HelpModosDoTecladoF1107 = "Modalità Hot Cue: da 1 a 9 e 0 = hot cue da 1 a 10. Vuoto lo imposta (“Impostato 3”); impostato salta al punto e suona subito. Con Shift (Ctrl+Shift o Alt+Shift), cancella (“Cancellato 3”)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Modo Sampler: Ctrl+1 a Ctrl+8 tocam os pads (veja Sampler pelo teclado). Alt+1 a Alt+8: volume dos grupos (Alt+1 e Alt+2 o grupo 1, Alt+3 e Alt+4 o grupo 2, Alt+5 e Alt+6 o grupo 3, Alt+7 e Alt+8 o grupo 4). Alt+9: sampler no master e no fone, ou só no fone. Alt+0: tom do sampler original
+HelpModosDoTecladoF1108 = "Modalità Sampler: da Ctrl+1 a Ctrl+8 suonano i pad (vedi Sampler dalla tastiera). Da Alt+1 ad Alt+8: volume dei gruppi (Alt+1 e Alt+2 il gruppo 1, Alt+3 e Alt+4 il gruppo 2, Alt+5 e Alt+6 il gruppo 3, Alt+7 e Alt+8 il gruppo 4). Alt+9: sampler nel master e in cuffia, o solo in cuffia. Alt+0: tonalità del sampler originale"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Modo Equalizador (passos de 3 dB; no fim da escala, corte total): 1 e 2 = agudo menos e mais, 3 e 4 = médio, 5 e 6 = grave, 0 = EQ do deck zerado
+HelpModosDoTecladoF1109 = "Modalità Equalizzatore (passi di 3 dB; a fine scala, taglio totale): 1 e 2 = alti meno e più, 3 e 4 = medi, 5 e 6 = bassi, 0 = EQ del deck azzerato"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Modo Efeitos: 1 = Filtro LP, 2 = Filtro HP (tira o grave), 3 = Eco, 4 = Reverb, 5 = Flanger, 6 = Phaser, 7 = Loop Out (loop de 1 batida onde a música está e o som some em 6 batidas; no fim, o deck para), 0 = desliga os efeitos do deck. O Filtro LP e o Filtro HP chegam e saem devagar, como girar o knob
+HelpModosDoTecladoF1110 = "Modalità Effetti: 1 = Filtro LP, 2 = Filtro HP (toglie i bassi), 3 = Eco, 4 = Riverbero, 5 = Flanger, 6 = Phaser, 7 = Loop Out (loop di 1 battito dove si trova la musica e il suono sfuma in 6 battiti; alla fine, il deck si ferma), 0 = spegne gli effetti del deck. Il Filtro LP e il Filtro HP entrano ed escono lentamente, come girare la manopola"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Modo Volume: Ctrl+1 e Ctrl+2 = diminuir e aumentar o volume A; Alt+1 e Alt+2 = o mesmo no B; Ctrl+3 e Ctrl+4 = diminuir e aumentar o volume master
+HelpModosDoTecladoF1111 = "Modalità Volume: Ctrl+1 e Ctrl+2 = abbassa e alza il volume A; Alt+1 e Alt+2 = lo stesso sul B; Ctrl+3 e Ctrl+4 = abbassa e alza il volume master"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Modo BPM: A = aumenta o tempo 0,1%, B = baixa 0,1%, 0 = tempo original. 8 e 9 = metade e dobro do BPM detectado (quando a análise errou), M = metrônomo do deck
+HelpModosDoTecladoF1112 = "Modalità BPM: A = alza il tempo dello 0,1%, B = abbassa dello 0,1%, 0 = tempo originale. 8 e 9 = metà e doppio del BPM rilevato (quando l'analisi ha sbagliato), M = metronomo del deck"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Modo Grid (Shift+G): 1 e 2 = o 1 do compasso uma batida antes e depois, 3 = batida 1 aqui (marca o começo do compasso onde a agulha está; tocando, aperte quando ouvir o 1), 9 = fala o compasso e a batida, 0 = analisa o BPM do deck de novo, M = metrônomo. O ajuste fino fica nas Ctrl+setas e Alt+setas. Na tela, embaixo da forma de onda, o grid aparece com zoom: uma linha por batida e uma linha amarela com o número no 1 de cada compasso
+HelpModosDoTecladoF1113 = "Modalità Grid (Shift+G): 1 e 2 = il primo battito della battuta un battito prima e dopo, 3 = battito 1 qui (imposta l'inizio della battuta dove si trova la puntina; in riproduzione, premi quando senti l'1), 9 = dice la battuta e il battito, 0 = analizza di nuovo il BPM del deck, M = metronomo. La regolazione fine è su Ctrl+frecce e Alt+frecce. Sullo schermo, sotto la forma d'onda, il grid appare ingrandito: una linea per battito e una linea gialla con il numero sull'1 di ogni battuta"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Modo Avanço: A = avança 5 segundos, V = volta 5 segundos, 0 = início da faixa
+HelpModosDoTecladoF1114 = "Modalità Avanzamento: A = avanti 5 secondi, V = indietro 5 secondi, 0 = inizio della traccia"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Modo Gravação (Shift+R), só com Alt: Alt+I inicia a gravação, Alt+P para e salva, Alt+S fala a duração. Com a opção do Config, seção Gravação, marcada, o Alt+I deixa a gravação esperando: ela começa de verdade no Play. Grava em WAV o som do master, sem depender do knob master da controladora (ele fica só para as caixas)
+HelpModosDoTecladoF1115 = "Modalità Registrazione (Shift+R), solo con Alt: Alt+I avvia la registrazione, Alt+P ferma e salva, Alt+S dice la durata. Con l'opzione in Impostazioni, sezione Registrazione, selezionata, Alt+I mette la registrazione in attesa: parte davvero con il Play. Registra in WAV il suono del master, indipendentemente dalla manopola master del controller (che resta solo per le casse)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Modo Sync: Ctrl+S = Sync A (o Deck A acompanha o BPM e a batida do B), Alt+S = Sync B. Ctrl+D = desliga o sync do deck que está tocando: o tempo volta ao original em 4 segundos, sem tranco
+HelpModosDoTecladoF1116 = "Modalità Sync: Ctrl+S = Sync A (il Deck A segue il BPM e il battito del B), Alt+S = Sync B. Ctrl+D = disattiva il sync del deck in riproduzione: il tempo torna all'originale in 4 secondi, senza scatti"
+; linha da Ajuda completa (F1 duas vezes)
+; original: BACKSPIN (o vinil volta girando ao contrário e para)
+HelpModosDoTecladoF1117 = "BACKSPIN (il vinile gira all'indietro e si ferma)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Ctrl+E: backspin no Deck A
+HelpModosDoTecladoF1118 = "Ctrl+E: backspin sul Deck A"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Ctrl+I: backspin no Deck B
+HelpModosDoTecladoF1119 = "Ctrl+I: backspin sul Deck B"
+; linha da Ajuda completa (F1 duas vezes)
+; original: BPM, TAP, METRÔNOMO E SYNC
+HelpBpmTapMetronomoESync01 = "BPM, TAP, METRONOMO E SYNC"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Ao carregar, o CAF-DJ descobre o BPM e o grid (onde caem as batidas) da faixa, sem travar nada, e fala o BPM
+HelpBpmTapMetronomoESync02 = "Al caricamento, CAF-DJ trova il BPM e il grid (dove cadono i battiti) della traccia, senza bloccare nulla, e dice il BPM"
+; linha da Ajuda completa (F1 duas vezes)
+; original: A: fala o BPM do Deck A. L: fala o BPM do Deck B (o atual e o original, se o tempo foi mudado, e o tom)
+HelpBpmTapMetronomoESync03 = "A: dice il BPM del Deck A. L: dice il BPM del Deck B (quello attuale e l'originale, se il tempo è stato cambiato, e la tonalità)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Barra de espaço: tap no deck que está tocando (com os dois tocando, o que mais se ouve). Bata no ritmo, pelo menos 4 vezes: o CAF-DJ acerta o BPM e o grid e liga o metrônomo. Na janela principal, os botões são acionados com Enter
+HelpBpmTapMetronomoESync04 = "Barra spaziatrice: tap sul deck in riproduzione (con entrambi in riproduzione, quello che si sente di più). Batti il ritmo almeno 4 volte: CAF-DJ regola il BPM e il grid e attiva il metronomo. Nella finestra principale, i pulsanti si attivano con Invio"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Metrônomo: no modo BPM, Ctrl+M (Deck A) e Alt+M (Deck B), On / Off. Toca no fone, no grid da faixa; mais agudo no primeiro tempo do compasso
+HelpBpmTapMetronomoESync05 = "Metronomo: in modalità BPM, Ctrl+M (Deck A) e Alt+M (Deck B), On / Off. Suona in cuffia, sul grid della traccia; più acuto sul primo battito della battuta"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Ctrl+Shift+B: analisa de novo o BPM das faixas carregadas, uma ou as duas (esquece o BPM guardado e o do tap)
+HelpBpmTapMetronomoESync06 = "Ctrl+Shift+B: analizza di nuovo il BPM delle tracce caricate, una o entrambe (dimentica il BPM salvato e quello del tap)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Ctrl+F: Smart Fader (On / Off). Ao passar o crossfader de um lado para o outro, o BPM das duas faixas vai mudando junto: a que entra começa no BPM da que sai e volta aos poucos para o seu
+HelpBpmTapMetronomoESync07 = "Ctrl+F: Smart Fader (On / Off). Spostando il crossfader da un lato all'altro, il BPM delle due tracce cambia insieme: quella che entra parte dal BPM di quella che esce e torna gradualmente al proprio"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Ctrl+seta esquerda e Ctrl+seta direita: grid do Deck A 5 milissegundos mais cedo ou mais tarde. Alt+setas: o mesmo no Deck B. Use ouvindo o metrônomo contra o bumbo
+HelpBpmTapMetronomoESync08 = "Ctrl+freccia sinistra e Ctrl+freccia destra: grid del Deck A 5 millisecondi prima o dopo. Alt+frecce: lo stesso sul Deck B. Usalo ascoltando il metronomo contro la cassa"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Na FLX4: BEAT SYNC faz o Sync; Shift+BEAT SYNC volta o tempo ao original (0%). Na Numark e na Hercules: o botão Sync
+HelpBpmTapMetronomoESync09 = "Sulla FLX4: BEAT SYNC fa il Sync; Shift+BEAT SYNC riporta il tempo all'originale (0%). Sul Numark e sull'Hercules: il pulsante Sync"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Load da controladora: um toque carrega a faixa; segurando meio segundo, tira a faixa do deck parado
+HelpBpmTapMetronomoESync10 = "Load del controller: una pressione carica la traccia; tenendolo premuto mezzo secondo, toglie la traccia dal deck fermo"
+; linha da Ajuda completa (F1 duas vezes)
+; original: O BPM, o grid e as suas correções ficam guardados por faixa
+HelpBpmTapMetronomoESync11 = "Il BPM, il grid e le tue correzioni vengono salvati per traccia"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Tags do arquivo (Beatport e outros): o CAF-DJ usa o BPM da tag e fala o tom, em português e na roda Camelot (por exemplo, Lá menor, 8A)
+HelpBpmTapMetronomoESync12 = "Tag del file (Beatport e altri): CAF-DJ usa il BPM del tag e dice la tonalità, nella tua lingua e sulla ruota Camelot (per esempio, La minore, 8A)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: PRÉ-ESCUTA (FONE)
+HelpPreEscutaFone01 = "PREASCOLTO (CUFFIE)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Com uma placa de 4 saídas ou mais (como a da DDJ-FLX4), o master e os fones saem pelos pares escolhidos na tela Áudio (padrão: master 1 e 2, fones 3 e 4)
+HelpPreEscutaFone02 = "Con una scheda di 4 uscite o più (come quella della DDJ-FLX4), master e cuffie escono dalle coppie scelte nella schermata Audio (predefinito: master 1 e 2, cuffie 3 e 4)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: O fone recebe o deck com pré-escuta ligada antes do volume e do crossfader, para ouvir a próxima faixa com o fader baixo
+HelpPreEscutaFone03 = "Le cuffie ricevono il deck con il preascolto attivo prima del volume e del crossfader, per sentire la prossima traccia con il fader abbassato"
+; linha da Ajuda completa (F1 duas vezes)
+; original: CONTROLADORA DDJ-FLX4
+HelpControladoraDdjFlx401 = "CONTROLLER DDJ-FLX4"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Funciona ao conectar o cabo, a qualquer momento. O CAF-DJ fala o que você mexe quando o controle para
+HelpControladoraDdjFlx402 = "Funziona appena colleghi il cavo, in qualsiasi momento. CAF-DJ dice cosa muovi quando il controllo si ferma"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Play, Cue, Shift+Play (backspin), Shift+Cue (início da faixa)
+HelpControladoraDdjFlx403 = "Play, Cue, Shift+Play (backspin), Shift+Cue (inizio della traccia)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Load A e Load B: carregam a faixa escolhida com o BROWSE (numa pasta, abrem o Explorer)
+HelpControladoraDdjFlx404 = "Load A e Load B: caricano la traccia scelta con il BROWSE (su una cartella, aprono Esplora file)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: BROWSE: girar anda pela biblioteca e fala cada item; Shift+girar anda de 10 em 10. Apertar entra na pasta; Shift+apertar volta
+HelpControladoraDdjFlx405 = "BROWSE: ruotando scorri la libreria e senti ogni elemento; Shift+ruota avanza di 10 in 10. Premendo entri nella cartella; Shift+premi torna indietro"
+; linha da Ajuda completa (F1 duas vezes)
+; original: TRIM de cada canal: centro 0 dB, esquerda até o mudo, direita até +9 dB
+HelpControladoraDdjFlx406 = "TRIM di ogni canale: centro 0 dB, sinistra fino al muto, destra fino a +9 dB"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Pads, modo HOT CUE: pad vazio marca em silêncio, pad marcado pula, Shift+pad apaga (“Pad A3 vazio”). 8 nos pads (10 pelo teclado, no modo Hot Cue), guardados para a próxima vez
+HelpControladoraDdjFlx407 = "Pad, modalità HOT CUE: un pad vuoto imposta in silenzio, un pad impostato salta, Shift+pad cancella (“Pad A3 vuoto”). 8 sui pad (10 dalla tastiera, in modalità Hot Cue), salvati per la prossima volta"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Pads, modo SAMPLER: tocam os sons da pasta Samples (dentro da pasta das músicas; com a Biblioteca em D:\, fica D:\Samples). Playbacks longos também. Com a caixa 16 pads (Config, seção Sampler), os pads do Deck B tocam a página seguinte. O que o pad faz depende do modo do grupo
+HelpControladoraDdjFlx408 = "Pad, modalità SAMPLER: suonano i suoni della cartella Samples (dentro la cartella della musica; con la Libreria su D:\, è D:\Samples). Anche playback lunghi. Con la casella 16 pad (Impostazioni, sezione Sampler), i pad del Deck B suonano la pagina successiva. Cosa fa il pad dipende dalla modalità del gruppo"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Pads, modo BEAT JUMP: voltam e avançam 1, 2, 4 e 8 segundos; com Shift, 4 vezes mais
+HelpControladoraDdjFlx409 = "Pad, modalità BEAT JUMP: saltano indietro e avanti di 1, 2, 4 e 8 secondi; con Shift, 4 volte di più"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Pads, modo BEAT LOOP: loop a partir de onde a faixa está, de 1/4 a 32 segundos (com o Quantize do loop ligado, em batidas); o mesmo pad de novo sai do loop
+HelpControladoraDdjFlx410 = "Pad, modalità BEAT LOOP: loop da dove si trova la traccia, da 1/4 a 32 secondi (con il Quantize del loop attivo, in battiti); lo stesso pad di nuovo esce dal loop"
+; linha da Ajuda completa (F1 duas vezes)
+; original: LOOP IN marca o começo, LOOP OUT marca o fim e já repete. RELOOP/EXIT sai do loop ou volta ao último loop. Shift+RELOOP volta ao loop parado
+HelpControladoraDdjFlx411 = "LOOP IN imposta l'inizio, LOOP OUT imposta la fine e inizia a ripetere. RELOOP/EXIT esce dal loop o torna all'ultimo loop. Shift+RELOOP torna al loop da fermo"
+; linha da Ajuda completa (F1 duas vezes)
+; original: CUE/LOOP CALL esquerda e direita: metade e dobro do loop. Mudar a posição da faixa desliga o loop (ele fica guardado para o RELOOP)
+HelpControladoraDdjFlx412 = "CUE/LOOP CALL sinistra e destra: metà e doppio del loop. Cambiare la posizione della traccia disattiva il loop (resta salvato per il RELOOP)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: BEAT FX: SELECT escolhe Filtro LP, Eco, Reverb, Filtro HP, Flanger, Phaser ou Loop Out; CH SELECT escolhe o deck (MASTER = os dois); ON/OFF liga e desliga; Shift+ON/OFF desliga tudo
+HelpControladoraDdjFlx413 = "BEAT FX: SELECT sceglie Filtro LP, Eco, Riverbero, Filtro HP, Flanger, Phaser o Loop Out; CH SELECT sceglie il deck (MASTER = entrambi); ON/OFF attiva e disattiva; Shift+ON/OFF spegne tutto"
+; linha da Ajuda completa (F1 duas vezes)
+; original: BEAT FX: LEVEL/DEPTH muda a intensidade; BEAT esquerda e direita mudam o tempo do Eco
+HelpControladoraDdjFlx414 = "BEAT FX: LEVEL/DEPTH cambia l'intensità; BEAT sinistra e destra cambiano il tempo dell'Eco"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Faders de volume, crossfader, tempo, EQ de três bandas, knob de filtro de cada canal
+HelpControladoraDdjFlx415 = "Fader del volume, crossfader, tempo, EQ a tre bande, manopola del filtro di ogni canale"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Botão CUE do fone de cada canal e knob de mixagem do fone
+HelpControladoraDdjFlx416 = "Pulsante CUE delle cuffie di ogni canale e manopola del mix delle cuffie"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Jog: tocando, empurra ou segura o andamento; parado, anda pela faixa e fala a posição quando para. Shift+jog: busca rápida pela faixa, tocando ou parada
+HelpControladoraDdjFlx417 = "Jog: in riproduzione, spinge o trattiene il tempo; da fermo, scorre la traccia e pronuncia la posizione quando si ferma. Shift+jog: ricerca veloce nella traccia, in riproduzione o ferma"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Em Config, seção Controladora: curva do crossfader (suave, completa ou corte), vinyl mode, inverter o tempo, a fala dos faders e knobs, a posição do jog e os avisos de fim de faixa, 30 segundos, BPM e Loop In / Loop Out
+HelpControladoraDdjFlx418 = "In Impostazioni, sezione Controller: curva del crossfader (morbida, piena o taglio), vinyl mode, inversione del tempo, la voce di fader e manopole, la posizione del jog e gli avvisi di fine traccia, 30 secondi, BPM e Loop In / Loop Out"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Vinyl mode (ligado): com a faixa parada, o jog arrasta o som enquanto gira, para a frente ou para trás, como num CDJ, e para exatamente no ponto quando o jog para. Depois, o Cue marca ali. Play, Cue ou hot cue encerram o arraste na hora
+HelpControladoraDdjFlx419 = "Vinyl mode (attivo): a traccia ferma, il jog trascina il suono mentre gira, avanti o indietro, come su un CDJ, e si ferma esattamente nel punto in cui si ferma il jog. Poi il Cue imposta lì. Play, Cue o hot cue terminano subito il trascinamento"
+; linha da Ajuda completa (F1 duas vezes)
+; original: NUMARK MIXTRACK PRO E HERCULES DJ CONSOLE RMX 2
+HelpNumarkMixtrackProEHercul01 = "NUMARK MIXTRACK PRO E HERCULES DJ CONSOLE RMX 2"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Funcionam ao conectar o cabo: Play, Cue, Sync, fone, Load, faders, EQ, crossfader, jog, hot cues, loops, efeitos e biblioteca
+HelpNumarkMixtrackProEHercul02 = "Funzionano appena colleghi il cavo: Play, Cue, Sync, cuffie, Load, fader, EQ, crossfader, jog, hot cue, loop, effetti e libreria"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Numark: Delete e depois o hot cue apaga; Scratch faz backspin; knobs do efeito: nível do Eco, tempo do Eco e Gain
+HelpNumarkMixtrackProEHercul03 = "Numark: Delete e poi l'hot cue lo cancella; Scratch fa il backspin; manopole dell'effetto: livello dell'Eco, tempo dell'Eco e Gain"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Se o tempo acelerar para o lado errado: Config, seção Controladora, Inverter o fader de tempo
+HelpNumarkMixtrackProEHercul04 = "Se il tempo accelera dalla parte sbagliata: Impostazioni, sezione Controller, Inverti la direzione del fader del tempo"
+; linha da Ajuda completa (F1 duas vezes)
+; original: MAPPERS (Config, seção Mappers)
+HelpNumarkMixtrackProEHercul05 = "MAPPERS (Impostazioni, sezione Mappers)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Escolha a controladora, ande pela lista de funções e aperte Enter ou Aprender. Mexa o controle da mesa: o CAF-DJ fala o que ficou ligado
+HelpNumarkMixtrackProEHercul06 = "Scegli il controller, scorri l'elenco delle funzioni e premi Invio o Impara. Muovi il comando del controller: CAF-DJ dice cosa è stato assegnato"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Esc cancela. Delete apaga o mapeamento da função. O que você ensina vale mais que o mapa pronto
+HelpNumarkMixtrackProEHercul07 = "Esc annulla. Delete cancella la mappatura della funzione. Ciò che insegni vale più della mappa pronta"
+; linha da Ajuda completa (F1 duas vezes)
+; original: SAMPLER PELO TECLADO (32 sons, 4 páginas de 8)
+HelpNumarkMixtrackProEHercul08 = "SAMPLER DALLA TASTIERA (32 suoni, 4 pagine da 8)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: No modo Sampler (F11), Ctrl+1 a Ctrl+8: pads do sampler da página atual. Cada linha de 4 pads é um grupo, com modo, corte e volume próprios (Config, seção Sampler). No modo Liga e desliga, o mesmo atalho toca e para; no Stutter e no Toca a cada toque, Ctrl+Shift+número para o som
+HelpNumarkMixtrackProEHercul09 = "In modalità Sampler (F11), da Ctrl+1 a Ctrl+8: pad del sampler della pagina attuale. Ogni riga di 4 pad è un gruppo, con modalità, taglio e volume propri (Impostazioni, sezione Sampler). In modalità Attiva e disattiva, la stessa scorciatoia suona e ferma; in Stutter e in Suona a ogni pressione, Ctrl+Shift+numero ferma il suono"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Ctrl+Page Down e Ctrl+Page Up: próxima página e página anterior do sampler
+HelpNumarkMixtrackProEHercul10 = "Ctrl+Pagina giù e Ctrl+Pagina su: pagina successiva e precedente del sampler"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Alt+Menos: baixa o tom do sampler 1 semitom; Alt+Igual: sobe 1 semitom; Alt+0 (no modo Sampler): tom original. Alt+9 (no modo Sampler): sampler só no fone ou no master e no fone
+HelpNumarkMixtrackProEHercul11 = "Alt+Meno: abbassa la tonalità del sampler di 1 semitono; Alt+Uguale: la alza di 1 semitono; Alt+0 (in modalità Sampler): tonalità originale. Alt+9 (in modalità Sampler): sampler solo in cuffia o nel master e in cuffia"
+; linha da Ajuda completa (F1 duas vezes)
+; original: O tom muda sem mudar a velocidade do playback
+HelpNumarkMixtrackProEHercul12 = "La tonalità cambia senza cambiare la velocità del playback"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Shift+Menos e Shift+Igual: diminuir e aumentar o volume do sampler
+HelpNumarkMixtrackProEHercul13 = "Shift+Meno e Shift+Uguale: abbassa e alza il volume del sampler"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Menos é a tecla do hífen e Igual a do sinal de mais, no teclado principal (as do teclado numérico também valem)
+HelpNumarkMixtrackProEHercul14 = "Meno è il tasto del trattino e Uguale quello del segno più, sulla tastiera principale (valgono anche quelli del tastierino numerico)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Na FLX4, o botão SAMPLER apertado de novo troca de página
+HelpNumarkMixtrackProEHercul15 = "Sulla FLX4, premere di nuovo il pulsante SAMPLER cambia pagina"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Config, seção Sampler: Carregar copia os sons para a pasta Samples; Posição do Sample escolhe a página e o pad de cada som; Renomear (Enter na lista) e Remover (Delete na lista; o arquivo vai para a pasta del_sample, dentro de Samples). Grupo: modo, corte e volume de cada linha de pads
+HelpNumarkMixtrackProEHercul16 = "Impostazioni, sezione Sampler: Carica copia i suoni nella cartella Samples; Posizione del Sample sceglie la pagina e il pad di ogni suono; Rinomina (Invio nella lista) e Rimuovi (Canc nella lista; il file va nella cartella del_sample, dentro Samples). Gruppo: modalità, taglio e volume di ogni riga di pad"
+; linha da Ajuda completa (F1 duas vezes)
+; original: MIXER
+HelpMixer01 = "MIXER"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Volume A e B: no modo Volume (F11), Ctrl+1 e Ctrl+2 (A), Alt+1 e Alt+2 (B); master: Ctrl+3 e Ctrl+4
+HelpMixer02 = "Volume A e B: in modalità Volume (F11), Ctrl+1 e Ctrl+2 (A), Alt+1 e Alt+2 (B); master: Ctrl+3 e Ctrl+4"
+; linha da Ajuda completa (F1 duas vezes)
+; original: G: crossfader para o lado A
+HelpMixer03 = "G: crossfader verso il lato A"
+; linha da Ajuda completa (F1 duas vezes)
+; original: H: crossfader para o lado B
+HelpMixer04 = "H: crossfader verso il lato B"
+; linha da Ajuda completa (F1 duas vezes)
+; original: C: centralizar o crossfader
+HelpMixer05 = "C: centra il crossfader"
+; linha da Ajuda completa (F1 duas vezes)
+; original: GERAL
+HelpGeral01 = "GENERALE"
+; linha da Ajuda completa (F1 duas vezes)
+; original: F12: fala a hora (“11:40”). Na tela, o relógio fica no alto do mixer
+HelpGeral02 = "F12: dice l'ora (“11:40”). Sullo schermo, l'orologio è in alto nel mixer"
+; linha da Ajuda completa (F1 duas vezes)
+; original: F1: fala só os atalhos do modo atual. F1 duas vezes seguidas: esta lista completa (o botão Ajuda também abre)
+HelpGeral03 = "F1: dice solo le scorciatoie della modalità attuale. F1 due volte di seguito: questo elenco completo (lo apre anche il pulsante Aiuto)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Shift+F2: diagnóstico do áudio (se o som picotar, aperte e conte o que ele falou). Fica guardado em diagnostico.txt, na pasta CAF-DJ do AppData
+HelpGeral04 = "Shift+F2: diagnostica dell'audio (se il suono si interrompe, premilo e riferisci cosa ha detto). Viene salvata in diagnostico.txt, nella cartella CAF-DJ di AppData"
+; linha da Ajuda completa (F1 duas vezes)
+; original: F3: tela Config. No menu, setas para cima e para baixo escolhem a seção (Biblioteca, Auto-CAF, Opções do Auto-CAF, Sampler, Efeitos, Controladora, Mappers, Aparência, Gravação, Áudio, Idiomas, Avançado, Sobre) e Tab vai para os controles. Ctrl+Tab também troca de seção
+HelpGeral05 = "F3: schermata Impostazioni. Nel menu, le frecce su e giù scelgono la sezione (Libreria, Auto-CAF, Opzioni dell'Auto-CAF, Sampler, Effetti, Controller, Mappers, Aspetto, Registrazione, Audio, Lingue, Avanzate, Informazioni) e Tab va ai controlli. Anche Ctrl+Tab cambia sezione"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Config, seção Áudio: placa, saídas do master e do fone, nível do master (padrão -3 dB) e ganho automático por faixa (cada música no mesmo volume, -14 LUFS)
+HelpGeral06 = "Impostazioni, sezione Audio: scheda, uscite del master e delle cuffie, livello del master (predefinito -3 dB) e guadagno automatico per traccia (ogni brano allo stesso volume, -14 LUFS)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Config, seção Aparência: o DJ avatar (DJ de óculos rosa, DJ Anderson Farias ou desligado)
+HelpGeral07 = "Impostazioni, sezione Aspetto: il DJ avatar (DJ con gli occhiali rosa, DJ Anderson Farias o spento)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Se a tela ficar parada, o CAF-DJ anota em lentidao.txt, na pasta CAF-DJ do AppData, e o Shift+F2 fala a última vez
+HelpGeral08 = "Se lo schermo si blocca, CAF-DJ lo annota in lentidao.txt, nella cartella CAF-DJ di AppData, e Shift+F2 dice l'ultima volta"
+; linha da Ajuda completa (F1 duas vezes)
+; original: F5: Biblioteca. Setas andam, Enter entra na pasta, Backspace volta, Ctrl+L carrega no Deck A, Alt+L no Deck B
+HelpGeral09 = "F5: Libreria. Le frecce si spostano, Invio entra nella cartella, Backspace torna indietro, Ctrl+L carica nel Deck A, Alt+L nel Deck B"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Shift+F4: fala a faixa do Auto-CAF e quanto falta para a lista acabar (ou Função Off)
+HelpGeral10 = "Shift+F4: dice la traccia dell'Auto-CAF e quanto manca alla fine della lista (o Funzione Off)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Ctrl+F4: Play e Stop da lista do Auto-CAF, sem abrir a janela; no Stop, a música continua
+HelpGeral11 = "Ctrl+F4: Play e Stop della lista dell'Auto-CAF, senza aprire la finestra; con lo Stop, la musica continua"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Pausar ou dar cue no deck que está tocando desliga o Auto-CAF: o DJ assumiu. Em Config, seção Auto-CAF, dá para bloquear o Cue durante a mixagem
+HelpGeral12 = "Mettere in pausa o dare cue al deck in riproduzione disattiva l'Auto-CAF: il DJ ha preso il controllo. In Impostazioni, sezione Auto-CAF, si può bloccare il Cue durante il mix"
+; linha da Ajuda completa (F1 duas vezes)
+; original: AUTO-CAF
+HelpAutoCaf01 = "AUTO-CAF"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Na primeira vez, o Explorer abre sozinho: escolha várias faixas com Ctrl ou Shift e confirme
+HelpAutoCaf02 = "La prima volta, Esplora file si apre da solo: scegli più tracce con Ctrl o Shift e conferma"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Adicionar: abre o Explorer de novo; as faixas vão para o fim da lista e o foco volta ao Adicionar. Abrir lista: junta uma lista salva (.m3u, .m3u8 ou .pls)
+HelpAutoCaf03 = "Aggiungi: apre di nuovo Esplora file; le tracce vanno in fondo alla lista e il focus torna su Aggiungi. Apri lista: aggiunge una lista salvata (.m3u, .m3u8 o .pls)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Na lista, as setas falam cada faixa e Delete remove a faixa escolhida
+HelpAutoCaf04 = "Nella lista, le frecce dicono ogni traccia e Canc rimuove la traccia scelta"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Criar: fecha a janela com a lista pronta (com Salvar lista marcado, grava a lista na pasta playlists; com a opção do Config, seção Avançado, já dá o Play)
+HelpAutoCaf05 = "Crea: chiude la finestra con la lista pronta (con Salva lista selezionato, salva la lista nella cartella playlists; con l'opzione in Impostazioni, sezione Avanzate, avvia subito il Play)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Abrindo o Auto-CAF de novo, o botão Play começa a mixagem automática
+HelpAutoCaf06 = "Riaprendo l'Auto-CAF, il pulsante Play avvia il mix automatico"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Aleatório: toca a lista em ordem embaralhada
+HelpAutoCaf07 = "Casuale: suona la lista in ordine mescolato"
+; linha da Ajuda completa (F1 duas vezes)
+; original: O Auto-CAF deixa a próxima faixa no outro deck. Na transição, a faixa nova entra já no volume cheio e a anterior vai abaixando
+HelpAutoCaf08 = "L'Auto-CAF lascia la traccia successiva sull'altro deck. Nella transizione, la nuova traccia entra già a volume pieno e la precedente si abbassa"
+; linha da Ajuda completa (F1 duas vezes)
+; original: O tempo de transição (padrão 3 segundos; 0 toca cada faixa inteira) fica em Config, seção Auto-CAF
+HelpAutoCaf09 = "Il tempo di transizione (predefinito 3 secondi; 0 suona ogni traccia intera) si trova in Impostazioni, sezione Auto-CAF"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Parar Auto-CAF: para a automação, a música continua e os decks voltam a ser seus
+HelpAutoCaf10 = "Ferma Auto-CAF: ferma l'automazione, la musica continua e i deck tornano a essere tuoi"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Nas caixas de escolha: setas para cima e para baixo trocam o item, Home e End vão ao primeiro e ao último
+HelpAutoCaf11 = "Nelle caselle di scelta: le frecce su e giù cambiano l'elemento, Home e Fine vanno al primo e all'ultimo"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Nas caixas de escolha: Alt+Seta para baixo, F4 ou Enter falam o item atual e quantas opções existem
+HelpAutoCaf12 = "Nelle caselle di scelta: Alt+Freccia giù, F4 o Invio dicono l'elemento attuale e quante opzioni ci sono"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Enter ou Barra de Espaço: aciona o botão em foco
+HelpAutoCaf13 = "Invio o Barra spaziatrice: attiva il pulsante con il focus"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Esc: fecha esta janela
+HelpAutoCaf14 = "Esc: chiude questa finestra"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Alt+F4: fecha o CAF-DJ; com música tocando, ele pergunta antes se deseja parar o baile
+HelpAutoCaf15 = "Alt+F4: chiude CAF-DJ; con la musica in riproduzione, chiede prima se vuoi fermare la serata"
+; linha da Ajuda completa (F1 duas vezes)
+; original: O CAF-DJ avisa sozinho quando faltam 30 segundos para a faixa acabar.
+HelpAutoCaf16 = "CAF-DJ avvisa da solo quando mancano 30 secondi alla fine della traccia."
+
+[Diagnostico]
+; começo da fala do Shift+F2
+; original: Diagnóstico do áudio. 
+DiagTitle = "Diagnostica dell'audio. "
+; @1 = número
+; original: @1 milissegundos
+DiagMs = "@1 millisecondi"
+; original: O áudio não está rodando. Confira o Config, seção Áudio.
+DiagNotRunning = "L'audio non è in funzione. Controlla Impostazioni, sezione Audio."
+; @1 e @2 = tempos, @3 a @6 = contagens
+; original: Cada bloco tem @1. O mais demorado levou @2. Blocos quase no limite: @3. Vezes que a placa ficou esperando: @4. Limitador agiu em @5 blocos. Valores inválidos corrigidos: @6.
+DiagBlocks = "Ogni blocco dura @1. Il più lento ha impiegato @2. Blocchi quasi al limite: @3. Volte in cui la scheda è rimasta in attesa: @4. Il limitatore è intervenuto in @5 blocchi. Valori non validi corretti: @6."
+; @1 = A ou B
+; original:  Deck @1: vazio.
+DiagDeckEmpty = " Deck @1: vuoto."
+; @1 = A ou B; @2 a @5 = porcentagens
+; original:  Deck @1: tocando, som da faixa @2, depois do Trim @3, volume vezes crossfader @4, para as caixas @5
+DiagDeckPlaying = " Deck @1: in riproduzione, suono della traccia @2, dopo il Trim @3, volume per crossfader @4, alle casse @5"
+; @1 = A ou B; @2 a @5 = porcentagens
+; original:  Deck @1: parado, som da faixa @2, depois do Trim @3, volume vezes crossfader @4, para as caixas @5
+DiagDeckStopped = " Deck @1: fermo, suono della traccia @2, dopo il Trim @3, volume per crossfader @4, alle casse @5"
+; @1 = efeitos ligados
+; original: , efeitos @1
+DiagEffects = ", effetti @1"
+; original: , loop ligado
+DiagLoopOn = ", loop attivo"
+; @1 = como a placa foi escolhida
+; original:  Escolha da placa: @1.
+DiagCardChoice = " Scelta della scheda: @1."
+; original:  Knob master da controladora em @1%, knob do fone em @2%.
+DiagKnobs = " Manopola master del controller al @1%, manopola delle cuffie al @2%."
+; @1 = quantos
+; original:  Atenção: @1 controles da controladora estão com mapeamento seu, na seção Mappers do Config.
+DiagUserMappings = " Attenzione: @1 comandi del controller hanno una tua mappatura, nella sezione Mappers delle Impostazioni."
+; @1 = hora e duração
+; original:  A tela ficou parada às @1. Detalhes em lentidao.txt.
+DiagScreenFrozen = " Lo schermo si è bloccato alle @1. Dettagli in lentidao.txt."
+; causa de pico; @1 = efeito
+; original: @1 ligado
+PeakEffectOn = "@1 attivo"
+; causa de pico; @1 = banda do EQ, @2 = número
+; original: @1 em +@2 dB
+PeakEqUp = "@1 a +@2 dB"
+; causa de pico
+; original: filtro em @1%
+PeakFilter = "filtro al @1%"
+; causa de pico
+; original: o backspin ligado
+PeakBackspin = "il backspin attivo"
+; causa de pico
+; original: o jog tocando o som (vinyl mode)
+PeakScrubbing = "il jog che suona (vinyl mode)"
+; causa de pico
+; original: um loop repetindo
+PeakLoop = "un loop che si ripete"
+; @1 = porcentagem, @2 = hora
+; original:  O pico de @1% foi às @2, sem efeitos nem EQ aumentado: o próprio arquivo é alto.
+PeakFileLoud = " Il picco del @1% è stato alle @2, senza effetti né EQ alzato: è il file stesso a essere alto."
+; @1 = porcentagem, @2 = hora, @3 = causas
+; original:  O pico de @1% foi às @2, com @3.
+PeakWith = " Il picco del @1% è stato alle @2, con @3."
+
+[Ajuda]
+; título da janela da Ajuda
+; original: Ajuda do CAF-DJ
+HelpWindowTitle = "Aiuto di CAF-DJ"
+
+[Idioma]
+; caixa de escolha do idioma
+; original: Idioma
+LanguageLabel = "Lingua"
+; primeira opção da caixa de idioma; @1 = idioma do Windows
+; original: Automático (idioma do Windows: @1)
+LanguageAuto = "Automatica (lingua di Windows: @1)"
+; dica da caixa de idioma
+; original: Os idiomas vêm da pasta lang, ao lado do CAF-DJ.exe, e de %APPDATA%\CAF-DJ\lang
+LanguageHint = "Le lingue provengono dalla cartella lang, accanto a CAF-DJ.exe, e da %APPDATA%\CAF-DJ\lang"
+; continua a fala da caixa de idioma
+; original: . O idioma muda na próxima vez que o CAF-DJ abrir.
+LanguageOnRestart = ". La lingua cambia la prossima volta che CAF-DJ si apre."
+; nome da seção do Config
+; original: Idiomas
+LanguagesSection = "Lingue"
+; texto da seção Idiomas; ^ = quebra de linha
+; original: O idioma escolhido vale na próxima vez que o CAF-DJ abrir.^O botão Traduzir o CAF-DJ abre o editor: frase por frase, com o original, onde ela aparece e o campo da tradução.^As traduções feitas aqui ficam em %APPDATA%\CAF-DJ\lang.
+LanguagesInfo = "La lingua scelta vale dalla prossima volta che CAF-DJ si apre.^Il pulsante Traduci CAF-DJ apre l'editor: frase per frase, con l'originale, dove compare e il campo della traduzione.^Le traduzioni fatte qui vengono salvate in %APPDATA%\CAF-DJ\lang."
+; botão que abre o editor de tradução
+; original: Traduzir o CAF-DJ
+TranslateButton = "Traduci CAF-DJ"
+; dica do botão
+; original: Abre o editor de tradução, frase por frase
+TranslateHint = "Apre l'editor di traduzione, frase per frase"
+
+[Editor]
+; título da janela
+; original: Editor de tradução
+EditorTitle = "Editor di traduzione"
+; caixa: o idioma que vai ser traduzido
+; original: Idioma
+EditorLanguage = "Lingua"
+; caixa: quais frases aparecem
+; original: Mostrar
+EditorFilter = "Mostra"
+; filtro: frases ainda sem tradução
+; original: Para traduzir
+EditorFilterTodo = "Da tradurre"
+; filtro: frases cujo original mudou depois da tradução
+; original: Para revisar
+EditorFilterReview = "Da rivedere"
+; filtro: todas as frases
+; original: Todas
+EditorFilterAll = "Tutte"
+; campo só de leitura com a frase original
+; original: Original (português do Brasil)
+EditorOriginal = "Originale (portoghese brasiliano)"
+; campo só de leitura com o contexto da frase
+; original: Onde aparece
+EditorContext = "Dove compare"
+; campo onde se escreve a tradução
+; original: Tradução
+EditorTranslation = "Traduzione"
+; dica do campo da tradução
+; original: Enter salva e vai para a próxima. Page Down: próxima sem salvar. Page Up: anterior. F9: ouvir
+EditorKeysHint = "Invio salva e passa alla successiva. Pagina giù: successiva senza salvare. Pagina su: precedente. F9: ascolta"
+; botão: frase anterior
+; original: Anterior
+EditorPrevious = "Precedente"
+; botão: próxima frase sem salvar
+; original: Próxima
+EditorNext = "Successiva"
+; botão: fala a tradução com valores de exemplo
+; original: Ouvir (F9)
+EditorListen = "Ascolta (F9)"
+; botão: salva a tradução e vai para a próxima
+; original: Salvar (Enter)
+EditorSave = "Salva (Invio)"
+; botão
+; original: Fechar
+EditorClose = "Chiudi"
+; última opção da caixa de idioma
+; original: Novo idioma...
+EditorNewLanguage = "Nuova lingua..."
+; campo, por exemplo Español ou English
+; original: Nome do idioma
+EditorNewName = "Nome della lingua"
+; campo, por exemplo es, en, pt-pt
+; original: Código
+EditorNewCode = "Codice"
+; dica do campo Código
+; original: O código vira o nome do arquivo: es, en, it, fr, pt-pt...
+EditorNewCodeHint = "Il codice diventa il nome del file: es, en, it, fr, pt-pt..."
+; botão
+; original: Criar idioma
+EditorCreate = "Crea lingua"
+; falado ao escolher Novo idioma
+; original: Novo idioma: escreva o nome e o código e aperte Criar idioma
+EditorNewLanguageHelp = "Nuova lingua: scrivi il nome e il codice e premi Crea lingua"
+; original: Escreva o nome e um código sem espaços, como es, en ou pt-pt
+EditorNewInvalid = "Scrivi il nome e un codice senza spazi, come es, en o pt-pt"
+; @1 = nome do idioma
+; original: Idioma @1 criado. Comece pela primeira frase
+EditorCreated = "Lingua @1 creata. Inizia dalla prima frase"
+; andamento; @1 = idioma, @2 e @3 = quantas frases
+; original: @1: faltam @2, revisar @3
+EditorProgress = "@1: ne mancano @2, da rivedere @3"
+; falado a cada frase; @3 = original, @4 = contexto, @5 = tradução atual
+; original: Frase @1 de @2. Original: @3. Onde aparece: @4. Tradução: @5
+EditorPhrase = "Frase @1 di @2. Originale: @3. Dove compare: @4. Traduzione: @5"
+; frase sem contexto
+; original: sem nota
+EditorNoContext = "nessuna nota"
+; frase ainda sem tradução
+; original: vazia
+EditorEmpty = "vuota"
+; nenhuma frase para traduzir
+; original: Tradução completa
+EditorComplete = "Traduzione completa"
+; original: Nada para revisar
+EditorNothingToReview = "Niente da rivedere"
+; original: Tradução vazia: nada foi salvo
+EditorEmptyNotSaved = "Traduzione vuota: non è stato salvato nulla"
+; original: Tire as aspas da tradução: o arquivo não aceita aspas
+EditorNoQuotes = "Togli le virgolette dalla traduzione: il file non accetta virgolette"
+; @1 = o marcador que falta, como @2
+; original: Falta o @1 na tradução. Ele é um valor que o CAF-DJ coloca na hora
+EditorMissingValue = "Manca @1 nella traduzione. È un valore che CAF-DJ inserisce sul momento"
+; @1 = o marcador a mais
+; original: O @1 não existe no original: tire da tradução
+EditorExtraValue = "@1 non esiste nell'originale: toglilo dalla traduzione"
+; original: Não consegui salvar o arquivo de idioma
+EditorSaveFailed = "Non sono riuscito a salvare il file della lingua"

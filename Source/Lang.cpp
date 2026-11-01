@@ -135,7 +135,7 @@ int File::missing() const
 bool File::needsReview (Txt t) const
 {
     const auto it = translations.find (entry (t).key);
-    return it != translations.end() && it->second.original.isNotEmpty() && it->second.original != portuguese (t);
+    return it != translations.end() && it->second.original.isNotEmpty() && it->second.original.trim() != portuguese (t).trim();   // espaco no comeco ou no fim nao conta
 }
 
 int File::toReview() const
@@ -252,7 +252,7 @@ juce::String write (const File& f, bool portugueseItself)
             out << "\n[" << section << "]\n";
         }
 
-        if (juce::String (e.context).isNotEmpty())
+        if (e.context != nullptr && e.context[0] != 0)
             out << "; " << juce::String::fromUTF8 (e.context) << "\n";
 
         if (portugueseItself)
@@ -271,7 +271,7 @@ juce::String write (const File& f, bool portugueseItself)
             continue;
         }
 
-        if (it->second.original.isNotEmpty() && it->second.original != pt)
+        if (it->second.original.isNotEmpty() && it->second.original.trim() != pt.trim())
             out << "; REVISAR. Antes: " << toFile (it->second.original) << "\n";
 
         out << "; original: " << toFile (pt) << "\n"

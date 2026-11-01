@@ -171,7 +171,33 @@ void DeckPanel::chooseFile()
             return;
         }
 
+        loadInBackground (file);
+    });
+}
+
+void DeckPanel::loadInBackground (const juce::File& file)
+{
+    if (engine.isPlaying())
+    {
+        announce (tr (Txt::PlayingCantLoad, name));
+        return;
+    }
+
+    if (DeckEngine::isWarm (file))
+    {
         loadFromLibrary (file);
+        return;
+    }
+
+    pendingLoad = file;
+    DeckEngine::warmUp (file, [safe = juce::Component::SafePointer<DeckPanel> (this), file]
+    {
+        // So carrega se o DJ nao pediu outra faixa nesse meio tempo.
+        if (safe != nullptr && safe->pendingLoad == file)
+        {
+            safe->pendingLoad = juce::File();
+            safe->loadFromLibrary (file);
+        }
     });
 }
 

@@ -1,5 +1,7 @@
+#include "SlowLog.h"
 #include "Lang.h"
 #include "Dialogs.h"
+#include "TranslationEditor.h"
 #include "Loudness.h"
 #include "Speech.h"
 #include "Theme.h"
@@ -885,9 +887,9 @@ void ConfigPanel::AboutPage::resized()
 }
 
 //==============================================================================
-ConfigPanel::AdvancedPage::AdvancedPage()
+ConfigPanel::LanguagePage::LanguagePage()
 {
-    setTitle (tr (Txt::Avancado));
+    setTitle (tr (Txt::LanguagesSection));
 
     // Idioma: o do Windows (automatico) ou um dos arquivos da pasta lang. Vale ao abrir o CAF-DJ de novo.
     {
@@ -922,6 +924,40 @@ ConfigPanel::AdvancedPage::AdvancedPage()
         };
         addAndMakeVisible (languageBox);
     }
+
+    translateButton.setButtonText (tr (Txt::TranslateButton));
+    translateButton.setHelpText (tr (Txt::TranslateHint));
+    translateButton.onClick = [this] { TranslationEditor::open (this); };
+    addAndMakeVisible (translateButton);
+
+    infoLabel.setText (tr (Txt::LanguagesInfo), juce::dontSendNotification);
+    infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
+    infoLabel.setJustificationType (juce::Justification::topLeft);
+    addAndMakeVisible (infoLabel);
+}
+
+void ConfigPanel::LanguagePage::paint (juce::Graphics& g)
+{
+    g.fillAll (Brasil::branco);
+}
+
+void ConfigPanel::LanguagePage::resized()
+{
+    auto r = getLocalBounds().reduced (20);
+    {
+        auto row = r.removeFromTop (40);
+        languageLabel.setBounds (row.removeFromLeft (90));
+        languageBox.setBounds (row.removeFromLeft (380));
+    }
+    r.removeFromTop (16);
+    translateButton.setBounds (r.removeFromTop (40).removeFromLeft (300));
+    r.removeFromTop (16);
+    infoLabel.setBounds (r.removeFromTop (140));
+}
+
+ConfigPanel::AdvancedPage::AdvancedPage()
+{
+    setTitle (tr (Txt::Avancado));
 
     playOnCreateBox.setButtonText (tr (Txt::PlayOnCreateBox));
     playOnCreateBox.setHelpText (tr (Txt::PlayOnCreateHint));
@@ -988,12 +1024,6 @@ void ConfigPanel::AdvancedPage::paint (juce::Graphics& g)
 void ConfigPanel::AdvancedPage::resized()
 {
     auto r = getLocalBounds().reduced (20);
-    {
-        auto row = r.removeFromTop (40);
-        languageLabel.setBounds (row.removeFromLeft (90));
-        languageBox.setBounds (row.removeFromLeft (360));
-    }
-    r.removeFromTop (12);
     playOnCreateBox.setBounds (r.removeFromTop (40));
     r.removeFromTop (4);
     loopMidiBox.setBounds (r.removeFromTop (54));
@@ -1235,29 +1265,39 @@ ConfigPanel::ConfigPanel (juce::AudioDeviceManager& deviceManager, const juce::F
     setFocusContainerType (FocusContainerType::keyboardFocusContainer);
 
     menu.setTitle (tr (Txt::SecoesConfig));
-    menu.setRowHeight (40);
+    menu.setRowHeight (34);     // 13 secoes cabem sem rolar
     menu.setColour (juce::ListBox::backgroundColourId, Brasil::azul);
     menu.setExplicitFocusOrder (1);
     addAndMakeVisible (menu);
 
-    // A ordem aqui tem que ser a mesma do enum Section.
-    auto* autoCafPanel = new AutoCafPanel (autoCafEngine, openAutoCafExplorer && startSection == autoCaf);
-    autoCafPanel->embedInConfig();
-    auto* audioPanel = new AudioSettingsPanel (deviceManager, audioSettingsFile);
-    audioPanel->embedInConfig();
+    // A ordem aqui tem que ser a mesma do enum Section. Cada secao so e montada ao ser aberta
+    // (a secao Audio, por exemplo, consulta as placas de som do Windows, o que demora).
+    const bool explorerNow = openAutoCafExplorer && startSection == autoCaf;
+    juce::AudioDeviceManager* dm = &deviceManager;
 
-    addSection (tr (Txt::LibraryName),           new LibraryPage());
-    addSection ("Auto-CAF",                 autoCafPanel);
-    addSection (tr (Txt::OpcoesAutoCaf),   new AutoCafPage());
-    addSection ("Sampler",                  new SamplerPage());
-    addSection (tr (Txt::EffectsLabel),              new EffectsPage());
-    addSection ("Controladora",             new ControllerPage());
-    addSection ("Mappers",                  new MappersPage());
-    addSection (tr (Txt::Aparencia),            new AppearancePage());
-    addSection (tr (Txt::ModeRecord),             new RecordingPage());
-    addSection (tr (Txt::Audio),                audioPanel);
-    addSection (tr (Txt::Avancado),             new AdvancedPage());
-    addSection ("Sobre",                    new AboutPage());
+    addSection (tr (Txt::LibraryName),    [] { return new LibraryPage(); });
+    addSection (tr (Txt::AutoCafTitle),   [&autoCafEngine, explorerNow]
+    {
+        auto* p = new AutoCafPanel (autoCafEngine, explorerNow);
+        p->embedInConfig();
+        return p;
+    });
+    addSection (tr (Txt::OpcoesAutoCaf),  [] { return new AutoCafPage(); });
+    addSection (tr (Txt::ModeSampler),    [] { return new SamplerPage(); });
+    addSection (tr (Txt::EffectsLabel),   [] { return new EffectsPage(); });
+    addSection (tr (Txt::Controladora),   [] { return new ControllerPage(); });
+    addSection (tr (Txt::Mappers),        [] { return new MappersPage(); });
+    addSection (tr (Txt::Aparencia),      [] { return new AppearancePage(); });
+    addSection (tr (Txt::ModeRecord),     [] { return new RecordingPage(); });
+    addSection (tr (Txt::Audio),          [dm, audioSettingsFile]
+    {
+        auto* p = new AudioSettingsPanel (*dm, audioSettingsFile);
+        p->embedInConfig();
+        return p;
+    });
+    addSection (tr (Txt::LanguagesSection), [] { return new LanguagePage(); });
+    addSection (tr (Txt::Avancado),       [] { return new AdvancedPage(); });
+    addSection (tr (Txt::Sobre),          [] { return new AboutPage(); });
 
     menu.updateContent();
 
@@ -1279,12 +1319,29 @@ ConfigPanel::ConfigPanel (juce::AudioDeviceManager& deviceManager, const juce::F
     setSize (900, 650);
 }
 
-void ConfigPanel::addSection (const juce::String& name, juce::Component* page)
+void ConfigPanel::addSection (const juce::String& name, std::function<juce::Component*()> makePage)
 {
     names.add (name);
-    pages.add (page);
-    page->setExplicitFocusOrder (2);   // depois do menu, antes do Aplicar
-    addChildComponent (page);
+    makers.push_back (std::move (makePage));
+    pages.emplace_back();
+}
+
+juce::Component* ConfigPanel::page (int index)
+{
+    if (! juce::isPositiveAndBelow (index, (int) pages.size()))
+        return nullptr;
+
+    if (pages[(size_t) index] == nullptr)
+    {
+        const SlowLog::Scope slow ("abrir a secao " + names[index] + " do Config");
+        pages[(size_t) index].reset (makers[(size_t) index]());
+        auto* p = pages[(size_t) index].get();
+        p->setExplicitFocusOrder (2);   // depois do menu, antes do Aplicar
+        addChildComponent (p);
+        p->setBounds (pageArea);
+    }
+
+    return pages[(size_t) index].get();
 }
 
 juce::String ConfigPanel::describeSection (int index) const
@@ -1300,8 +1357,11 @@ void ConfigPanel::showSection (int index, bool speak, bool focusControls)
     index = (index % names.size() + names.size()) % names.size();
     current = index;
 
-    for (int i = 0; i < pages.size(); ++i)
-        pages[i]->setVisible (i == index);
+    page (index);
+
+    for (size_t i = 0; i < pages.size(); ++i)
+        if (pages[i] != nullptr)
+            pages[i]->setVisible ((int) i == index);
 
     if (menu.getSelectedRow() != index)
     {
@@ -1335,7 +1395,7 @@ void ConfigPanel::focusFirst()
 
 void ConfigPanel::focusCurrentPage()
 {
-    auto* content = pages[current];
+    auto* content = page (current);
 
     if (auto* page = dynamic_cast<LibraryPage*> (content))
         page->focusFirst();
@@ -1357,6 +1417,8 @@ void ConfigPanel::focusCurrentPage()
         page7->focusFirst();
     else if (auto* page8 = dynamic_cast<AdvancedPage*> (content))
         page8->focusFirst();
+    else if (auto* page11 = dynamic_cast<LanguagePage*> (content))
+        page11->focusFirst();
     else if (auto* page9 = dynamic_cast<AutoCafPanel*> (content))
         page9->focusFirst();
     else if (auto* page10 = dynamic_cast<AudioSettingsPanel*> (content))
@@ -1430,7 +1492,10 @@ void ConfigPanel::resized()
     menu.setBounds (r.removeFromLeft (190));
     r.removeFromLeft (10);
 
-    for (auto* p : pages)
-        p->setBounds (r);
+    pageArea = r;
+
+    for (auto& p : pages)
+        if (p != nullptr)
+            p->setBounds (r);
 }
 }
