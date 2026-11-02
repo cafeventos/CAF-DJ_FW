@@ -760,8 +760,9 @@ RecordSaved = "Grabación guardada, @1"
 RecordStarted = "La grabación comenzó"
 
 [Controladora]
-; original: Controladora DDJ-FLX4 conectada
-FlxConnected = "Controladora DDJ-FLX4 conectada"
+; @1 = DDJ-FLX4 ou DDJ-400
+; original: Controladora @1 conectada
+FlxConnected = "Controladora @1 conectada"
 ; original: Controladora desconectada
 ControllerDisconnected = "Controladora desconectada"
 ; @1 = modelo da controladora
@@ -1791,8 +1792,8 @@ LoopMidiInfo = "loopMIDI crea puertos MIDI virtuales (usados, por ejemplo, con r
 ; original: Efeitos: Filtro LP, Eco, Reverb, Filtro HP, Flanger, Phaser e Loop Out. Equalizador: agudo, médio e grave.^Vale para o Deck A e para o Deck B. Espaço marca e desmarca.
 EffectsInfo = "Efectos: Filtro LP, Eco, Reverb, Filtro HP, Flanger, Phaser y Loop Out. Ecualizador: agudos, medios y graves.^Vale para el Deck A y el Deck B. Espacio marca y desmarca."
 ; seção Controladora
-; original: Controladoras prontas: Pioneer DDJ-FLX4, Numark Mixtrack Pro e Hercules DJ Console RMX 2.^Basta conectar o cabo. A fala acontece quando o controle para de se mexer.^Outra controladora, ou um botão que você quer trocar: seção Mappers.
-ControllerInfo = "Controladoras listas: Pioneer DDJ-FLX4, Numark Mixtrack Pro y Hercules DJ Console RMX 2.^Solo conecta el cable. La voz habla cuando el control deja de moverse.^Otra controladora, o un botón que quieras cambiar: sección Mappers."
+; original: Controladoras prontas: Pioneer DDJ-FLX4 e DDJ-400, Numark Mixtrack Pro e Hercules DJ Console RMX 2.^Basta conectar o cabo. A fala acontece quando o controle para de se mexer.^Outra controladora, ou um botão que você quer trocar: seção Mappers.
+ControllerInfo = "Controladoras listas: Pioneer DDJ-FLX4 y DDJ-400, Numark Mixtrack Pro y Hercules DJ Console RMX 2.^Solo conecta el cable. La voz habla cuando el control deja de moverse.^Otra controladora, o un botón que quieras cambiar: sección Mappers."
 ; seção Controladora; @1 = nome da controladora
 ; original: Conectada: @1
 ConnectedIs = "Conectada: @1"

@@ -760,8 +760,9 @@ RecordSaved = "Recording saved, @1"
 RecordStarted = "Recording started"
 
 [Controladora]
-; original: Controladora DDJ-FLX4 conectada
-FlxConnected = "DDJ-FLX4 controller connected"
+; @1 = DDJ-FLX4 ou DDJ-400
+; original: Controladora @1 conectada
+FlxConnected = "@1 controller connected"
 ; original: Controladora desconectada
 ControllerDisconnected = "Controller disconnected"
 ; @1 = modelo da controladora
@@ -1791,8 +1792,8 @@ LoopMidiInfo = "loopMIDI creates virtual MIDI ports (used, for example, with rek
 ; original: Efeitos: Filtro LP, Eco, Reverb, Filtro HP, Flanger, Phaser e Loop Out. Equalizador: agudo, médio e grave.^Vale para o Deck A e para o Deck B. Espaço marca e desmarca.
 EffectsInfo = "Effects: LP Filter, Echo, Reverb, HP Filter, Flanger, Phaser and Loop Out. Equalizer: high, mid and low.^Applies to Deck A and Deck B. Space checks and unchecks."
 ; seção Controladora
-; original: Controladoras prontas: Pioneer DDJ-FLX4, Numark Mixtrack Pro e Hercules DJ Console RMX 2.^Basta conectar o cabo. A fala acontece quando o controle para de se mexer.^Outra controladora, ou um botão que você quer trocar: seção Mappers.
-ControllerInfo = "Ready-made controllers: Pioneer DDJ-FLX4, Numark Mixtrack Pro and Hercules DJ Console RMX 2.^Just plug in the cable. Speech happens when the control stops moving.^Another controller, or a button you want to change: Mappers section."
+; original: Controladoras prontas: Pioneer DDJ-FLX4 e DDJ-400, Numark Mixtrack Pro e Hercules DJ Console RMX 2.^Basta conectar o cabo. A fala acontece quando o controle para de se mexer.^Outra controladora, ou um botão que você quer trocar: seção Mappers.
+ControllerInfo = "Ready-made controllers: Pioneer DDJ-FLX4 and DDJ-400, Numark Mixtrack Pro and Hercules DJ Console RMX 2.^Just plug in the cable. Speech happens when the control stops moving.^Another controller, or a button you want to change: Mappers section."
 ; seção Controladora; @1 = nome da controladora
 ; original: Conectada: @1
 ConnectedIs = "Connected: @1"

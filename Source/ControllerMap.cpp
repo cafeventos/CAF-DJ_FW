@@ -280,6 +280,9 @@ juce::String knownModel (const juce::String& name)
     if (n.contains ("ddj-flx4"))
         return "DDJ-FLX4";
 
+    if (n.contains ("ddj-400"))
+        return "DDJ-400";
+
     if (n.contains ("mixtrack") && n.contains ("pro") && ! n.contains ("fx") && ! n.contains ("3")
         && ! n.contains ("ii") && ! n.contains ("platinum"))
         return "Numark Mixtrack Pro";
@@ -288,6 +291,11 @@ juce::String knownModel (const juce::String& name)
         return "Hercules DJ Console RMX 2";
 
     return {};
+}
+
+bool isFlx4Family (const juce::String& name)
+{
+    return name.containsIgnoreCase ("DDJ-FLX4") || name.containsIgnoreCase ("DDJ-400");
 }
 
 std::vector<MapEntry> builtIn (const juce::String& name)

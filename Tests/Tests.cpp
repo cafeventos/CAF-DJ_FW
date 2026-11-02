@@ -340,6 +340,27 @@ public:
         hub.simulateMessage (flx, note (0x97, 0x63));     // Shift + Beat Jump (Beat Loop), pad 4: 2 segundos
         expect (rec.has ("autoloop 0 2.00"), "FLX4 Beat Loop: " + rec.text());
 
+        beginTest ("DDJ-400: usa o mapa da FLX4 (Play, jog no sentido certo)");
+        {
+            expectEquals (ControllerMap::knownModel ("DDJ-400"), juce::String ("DDJ-400"));
+            expect (ControllerMap::isFlx4Family ("DDJ-400") && ControllerMap::isFlx4Family ("2- DDJ-FLX4"));
+            expect (! ControllerMap::isFlx4Family ("DDJ-200") && ! ControllerMap::isFlx4Family ("MixTrack Pro"));
+
+            rec.calls.clear();
+            hub.simulateMessage ("DDJ-400", note (0x90, 0x0B));
+            expect (rec.has ("play 0"), "DDJ-400 Play: " + rec.text());
+
+            rec.calls.clear();
+            hub.simulateMessage ("DDJ-400", note (0xB0, 0x21, 0x41));     // jog do Deck A, lateral, sentido horario
+            hub.simulateMessage ("DDJ-400", note (0xB0, 0x21, 0x3F));     // anti-horario
+            expect (rec.calls.size() >= 2 && rec.calls[0].startsWith ("jog 0 ") && rec.calls[0].getTrailingIntValue() > 0
+                        && rec.calls[1].getTrailingIntValue() < 0,
+                    "horario adianta, anti-horario atrasa: " + rec.text());
+
+            hub.simulateMessage (flx, note (0x90, 0x0B, 0));        // volta a FLX4 para os testes seguintes
+            rec.calls.clear();
+        }
+
         beginTest ("DDJ-FLX4: pad do sampler, Shift + pad e soltar o pad chegam ao sampler");
         rec.calls.clear();
         hub.simulateMessage (flx, note (0x97, 0x32));     // pad 3, modo Sampler

@@ -219,6 +219,9 @@ MainComponent::MainComponent()
     AudioMemory::applyRouting (deviceManager);
     deviceManager.addChangeListener (this);
 
+    // As unidades de disco do Config (secao Biblioteca) ja vao sendo consultadas, fora da janela.
+    ConfigPanel::prepareDrives();
+
     // Logo depois do boot a placa USB pode ainda estar acordando: confere de novo daqui a pouco.
     juce::Timer::callAfterDelay (4000, [safe = juce::Component::SafePointer<MainComponent> (this)]
     {

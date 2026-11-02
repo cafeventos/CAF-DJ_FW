@@ -123,6 +123,9 @@ namespace cafdj
         juce::String describeSection (int index) const;
         /** Vai para a secao, como o DJ pelo menu (fala o nome e poe o foco nos controles). */
         void openSection (int index)     { showSection (index, true, true); }
+
+        /** Ja consulta as unidades de disco da secao Biblioteca (fora da janela), para o F3 abrir com a lista pronta. */
+        static void prepareDrives();
         int sectionCount() const                        { return names.size(); }
 
         void focusFirst();
@@ -139,6 +142,14 @@ namespace cafdj
             void focusFirst()   { folderBox.grabKeyboardFocus(); }
             void resized() override;
             void paint (juce::Graphics&) override;
+            /** Unidades de disco (C:\, D:\, pen drives...) com o nome de cada uma. Consultadas numa
+                thread propria: um leitor de cartao vazio, um DVD ou uma unidade de rede que nao
+                responde travava a janela ao abrir o Config. Enquanto a consulta nao volta, vale a
+                lista da ultima vez. */
+            struct Drive { juce::File root; juce::String text; };
+            static std::vector<Drive> knownDrives();
+            static void scanDrives (std::function<void()> done);
+
         private:
             void refresh();
             void folderChosen();

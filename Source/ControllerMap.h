@@ -72,6 +72,10 @@ namespace cafdj
         /** Nome amigavel se for uma controladora conhecida, ou vazio. */
         juce::String knownModel (const juce::String& deviceName);
 
+        /** Pioneer DDJ-FLX4 ou a irma mais velha, DDJ-400: mesmos codigos MIDI (o mapa da FLX4 no
+            Mixxx nasceu do mapa da DDJ-400), entao as duas usam o mapa proprio da FLX4. */
+        bool isFlx4Family (const juce::String& deviceName);
+
         /** Mapeamentos do usuario, guardados em %APPDATA%\CAF-DJ\mapeamentos.xml. */
         struct UserEntry { int status; int data1; juce::String actionId; };
         std::vector<UserEntry> userMap (const juce::String& deviceName);

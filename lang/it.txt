@@ -760,8 +760,9 @@ RecordSaved = "Registrazione salvata, @1"
 RecordStarted = "Registrazione iniziata"
 
 [Controladora]
-; original: Controladora DDJ-FLX4 conectada
-FlxConnected = "Controller DDJ-FLX4 collegato"
+; @1 = DDJ-FLX4 ou DDJ-400
+; original: Controladora @1 conectada
+FlxConnected = "Controller @1 collegato"
 ; original: Controladora desconectada
 ControllerDisconnected = "Controller scollegato"
 ; @1 = modelo da controladora
@@ -1791,8 +1792,8 @@ LoopMidiInfo = "loopMIDI crea porte MIDI virtuali (usate, per esempio, con rekor
 ; original: Efeitos: Filtro LP, Eco, Reverb, Filtro HP, Flanger, Phaser e Loop Out. Equalizador: agudo, médio e grave.^Vale para o Deck A e para o Deck B. Espaço marca e desmarca.
 EffectsInfo = "Effetti: Filtro LP, Eco, Riverbero, Filtro HP, Flanger, Phaser e Loop Out. Equalizzatore: alti, medi e bassi.^Vale per il Deck A e il Deck B. Spazio seleziona e deseleziona."
 ; seção Controladora
-; original: Controladoras prontas: Pioneer DDJ-FLX4, Numark Mixtrack Pro e Hercules DJ Console RMX 2.^Basta conectar o cabo. A fala acontece quando o controle para de se mexer.^Outra controladora, ou um botão que você quer trocar: seção Mappers.
-ControllerInfo = "Controller pronti: Pioneer DDJ-FLX4, Numark Mixtrack Pro e Hercules DJ Console RMX 2.^Basta collegare il cavo. La voce parla quando il controllo smette di muoversi.^Un altro controller, o un pulsante che vuoi cambiare: sezione Mappers."
+; original: Controladoras prontas: Pioneer DDJ-FLX4 e DDJ-400, Numark Mixtrack Pro e Hercules DJ Console RMX 2.^Basta conectar o cabo. A fala acontece quando o controle para de se mexer.^Outra controladora, ou um botão que você quer trocar: seção Mappers.
+ControllerInfo = "Controller pronti: Pioneer DDJ-FLX4 e DDJ-400, Numark Mixtrack Pro e Hercules DJ Console RMX 2.^Basta collegare il cavo. La voce parla quando il controllo smette di muoversi.^Un altro controller, o un pulsante che vuoi cambiare: sezione Mappers."
 ; seção Controladora; @1 = nome da controladora
 ; original: Conectada: @1
 ConnectedIs = "Collegato: @1"

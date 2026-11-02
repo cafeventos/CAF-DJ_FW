@@ -50,7 +50,7 @@ O QUE ESTA VERSÃO FAZ
 - Gravação do baile em WAV.
 - Ganho automático por faixa (todas as músicas no mesmo volume).
 - Mixagem automática (Auto-CAF).
-- Controladoras Pioneer DDJ-FLX4, Numark Mixtrack Pro e Hercules DJ Console
+- Controladoras Pioneer DDJ-FLX4 e DDJ-400, Numark Mixtrack Pro e Hercules DJ Console
   RMX 2 prontas, e qualquer outra pelo Mappers.
 - Fala pelo próprio NVDA (voz e linha braille), sem depender da voz do Windows.
 - Aviso falado quando faltam 30 segundos para a faixa acabar.
@@ -607,6 +607,17 @@ Novidades da 0.71:
   na pasta %APPDATA%\CAF-DJ. Mande esse arquivo junto do relato: ele mostra
   em que ponto do código cada parte do CAF-DJ estava parada. Ficam guardadas
   só as 3 fotos mais novas.
+- Config: a seção Biblioteca consultava cada unidade de disco do Windows
+  (C:, D:, DVD, leitor de cartão, unidade de rede...) ao abrir. Uma unidade
+  que não responde podia deixar a janela parada, ou travada de vez. Agora a
+  consulta acontece fora da janela, e o Config abre na hora; as unidades
+  entram na lista assim que respondem. (Provável causa do travamento ao
+  apertar F3.)
+- Pioneer DDJ-400: passa a usar o mapa pronto da DDJ-FLX4 (as duas mandam
+  os mesmos códigos MIDI): jogs no sentido certo, vinyl mode, Cue, pads,
+  efeitos e fala, como na FLX4. Quem já ensinou controles da DDJ-400 no
+  Mappers: entre no Mappers, escolha a DDJ-400 e use Apagar tudo, senão o
+  que foi ensinado continua valendo no lugar do mapa pronto.
 - Auto-CAF: depois de muitas faixas preparadas (mais de 400), a próxima faixa
   podia ficar sendo lida de novo sem parar. Corrigido.
 

@@ -99,7 +99,7 @@ void ControllerHub::scanDevices()
 
         for (auto& d : available)
         {
-            if (d.name.containsIgnoreCase ("DDJ-FLX4"))
+            if (ControllerMap::isFlx4Family (d.name))
                 continue;
 
             bool open = false;
@@ -142,7 +142,7 @@ void ControllerHub::scanDevices()
 
     for (auto& d : juce::MidiInput::getAvailableDevices())
     {
-        if (! d.name.containsIgnoreCase ("DDJ-FLX4"))
+        if (! ControllerMap::isFlx4Family (d.name))
             continue;
 
         input = juce::MidiInput::openDevice (d.identifier, this);
@@ -151,7 +151,7 @@ void ControllerHub::scanDevices()
             continue;
 
         for (auto& o : juce::MidiOutput::getAvailableDevices())
-            if (o.name.containsIgnoreCase ("DDJ-FLX4"))
+            if (ControllerMap::isFlx4Family (o.name))
                 output = juce::MidiOutput::openDevice (o.identifier);
 
         connectedDevice = d.name;
@@ -171,7 +171,7 @@ void ControllerHub::scanDevices()
         sendKeepAlive();
 
         if (! silentConnect)
-            announce (tr (Txt::FlxConnected), false);
+            announce (tr (Txt::FlxConnected, ControllerMap::knownModel (d.name)), false);
 
         if (act.controllerConnected)
             act.controllerConnected();
@@ -440,7 +440,7 @@ void ControllerHub::simulateMessage (const juce::String& deviceName, const juce:
 {
     OtherDevice* other = nullptr;
 
-    if (deviceName.containsIgnoreCase ("DDJ-FLX4"))
+    if (ControllerMap::isFlx4Family (deviceName))
     {
         if (connectedDevice != deviceName)
         {
@@ -1017,7 +1017,7 @@ juce::String ControllerHub::connectedName() const
     juce::StringArray names;
 
     if (connectedDevice.isNotEmpty())
-        names.add ("DDJ-FLX4");
+        names.add (connectedDevice.containsIgnoreCase ("DDJ-400") ? "DDJ-400" : "DDJ-FLX4");
 
     for (auto& o : others)
         names.add (o->model);
@@ -1060,7 +1060,7 @@ std::vector<MapEntry> ControllerHub::buildMap (const juce::String& deviceName)
             map.push_back (e);
     }
 
-    if (deviceName.containsIgnoreCase ("DDJ-FLX4"))
+    if (ControllerMap::isFlx4Family (deviceName))
         return map;
 
     // Depois o mapa pronto, sem os controles que o usuario tomou para si.
@@ -1686,7 +1686,7 @@ void ControllerHub::startLearning (const juce::String& deviceName, std::function
     learnCallback = std::move (callback);
 
     // Abre a entrada, se ainda nao estiver aberta.
-    if (! deviceName.containsIgnoreCase ("DDJ-FLX4"))
+    if (! ControllerMap::isFlx4Family (deviceName))
     {
         bool open = false;
 

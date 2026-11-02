@@ -273,7 +273,7 @@ TXT (Gravacao, RecordSaved,         "Gravação salva, @1",    "Alt+P; @1 = dura
 TXT (Gravacao, RecordStarted,       "Gravação começou",      "a gravação que esperava o Play começou")
 
 // ---- Controladora ----
-TXT (Controladora, FlxConnected,    "Controladora DDJ-FLX4 conectada", "")
+TXT (Controladora, FlxConnected,    "Controladora @1 conectada", "@1 = DDJ-FLX4 ou DDJ-400")
 TXT (Controladora, ControllerDisconnected, "Controladora desconectada", "")
 TXT (Controladora, ControllerConnectedName, "Controladora @1 conectada", "@1 = modelo da controladora")
 TXT (Controladora, ControllerDisconnectedName, "Controladora @1 desconectada", "@1 = modelo da controladora")
@@ -634,7 +634,7 @@ TXT (Janelas, CurrentFolderIs,        "Pasta atual: @1",       "@1 = pasta")
 TXT (Janelas, AboutText,              "CAF-DJ: Cadê a Faixa DJ? — Versão @1^^Idealizado por DJ Anderson Farias para aproximar mais pessoas cegas ou com baixa visão do universo da discotecagem. Sem abrir mão de ferramentas completas como o VirtualDJ, o CAF-DJ nasce como uma alternativa leve, acessível e intuitiva, desenvolvida para tornar o aprendizado e a prática da mixagem cada vez mais inclusivos.", "seção Sobre; @1 = versão. Cadê a Faixa DJ é o nome do programa: pode manter ou explicar entre parênteses")
 TXT (Janelas, LoopMidiInfo,           "O loopMIDI cria portas MIDI virtuais (usadas, por exemplo, com o rekordbox). Com ele aberto, algumas controladoras, como a Numark Mixtrack Pro, conectam mas não mandam nenhum comando.^Marcado: o CAF-DJ fecha o loopMIDI ao abrir e o abre de novo ao sair.", "seção Avançado")
 TXT (Janelas, EffectsInfo,            "Efeitos: Filtro LP, Eco, Reverb, Filtro HP, Flanger, Phaser e Loop Out. Equalizador: agudo, médio e grave.^Vale para o Deck A e para o Deck B. Espaço marca e desmarca.", "seção Efeitos")
-TXT (Janelas, ControllerInfo,         "Controladoras prontas: Pioneer DDJ-FLX4, Numark Mixtrack Pro e Hercules DJ Console RMX 2.^Basta conectar o cabo. A fala acontece quando o controle para de se mexer.^Outra controladora, ou um botão que você quer trocar: seção Mappers.", "seção Controladora")
+TXT (Janelas, ControllerInfo,         "Controladoras prontas: Pioneer DDJ-FLX4 e DDJ-400, Numark Mixtrack Pro e Hercules DJ Console RMX 2.^Basta conectar o cabo. A fala acontece quando o controle para de se mexer.^Outra controladora, ou um botão que você quer trocar: seção Mappers.", "seção Controladora")
 TXT (Janelas, ConnectedIs,            "Conectada: @1",         "seção Controladora; @1 = nome da controladora")
 TXT (Janelas, SectionOf,              "@1, @2 de @3",          "seção do Config; @1 = nome, @2 = posição, @3 = total")
 TXT (Janelas, MenuIs,                 "Menu: @1",              "menu de seções do Config; @1 = seção")

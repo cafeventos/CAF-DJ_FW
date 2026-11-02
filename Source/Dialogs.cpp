@@ -638,6 +638,88 @@ ConfigPanel::LibraryPage::LibraryPage()
     browseButton.setExplicitFocusOrder (2);
 
     refresh();
+
+    // As unidades chegam depois, sem segurar a janela.
+    juce::Component::SafePointer<LibraryPage> safe (this);
+    scanDrives ([safe] { if (safe != nullptr) safe->refresh(); });
+}
+
+namespace
+{
+    struct DriveCache
+    {
+        juce::CriticalSection lock;
+        std::vector<std::pair<juce::File, juce::String>> drives;     // unidade e o texto da lista
+        bool busy = false;
+        std::vector<std::function<void()>> waiting;
+    };
+
+    DriveCache& driveCache()
+    {
+        static DriveCache c;
+        return c;
+    }
+}
+
+void ConfigPanel::prepareDrives()
+{
+    LibraryPage::scanDrives ({});
+}
+
+std::vector<ConfigPanel::LibraryPage::Drive> ConfigPanel::LibraryPage::knownDrives()
+{
+    auto& c = driveCache();
+    const juce::ScopedLock sl (c.lock);
+    std::vector<Drive> out;
+
+    for (auto& [root, text] : c.drives)
+        out.push_back ({ root, text });
+
+    return out;
+}
+
+void ConfigPanel::LibraryPage::scanDrives (std::function<void()> done)
+{
+    auto& c = driveCache();
+    {
+        const juce::ScopedLock sl (c.lock);
+
+        if (done)
+            c.waiting.push_back (std::move (done));
+
+        if (c.busy)
+            return;     // uma consulta de cada vez (se uma unidade nao responder, so essa thread espera)
+
+        c.busy = true;
+    }
+
+    juce::Thread::launch ([]
+    {
+        std::vector<std::pair<juce::File, juce::String>> found;
+        juce::Array<juce::File> roots;
+        juce::File::findFileSystemRoots (roots);
+
+        for (auto& root : roots)
+        {
+            if (! root.isDirectory())
+                continue;       // DVD sem disco, leitor de cartao vazio
+
+            const auto label = root.getVolumeLabel();
+            found.push_back ({ root, root.getFullPathName() + (label.isNotEmpty() ? "  (" + label + ")" : juce::String()) });
+        }
+
+        std::vector<std::function<void()>> callbacks;
+        {
+            auto& cache = driveCache();
+            const juce::ScopedLock sl (cache.lock);
+            cache.drives = std::move (found);
+            cache.busy = false;
+            std::swap (callbacks, cache.waiting);
+        }
+
+        for (auto& cb : callbacks)
+            juce::MessageManager::callAsync (cb);
+    });
 }
 
 void ConfigPanel::LibraryPage::refresh()
@@ -661,15 +743,13 @@ void ConfigPanel::LibraryPage::refresh()
     add (juce::File::getSpecialLocation (juce::File::userMusicDirectory),
          tr (Txt::WindowsMusic, juce::File::getSpecialLocation (juce::File::userMusicDirectory).getFullPathName()));
 
-    // Unidades de disco: C:\, D:\, pen drives...
-    juce::Array<juce::File> roots;
-    juce::File::findFileSystemRoots (roots);
-
-    for (auto& root : roots)
-    {
-        auto label = root.getVolumeLabel();
-        add (root, root.getFullPathName() + (label.isNotEmpty() ? "  (" + label + ")" : juce::String()));
-    }
+    // Unidades de disco: C:\, D:\, pen drives... (consultadas fora da janela: veja scanDrives)
+    for (auto& d : knownDrives())
+        if (! folders.contains (d.root))
+        {
+            folders.add (d.root);
+            names.add (d.text);
+        }
 
     // Pasta escolhida pelo usuario que nao esta na lista
     add (current, current.getFullPathName());
