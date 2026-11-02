@@ -9,6 +9,7 @@
 #include "Platform.h"
 #include "Speech.h"
 #include "Lang.h"
+#include "Watchdog.h"
 
 namespace cafdj
 {
@@ -75,6 +76,10 @@ namespace cafdj
             juce::MessageManager::callAsync ([this]
             {
                 mainWindow = std::make_unique<MainWindow> (getApplicationName());
+
+                // Vigia: se a janela parar de responder de vez, anota e grava a foto do programa.
+                watchdog = std::make_unique<Watchdog>();
+                Watchdog::running.store (watchdog.get());
             });
         }
 
@@ -86,6 +91,8 @@ namespace cafdj
                 return;
             }
 
+            Watchdog::running.store (nullptr);
+            watchdog = nullptr;         // fechar o programa pode demorar: nao e travamento
             mainWindow = nullptr;
             HotCues::shutdown();
             Beats::shutdown();
@@ -130,6 +137,7 @@ namespace cafdj
 
     private:
         std::unique_ptr<MainWindow> mainWindow;
+        std::unique_ptr<Watchdog> watchdog;
         bool askingToQuit = false;
         bool secondCopy = false;
     };

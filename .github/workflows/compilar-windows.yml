@@ -83,6 +83,22 @@ jobs:
           name: CAF-DJ-for-Windows
           path: CAF-DJ_pronto/
 
+      - name: Separar os simbolos (para ler as fotos de travamento)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force 'simbolos' | Out-Null
+          $pdb = Get-ChildItem 'build' -Recurse -Filter 'CAF-DJ.pdb' | Select-Object -First 1
+          if ($pdb) { Copy-Item $pdb.FullName 'simbolos/'; Copy-Item 'build/CAFDJ_artefacts/Release/CAF-DJ.exe' 'simbolos/' }
+          else { Write-Output "::warning::CAF-DJ.pdb nao encontrado" }
+
+      - name: Guardar os simbolos (fora do zip do DJ)
+        uses: actions/upload-artifact@v4
+        with:
+          name: CAF-DJ-simbolos
+          path: simbolos/
+          if-no-files-found: ignore
+          retention-days: 21      # ocupa espaco da cota do GitHub: so os das ultimas semanas
+
       - name: Publicar versao (quando houver tag v*)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2

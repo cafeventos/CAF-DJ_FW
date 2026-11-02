@@ -37,6 +37,7 @@
 #include "Lang.h"
 #include "TranslationEditor.h"
 #include "NvdaInfo.h"
+#include "Watchdog.h"
 #include <set>
 
 using namespace cafdj;
@@ -1108,6 +1109,68 @@ public:
                 out.deleteFile();
                 juce::FileOutputStream os (out);
                 juce::PNGImageFormat().writeImageToStream (img, os);
+            }
+        }
+
+        beginTest ("Config em outro idioma (es, en, it): todas as secoes abrem, o leitor de tela le tudo, sem travar");
+        {
+            const auto langFolder = juce::File (__FILE__).getParentDirectory().getParentDirectory().getChildFile ("lang");
+
+            for (auto code : { "es", "en", "it" })
+            {
+                auto loaded = Lang::parse (Lang::readFile (langFolder.getChildFile (juce::String (code) + ".txt")));
+                Lang::use (&loaded);
+                const double start = juce::Time::getMillisecondCounterHiRes();
+                int components = 0;
+
+                for (int startSection = 0; startSection < 13; ++startSection)
+                {
+                    ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, (ConfigPanel::Section) startSection);
+                    config.setSize (900, 650);
+
+                    for (int s = 0; s < 13; ++s)
+                    {
+                        config.openSection (s);
+
+                        // Como o NVDA: titulo, valor e texto de cada controle da secao.
+                        std::function<void (juce::Component&)> visit = [&] (juce::Component& c)
+                        {
+                            ++components;
+
+                            if (auto* h = c.getAccessibilityHandler())
+                            {
+                                (void) h->getTitle();
+                                (void) h->getHelp();
+                                (void) h->getDescription();
+
+                                if (auto* v = h->getValueInterface())
+                                    (void) v->getCurrentValueAsString();
+
+                                if (auto* t = h->getTextInterface())
+                                    (void) t->getText ({ 0, t->getTotalNumCharacters() });
+                            }
+
+                            for (auto* child : c.getChildren())
+                                visit (*child);
+                        };
+                        visit (config);
+                    }
+
+                    if (auto foto = juce::SystemStats::getEnvironmentVariable ("CAFDJ_FOTO", {}); foto.isNotEmpty() && startSection < 13)
+                    {
+                        config.openSection (startSection);
+                        auto img = config.createComponentSnapshot (config.getLocalBounds(), true, 1.0f);
+                        juce::File out (foto + "/" + code + "_" + juce::String (startSection) + ".png");
+                        out.deleteFile();
+                        juce::FileOutputStream os (out);
+                        juce::PNGImageFormat().writeImageToStream (img, os);
+                    }
+                }
+
+                const double ms = juce::Time::getMillisecondCounterHiRes() - start;
+                logMessage (juce::String (code) + ": " + juce::String (components) + " controles lidos em " + juce::String (juce::roundToInt (ms)) + " ms");
+                expect (ms < 60000.0, juce::String (code) + " demorou demais");
+                Lang::use (nullptr);
             }
         }
 
@@ -2940,6 +3003,56 @@ public:
 };
 
 static NvdaInfoTests nvdaInfoTests;
+
+//==============================================================================
+// Vigia da janela: percebe a janela travada de vez e grava a foto do programa
+//==============================================================================
+class WatchdogTests : public juce::UnitTest
+{
+public:
+    WatchdogTests() : juce::UnitTest ("Vigia da janela", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        beginTest ("Janela parada: avisa uma vez por travamento; viva: nao avisa");
+        {
+            std::atomic<int> hangs { 0 };
+            Watchdog w (400, [&] (int ms) { hangs.fetch_add (1); expect (ms >= 400); });
+
+            auto waitFor = [&] (int count)
+            {
+                for (int i = 0; i < 100 && hangs.load() < count; ++i)
+                    juce::Thread::sleep (50);
+            };
+
+            waitFor (1);
+            expectEquals (hangs.load(), 1, "a janela nao deu sinal: travou");
+            juce::Thread::sleep (600);
+            expectEquals (hangs.load(), 1, "o mesmo travamento so e anotado uma vez");
+
+            for (int i = 0; i < 20; ++i)        // viva por 1 segundo
+            {
+                w.beat();
+                juce::Thread::sleep (50);
+            }
+
+            expectEquals (hangs.load(), 1, "janela viva: sem aviso");
+            waitFor (2);
+            expectEquals (hangs.load(), 2, "travou de novo: novo aviso");
+        }
+
+       #if JUCE_WINDOWS
+        beginTest ("Foto do programa (travou-*.dmp)");
+        {
+            auto dump = Watchdog::writeDump();
+            expect (dump.existsAsFile() && dump.getSize() > 1000, "a foto foi gravada");
+            dump.deleteFile();
+        }
+       #endif
+    }
+};
+
+static WatchdogTests watchdogTests;
 
 //==============================================================================
 // 15. Ganho automatico (LUFS) e o jog com a faixa parada (som arrastado, como no CAF-DJ Android)

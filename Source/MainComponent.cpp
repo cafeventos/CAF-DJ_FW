@@ -1,4 +1,5 @@
 #include "NvdaInfo.h"
+#include "Watchdog.h"
 #include "AudioFormats.h"
 #include "MainComponent.h"
 #include "KeyModes.h"
@@ -1238,6 +1239,8 @@ void MainComponent::checkPreferredCard()
 
 void MainComponent::timerCallback()
 {
+    Watchdog::beatIfRunning();      // o vigia da janela sabe que ela esta viva
+
     // A tela ficou parada? (o timer deveria chegar 16 vezes por segundo)
     {
         const double now = juce::Time::getMillisecondCounterHiRes();

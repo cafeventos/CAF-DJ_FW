@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(CAFDJ VERSION 0.70 LANGUAGES C CXX)   # versao do CAF-DJ (a mesma do LEIA-ME; aparece na secao Sobre)
+project(CAFDJ VERSION 0.71 LANGUAGES C CXX)   # versao do CAF-DJ (a mesma do LEIA-ME; aparece na secao Sobre)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -76,6 +76,7 @@ set(CAFDJ_SOURCES
     Source/Lang.cpp
     Source/TranslationEditor.cpp
     Source/NvdaInfo.cpp
+    Source/Watchdog.cpp
     Source/ScrubSource.cpp)
 
 target_sources(CAFDJ PRIVATE Source/Main.cpp ${CAFDJ_SOURCES})
@@ -92,6 +93,9 @@ target_compile_definitions(CAFDJ PRIVATE
 if(MSVC)
     # Os textos falados tem acentos: o codigo-fonte e lido como UTF-8.
     target_compile_options(CAFDJ PRIVATE /utf-8)
+    # Simbolos (CAF-DJ.pdb, fora do zip): traduzem a foto de um travamento (travou-*.dmp) em linhas do codigo.
+    target_compile_options(CAFDJ PRIVATE $<$<CONFIG:Release>:/Zi>)
+    target_link_options(CAFDJ PRIVATE $<$<CONFIG:Release>:/DEBUG /OPT:REF /OPT:ICF>)
 endif()
 
 target_link_libraries(CAFDJ

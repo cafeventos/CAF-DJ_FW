@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.70 - protótipo
+Versão 0.71 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -599,6 +599,16 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Novidades da 0.71:
+- Vigia da janela: se o CAF-DJ parar de responder por 8 segundos (o caso
+  em que só o Gerenciador de Tarefas fecha), ele anota no lentidao.txt e
+  grava uma "foto" do programa naquele instante: o arquivo travou-(data).dmp,
+  na pasta %APPDATA%\CAF-DJ. Mande esse arquivo junto do relato: ele mostra
+  em que ponto do código cada parte do CAF-DJ estava parada. Ficam guardadas
+  só as 3 fotos mais novas.
+- Auto-CAF: depois de muitas faixas preparadas (mais de 400), a próxima faixa
+  podia ficar sendo lida de novo sem parar. Corrigido.
 
 Novidades da 0.70:
 - Nova seção Idiomas no Config (entre Áudio e Avançado): a caixa do idioma

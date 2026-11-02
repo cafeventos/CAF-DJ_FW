@@ -121,6 +121,8 @@ namespace cafdj
 
         /** "Auto-CAF, 2 de 10" */
         juce::String describeSection (int index) const;
+        /** Vai para a secao, como o DJ pelo menu (fala o nome e poe o foco nos controles). */
+        void openSection (int index)     { showSection (index, true, true); }
         int sectionCount() const                        { return names.size(); }
 
         void focusFirst();

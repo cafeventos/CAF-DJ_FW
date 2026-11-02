@@ -266,11 +266,14 @@ void DeckEngine::warmUp (const juce::File& file, std::function<void()> done)
             const juce::ScopedLock sl (cache.lock);
             cache.busy.erase (key);
 
-            if (cache.audioStart.count (key) == 0)
-                cache.audioStart[key] = -1.0;
+            // Nao cresce sem fim; a faixa que acabou de ser preparada fica (senao o Auto-CAF
+            // pediria para prepara-la de novo a cada instante).
+            const double start = cache.audioStart.count (key) > 0 ? cache.audioStart[key] : -1.0;
 
-            if (cache.audioStart.size() > 400)     // nao cresce sem fim
+            if (cache.audioStart.size() > 400)
                 cache.audioStart.clear();
+
+            cache.audioStart[key] = start;
         }
 
         if (done)
