@@ -915,8 +915,8 @@ NoneAddedEmpty = "Ninguna pista agregada. La lista está vacía."
 ; original: Nenhuma faixa adicionada.
 NoneAdded = "Ninguna pista agregada."
 ; continua o aviso de faixas adicionadas com a lista tocando
-; original:  A fila já foi atualizada: as faixas tocam depois da atual, sem apertar mais nada.
-AddedToQueue = " La cola ya se actualizó: las pistas suenan después de la actual, sin pulsar nada más."
+; original:  Lista atualizada, novas tocam depois da atual.
+AddedToQueue = " Lista actualizada, las nuevas suenan después de la actual."
 ; @1 = total na lista
 ; original: 1 faixa adicionada. Total: @1.
 OneAdded = "1 pista agregada. Total: @1."

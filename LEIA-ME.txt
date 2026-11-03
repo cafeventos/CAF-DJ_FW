@@ -619,8 +619,8 @@ Novidades da 0.71:
   Mappers: entre no Mappers, escolha a DDJ-400 e use Apagar tudo, senão o
   que foi ensinado continua valendo no lugar do mapa pronto.
 - Auto-CAF: dá para adicionar faixas com a lista tocando, sem apertar mais
-  nada: elas entram na fila, depois da faixa atual (o CAF-DJ avisa "A fila
-  já foi atualizada"). E o Play depois do Stop não recomeça mais a lista nem
+  nada: elas entram na fila, depois da faixa atual (o CAF-DJ avisa "Lista
+  atualizada, novas tocam depois da atual"). E o Play depois do Stop não recomeça mais a lista nem
   corta a música: se a faixa da lista ainda está tocando, a automação só
   volta ("Auto-CAF de volta, sem recomeçar a lista"); se ela já parou, a
   lista segue da faixa seguinte. Do começo, só numa lista nova (Limpar lista)

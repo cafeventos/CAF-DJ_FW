@@ -329,7 +329,7 @@ TXT (AutoCaf, RowTrack,             "@1. @2",                "linha da lista; @1
 TXT (AutoCaf, ChooseTracksTitle,    "Auto-CAF: escolha as faixas", "título da janela do Explorer")
 TXT (AutoCaf, NoneAddedEmpty,       "Nenhuma faixa adicionada. A lista está vazia.", "")
 TXT (AutoCaf, NoneAdded,            "Nenhuma faixa adicionada.", "")
-TXT (AutoCaf, AddedToQueue, " A fila já foi atualizada: as faixas tocam depois da atual, sem apertar mais nada.", "continua o aviso de faixas adicionadas com a lista tocando")
+TXT (AutoCaf, AddedToQueue, " Lista atualizada, novas tocam depois da atual.", "continua o aviso de faixas adicionadas com a lista tocando")
 TXT (AutoCaf, OneAdded,             "1 faixa adicionada. Total: @1.", "@1 = total na lista")
 TXT (AutoCaf, ManyAdded,            "@1 faixas adicionadas. Total: @2.", "@1 = quantas, @2 = total na lista")
 TXT (AutoCaf, StopToRemove,         "Pare o Auto-CAF para remover faixas.", "")
