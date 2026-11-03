@@ -2541,6 +2541,15 @@ public:
             expect (change (flanger, dry) > 0.08f, "Flanger fraco: " + juce::String (change (flanger, dry), 3));
             expect (change (phaser, dry) > 0.08f, "Phaser fraco: " + juce::String (change (phaser, dry), 3));
             expect (change (flanger, phaser) > 0.08f, "Flanger e Phaser parecidos: " + juce::String (change (flanger, phaser), 3));
+
+            // Pedido do DJ: o Flanger nao pode abaixar o volume, e o Phaser nao pode ficar mais alto que a musica.
+            for (auto [name, wet] : { std::pair<const char*, const juce::AudioBuffer<float>*> { "Flanger", &flanger }, { "Phaser", &phaser } })
+            {
+                const float ratio = rms (*wet, 1.0, 3.0) / rms (dry, 1.0, 3.0);
+                const float db = juce::Decibels::gainToDecibels (ratio);
+                logMessage (juce::String (name) + ": volume " + juce::String (db, 1) + " dB em relacao a musica");
+                expect (std::abs (db) < 1.5f, juce::String (name) + ": volume diferente da musica (" + juce::String (db, 1) + " dB)");
+            }
         }
 
         juce::AudioFormatManager formats;

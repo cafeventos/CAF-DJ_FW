@@ -9,8 +9,10 @@ namespace
     constexpr double filterCutoffHz  = 400.0;    // Filtro LP: ponto final do corte
     constexpr double filterQ         = 1.1;
     constexpr double highPassHz      = 1500.0;
-    constexpr float  flangerLevel    = 0.6f;
-    constexpr float  phaserLevel     = 0.55f;   // Filtro HP: tira o grave e boa parte do medio-grave
+    // Flanger e Phaser: o volume do som com efeito e acertado sozinho para ficar igual ao da musica
+    // (antes, 0,6 e 0,55 fixos: o flanger abaixava o volume, e o phaser tinha picos acima da musica).
+    constexpr float  flangerLevel    = 1.0f;
+    constexpr float  phaserLevel     = 1.0f;
     constexpr float  echoFeedback    = 0.45f;
     constexpr float  echoLevel       = 0.55f;
     constexpr float  reverbLevel     = 0.32f;   // mais suave que antes (era 0.6)
@@ -264,10 +266,11 @@ void DeckEffects::prepareToPlay (int samplesPerBlockExpected, double newSampleRa
 
     // Phaser: varre de ~100 Hz a ~8 kHz com ressonancia alta: o som "gira", diferente do flanger.
     phaserFx.prepare (spec);
-    phaserFx.setRate (0.3f);
-    phaserFx.setDepth (1.0f);
-    phaserFx.setCentreFrequency (900.0f);
-    phaserFx.setFeedback (0.85f);
+    // Ressonancia mais baixa que antes (0,85): menos "metalico", mais perto do phaser de uma mesa.
+    phaserFx.setRate (0.25f);
+    phaserFx.setDepth (0.8f);
+    phaserFx.setCentreFrequency (1000.0f);
+    phaserFx.setFeedback (0.55f);
     phaserFx.setMix (0.5f);
 
     // Rampas para ligar, desligar e mudar o EQ sem estalos.
@@ -480,6 +483,7 @@ void DeckEffects::processModulation (Fx& fx, juce::SmoothedValue<float>& mix, Ef
         {
             fx.reset();
             wasModulating[which] = false;
+            modulationGain[which] = 1.0f;
         }
 
         return;
@@ -498,6 +502,33 @@ void DeckEffects::processModulation (Fx& fx, juce::SmoothedValue<float>& mix, Ef
         fx.process (juce::dsp::ProcessContextReplacing<float> (part));
     }
 
+    // Mesmo volume da musica: compara a energia do som original com a do som com efeito e acerta
+    // o ganho devagar (~150 ms), para nao "bombear". Limitado entre -6 e +8 dB.
+    {
+        double dry = 0.0, wet = 0.0;
+
+        for (int ch = 0; ch < 2; ++ch)
+        {
+            const auto* d = buffer.getReadPointer (juce::jmin (ch, channels - 1), start);
+            const auto* w = scratch.getReadPointer (ch);
+
+            for (int i = 0; i < n; ++i)
+            {
+                dry += (double) d[i] * d[i];
+                wet += (double) w[i] * w[i];
+            }
+        }
+
+        if (dry > 1.0e-7 * n && wet > 1.0e-9 * n)
+        {
+            const float target = juce::jlimit (0.5f, 2.5f, (float) std::sqrt (dry / wet));
+            const float alpha = 1.0f - std::exp (-(float) n / (0.15f * (float) sampleRate));
+            modulationGain[which] += (target - modulationGain[which]) * alpha;
+        }
+    }
+
+    const float gain = modulationGain[which] * level;
+
     for (int i = 0; i < n; ++i)
     {
         const float m = mix.getNextValue();
@@ -505,7 +536,7 @@ void DeckEffects::processModulation (Fx& fx, juce::SmoothedValue<float>& mix, Ef
         for (int ch = 0; ch < channels; ++ch)
         {
             auto* out = buffer.getWritePointer (ch, start);
-            out[i] = out[i] * (1.0f - m) + scratch.getSample (ch, i) * m * level;
+            out[i] = out[i] * (1.0f - m) + scratch.getSample (ch, i) * m * gain;
         }
     }
 }

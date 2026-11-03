@@ -619,6 +619,10 @@ Novidades da 0.72:
 - Registro do som travado (lentidao.txt): agora diz também o que rodava em
   segundo plano naquela hora (analisar o BPM, o tom ou o volume de uma
   faixa, preparar a próxima faixa do Auto-CAF).
+- Flanger e Phaser no mesmo volume da música: o CAF-DJ mede o som com efeito
+  e acerta o volume sozinho (antes o Flanger abaixava uns 2 dB e o Phaser
+  uns 6 dB, e no Phaser o "giro" ficava mais forte que a própria música).
+  O Phaser também ficou menos metálico, mais perto do phaser de uma mesa.
 - Saudação ao abrir em inglês, espanhol e italiano: Welcome DJ!, ¡Bienvenido
   DJ! e Benvenuto DJ!
 

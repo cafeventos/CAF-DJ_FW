@@ -134,6 +134,7 @@ namespace cafdj
         juce::dsp::Phaser<float> phaserFx;
         juce::SmoothedValue<float> flangerMix, phaserMix;
         bool wasModulating[numEffects] {};
+        float modulationGain[numEffects] { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };    // Flanger e Phaser: volume igual ao da musica
         int maxFxBlock = 1024;   // o Chorus e o Phaser processam no maximo isso de uma vez
         /** Passa o som por um efeito de modulacao e mistura com o original, com rampa (sem estalos). */
         template <typename Fx>
