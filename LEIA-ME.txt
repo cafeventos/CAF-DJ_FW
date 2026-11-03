@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.71 - protótipo
+Versão 0.72 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 
@@ -602,6 +602,26 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 O QUE TESTAR E CONTAR
 
+Novidades da 0.72:
+- Auto-CAF: dá para adicionar faixas com a lista tocando, sem apertar mais
+  nada: elas entram na fila, depois da faixa atual (o CAF-DJ avisa "Lista
+  atualizada, novas tocam depois da atual"). E o Play depois do Stop não recomeça mais a lista nem
+  corta a música: se a faixa da lista ainda está tocando, a automação só
+  volta ("Auto-CAF de volta, sem recomeçar a lista"); se ela já parou, a
+  lista segue da faixa seguinte. Do começo, só numa lista nova (Limpar lista)
+  ou que já acabou.
+- Numark Mixtrack Pro: o botão Scratch agora liga e desliga o vinyl mode
+  (como na própria mesa e no Mixxx), em vez de fazer um backspin; a luz dele
+  mostra se está ligado. E, no vinyl mode, o jog arrasta o som na velocidade
+  certa para esta mesa (antes andava mais de 3 vezes rápido demais, e o som
+  não parecia o de um vinil). No Mappers também dá para ensinar "Vinyl mode
+  liga e desliga" a um botão de qualquer controladora.
+- Registro do som travado (lentidao.txt): agora diz também o que rodava em
+  segundo plano naquela hora (analisar o BPM, o tom ou o volume de uma
+  faixa, preparar a próxima faixa do Auto-CAF).
+- Saudação ao abrir em inglês, espanhol e italiano: Welcome DJ!, ¡Bienvenido
+  DJ! e Benvenuto DJ!
+
 Novidades da 0.71:
 - Vigia da janela: se o CAF-DJ parar de responder por 8 segundos (o caso
   em que só o Gerenciador de Tarefas fecha), ele anota no lentidao.txt e
@@ -620,22 +640,6 @@ Novidades da 0.71:
   efeitos e fala, como na FLX4. Quem já ensinou controles da DDJ-400 no
   Mappers: entre no Mappers, escolha a DDJ-400 e use Apagar tudo, senão o
   que foi ensinado continua valendo no lugar do mapa pronto.
-- Auto-CAF: dá para adicionar faixas com a lista tocando, sem apertar mais
-  nada: elas entram na fila, depois da faixa atual (o CAF-DJ avisa "Lista
-  atualizada, novas tocam depois da atual"). E o Play depois do Stop não recomeça mais a lista nem
-  corta a música: se a faixa da lista ainda está tocando, a automação só
-  volta ("Auto-CAF de volta, sem recomeçar a lista"); se ela já parou, a
-  lista segue da faixa seguinte. Do começo, só numa lista nova (Limpar lista)
-  ou que já acabou.
-- Numark Mixtrack Pro: o botão Scratch agora liga e desliga o vinyl mode
-  (como na própria mesa e no Mixxx), em vez de fazer um backspin; a luz dele
-  mostra se está ligado. E, no vinyl mode, o jog arrasta o som na velocidade
-  certa para esta mesa (antes andava mais de 3 vezes rápido demais, e o som
-  não parecia o de um vinil). No Mappers também dá para ensinar "Vinyl mode
-  liga e desliga" a um botão de qualquer controladora.
-- Registro do som travado (lentidao.txt): agora diz também o que rodava em
-  segundo plano naquela hora (analisar o BPM, o tom ou o volume de uma
-  faixa, preparar a próxima faixa do Auto-CAF).
 - Auto-CAF: depois de muitas faixas preparadas (mais de 400), a próxima faixa
   podia ficar sendo lida de novo sem parar. Corrigido.
 
