@@ -274,6 +274,8 @@ TXT (Gravacao, RecordStarted,       "Gravação começou",      "a gravação qu
 
 // ---- Controladora ----
 TXT (Controladora, FlxConnected,    "Controladora @1 conectada", "@1 = DDJ-FLX4 ou DDJ-400")
+TXT (Controladora, VinylModeOn, "Vinyl mode On", "botão Scratch da Numark (ou o que o DJ ensinou no Mappers)")
+TXT (Controladora, VinylModeOff, "Vinyl mode Off", "botão Scratch da Numark (ou o que o DJ ensinou no Mappers)")
 TXT (Controladora, ControllerDisconnected, "Controladora desconectada", "")
 TXT (Controladora, ControllerConnectedName, "Controladora @1 conectada", "@1 = modelo da controladora")
 TXT (Controladora, ControllerDisconnectedName, "Controladora @1 desconectada", "@1 = modelo da controladora")
@@ -442,6 +444,7 @@ TXT (Mappers, MapSamplerpitchreset, "Sampler, tom original", "controladora, nome
 TXT (Mappers, MapSamplervolumedown, "Sampler, diminuir o volume", "controladora, nome da função no Mappers")
 TXT (Mappers, MapSamplervolumeup, "Sampler, aumentar o volume", "controladora, nome da função no Mappers")
 TXT (Mappers, MapEffectsoff, "Desligar todos os efeitos", "controladora, nome da função no Mappers")
+TXT (Mappers, MapVinylmode, "Vinyl mode liga e desliga", "controladora, nome da função no Mappers")
 TXT (Mappers, MidiControl, "controle @1, canal @2", "mensagem MIDI de knob ou fader; @1 = número, @2 = canal")
 TXT (Mappers, MidiNote, "nota @1, canal @2", "mensagem MIDI de botão; @1 = número, @2 = canal")
 
@@ -721,7 +724,7 @@ TXT (Ajuda, HelpControladoraDdjFlx418, "Em Config, seção Controladora: curva d
 TXT (Ajuda, HelpControladoraDdjFlx419, "Vinyl mode (ligado): com a faixa parada, o jog arrasta o som enquanto gira, para a frente ou para trás, como num CDJ, e para exatamente no ponto quando o jog para. Depois, o Cue marca ali. Play, Cue ou hot cue encerram o arraste na hora", "linha da Ajuda completa (F1 duas vezes)")
 TXT (Ajuda, HelpNumarkMixtrackProEHercul01, "NUMARK MIXTRACK PRO E HERCULES DJ CONSOLE RMX 2", "linha da Ajuda completa (F1 duas vezes)")
 TXT (Ajuda, HelpNumarkMixtrackProEHercul02, "Funcionam ao conectar o cabo: Play, Cue, Sync, fone, Load, faders, EQ, crossfader, jog, hot cues, loops, efeitos e biblioteca", "linha da Ajuda completa (F1 duas vezes)")
-TXT (Ajuda, HelpNumarkMixtrackProEHercul03, "Numark: Delete e depois o hot cue apaga; Scratch faz backspin; knobs do efeito: nível do Eco, tempo do Eco e Gain", "linha da Ajuda completa (F1 duas vezes)")
+TXT (Ajuda, HelpNumarkMixtrackProEHercul03, "Numark: Delete e depois o hot cue apaga; Scratch liga e desliga o vinyl mode (luz acesa = ligado); knobs do efeito: nível do Eco, tempo do Eco e Gain", "linha da Ajuda completa (F1 duas vezes)")
 TXT (Ajuda, HelpNumarkMixtrackProEHercul04, "Se o tempo acelerar para o lado errado: Config, seção Controladora, Inverter o fader de tempo", "linha da Ajuda completa (F1 duas vezes)")
 TXT (Ajuda, HelpNumarkMixtrackProEHercul05, "MAPPERS (Config, seção Mappers)", "linha da Ajuda completa (F1 duas vezes)")
 TXT (Ajuda, HelpNumarkMixtrackProEHercul06, "Escolha a controladora, ande pela lista de funções e aperte Enter ou Aprender. Mexa o controle da mesa: o CAF-DJ fala o que ficou ligado", "linha da Ajuda completa (F1 duas vezes)")

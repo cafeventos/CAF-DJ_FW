@@ -97,6 +97,7 @@ namespace
         button ("samplervolumedown",  tr (Txt::MapSamplervolumedown), Act::samplerVolume, 0, -1);
         button ("samplervolumeup",    tr (Txt::MapSamplervolumeup), Act::samplerVolume, 0, 1);
         button ("effectsoff",         tr (Txt::MapEffectsoff), Act::effectsOff, 0);
+        button ("vinylmode",          tr (Txt::MapVinylmode), Act::vinylMode, 0);
         return v;
     }
 
@@ -140,7 +141,7 @@ namespace
             m.push_back (e (N, c.load, Act::load, d));
             m.push_back (e (N, c.bendUp, Act::bendUp, d));
             m.push_back (e (N, c.bendDown, Act::bendDown, d));
-            m.push_back (e (N, c.scratch, Act::backspin, d));
+            m.push_back (e (N, c.scratch, Act::vinylMode, d));       // Scratch: vinyl mode (como no Mixxx), nao backspin
             m.push_back (e (N, c.keylock, Act::notAvailable, d, 1));
             m.push_back (e (N, c.fx, Act::effect, d, 1));
             m.push_back (e (C, c.vol, Act::volume, d, 0, Style::absolute));

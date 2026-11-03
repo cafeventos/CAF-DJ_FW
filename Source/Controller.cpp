@@ -9,7 +9,14 @@ namespace cafdj
 {
     /** Vinyl mode: quanto da faixa cada "dente" do jog anda. Um disco de 33 rpm da uma volta a cada 1,8 s. */
     constexpr double flx4SecondsPerTick = 1.8 / 720.0;     // DDJ-FLX4: 720 dentes por volta
-    constexpr double otherSecondsPerTick = 0.01;           // as outras (Numark, Hercules, Mappers): como antes
+    constexpr double otherSecondsPerTick = 0.01;           // as outras (Hercules, Mappers): como antes
+    constexpr double numarkSecondsPerTick = 1.8 / 600.0;   // Numark Mixtrack Pro: 600 dentes por volta (como no Mixxx)
+
+    /** Um disco de vinil a 33 rpm da uma volta em 1,8 s: cada dente do jog anda 1,8 s / dentes por volta. */
+    double jogTickFor (const juce::String& model)
+    {
+        return model == "Numark Mixtrack Pro" ? numarkSecondsPerTick : otherSecondsPerTick;
+    }
 
 namespace
 {
@@ -460,6 +467,7 @@ void ControllerHub::simulateMessage (const juce::String& deviceName, const juce:
             dev->name = deviceName;
             dev->model = ControllerMap::knownModel (deviceName).isNotEmpty() ? ControllerMap::knownModel (deviceName) : deviceName;
             dev->map = buildMap (deviceName);
+            dev->state.jogSecondsPerTick = jogTickFor (dev->model);
             dev->simulated = true;
             other = dev.get();
             others.push_back (std::move (dev));
@@ -1262,6 +1270,8 @@ void ControllerHub::openOther (const juce::MidiDeviceInfo& info)
     if (dev->model.isEmpty())
         dev->model = info.name;
 
+    dev->state.jogSecondsPerTick = jogTickFor (dev->model);
+
     dev->input = juce::MidiInput::openDevice (info.identifier, this);
 
     if (dev->input == nullptr)
@@ -1281,11 +1291,11 @@ void ControllerHub::openOther (const juce::MidiDeviceInfo& info)
 
     dev->map = buildMap (info.name);
 
-    // Luzes: 0 play, 1 cue (carregado e parado), 2 fone, 3 hot cue, 4 loop ligado, 5 modo apagar, 6 EQ cortado.
+    // Luzes: 0 play, 1 cue (carregado e parado), 2 fone, 3 hot cue, 4 loop ligado, 5 modo apagar, 6 EQ cortado, 7 vinyl mode.
     if (dev->model == "Numark Mixtrack Pro")
     {
         const int play[2] = { 0x3b, 0x42 }, cue[2] = { 0x33, 0x3c }, pfl[2] = { 0x65, 0x66 },
-                  hc[2] = { 0x5a, 0x5e }, loop[2] = { 0x53, 0x56 }, del[2] = { 0x59, 0x5d };
+                  hc[2] = { 0x5a, 0x5e }, loop[2] = { 0x53, 0x56 }, del[2] = { 0x59, 0x5d }, scratch[2] = { 0x48, 0x50 };
 
         for (int d = 0; d < 2; ++d)
         {
@@ -1300,6 +1310,7 @@ void ControllerHub::openOther (const juce::MidiDeviceInfo& info)
                 dev->lights.push_back ({ 0x90, loop[d] + i, 0x64, 4, d, 0 });
 
             dev->lights.push_back ({ 0x90, del[d], 0x64, 5, d, 0 });
+            dev->lights.push_back ({ 0x90, scratch[d], 0x64, 7, d, 0 });     // Scratch aceso = vinyl mode ligado
         }
 
         // Comeca com tudo apagado.
@@ -1380,6 +1391,7 @@ bool ControllerHub::lightState (int what, int deck, int param, const DeviceState
         case 4: return act.isLoopActive && act.isLoopActive (deck);
         case 5: return st.deleteMode[deck];
         case 6: return st.killed[deck][param];
+        case 7: return Settings::vinylMode();
         default: return false;
     }
 }
@@ -1473,6 +1485,11 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             case Act::cuePlay:      if (act.cuePlay) act.cuePlay (d); break;
             case Act::toStart:      if (act.toStart) act.toStart (d); break;
             case Act::backspin:     if (act.backspin) act.backspin (d); break;
+            case Act::vinylMode:
+                // Botao Scratch da Numark: liga e desliga o vinyl mode (vale para os dois decks).
+                Settings::setVinylMode (! Settings::vinylMode());
+                announce (tr (Settings::vinylMode() ? Txt::VinylModeOn : Txt::VinylModeOff));
+                break;
             case Act::load:         if (act.load) act.load (d); break;
             case Act::pfl:          if (act.toggleHeadphoneCue) announce (act.toggleHeadphoneCue (d)); break;
 
@@ -1592,7 +1609,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
         switch (e.act)
         {
             case Act::jog:
-                if (act.jog) act.jog (d, delta, otherSecondsPerTick);
+                if (act.jog) act.jog (d, delta, st.jogSecondsPerTick);
                 if (act.isPlaying && ! act.isPlaying (d) && act.positionText && Settings::speakJogPosition())
                     sayAlways ("jog" + L, act.positionText (d));
                 break;

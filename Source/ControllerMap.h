@@ -21,7 +21,8 @@ namespace cafdj
         crossfader, headMix, masterVolume, phonesVolume,
         browse, browseEnter, browseUp, sample, effectsOff,
         samplerPage, samplerPitch, samplerVolume,       // param: direcao (-1 ou +1; tom 0 = original)
-        tap, sync, metronome, bpmHalf, bpmDouble, gridNudge, smartFader, tempoReset, unload, reanalyse, cloneDeck,   // gridNudge: param -1 (mais cedo) ou +1 (mais tarde)
+        tap, sync, metronome, bpmHalf, bpmDouble, gridNudge, smartFader, tempoReset, unload, reanalyse, cloneDeck,
+        vinylMode,      // liga e desliga o vinyl mode (botao Scratch da Numark)   // gridNudge: param -1 (mais cedo) ou +1 (mais tarde)
         notAvailable
     };
 

@@ -158,6 +158,7 @@ namespace
         juce::String volumeText = "Volume A 100";
         bool playing = false;       // o que isPlaying responde (fader start)
 
+        double jogTick = 0.0;
         void add (const juce::String& s)    { calls.add (s); }
         bool has (const juce::String& s) const { return calls.contains (s); }
         juce::String text() const           { return "[" + calls.joinIntoString (" | ") + "]"; }
@@ -183,7 +184,7 @@ namespace
             a.autoLoop     = [r] (int d, double s)       { r->add ("autoloop " + juce::String (d) + " " + juce::String (s, 2)); };
             a.beatJump     = [r] (int d, double s)       { r->add ("jump " + juce::String (d) + " " + juce::String (s, 2)); };
             a.hotCue       = [r] (int d, int p, bool e)  { r->add ("hotcue " + juce::String (d) + " " + juce::String (p) + (e ? " apagar" : "")); };
-            a.jog          = [r] (int d, int delta, double) { r->add ("jog " + juce::String (d) + " " + juce::String (delta)); };
+            a.jog          = [r] (int d, int delta, double tick) { r->add ("jog " + juce::String (d) + " " + juce::String (delta)); r->jogTick = tick; };
             a.toggleHeadphoneCue = [r] (int d)           { r->add ("fone " + juce::String (d)); return juce::String(); };
             a.setVolume    = [r] (int d, double v)       { r->add ("volume " + juce::String (d) + " " + juce::String (v, 2)); return r->volumeText; };
             a.setTempo     = [r] (int d, double p)       { r->add ("tempo " + juce::String (d) + " " + juce::String (p, 1)); return juce::String ("Tempo"); };
@@ -313,6 +314,23 @@ public:
         hub.simulateMessage (numark, note (0xB0, 0x0a, 0));      // crossfader da Numark e ao contrario
         expect (rec.calls == juce::StringArray ({ "play 0", "play 1", "cue 0", "cuesolto 0", "volume 0 1.00", "crossfader 1.00" }),
                 "Numark fez: " + rec.text());
+
+        beginTest ("Numark: Scratch liga e desliga o vinyl mode (nao faz backspin); jog de 600 dentes por volta");
+        {
+            const bool before = Settings::vinylMode();
+            rec.calls.clear();
+            hub.simulateMessage (numark, note (0x90, 0x48));
+            expect (Settings::vinylMode() != before, "Scratch do Deck A trocou o vinyl mode");
+            hub.simulateMessage (numark, note (0x90, 0x50));
+            expect (Settings::vinylMode() == before, "Scratch do Deck B trocou de volta");
+            expect (! rec.text().contains ("backspin"), "Scratch nao faz mais backspin: " + rec.text());
+
+            hub.simulateMessage (numark, note (0xB0, 0x19, 1));
+            expectWithinAbsoluteError (rec.jogTick, 1.8 / 600.0, 1.0e-9);
+            hub.simulateMessage (rmx, note (0xB0, 0x30, 1));
+            Settings::setVinylMode (before);
+            rec.calls.clear();
+        }
 
         beginTest ("Hercules RMX 2: Play dos dois decks");
         rec.calls.clear();

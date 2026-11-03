@@ -418,9 +418,11 @@ Numark Mixtrack Pro:
 - Botões + e - de pitch: empurram ou seguram o andamento.
 - Hot cues 1, 2 e 3; Delete e depois o hot cue apaga ("Pad A1 vazio").
 - Loop In, Loop Out e Reloop; botão de loop manual faz um loop de 2 segundos.
-- Botão Scratch: backspin. Botão de efeito: Eco. Knobs do efeito: nível do
+- Botão Scratch: liga e desliga o vinyl mode (vale para os dois decks; a luz
+  do Scratch acesa = ligado). Botão de efeito: Eco. Knobs do efeito: nível do
   Eco, tempo do Eco e Gain (Trim).
-- Jog: igual ao da FLX4.
+- Jog: igual ao da FLX4; no vinyl mode, com a faixa parada, arrasta o som na
+  velocidade de um vinil (600 dentes por volta, como no Mixxx).
 Hercules DJ Console RMX 2:
 - Play, Cue, fone, Load, setas de voltar e avançar, início da faixa.
 - Faders de volume, crossfader, tempo, master e mix do fone; Gain (Trim),
@@ -625,6 +627,12 @@ Novidades da 0.71:
   volta ("Auto-CAF de volta, sem recomeçar a lista"); se ela já parou, a
   lista segue da faixa seguinte. Do começo, só numa lista nova (Limpar lista)
   ou que já acabou.
+- Numark Mixtrack Pro: o botão Scratch agora liga e desliga o vinyl mode
+  (como na própria mesa e no Mixxx), em vez de fazer um backspin; a luz dele
+  mostra se está ligado. E, no vinyl mode, o jog arrasta o som na velocidade
+  certa para esta mesa (antes andava mais de 3 vezes rápido demais, e o som
+  não parecia o de um vinil). No Mappers também dá para ensinar "Vinyl mode
+  liga e desliga" a um botão de qualquer controladora.
 - Registro do som travado (lentidao.txt): agora diz também o que rodava em
   segundo plano naquela hora (analisar o BPM, o tom ou o volume de uma
   faixa, preparar a próxima faixa do Auto-CAF).

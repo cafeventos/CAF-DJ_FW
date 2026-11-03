@@ -763,6 +763,12 @@ RecordStarted = "La grabación comenzó"
 ; @1 = DDJ-FLX4 ou DDJ-400
 ; original: Controladora @1 conectada
 FlxConnected = "Controladora @1 conectada"
+; botão Scratch da Numark (ou o que o DJ ensinou no Mappers)
+; original: Vinyl mode On
+VinylModeOn = "Vinyl mode On"
+; botão Scratch da Numark (ou o que o DJ ensinou no Mappers)
+; original: Vinyl mode Off
+VinylModeOff = "Vinyl mode Off"
 ; original: Controladora desconectada
 ControllerDisconnected = "Controladora desconectada"
 ; @1 = modelo da controladora
@@ -1236,6 +1242,9 @@ MapSamplervolumeup = "Sampler, subir el volumen"
 ; controladora, nome da função no Mappers
 ; original: Desligar todos os efeitos
 MapEffectsoff = "Apagar todos los efectos"
+; controladora, nome da função no Mappers
+; original: Vinyl mode liga e desliga
+MapVinylmode = "Vinyl mode activar y desactivar"
 ; mensagem MIDI de knob ou fader; @1 = número, @2 = canal
 ; original: controle @1, canal @2
 MidiControl = "control @1, canal @2"
@@ -2049,8 +2058,8 @@ HelpNumarkMixtrackProEHercul01 = "NUMARK MIXTRACK PRO Y HERCULES DJ CONSOLE RMX 
 ; original: Funcionam ao conectar o cabo: Play, Cue, Sync, fone, Load, faders, EQ, crossfader, jog, hot cues, loops, efeitos e biblioteca
 HelpNumarkMixtrackProEHercul02 = "Funcionan al conectar el cable: Play, Cue, Sync, auriculares, Load, faders, EQ, crossfader, jog, hot cues, loops, efectos y biblioteca"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: Numark: Delete e depois o hot cue apaga; Scratch faz backspin; knobs do efeito: nível do Eco, tempo do Eco e Gain
-HelpNumarkMixtrackProEHercul03 = "Numark: Delete y después el hot cue lo borra; Scratch hace backspin; perillas del efecto: nivel del Eco, tiempo del Eco y Gain"
+; original: Numark: Delete e depois o hot cue apaga; Scratch liga e desliga o vinyl mode (luz acesa = ligado); knobs do efeito: nível do Eco, tempo do Eco e Gain
+HelpNumarkMixtrackProEHercul03 = "Numark: Delete y después el hot cue lo borra; Scratch activa y desactiva el vinyl mode (luz encendida = activo); perillas del efecto: nivel del Eco, tiempo del Eco y Gain"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: Se o tempo acelerar para o lado errado: Config, seção Controladora, Inverter o fader de tempo
 HelpNumarkMixtrackProEHercul04 = "Si el tempo acelera hacia el lado equivocado: Config, sección Controladora, Invertir el sentido del fader de tempo"

@@ -763,6 +763,12 @@ RecordStarted = "Recording started"
 ; @1 = DDJ-FLX4 ou DDJ-400
 ; original: Controladora @1 conectada
 FlxConnected = "@1 controller connected"
+; botão Scratch da Numark (ou o que o DJ ensinou no Mappers)
+; original: Vinyl mode On
+VinylModeOn = "Vinyl mode On"
+; botão Scratch da Numark (ou o que o DJ ensinou no Mappers)
+; original: Vinyl mode Off
+VinylModeOff = "Vinyl mode Off"
 ; original: Controladora desconectada
 ControllerDisconnected = "Controller disconnected"
 ; @1 = modelo da controladora
@@ -1236,6 +1242,9 @@ MapSamplervolumeup = "Sampler, volume up"
 ; controladora, nome da função no Mappers
 ; original: Desligar todos os efeitos
 MapEffectsoff = "Turn all effects off"
+; controladora, nome da função no Mappers
+; original: Vinyl mode liga e desliga
+MapVinylmode = "Vinyl mode on and off"
 ; mensagem MIDI de knob ou fader; @1 = número, @2 = canal
 ; original: controle @1, canal @2
 MidiControl = "control @1, channel @2"
@@ -2049,8 +2058,8 @@ HelpNumarkMixtrackProEHercul01 = "NUMARK MIXTRACK PRO AND HERCULES DJ CONSOLE RM
 ; original: Funcionam ao conectar o cabo: Play, Cue, Sync, fone, Load, faders, EQ, crossfader, jog, hot cues, loops, efeitos e biblioteca
 HelpNumarkMixtrackProEHercul02 = "They work as soon as you plug in the cable: Play, Cue, Sync, headphones, Load, faders, EQ, crossfader, jog, hot cues, loops, effects and library"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: Numark: Delete e depois o hot cue apaga; Scratch faz backspin; knobs do efeito: nível do Eco, tempo do Eco e Gain
-HelpNumarkMixtrackProEHercul03 = "Numark: Delete and then the hot cue deletes it; Scratch does a backspin; effect knobs: Echo level, Echo time and Gain"
+; original: Numark: Delete e depois o hot cue apaga; Scratch liga e desliga o vinyl mode (luz acesa = ligado); knobs do efeito: nível do Eco, tempo do Eco e Gain
+HelpNumarkMixtrackProEHercul03 = "Numark: Delete and then the hot cue deletes it; Scratch turns vinyl mode on and off (light on = on); effect knobs: Echo level, Echo time and Gain"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: Se o tempo acelerar para o lado errado: Config, seção Controladora, Inverter o fader de tempo
 HelpNumarkMixtrackProEHercul04 = "If the tempo speeds up in the wrong direction: Settings, Controller section, Reverse the tempo fader direction"
