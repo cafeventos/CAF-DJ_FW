@@ -1,4 +1,5 @@
 #include "AudioFormats.h"
+#include "SlowLog.h"
 #include "Beats.h"
 #include "Settings.h"
 #include "BPMDetect.h"
@@ -174,6 +175,7 @@ void analyse (const juce::File& track, double knownBpm, std::function<void (Trac
 {
     pool().addJob ([track, knownBpm, done]
     {
+        const SlowLog::Background working ("analisar o BPM de " + track.getFileName());
         auto result = analyseNow (track, knownBpm);
         juce::MessageManager::callAsync ([done, result] { if (done) done (result); });
     });

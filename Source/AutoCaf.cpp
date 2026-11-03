@@ -111,6 +111,26 @@ void AutoCaf::start()
         return;
     }
 
+    // Play depois do Stop, com a faixa da lista ainda tocando: a automacao so continua de onde
+    // estava, sem cortar a musica e sem recomecar a lista (as faixas adicionadas entram na fila).
+    for (int d = 0; d < 2; ++d)
+    {
+        if (resumeFrom > 0 && juce::isPositiveAndBelow (current, playlist.size())
+            && engine (d).isPlaying() && engine (d).getFile() == playlist[current])
+        {
+            running = true;
+            fading = false;
+            a.automixing = b.automixing = true;
+            active = d;
+            preloaded = -1;
+            resumeFrom = -1;
+            listChanged();
+            prepareNext();
+            announce (tr (Txt::AutoCafResumed, nowPlaying));
+            return;
+        }
+    }
+
     // Comeca no deck que estiver livre (de preferencia o A).
     const int target = ! ea.isPlaying() ? 0 : (! eb.isPlaying() ? 1 : -1);
 
@@ -120,13 +140,17 @@ void AutoCaf::start()
         return;
     }
 
-    if (shuffle)
+    // Depois do Stop, o Play segue da proxima faixa da lista; do comeco so numa lista nova ou que ja acabou.
+    const bool continuing = juce::isPositiveAndBelow (resumeFrom, playlist.size());
+
+    if (shuffle && ! continuing)
         shufflePlaylist ({});
 
     listChanged();
 
     // Procura a primeira faixa que abre de verdade.
-    int first = 0;
+    int first = continuing ? resumeFrom : 0;
+    resumeFrom = -1;
 
     while (first < playlist.size() && ! panel (target).loadFile (playlist[first]))
         ++first;
@@ -165,6 +189,10 @@ void AutoCaf::start()
 
 void AutoCaf::stop (bool speak)
 {
+    // Guarda o lugar: o proximo Play continua dali.
+    if (running)
+        resumeFrom = juce::jmax (1, current + 1);
+
     running = false;
     fading = false;
     preloaded = -1;
@@ -289,6 +317,7 @@ void AutoCaf::update()
     if (preloaded < 0 && current + 1 >= playlist.size() && finished)
     {
         stop (false);
+        resumeFrom = -1;        // a lista acabou: o proximo Play comeca do inicio
         announce (tr (Txt::AutoCafFinished), false);
     }
 }

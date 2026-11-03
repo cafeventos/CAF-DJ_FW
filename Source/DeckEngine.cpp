@@ -1,4 +1,5 @@
 #include "DeckEngine.h"
+#include "SlowLog.h"
 #include <map>
 #include <set>
 #include "Tags.h"
@@ -255,6 +256,7 @@ void DeckEngine::warmUp (const juce::File& file, std::function<void()> done)
 
     warmPool().addJob ([file, key, done]
     {
+        const SlowLog::Background working ("preparar a faixa " + file.getFileName());
         juce::AudioFormatManager formats;
         registerAudioFormats (formats);
         // findAudioStart abre o arquivo (o MP3 e lido inteiro para achar a duracao) e guarda o inicio do som.

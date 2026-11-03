@@ -64,6 +64,8 @@ namespace cafdj
 
         /** Pede o calculo das duracoes (chamado quando a lista muda). */
         void listChanged()                  { durations.request (playlist); }
+        /** Lista limpa: o proximo Play comeca do inicio. */
+        void forgetPosition()               { resumeFrom = -1; current = 0; nowPlaying.clear(); }
 
     private:
         DeckPanel& panel (int d)            { return d == 0 ? a : b; }
@@ -89,6 +91,7 @@ namespace cafdj
         int active = 0;                     // deck que esta no ar (0 = A, 1 = B)
         int current = 0;                    // faixa no ar
         int preloaded = -1;                 // faixa ja carregada no outro deck
+        int resumeFrom = -1;                // depois do Stop: o Play continua daqui (-1 = do comeco)
         double fadeStartMs = 0.0, fadeSeconds = 8.0;
         juce::String nowPlaying;
     };

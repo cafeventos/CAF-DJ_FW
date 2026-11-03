@@ -832,6 +832,9 @@ AutoCafBothPlaying = "Both decks are playing. Pause one of them for Auto-CAF to 
 AutoCafNoneOpened = "No track in the list could be opened."
 ; original: Auto-CAF parado. A música continua: os decks são seus.
 AutoCafStopped = "Auto-CAF stopped. The music goes on: the decks are yours."
+; @1 = nome da faixa tocando; Play depois do Stop
+; original: Auto-CAF de volta, sem recomeçar a lista. No ar: @1
+AutoCafResumed = "Auto-CAF back on, without restarting the list. On air: @1"
 ; original: Auto-CAF terminou a lista.
 AutoCafFinished = "Auto-CAF finished the list."
 ; Shift+F4; @1 = nome da faixa
@@ -911,6 +914,9 @@ ChooseTracksTitle = "Auto-CAF: choose the tracks"
 NoneAddedEmpty = "No track added. The list is empty."
 ; original: Nenhuma faixa adicionada.
 NoneAdded = "No track added."
+; continua o aviso de faixas adicionadas com a lista tocando
+; original:  A fila já foi atualizada: as faixas tocam depois da atual, sem apertar mais nada.
+AddedToQueue = " The queue is already updated: the tracks play after the current one, with nothing else to press."
 ; @1 = total na lista
 ; original: 1 faixa adicionada. Total: @1.
 OneAdded = "1 track added. Total: @1."

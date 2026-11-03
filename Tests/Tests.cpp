@@ -38,6 +38,7 @@
 #include "TranslationEditor.h"
 #include "NvdaInfo.h"
 #include "Watchdog.h"
+#include "SlowLog.h"
 #include <set>
 
 using namespace cafdj;
@@ -1691,6 +1692,57 @@ public:
             kept.getSiblingFile ("antigo.wav").deleteFile();
             kept.moveFileTo (shortFile);
         }
+
+        beginTest ("Auto-CAF: Stop e Play continuam a lista, sem cortar a musica nem recomecar");
+        {
+            juce::AudioFormatManager formats;
+            registerAudioFormats (formats);
+            juce::TimeSliceThread thread ("auto-caf continua");
+            DeckEngine a (formats, thread), b (formats, thread);
+            const DeckKeys keys { "Q", "W", "Ctrl+L", "modo BPM" };
+            DeckPanel deckA ("A", a, keys, Palette::deckA()), deckB ("B", b, keys, Palette::deckB());
+            AudioMeter meter;
+            MixerPanel mixer (a, b, meter);
+            AutoCaf autoCaf (deckA, deckB, a, b, mixer);
+            autoCaf.shuffle = false;
+
+            for (int i = 0; i < 3; ++i)
+                autoCaf.playlist.add (writeTone ("lista" + juce::String (i) + ".wav", 5.0));
+
+            autoCaf.created = true;
+            autoCaf.start();
+            expect (autoCaf.isRunning() && a.isPlaying() && a.getFile() == autoCaf.playlist[0], "comecou pela primeira");
+
+            autoCaf.stop();
+            expect (a.isPlaying(), "o Stop nao para a musica");
+
+            autoCaf.playlist.add (writeTone ("lista_nova.wav", 5.0));     // faixa adicionada com a lista parada
+            spoken().clear();
+            autoCaf.start();
+            expect (autoCaf.isRunning(), "o Play voltou");
+            expect (a.isPlaying() && a.getFile() == autoCaf.playlist[0] && autoCaf.currentTrack() == 0,
+                    "a musica no ar continua, sem recomecar a lista");
+            expect (spokenText().contains ("lista0"), "fala que voltou e o que esta no ar: " + spokenText());
+
+            // Stop, o DJ para a musica e depois aperta Play: segue da proxima faixa, nao da primeira.
+            autoCaf.stop();
+            a.stop();
+            autoCaf.start();
+            const auto* playing = a.isPlaying() ? &a : (b.isPlaying() ? &b : nullptr);
+            expect (playing != nullptr && playing->getFile() == autoCaf.playlist[1], "seguiu da faixa 2");
+
+            // Lista limpa: comeca do inicio.
+            autoCaf.stop();
+            a.stop();
+            b.stop();
+            autoCaf.forgetPosition();
+            autoCaf.start();
+            expect ((a.isPlaying() && a.getFile() == autoCaf.playlist[0]) || (b.isPlaying() && b.getFile() == autoCaf.playlist[0]),
+                    "lista nova comeca do inicio");
+            autoCaf.stop (false);
+            a.stop();
+            b.stop();
+        }
     }
 };
 
@@ -3060,6 +3112,16 @@ public:
             expectEquals (hangs.load(), 1, "janela viva: sem aviso");
             waitFor (2);
             expectEquals (hangs.load(), 2, "travou de novo: novo aviso");
+        }
+
+        beginTest ("Som travado: o registro diz o que rodava em segundo plano");
+        {
+            {
+                const SlowLog::Background job ("analisar o BPM de teste.mp3");
+                expect (SlowLog::backgroundAround().contains ("analisar o BPM de teste.mp3"), "em andamento");
+            }
+            expect (SlowLog::backgroundAround().contains ("analisar o BPM de teste.mp3"), "acabou agora: ainda conta");
+            expect (! SlowLog::backgroundAround (-1.0).contains ("teste.mp3"), "fora da janela: nao conta");
         }
 
        #if JUCE_WINDOWS

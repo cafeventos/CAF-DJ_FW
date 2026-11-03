@@ -618,6 +618,16 @@ Novidades da 0.71:
   efeitos e fala, como na FLX4. Quem já ensinou controles da DDJ-400 no
   Mappers: entre no Mappers, escolha a DDJ-400 e use Apagar tudo, senão o
   que foi ensinado continua valendo no lugar do mapa pronto.
+- Auto-CAF: dá para adicionar faixas com a lista tocando, sem apertar mais
+  nada: elas entram na fila, depois da faixa atual (o CAF-DJ avisa "A fila
+  já foi atualizada"). E o Play depois do Stop não recomeça mais a lista nem
+  corta a música: se a faixa da lista ainda está tocando, a automação só
+  volta ("Auto-CAF de volta, sem recomeçar a lista"); se ela já parou, a
+  lista segue da faixa seguinte. Do começo, só numa lista nova (Limpar lista)
+  ou que já acabou.
+- Registro do som travado (lentidao.txt): agora diz também o que rodava em
+  segundo plano naquela hora (analisar o BPM, o tom ou o volume de uma
+  faixa, preparar a próxima faixa do Auto-CAF).
 - Auto-CAF: depois de muitas faixas preparadas (mais de 400), a próxima faixa
   podia ficar sendo lida de novo sem parar. Corrigido.
 

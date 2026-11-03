@@ -1,4 +1,5 @@
 #include "KeyDetect.h"
+#include "SlowLog.h"
 #include "AudioFormats.h"
 #include "Settings.h"
 
@@ -156,6 +157,7 @@ void analyse (const juce::File& track, std::function<void (juce::String)> done)
 {
     pool().addJob ([track, done]
     {
+        const SlowLog::Background working ("detectar o tom de " + track.getFileName());
         const auto key = analyseNow (track);
 
         if (key.isNotEmpty())

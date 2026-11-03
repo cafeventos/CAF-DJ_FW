@@ -56,6 +56,61 @@ namespace cafdj
             f.appendText (line, false, false, nullptr);
         }
 
+        /** Trabalhos em segundo plano (analise de BPM, tom, volume, preparar a proxima faixa), para o
+            registro do som travado dizer o que estava rodando naquela hora. */
+        struct BackgroundJob { juce::String what; double start = 0.0, end = -1.0; };
+
+        inline juce::CriticalSection& backgroundLock()     { static juce::CriticalSection c; return c; }
+        inline std::vector<BackgroundJob>& backgroundJobs() { static std::vector<BackgroundJob> v; return v; }
+
+        /** Marca um trabalho em segundo plano enquanto existir (use dentro da thread do trabalho). */
+        struct Background
+        {
+            explicit Background (const juce::String& what)
+            {
+                const juce::ScopedLock sl (backgroundLock());
+                auto& jobs = backgroundJobs();
+                const double now = juce::Time::getMillisecondCounterHiRes();
+
+                // So os recentes ficam guardados.
+                jobs.erase (std::remove_if (jobs.begin(), jobs.end(), [now] (const BackgroundJob& j)
+                                            { return j.end >= 0.0 && now - j.end > 10000.0; }),
+                            jobs.end());
+                id = ++counter();
+                jobs.push_back ({ what, now, -1.0 });
+                index = jobs.size() - 1;
+                jobs.back().what << "#" << juce::String (id);
+            }
+
+            ~Background()
+            {
+                const juce::ScopedLock sl (backgroundLock());
+                const auto tag = "#" + juce::String (id);
+
+                for (auto& j : backgroundJobs())
+                    if (j.end < 0.0 && j.what.endsWith (tag))
+                        j.end = juce::Time::getMillisecondCounterHiRes();
+            }
+
+            static int& counter()     { static int c = 0; return c; }
+            int id = 0;
+            size_t index = 0;
+        };
+
+        /** O que rodava em segundo plano nos ultimos windowMs ("" = nada). */
+        inline juce::String backgroundAround (double windowMs = 3000.0)
+        {
+            const juce::ScopedLock sl (backgroundLock());
+            const double now = juce::Time::getMillisecondCounterHiRes();
+            juce::StringArray names;
+
+            for (auto& j : backgroundJobs())
+                if (j.end < 0.0 || now - j.end <= windowMs)
+                    names.addIfNotAlreadyThere (j.what.upToLastOccurrenceOf ("#", false, false));
+
+            return names.joinIntoString ("; ");
+        }
+
         /** Mede uma operacao; se passar de limitMs, anota. */
         struct Scope
         {

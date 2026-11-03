@@ -1261,7 +1261,11 @@ void MainComponent::timerCallback()
 
     // O som travou (um bloco de audio levou 200 ms ou mais): fica no lentidao.txt, junto da tela parada.
     if (const double stall = audioStallMs.exchange (0.0); stall > 0.0)
-        SlowLog::write ("som travado (um bloco de audio demorou)", stall);
+        {
+        const auto background = SlowLog::backgroundAround();
+        SlowLog::write ("som travado (um bloco de audio demorou)"
+                            + (background.isNotEmpty() ? "; em segundo plano: " + background : juce::String()), stall);
+    }
 
     // Transicao do DJ: a outra faixa passou a ser a que mais se ouve (e ficou assim por 1,5 s).
     // O DJ avatar comemora.

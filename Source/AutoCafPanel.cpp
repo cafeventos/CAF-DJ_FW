@@ -265,8 +265,9 @@ void AutoCafPanel::addTracks()
             return;
         }
 
-        announce (added == 1 ? tr (Txt::OneAdded, safe->ac.playlist.size())
-                             : tr (Txt::ManyAdded, added, safe->ac.playlist.size()));
+        announce ((added == 1 ? tr (Txt::OneAdded, safe->ac.playlist.size())
+                              : tr (Txt::ManyAdded, added, safe->ac.playlist.size()))
+                  + (safe->ac.isRunning() ? tr (Txt::AddedToQueue) : juce::String()));
 
         // O foco volta ao Adicionar: e comum adicionar faixas de varias pastas, uma de cada vez.
         safe->addButton.grabKeyboardFocus();
@@ -402,6 +403,7 @@ void AutoCafPanel::clearList()
 
     ac.playlist.clear();
     ac.created = false;
+    ac.forgetPosition();
     updateUi();
     announce (tr (Txt::ListCleared));
 }
