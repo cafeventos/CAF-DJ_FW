@@ -604,7 +604,7 @@ ConfigButton = "Config"
 ConfigButtonHint = "Configuración: Biblioteca, Auto-CAF, Sampler, Efectos, Controladora, Mappers, Apariencia, Grabación, Audio, Idiomas, Avanzado y Acerca de. Atajo: F3"
 ; saudação falada ao abrir o CAF-DJ
 ; original: Pista aberta!
-Welcome = "¡Pista abierta!"
+Welcome = "¡Bienvenido DJ!"
 ; continua a saudação; @1 = nome da controladora
 ; original:  @1 conectada.
 WelcomeController = " @1 conectada."
