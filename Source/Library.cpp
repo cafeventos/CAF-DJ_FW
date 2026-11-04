@@ -530,6 +530,10 @@ juce::String LibraryBrowser::enter()
     if (! opening)
         return tr (Txt::LibClosed, name);
 
+    // A caixa do Config (numero de itens) vale tambem para as subpastas.
+    if (! Settings::speakFolderCount())
+        return tr (Txt::LibRow, name, tr (Txt::LibStateOpen));
+
     const int count = subfoldersOf (rows[(size_t) folderPos].dir).size();
     return count == 1 ? tr (Txt::LibOpenedOne, name) : tr (Txt::LibOpenedMany, name, count);
 }

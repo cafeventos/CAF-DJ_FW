@@ -629,6 +629,10 @@ Versão de teste 0.73-teste2:
 - Com a Biblioteca aberta, as teclas que ela não usa vão para a janela
   principal: Q e P dão o Play, W e O o Cue, A e L falam o BPM, F11 troca o
   modo... sem precisar fechar a Biblioteca. Esc fecha a Biblioteca.
+- A caixa "Informar o número de itens ao entrar numa pasta" (Config, seção
+  Controladora) vale para os dois painéis: desmarcada, o CAF-DJ não conta as
+  faixas ("Faixas. Calvin Harris - Summer") nem as subpastas ("Electronic,
+  aberta").
 - O vigia de travamento agora percebe também o computador lento demais (antes
   ele achava que era o computador dormindo e não anotava).
 

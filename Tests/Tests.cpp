@@ -1395,6 +1395,10 @@ public:
             // A caixa "numero de itens" do Config vale para o painel de faixas.
             Settings::setSpeakFolderCount (false);
             expectEquals (again.goToPane (LibraryBrowser::tracks), juce::String ("Faixas. Ice MC - Think About the Way"));
+            again.goToPane (LibraryBrowser::folders);
+            again.up();                                     // Electronic
+            expectEquals (again.enter(), juce::String ("Electronic, fechada"));
+            expectEquals (again.enter(), juce::String ("Electronic, aberta"), "sem contar as subpastas");
             Settings::setSpeakFolderCount (true);
 
             beginTest ("Biblioteca: Ctrl+F nas pastas busca em tudo; nas faixas, so na pasta; Esc limpa");
