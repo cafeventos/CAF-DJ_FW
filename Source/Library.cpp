@@ -141,6 +141,10 @@ namespace LibraryIndex
 
                 if (entry.isDirectory())
                 {
+                    // A pasta Samples (os sons do sampler) fica fora da busca de faixas.
+                    if (depth == 0 && f.getFileName().equalsIgnoreCase ("Samples"))
+                        continue;
+
                     if (depth < maxDepth && ! f.isSymbolicLink() && ! skipFolder (f))
                         pending.push_back ({ f, depth + 1 });
                 }

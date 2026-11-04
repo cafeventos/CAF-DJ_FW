@@ -1443,6 +1443,8 @@ public:
                 loopRoot.getChildFile ("A/B/faixa.wav").replaceWithText ("x");
                 loopRoot.getChildFile ("$RECYCLE.BIN").createDirectory();
                 loopRoot.getChildFile ("$RECYCLE.BIN/apagada.wav").replaceWithText ("x");
+                loopRoot.getChildFile ("Samples").createDirectory();
+                loopRoot.getChildFile ("Samples/buzina.wav").replaceWithText ("x");
                 // Atalho de pasta que aponta para cima (como uma juncao do Windows): antes, a leitura girava sem fim.
                 loopRoot.createSymbolicLink (loopRoot.getChildFile ("A/B/volta"), true);
 
