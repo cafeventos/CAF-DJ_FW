@@ -1305,28 +1305,132 @@ public:
                 expect (found.contains (juce::String::fromUTF8 (name)), juce::String::fromUTF8 (name) + " nao encontrado: " + found.joinIntoString (", "));
         }
 
-        beginTest ("Ao entrar numa pasta, o numero de itens so com a caixa marcada");
+        beginTest ("Biblioteca em dois paineis: arvore de pastas (Enter abre e fecha), setas trocam de painel");
         {
-            auto music = testRoot().getChildFile ("musica");
-            auto folder = music.getChildFile ("atuais2024");
-            folder.createDirectory();
+            // musica/Electronic/C e /I (com faixas), musica/Flashback (sem subpastas), uma faixa na raiz.
+            auto music = testRoot().getChildFile ("biblioteca2");
+            music.deleteRecursively();
+            auto electronic = music.getChildFile ("Electronic");
+            auto c = electronic.getChildFile ("C"), i = electronic.getChildFile ("I");
+            auto flash = music.getChildFile ("Flashback");
 
-            for (auto name : { "a.wav", "b.wav", "c.wav" })
-                folder.getChildFile (name).replaceWithText ("x");
+            for (auto d : { c, i, flash })
+                d.createDirectory();
+
+            c.getChildFile ("Calvin Harris - Summer.wav").replaceWithText ("x");
+            c.getChildFile ("Corona - Rhythm of the Night.wav").replaceWithText ("x");
+            i.getChildFile ("Ice MC - Think About the Way.wav").replaceWithText ("x");
+            flash.getChildFile ("Vanilla Ice - Ice Ice Baby.wav").replaceWithText ("x");
+            flash.getChildFile (juce::String::fromUTF8 ("Beyoncé - Halo.mp3")).replaceWithText ("x");
+            flash.getChildFile ("leia.txt").replaceWithText ("nao e musica");
+            music.getChildFile ("Raiz.wav").replaceWithText ("x");
 
             Settings::setMusicFolder (music);
+            Settings::setLibraryOpenFolders ({});
+            Settings::setLibraryFolder ({});
+            Settings::setSpeakFolderCount (true);
 
-            for (bool on : { true, false })
+            LibraryBrowser lib;
+            expectEquals (lib.folderCount(), 3, "raiz, Electronic e Flashback (fechadas)");
+            expect (lib.pane() == LibraryBrowser::folders);
+            expectEquals (lib.trackCount(), 1, "na raiz, so a Raiz.wav");
+
+            // Desce ate Electronic: fala o nome, o estado e o nivel (so quando muda).
+            auto said = lib.move (1);
+            expect (said.startsWith ("Electronic, fechada") && said.contains (juce::String::fromUTF8 ("nível 1")), "falou: " + said);
+            said = lib.move (1);
+            expectEquals (said, juce::String ("Flashback"), "pasta sem subpastas, mesmo nivel: so o nome");
+            lib.move (-1);
+
+            // Enter abre: as subpastas aparecem logo abaixo, um nivel para dentro.
+            said = lib.enter();
+            expectEquals (said, juce::String ("Electronic, aberta, 2 subpastas"));
+            expectEquals (lib.folderCount(), 5);
+            expect (lib.folderRow (2).dir == c && lib.folderRow (2).level == 2, "C logo abaixo, nivel 2");
+            expect (Settings::libraryOpenFolders().contains (electronic.getFullPathName()), "lembra que esta aberta");
+
+            said = lib.move (1);
+            expect (said.startsWith ("C") && said.contains (juce::String::fromUTF8 ("nível 2")), "falou: " + said);
+            expectEquals (lib.trackCount(), 2, "as faixas acompanham a pasta escolhida");
+            said = lib.enter();
+            expect (said.contains ("subpastas"), "C nao tem subpastas: " + said);
+
+            // Seta para a direita: painel de faixas.
+            said = lib.goToPane (LibraryBrowser::tracks);
+            expectEquals (said, juce::String ("Faixas, 2. Calvin Harris - Summer"));
+            expect (lib.selectedTrack() == c.getChildFile ("Calvin Harris - Summer.wav"), "a faixa escolhida");
+            expectEquals (lib.move (1), juce::String ("Corona - Rhythm of the Night"));
+
+            // Shift + BROWSE (ou Backspace nas faixas) volta para as pastas; no painel de pastas, nao ha faixa para carregar.
+            said = lib.switchPane();
+            expect (said.startsWith ("Pastas. C"), "falou: " + said);
+            expect (lib.selectedTrack() == juce::File(), "nas pastas, o Load avisa em vez de carregar");
+
+            // Backspace nas pastas: vai para a pasta de cima. Enter fecha.
+            said = lib.up();
+            expect (said.startsWith ("Electronic, aberta"), "falou: " + said);
+            expectEquals (lib.enter(), juce::String ("Electronic, fechada"));
+            expectEquals (lib.folderCount(), 3);
+
+            // Abrindo de novo, a arvore volta como estava (pastas abertas e a pasta escolhida).
+            lib.enter();
+            lib.move (2);       // I
+            lib.goToPane (LibraryBrowser::folders);
+            LibraryBrowser again;
+            expectEquals (again.folderCount(), 5, "Electronic continua aberta");
+            expect (again.folder() == i, "volta na pasta I");
+
+            if (auto foto = juce::SystemStats::getEnvironmentVariable ("CAFDJ_FOTO", {}); foto.isNotEmpty())
             {
-                Settings::setSpeakFolderCount (on);
-                LibraryBrowser library;
-                library.setIndex (0);
-                const auto said = library.enter();
-                expect (said.contains ("3 itens") == on, "caixa " + juce::String (on ? "marcada" : "desmarcada") + ": " + said);
-                expect (said.startsWith ("atuais2024") && said.contains ("a"), "falou: " + said);
+                LibraryBrowser shown;
+                LibraryPanel panel (shown, [] (int, const juce::File&) {});
+                panel.setSize (820, 560);
+                auto img = panel.createComponentSnapshot (panel.getLocalBounds(), true, 1.0f);
+                juce::File out (foto + "/biblioteca.png");
+                out.deleteFile();
+                juce::FileOutputStream os (out);
+                juce::PNGImageFormat().writeImageToStream (img, os);
             }
 
+            // A caixa "numero de itens" do Config vale para o painel de faixas.
+            Settings::setSpeakFolderCount (false);
+            expectEquals (again.goToPane (LibraryBrowser::tracks), juce::String ("Faixas. Ice MC - Think About the Way"));
             Settings::setSpeakFolderCount (true);
+
+            beginTest ("Biblioteca: Ctrl+F nas pastas busca em tudo; nas faixas, so na pasta; Esc limpa");
+            LibraryIndex::rebuild (music);
+            expect (LibraryIndex::waitUntilReady (10000), "o indice ficou pronto");
+            expect (LibraryIndex::ready());
+
+            LibraryBrowser b;
+            said = b.search ("ice", true);
+            expectEquals (b.trackCount(), 2, "Ice MC e Vanilla Ice");
+            expect (b.pane() == LibraryBrowser::tracks && b.isSearching());
+            expect (said.startsWith ("2 resultados. "), "falou: " + said);
+
+            b.search ("beyonce", true);
+            expectEquals (b.trackCount(), 1, "sem acento acha o Beyonce com acento");
+            b.search ("ICE MC", true);
+            expectEquals (b.trackCount(), 1, "maiusculas nao importam");
+            said = b.search ("zzz", true);
+            expectEquals (said, juce::String ("Nada encontrado para zzz"));
+            expectEquals (LibraryIndex::search ("leia").size(), 0, "so arquivos de musica");
+
+            said = b.clearSearch();
+            expect (said.startsWith ("Busca limpa. ") && ! b.isSearching(), "falou: " + said);
+
+            // So na pasta escolhida.
+            b.goToPane (LibraryBrowser::folders);
+            for (int n = 0; n < b.folderCount(); ++n)
+                if (b.folderRow (n).dir == flash)
+                    b.setFolderIndex (n);
+
+            said = b.search ("ice", false);
+            expectEquals (b.trackCount(), 1, "so a Vanilla Ice, que esta na Flashback");
+            expect (b.selectedTrack().getFileName().startsWith ("Vanilla"), "carrega o resultado");
+
+            expectEquals (LibraryIndex::normalise (juce::String::fromUTF8 ("  Beyoncé_-_Halo  ")), juce::String ("beyonce - halo"));
+            music.deleteRecursively();
         }
 
         beginTest ("Caixas da Controladora, marcadas e desmarcadas pela tela, valem no carregar");

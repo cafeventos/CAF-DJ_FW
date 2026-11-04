@@ -2,7 +2,7 @@ name: Compilar CAF-DJ for Windows
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, biblioteca ]
     tags: [ 'v*' ]
   pull_request:
   workflow_dispatch:
@@ -13,6 +13,11 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    env:
+      # Ramo biblioteca: versao de teste (CAF-DJ-teste.exe), separada da versao normal.
+      TESTE: ${{ github.ref_name == 'biblioteca' && 'ON' || 'OFF' }}
+      EXE: ${{ github.ref_name == 'biblioteca' && 'CAF-DJ-teste.exe' || 'CAF-DJ.exe' }}
+      PACOTE: ${{ github.ref_name == 'biblioteca' && 'CAF-DJ-teste-biblioteca' || 'CAF-DJ-for-Windows' }}
 
     steps:
       - name: Baixar o codigo
@@ -25,7 +30,7 @@ jobs:
           key: juce-${{ hashFiles('CMakeLists.txt') }}
 
       - name: Configurar
-        run: cmake -S . -B build -A x64
+        run: cmake -S . -B build -A x64 -DCAFDJ_TESTE=${{ env.TESTE }}
 
       - name: Compilar
         shell: pwsh
@@ -62,7 +67,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $out = 'CAF-DJ_pronto'
           New-Item -ItemType Directory -Force $out | Out-Null
-          Copy-Item 'build/CAFDJ_artefacts/Release/CAF-DJ.exe' $out
+          Copy-Item "build/CAFDJ_artefacts/Release/$env:EXE" $out
           Copy-Item 'LEIA-ME.txt', 'LICENCA.txt' $out
           if (-not (Test-Path 'lang')) { throw 'Pasta lang nao foi gerada pelos testes' }
           Copy-Item -Recurse 'lang' $out
@@ -75,20 +80,21 @@ jobs:
           if (-not $dll) { throw 'DLL do NVDA nao encontrada no pacote' }
           Copy-Item $dll.FullName "$out/nvdaControllerClient.dll"
 
-          Compress-Archive -Force "$out/*" 'CAF-DJ-for-Windows.zip'
+          Compress-Archive -Force "$out/*" "$env:PACOTE.zip"
 
       - name: Guardar o programa compilado
         uses: actions/upload-artifact@v4
         with:
-          name: CAF-DJ-for-Windows
+          name: ${{ env.PACOTE }}
           path: CAF-DJ_pronto/
 
       - name: Separar os simbolos (para ler as fotos de travamento)
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force 'simbolos' | Out-Null
-          $pdb = Get-ChildItem 'build' -Recurse -Filter 'CAF-DJ.pdb' | Select-Object -First 1
-          if ($pdb) { Copy-Item $pdb.FullName 'simbolos/'; Copy-Item 'build/CAFDJ_artefacts/Release/CAF-DJ.exe' 'simbolos/' }
+          $pdbName = [IO.Path]::ChangeExtension($env:EXE, 'pdb')
+          $pdb = Get-ChildItem 'build' -Recurse -Filter $pdbName | Select-Object -First 1
+          if ($pdb) { Copy-Item $pdb.FullName 'simbolos/'; Copy-Item "build/CAFDJ_artefacts/Release/$env:EXE" 'simbolos/' }
           else { Write-Output "::warning::CAF-DJ.pdb nao encontrado" }
 
       - name: Guardar os simbolos (fora do zip do DJ)

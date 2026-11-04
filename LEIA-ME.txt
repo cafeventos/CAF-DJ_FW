@@ -324,8 +324,8 @@ knobs da mesa, em silêncio. Depois disso, fala o que você mexe assim que o
 controle para (por exemplo "Volume A 70%", "Grave B corte",
 "Filtro A, esquerda 40%").
 - Play, Cue, Shift+Play (backspin) e Shift+Cue (início da faixa)
-- Load A e Load B: carregam a faixa escolhida com o knob BROWSE (se o
-  cursor estiver numa pasta, abrem o Explorer, como antes)
+- Load A e Load B: carregam a faixa escolhida com o knob BROWSE, no painel
+  de faixas da Biblioteca
 - Faders de volume, crossfader e tempo (para baixo acelera, padrão Pioneer)
 - EQ de três bandas: centro = 0, esquerda até o corte, direita até +6 dB
 - Knob de filtro de cada canal: centro desligado, esquerda abafa, direita afina
@@ -338,16 +338,32 @@ A fala da controladora pode ser desligada em Config, seção Controladora
 (a fala da biblioteca, dos pads e do Beat FX continua, porque é essencial).
 
 BIBLIOTECA (KNOB BROWSE E F5)
-Começa na pasta padrão das músicas (Config, seção Biblioteca). Primeiro vêm as
-pastas, depois as faixas, em ordem alfabética.
-- Girar o BROWSE: anda pela lista e fala cada item (o nome da pasta ou da
-  faixa; na tela, as pastas aparecem em negrito). Shift + girar anda de 10 em 10.
-- Apertar o BROWSE: entra na pasta. Shift + apertar: volta para a pasta de cima.
-- Load A e Load B carregam a faixa escolhida (nunca no deck que está tocando).
-  Segurando o Load por meio segundo, a faixa sai do deck (só com ele parado).
-- F5 abre a mesma lista pelo teclado: setas andam, Enter entra na pasta,
-  Backspace volta, Ctrl+L carrega no Deck A e Alt+L no Deck B. A janela fica
-  aberta e acompanha o BROWSE.
+Dois painéis, como no VirtualDJ com o MallMuzik: à esquerda as pastas, à
+direita as faixas da pasta escolhida. Começa na pasta padrão das músicas
+(Config, seção Biblioteca), em ordem alfabética.
+- Painel de pastas: uma árvore. Setas para cima e para baixo andam pelas
+  pastas, e as faixas da direita acompanham. Enter abre a pasta (as
+  subpastas aparecem logo abaixo, um nível para dentro: "Electronic, aberta,
+  26 subpastas") e Enter de novo fecha. Backspace vai para a pasta de cima.
+  O nível é falado quando muda ("C, nível 2"). As pastas abertas e a pasta
+  escolhida ficam guardadas para a próxima vez.
+- Seta para a direita: painel de faixas ("Faixas, 23. Primeira faixa").
+  Seta para a esquerda (ou Backspace): volta para as pastas.
+- Ctrl+F: busca. No painel de pastas, busca na biblioteca inteira; no painel
+  de faixas, só nas faixas da pasta escolhida. Escreva um pedaço do nome e
+  aperte Enter: "ice" acha Ice MC, Vanilla Ice e Ice Cube. Maiúsculas e
+  acentos não importam ("beyonce" acha "Beyoncé"). O resultado aparece no
+  painel de faixas; Esc limpa a busca e volta para a pasta.
+  Para a busca na biblioteca inteira, o CAF-DJ monta um índice de todas as
+  faixas, em segundo plano, e o guarda para a próxima vez.
+- Ctrl+L carrega no Deck A e Alt+L no Deck B a faixa escolhida no painel de
+  faixas (nunca no deck que está tocando).
+- Girar o BROWSE: anda no painel em que você está e fala cada item. Shift +
+  girar anda de 10 em 10. Apertar o BROWSE: abre e fecha a pasta. Shift +
+  apertar: troca entre pastas e faixas. A janela F5 fica aberta e acompanha
+  o BROWSE.
+- Load A e Load B carregam a faixa escolhida no painel de faixas. Segurando
+  o Load por meio segundo, a faixa sai do deck (só com ele parado).
 
 PADS DA FLX4
 Os botões de modo acima dos pads escolhem o que eles fazem, e o CAF-DJ fala
@@ -601,6 +617,13 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Versão de teste 0.73-teste1 (CAF-DJ-teste.exe, só para testar a Biblioteca nova):
+- Biblioteca (F5 e BROWSE) em dois painéis, pastas e faixas, com a árvore de
+  pastas (Enter abre e fecha) e a busca com Ctrl+F. Veja BIBLIOTECA acima.
+- A versão de teste avisa ao abrir ("Versão de teste da Biblioteca"), o
+  título da janela termina em TESTE e o número aparece na seção Sobre.
+  Ela usa as mesmas configurações da versão normal; não abra as duas juntas.
 
 Novidades da 0.72:
 - Auto-CAF: dá para adicionar faixas com a lista tocando, sem apertar mais

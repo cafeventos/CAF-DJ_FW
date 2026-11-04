@@ -605,6 +605,9 @@ ConfigButtonHint = "Configuración: Biblioteca, Auto-CAF, Sampler, Efectos, Cont
 ; saudação falada ao abrir o CAF-DJ
 ; original: Pista aberta!
 Welcome = "¡Bienvenido DJ!"
+; continua a saudação, só na versão de teste
+; original:  Versão de teste da Biblioteca.
+TestBuildNote = " Versión de prueba de la Biblioteca."
 ; continua a saudação; @1 = nome da controladora
 ; original:  @1 conectada.
 WelcomeController = " @1 conectada."
@@ -1031,6 +1034,81 @@ AlreadyTop = "Ya está en la carpeta principal. @1"
 WentBackTo = "De vuelta a @1. @2"
 ; original: Escolha uma faixa na lista primeiro.
 ChooseTrackFirst = "Elige una pista de la lista primero."
+; título do painel da esquerda da Biblioteca
+; original: Pastas
+LibFoldersTitle = "Carpetas"
+; título do painel da direita da Biblioteca
+; original: Faixas
+LibTracksTitle = "Pistas"
+; título do painel de faixas durante uma busca; @1 = quantas
+; original: Resultados da busca: @1
+LibSearchTitle = "Resultados de la búsqueda: @1"
+; pasta da árvore com as subpastas à mostra
+; original: aberta
+LibStateOpen = "abierta"
+; pasta da árvore com as subpastas escondidas
+; original: fechada
+LibStateClosed = "cerrada"
+; pasta na árvore; @1 = nome, @2 = aberta ou fechada
+; original: @1, @2
+LibRow = "@1, @2"
+; nível da pasta na árvore, falado quando muda; @1 = número
+; original: nível @1
+LibLevel = "nivel @1"
+; Enter abriu a pasta; @1 = nome
+; original: @1, aberta, 1 subpasta
+LibOpenedOne = "@1, abierta, 1 subcarpeta"
+; Enter abriu a pasta; @1 = nome, @2 = quantas
+; original: @1, aberta, @2 subpastas
+LibOpenedMany = "@1, abierta, @2 subcarpetas"
+; Enter fechou a pasta; @1 = nome
+; original: @1, fechada
+LibClosed = "@1, cerrada"
+; Enter numa pasta sem subpastas; @1 = nome
+; original: @1 não tem subpastas. Para as faixas: seta para a direita
+LibNoSubfolders = "@1 no tiene subcarpetas. Para las pistas: flecha derecha"
+; foco no painel de pastas; @1 = pasta escolhida
+; original: Pastas. @1
+LibFoldersPane = "Carpetas. @1"
+; foco no painel de faixas; @1 = quantas, @2 = faixa escolhida
+; original: Faixas, @1. @2
+LibTracksPane = "Pistas, @1. @2"
+; foco no painel de faixas, sem contar; @1 = faixa escolhida
+; original: Faixas. @1
+LibTracksPaneShort = "Pistas. @1"
+; painel de faixas vazio; @1 = pasta
+; original: Nenhuma faixa em @1
+LibTracksEmpty = "Ninguna pista en @1"
+; campo de busca da Biblioteca
+; original: Buscar
+LibSearchLabel = "Buscar"
+; botão da Biblioteca
+; original: Buscar (Ctrl+F)
+LibSearchButton = "Buscar (Ctrl+F)"
+; Ctrl+F no painel de pastas
+; original: Buscar na biblioteca inteira: escreva e aperte Enter. Esc cancela
+LibSearchHintAll = "Buscar en toda la biblioteca: escribe y pulsa Enter. Esc cancela"
+; Ctrl+F no painel de faixas; @1 = pasta
+; original: Buscar nas faixas de @1: escreva e aperte Enter. Esc cancela
+LibSearchHintFolder = "Buscar en las pistas de @1: escribe y pulsa Enter. Esc cancela"
+; resultado da busca; @1 = quantos, @2 = primeira faixa
+; original: @1 resultados. @2
+LibSearchResults = "@1 resultados. @2"
+; resultado da busca; @1 = a faixa
+; original: 1 resultado. @1
+LibSearchOne = "1 resultado. @1"
+; busca sem resultado; @1 = o que foi buscado
+; original: Nada encontrado para @1
+LibSearchNone = "Nada encontrado para @1"
+; Esc depois de uma busca; @1 = painel e item atual
+; original: Busca limpa. @1
+LibSearchCleared = "Búsqueda borrada. @1"
+; primeira busca, antes do índice ficar pronto
+; original: Montando o índice da biblioteca. Tente de novo em instantes
+LibIndexBuilding = "Creando el índice de la biblioteca. Inténtalo de nuevo en un momento"
+; Load ou Ctrl+L com o foco no painel de pastas
+; original: Escolha a faixa no painel de faixas: seta para a direita, ou Shift e BROWSE na controladora
+LibChooseTrackPane = "Elige la pista en el panel de pistas: flecha derecha, o Shift y BROWSE en la controladora"
 
 [Tela]
 ; caixa de escolha vazia
@@ -2007,8 +2085,8 @@ HelpControladoraDdjFlx403 = "Play, Cue, Shift+Play (backspin), Shift+Cue (inicio
 ; original: Load A e Load B: carregam a faixa escolhida com o BROWSE (numa pasta, abrem o Explorer)
 HelpControladoraDdjFlx404 = "Load A y Load B: cargan la pista elegida con el BROWSE (en una carpeta, abren el Explorador)"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: BROWSE: girar anda pela biblioteca e fala cada item; Shift+girar anda de 10 em 10. Apertar entra na pasta; Shift+apertar volta
-HelpControladoraDdjFlx405 = "BROWSE: girar recorre la biblioteca y dice cada elemento; Shift+girar avanza de 10 en 10. Pulsar entra en la carpeta; Shift+pulsar vuelve"
+; original: BROWSE: girar anda no painel da Biblioteca em que você está (pastas ou faixas) e fala cada item; Shift+girar anda de 10 em 10. Apertar abre e fecha a pasta; Shift+apertar troca entre pastas e faixas
+HelpControladoraDdjFlx405 = "BROWSE: girar recorre el panel de la Biblioteca en el que estás (carpetas o pistas) y dice cada elemento; Shift+girar avanza de 10 en 10. Pulsar abre y cierra la carpeta; Shift+pulsar cambia entre carpetas y pistas"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: TRIM de cada canal: centro 0 dB, esquerda até o mudo, direita até +9 dB
 HelpControladoraDdjFlx406 = "TRIM de cada canal: centro 0 dB, izquierda hasta el silencio, derecha hasta +9 dB"
@@ -2139,8 +2217,8 @@ HelpGeral07 = "Config, sección Apariencia: el DJ avatar (DJ de gafas rosas, DJ 
 ; original: Se a tela ficar parada, o CAF-DJ anota em lentidao.txt, na pasta CAF-DJ do AppData, e o Shift+F2 fala a última vez
 HelpGeral08 = "Si la pantalla se congela, CAF-DJ lo anota en lentidao.txt, en la carpeta CAF-DJ de AppData, y Shift+F2 dice la última vez"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: F5: Biblioteca. Setas andam, Enter entra na pasta, Backspace volta, Ctrl+L carrega no Deck A, Alt+L no Deck B
-HelpGeral09 = "F5: Biblioteca. Las flechas se mueven, Enter entra en la carpeta, Backspace vuelve, Ctrl+L carga en el Deck A, Alt+L en el Deck B"
+; original: F5: Biblioteca, em dois painéis: pastas à esquerda e faixas à direita. Setas para a direita e para a esquerda trocam de painel, Enter abre e fecha a pasta, Ctrl+F busca (no painel de pastas, na biblioteca inteira; no de faixas, só na pasta), Esc limpa a busca, Ctrl+L carrega no Deck A, Alt+L no Deck B
+HelpGeral09 = "F5: Biblioteca, en dos paneles: carpetas a la izquierda y pistas a la derecha. Las flechas derecha e izquierda cambian de panel, Enter abre y cierra la carpeta, Ctrl+F busca (en el panel de carpetas, en toda la biblioteca; en el de pistas, solo en la carpeta), Esc borra la búsqueda, Ctrl+L carga en el Deck A, Alt+L en el Deck B"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: Shift+F4: fala a faixa do Auto-CAF e quanto falta para a lista acabar (ou Função Off)
 HelpGeral10 = "Shift+F4: dice la pista del Auto-CAF y cuánto falta para que termine la lista (o Función Off)"

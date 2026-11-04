@@ -36,8 +36,18 @@ else()
     target_compile_options(soundtouch PRIVATE -w)
 endif()
 
+# Versao de teste (ramo de uma novidade grande): CAF-DJ-teste.exe, com numero proprio.
+option(CAFDJ_TESTE "Compilar a versao de teste" OFF)
+set(CAFDJ_ROTULO_TESTE "0.73-teste1" CACHE STRING "Numero da versao de teste")
+
+if(CAFDJ_TESTE)
+    set(CAFDJ_PRODUTO "CAF-DJ-teste")
+else()
+    set(CAFDJ_PRODUTO "CAF-DJ")
+endif()
+
 juce_add_gui_app(CAFDJ
-    PRODUCT_NAME "CAF-DJ"
+    PRODUCT_NAME "${CAFDJ_PRODUTO}"
     COMPANY_NAME "CAF-DJ"
     VERSION ${PROJECT_VERSION})
 
@@ -80,6 +90,10 @@ set(CAFDJ_SOURCES
     Source/ScrubSource.cpp)
 
 target_sources(CAFDJ PRIVATE Source/Main.cpp ${CAFDJ_SOURCES})
+
+if(CAFDJ_TESTE)
+    target_compile_definitions(CAFDJ PRIVATE CAFDJ_TESTE=1 CAFDJ_ROTULO_TESTE="${CAFDJ_ROTULO_TESTE}")
+endif()
 
 target_compile_definitions(CAFDJ PRIVATE
     JUCE_DISPLAY_SPLASH_SCREEN=0

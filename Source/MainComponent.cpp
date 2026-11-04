@@ -1,5 +1,6 @@
 #include "NvdaInfo.h"
 #include "Watchdog.h"
+#include "Version.h"
 #include "AudioFormats.h"
 #include "MainComponent.h"
 #include "KeyModes.h"
@@ -279,6 +280,9 @@ void MainComponent::activateWindowAndFocus (bool firstTime)
 
             juce::String welcome = tr (Txt::Welcome);
 
+            if (isTestBuild())
+                welcome << tr (Txt::TestBuildNote);
+
             // Controladora ja ligada ao abrir: o aviso vem junto com a saudacao.
             if (safe->controller != nullptr && safe->controller->connectedName().isNotEmpty())
                 welcome << tr (Txt::WelcomeController, safe->controller->connectedName());
@@ -485,7 +489,7 @@ juce::String MainComponent::audioDiagnosis (bool reset)
 
     // Guarda tambem num arquivo, para mandar junto com o relato.
     auto log = Settings::dataFolder().getChildFile ("diagnostico.txt");
-    log.appendText (juce::Time::getCurrentTime().toString (true, true) + "  " + s + "  "
+    log.appendText (juce::Time::getCurrentTime().toString (true, true) + "  CAF-DJ " + appVersion() + "  " + s + "  "
                     + AudioSettingsPanel::describe (deviceManager) + "  "
                     + (controller != nullptr ? controller->midiReport() : juce::String())
                     + T ("  Últimas teclas recebidas: ") + SlowLog::recentKeys().joinIntoString (", ") + ".\r\n");
@@ -1660,7 +1664,7 @@ void MainComponent::setupController()
 
     a.browse      = [this] (int delta) { return library.move (delta); };
     a.browseEnter = [this]             { return library.enter(); };
-    a.browseUp    = [this]             { return library.up(); };
+    a.browseUp    = [this]             { return library.switchPane(); };     // Shift + BROWSE: pastas <-> faixas
 
     a.isPlaying      = [eng] (int d) { return eng (d).isPlaying(); };
     a.isLoaded       = [eng] (int d) { return eng (d).isLoaded(); };
@@ -1694,7 +1698,10 @@ void MainComponent::loadFromLibrary (int d)
     const auto track = library.selectedTrack();
     auto& panel = d == 0 ? deckA : deckB;
 
-    if (track == juce::File())
+    // No painel de pastas: diz como chegar nas faixas (o Explorer so abre com a biblioteca vazia).
+    if (track == juce::File() && library.pane() == LibraryBrowser::folders && library.folderCount() > 1)
+        announce (tr (Txt::LibChooseTrackPane));
+    else if (track == juce::File())
         panel.chooseFile();
     else
         panel.loadInBackground (track);
@@ -1709,7 +1716,9 @@ void MainComponent::showLibrary()
         (d == 0 ? deckA : deckB).loadInBackground (f);
     });
 
-    openDialog (panel, tr (Txt::LibraryTitle, library.folder().getFileName(), library.describeCurrent()), this);
+    // "Biblioteca. Pastas. Electronic, aberta" ou "Biblioteca. Faixas. Ice MC - Think About the Way"
+    openDialog (panel, tr (Txt::LibraryTitle, tr (library.pane() == LibraryBrowser::folders ? Txt::LibFoldersTitle : Txt::LibTracksTitle),
+                           library.describeCurrent()), this);
 }
 
 void MainComponent::showConfig (int section, const juce::String& extra)

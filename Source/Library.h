@@ -4,50 +4,115 @@
 
 namespace cafdj
 {
-    /** Navegador de musicas, a partir da pasta padrao (Config, secao Biblioteca).
-        Mostra primeiro as pastas e depois as faixas, em ordem alfabetica.
-        Usado pelo knob BROWSE da controladora e pela janela Biblioteca (F5). */
+    /** Indice de todas as faixas da biblioteca (a pasta padrao e as de dentro), para a busca.
+        Montado numa thread propria e guardado em %APPDATA%\CAF-DJ\indice_biblioteca.txt: ao abrir
+        o CAF-DJ, o indice da ultima vez ja vale, e um novo e montado em segundo plano. */
+    namespace LibraryIndex
+    {
+        /** Monta (de novo) o indice da pasta, fora da janela. done e chamado na janela ao terminar. */
+        void rebuild (const juce::File& root, std::function<void()> done = {});
+
+        /** Pronto para buscar (da ultima vez ou montado agora). */
+        bool ready();
+
+        /** Faixas cujo nome (ou o nome da pasta) contem o texto. Sem diferenca de maiusculas e acentos. */
+        juce::Array<juce::File> search (const juce::String& text, int maxResults = 500);
+
+        /** "Beyoncé - Halo" -> "beyonce - halo": minusculas, sem acentos, espacos simples. */
+        juce::String normalise (const juce::String&);
+
+        /** So para os testes: espera o indice ficar pronto. */
+        bool waitUntilReady (int timeoutMs);
+    }
+
+    /** Biblioteca em dois paineis, como no VirtualDJ com o MallMuzik:
+        - Pastas (a esquerda): uma arvore a partir da pasta padrao. Enter abre a pasta (as subpastas
+          aparecem logo abaixo, um nivel para dentro) e Enter de novo fecha.
+        - Faixas (a direita): as faixas da pasta escolhida, ou o resultado da busca.
+        Setas para a direita e para a esquerda passam de um painel para o outro.
+        Usado pela janela Biblioteca (F5) e pelo BROWSE da controladora (girar anda, apertar abre
+        e fecha a pasta, Shift + apertar troca de painel). Os textos devolvidos sao o que deve ser falado. */
     class LibraryBrowser
     {
     public:
-        /** Os textos devolvidos sao o que deve ser falado. */
-        juce::String move (int delta);
-        juce::String enter();           // entra na pasta escolhida
-        juce::String up();              // volta para a pasta de cima
+        enum Pane { folders = 0, tracks };
+
+        struct FolderRow
+        {
+            juce::File dir;
+            int level = 0;              // 0 = a pasta padrao
+            bool open = false;
+            bool hasSubfolders = false;
+        };
+
+        // --- Fala ---
+        juce::String move (int delta);          // anda no painel atual
+        juce::String enter();                   // pastas: abre ou fecha; faixas: diz a faixa escolhida
+        juce::String up();                      // pastas: vai para a pasta de cima; faixas: volta para as pastas
+        juce::String switchPane();              // troca de painel (Shift + BROWSE)
+        juce::String goToPane (Pane);           // setas direita e esquerda
         juce::String describeCurrent();
+        juce::String describePane();            // "Pastas. C, aberta" / "Faixas, 23. Musica X"
 
-        int size()                      { ensureScanned(); return entries.size(); }
-        int index()                     { ensureScanned(); return current; }
-        void setIndex (int i);
-        juce::File entry (int i) const  { return entries[i]; }
-        bool isFolder (int i) const     { return entries[i].isDirectory(); }
-        juce::String nameOf (int i) const;
-        juce::File folder()             { ensureScanned(); return dir; }
+        /** Busca: everywhere = na biblioteca toda (a partir do painel de pastas); senao, so na pasta escolhida. */
+        juce::String search (const juce::String& text, bool everywhere);
+        juce::String clearSearch();
+        bool isSearching() const                { return searching; }
 
-        /** A faixa escolhida (vazio se o cursor estiver numa pasta ou a lista estiver vazia). */
+        // --- Dados para a tela ---
+        Pane pane() const                       { return currentPane; }
+        int folderCount()                       { ensureScanned(); return (int) rows.size(); }
+        const FolderRow& folderRow (int i)      { ensureScanned(); return rows[(size_t) juce::jlimit (0, (int) rows.size() - 1, i)]; }
+        int folderIndex()                       { ensureScanned(); return folderPos; }
+        void setFolderIndex (int i);
+
+        int trackCount()                        { ensureScanned(); return trackList.size(); }
+        juce::File trackAt (int i) const        { return trackList[i]; }
+        juce::String trackName (int i) const    { return trackList[i].getFileNameWithoutExtension(); }
+        int trackIndex()                        { ensureScanned(); return trackPos; }
+        void setTrackIndex (int i);
+
+        /** A faixa escolhida no painel de faixas (vazio no painel de pastas ou com a lista vazia). */
         juce::File selectedTrack();
+        /** A pasta escolhida na arvore. */
+        juce::File folder()                     { ensureScanned(); return rows.empty() ? root : rows[(size_t) folderPos].dir; }
 
-        /** Chamado quando a pasta ou o item escolhido muda (a janela F5 acompanha o BROWSE). */
+        /** Chamado quando algo muda (a janela F5 acompanha o BROWSE). */
         std::function<void()> onChanged;
 
         static bool isAudioFile (const juce::File&);
 
+        // Compatibilidade: o painel atual.
+        int size()                              { return currentPane == folders ? folderCount() : trackCount(); }
+        int index()                             { return currentPane == folders ? folderIndex() : trackIndex(); }
+        void setIndex (int i)                   { if (currentPane == folders) setFolderIndex (i); else setTrackIndex (i); }
+
     private:
         void ensureScanned();
-        void scan (const juce::File& folder, const juce::File& select = {});
-        void changed()                  { if (onChanged) onChanged(); }
+        void rebuildRows();
+        void loadTracks();
+        juce::Array<juce::File> subfoldersOf (const juce::File&);
+        void remember();
+        void changed()                          { if (onChanged) onChanged(); }
+        juce::String folderText (int i, bool withLevel);
 
-        juce::File root, dir;
-        juce::Array<juce::File> entries;
-        int current = 0;
-        bool scanned = false;
+        juce::File root;
+        std::vector<FolderRow> rows;
+        std::map<juce::String, juce::Array<juce::File>> subfolderCache;
+        juce::StringArray openFolders;
+        juce::Array<juce::File> trackList;
+        juce::File tracksOf;            // pasta das faixas mostradas
+        int folderPos = 0, trackPos = 0;
+        int lastSpokenLevel = -1;
+        Pane currentPane = folders;
+        bool scanned = false, searching = false;
+        juce::String searchText;
     };
 
-    /** Janela Biblioteca (F5): a mesma navegacao do BROWSE, pelo teclado.
-        Setas andam e falam, Enter entra na pasta, Backspace volta,
-        Ctrl+L carrega no Deck A e Alt+L no Deck B. A janela fica aberta. */
-    class LibraryPanel : public juce::Component,
-                         private juce::ListBoxModel
+    /** Janela Biblioteca (F5): os dois paineis, pelo teclado. Setas andam e falam; seta para a direita
+        e para a esquerda trocam de painel; Enter abre e fecha a pasta; Ctrl+F busca; Esc limpa a busca;
+        Ctrl+L carrega no Deck A e Alt+L no Deck B. */
+    class LibraryPanel : public juce::Component
     {
     public:
         LibraryPanel (LibraryBrowser&, std::function<void (int deck, const juce::File&)> loadToDeck);
@@ -59,35 +124,51 @@ namespace cafdj
         bool keyPressed (const juce::KeyPress&) override;
 
     private:
-        class EntryList : public juce::ListBox
+        /** Lista de um dos paineis: setas direita e esquerda trocam de painel. */
+        class PaneList : public juce::ListBox, public juce::ListBoxModel
         {
         public:
-            explicit EntryList (LibraryPanel& o) : juce::ListBox (tr (Txt::MusicList), &o), owner (o) {}
+            PaneList (LibraryPanel& o, LibraryBrowser::Pane p);
+            int getNumRows() override;
+            juce::String getNameForRow (int row) override;
+            void paintListBoxItem (int row, juce::Graphics&, int width, int height, bool selected) override;
+            void selectedRowsChanged (int row) override;
+            void returnKeyPressed (int) override;
+            void listBoxItemDoubleClicked (int, const juce::MouseEvent&) override  { returnKeyPressed (0); }
             bool keyPressed (const juce::KeyPress&) override;
             void focusGained (FocusChangeType) override;
         private:
             LibraryPanel& owner;
+            const LibraryBrowser::Pane which;
         };
 
-        int getNumRows() override                       { return browser.size(); }
-        juce::String getNameForRow (int row) override   { return browser.nameOf (row); }
-        void paintListBoxItem (int row, juce::Graphics&, int width, int height, bool selected) override;
-        void selectedRowsChanged (int lastRowSelected) override;
-        void returnKeyPressed (int) override            { enter(); }
-        void listBoxItemDoubleClicked (int, const juce::MouseEvent&) override { enter(); }
+        class SearchBox : public juce::TextEditor
+        {
+        public:
+            explicit SearchBox (LibraryPanel& o) : owner (o) {}
+            bool keyPressed (const juce::KeyPress&) override;
+        private:
+            LibraryPanel& owner;
+        };
 
         void syncFromBrowser();
-        void enter();
-        void goUp();
+        void say (const juce::String& text);
+        void focusPane (LibraryBrowser::Pane, bool speak);
+        void openSearch();
+        void runSearch();
+        void cancelSearch();
         void load (int deck);
 
         LibraryBrowser& browser;
         std::function<void (int, const juce::File&)> loadCallback;
         bool quiet = false;
+        bool searchEverywhere = true;
 
-        juce::Label folderLabel;
-        EntryList list { *this };
-        CafButton loadAButton, loadBButton, upButton, closeButton;
+        juce::Label folderLabel, foldersTitle, tracksTitle, searchLabel;
+        PaneList folderList { *this, LibraryBrowser::folders };
+        PaneList trackList  { *this, LibraryBrowser::tracks };
+        SearchBox searchBox { *this };
+        CafButton loadAButton, loadBButton, searchButton, closeButton;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (LibraryPanel)
     };

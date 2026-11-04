@@ -3,9 +3,242 @@
 #include "Dialogs.h"
 #include "Settings.h"
 #include "Theme.h"
+#include "SlowLog.h"
 
 namespace cafdj
 {
+//==============================================================================
+// Indice da biblioteca (para a busca)
+//==============================================================================
+namespace LibraryIndex
+{
+    namespace
+    {
+        struct Item { juce::File file; juce::String key; };
+
+        struct State
+        {
+            juce::CriticalSection lock;
+            std::vector<Item> items;
+            juce::File root;
+            bool ready = false, busy = false;
+            juce::uint32 builtAt = 0;       // quando terminou a ultima leitura do disco
+            std::vector<std::function<void()>> waiting;
+        };
+
+        State& state()
+        {
+            static State s;
+            return s;
+        }
+
+        juce::File cacheFile()
+        {
+            return Settings::dataFolder().getChildFile ("indice_biblioteca.txt");
+        }
+
+        /** O que a busca compara: a pasta (dentro da biblioteca) e o nome da faixa, sem a extensao. */
+        juce::String keyFor (const juce::File& f, const juce::File& root)
+        {
+            const auto relative = f.getParentDirectory().getRelativePathFrom (root);
+            return normalise ((relative == "." ? juce::String() : relative + " ") + f.getFileNameWithoutExtension());
+        }
+
+        void publish (const juce::File& root, std::vector<Item>&& items, bool finished)
+        {
+            std::vector<std::function<void()>> callbacks;
+            {
+                auto& s = state();
+                const juce::ScopedLock sl (s.lock);
+                s.items = std::move (items);
+                s.root = root;
+                s.ready = true;
+
+                if (finished)
+                {
+                    s.busy = false;
+                    s.builtAt = juce::Time::getMillisecondCounter();
+                    std::swap (callbacks, s.waiting);
+                }
+            }
+
+            for (auto& cb : callbacks)
+                if (cb)
+                    juce::MessageManager::callAsync (cb);
+        }
+    }
+
+    juce::String normalise (const juce::String& text)
+    {
+        static const juce::String from = juce::String::fromUTF8 ("àáâãäåçèéêëìíîïñòóôõöùúûüýÿ");
+        static const juce::String to   = "aaaaaaceeeeiiiinooooouuuuyy";
+        juce::String out;
+        out.preallocateBytes ((size_t) text.length() + 4);
+        bool lastSpace = true;
+
+        for (auto c : text.toLowerCase())
+        {
+            if (const int i = from.indexOfChar (c); i >= 0)
+                c = to[i];
+
+            if (c == '_' || c == '\\' || c == '/' || juce::CharacterFunctions::isWhitespace (c))
+            {
+                if (! lastSpace)
+                    out << ' ';
+
+                lastSpace = true;
+                continue;
+            }
+
+            out << juce::String::charToString (c);
+            lastSpace = false;
+        }
+
+        return out.trimEnd();
+    }
+
+    void rebuild (const juce::File& root, std::function<void()> done)
+    {
+        auto& s = state();
+        {
+            const juce::ScopedLock sl (s.lock);
+
+            // Lido do disco ha pouco (menos de 10 minutos): nao le de novo (o HD agradece).
+            if (! s.busy && s.ready && s.root == root && s.builtAt != 0
+                && juce::Time::getMillisecondCounter() - s.builtAt < 10u * 60u * 1000u)
+            {
+                if (done)
+                    juce::MessageManager::callAsync (done);
+
+                return;
+            }
+
+            if (done)
+                s.waiting.push_back (std::move (done));
+
+            if (s.busy)
+                return;     // um de cada vez
+
+            s.busy = true;
+        }
+
+        juce::Thread::launch ([root]
+        {
+            const SlowLog::Background working ("montar o indice da biblioteca");
+
+            // O indice da ultima vez ja vale enquanto o novo e montado.
+            {
+                bool needCache = false;
+                {
+                    auto& st = state();
+                    const juce::ScopedLock sl (st.lock);
+                    needCache = ! st.ready || st.root != root;
+                }
+
+                const auto cache = cacheFile();
+
+                if (needCache && cache.existsAsFile())
+                {
+                    juce::StringArray lines;
+                    cache.readLines (lines);
+
+                    if (! lines.isEmpty() && lines[0] == root.getFullPathName())
+                    {
+                        std::vector<Item> items;
+                        items.reserve ((size_t) lines.size());
+
+                        for (int i = 1; i < lines.size(); ++i)
+                            if (lines[i].isNotEmpty())
+                            {
+                                const juce::File f (lines[i]);
+                                items.push_back ({ f, keyFor (f, root) });
+                            }
+
+                        publish (root, std::move (items), false);
+                    }
+                }
+            }
+
+            std::vector<Item> items;
+            juce::StringArray paths { root.getFullPathName() };
+
+            if (root.isDirectory())
+            {
+                for (const auto& entry : juce::RangedDirectoryIterator (root, true, "*", juce::File::findFiles | juce::File::ignoreHiddenFiles))
+                {
+                    const auto f = entry.getFile();
+
+                    if (LibraryBrowser::isAudioFile (f))
+                    {
+                        items.push_back ({ f, keyFor (f, root) });
+                        paths.add (f.getFullPathName());
+                    }
+                }
+            }
+
+            std::sort (items.begin(), items.end(), [] (const Item& a, const Item& b)
+                       { return a.file.getFileName().compareNatural (b.file.getFileName()) < 0; });
+
+            cacheFile().replaceWithText (paths.joinIntoString ("\n"), false, false, "\n");
+            publish (root, std::move (items), true);
+        });
+    }
+
+    bool ready()
+    {
+        auto& s = state();
+        const juce::ScopedLock sl (s.lock);
+        return s.ready && s.root == Settings::musicFolder();
+    }
+
+    juce::Array<juce::File> search (const juce::String& text, int maxResults)
+    {
+        juce::Array<juce::File> found;
+        const auto wanted = normalise (text);
+
+        if (wanted.isEmpty())
+            return found;
+
+        auto& s = state();
+        const juce::ScopedLock sl (s.lock);
+
+        for (auto& item : s.items)
+        {
+            if (item.key.contains (wanted))
+            {
+                found.add (item.file);
+
+                if (found.size() >= maxResults)
+                    break;
+            }
+        }
+
+        return found;
+    }
+
+    bool waitUntilReady (int timeoutMs)
+    {
+        const auto end = juce::Time::getMillisecondCounter() + (juce::uint32) timeoutMs;
+
+        while (juce::Time::getMillisecondCounter() < end)
+        {
+            {
+                auto& s = state();
+                const juce::ScopedLock sl (s.lock);
+
+                if (s.ready && ! s.busy)
+                    return true;
+            }
+
+            juce::Thread::sleep (10);
+        }
+
+        return false;
+    }
+}
+
+//==============================================================================
+// Os dois paineis
 //==============================================================================
 bool LibraryBrowser::isAudioFile (const juce::File& f)
 {
@@ -17,123 +250,509 @@ void LibraryBrowser::ensureScanned()
     // Se a pasta padrao mudou em Config, recomeca nela.
     const auto newRoot = Settings::musicFolder();
 
-    if (! scanned || newRoot != root)
-    {
-        root = newRoot;
-        scan (root);
-        scanned = true;
-    }
+    if (scanned && newRoot == root)
+        return;
+
+    const bool firstTime = ! scanned;
+    root = newRoot;
+    scanned = true;
+    subfolderCache.clear();
+    searching = false;
+    currentPane = folders;
+    openFolders = Settings::libraryOpenFolders();
+    rebuildRows();
+    folderPos = 0;
+
+    // Volta para a pasta escolhida da ultima vez.
+    if (firstTime)
+        for (size_t i = 0; i < rows.size(); ++i)
+            if (rows[i].dir.getFullPathName() == Settings::libraryFolder())
+                folderPos = (int) i;
+
+    loadTracks();
 }
 
-void LibraryBrowser::scan (const juce::File& folder, const juce::File& select)
+juce::Array<juce::File> LibraryBrowser::subfoldersOf (const juce::File& dir)
 {
-    dir = folder;
-    entries.clearQuick();
-    current = 0;
+    const auto key = dir.getFullPathName();
 
-    auto folders = folder.findChildFiles (juce::File::findDirectories | juce::File::ignoreHiddenFiles, false);
-    auto files   = folder.findChildFiles (juce::File::findFiles | juce::File::ignoreHiddenFiles, false);
+    if (auto it = subfolderCache.find (key); it != subfolderCache.end())
+        return it->second;
 
-    auto byName = [] (const juce::File& a, const juce::File& b)
-    { return a.getFileName().compareNatural (b.getFileName()) < 0; };
+    auto found = dir.findChildFiles (juce::File::findDirectories | juce::File::ignoreHiddenFiles, false);
+    std::sort (found.begin(), found.end(), [] (const juce::File& a, const juce::File& b)
+               { return a.getFileName().compareNatural (b.getFileName()) < 0; });
+    subfolderCache[key] = found;
+    return found;
+}
 
-    std::sort (folders.begin(), folders.end(), byName);
-    std::sort (files.begin(), files.end(), byName);
+void LibraryBrowser::rebuildRows()
+{
+    const auto selected = rows.empty() ? juce::File() : rows[(size_t) juce::jlimit (0, (int) rows.size() - 1, folderPos)].dir;
+    rows.clear();
 
-    entries.addArray (folders);
+    std::function<void (const juce::File&, int)> add = [&] (const juce::File& dir, int level)
+    {
+        const auto children = subfoldersOf (dir);
+        // A pasta padrao fica sempre aberta; as outras, como o DJ deixou.
+        const bool open = level == 0 || openFolders.contains (dir.getFullPathName());
+        rows.push_back ({ dir, level, open, ! children.isEmpty() });
+
+        if (open)
+            for (auto& child : children)
+                add (child, level + 1);
+    };
+
+    add (root, 0);
+
+    if (selected != juce::File())
+        for (size_t i = 0; i < rows.size(); ++i)
+            if (rows[i].dir == selected)
+                folderPos = (int) i;
+
+    folderPos = juce::jlimit (0, (int) rows.size() - 1, folderPos);
+}
+
+void LibraryBrowser::loadTracks()
+{
+    const auto dir = folder();
+
+    if (searching)
+        return;
+
+    if (dir == tracksOf && ! trackList.isEmpty())
+        return;
+
+    tracksOf = dir;
+    trackList.clearQuick();
+    trackPos = 0;
+
+    auto files = dir.findChildFiles (juce::File::findFiles | juce::File::ignoreHiddenFiles, false);
+    std::sort (files.begin(), files.end(), [] (const juce::File& a, const juce::File& b)
+               { return a.getFileName().compareNatural (b.getFileName()) < 0; });
 
     for (auto& f : files)
         if (isAudioFile (f))
-            entries.add (f);
-
-    if (select != juce::File())
-        current = juce::jmax (0, entries.indexOf (select));
+            trackList.add (f);
 }
 
-juce::String LibraryBrowser::nameOf (int i) const
+void LibraryBrowser::remember()
 {
-    if (! juce::isPositiveAndBelow (i, entries.size()))
-        return {};
+    Settings::setLibraryOpenFolders (openFolders);
+    Settings::setLibraryFolder (folder().getFullPathName());
+}
 
-    const auto& f = entries.getReference (i);
-    // Sem a palavra "Pasta": a fala fica curta. Na tela, as pastas aparecem em negrito.
-    return f.isDirectory() ? f.getFileName() : f.getFileNameWithoutExtension();
+juce::String LibraryBrowser::folderText (int i, bool withLevel)
+{
+    if (rows.empty())
+        return tr (Txt::EmptyFolder, root.getFullPathName());
+
+    const auto& r = rows[(size_t) juce::jlimit (0, (int) rows.size() - 1, i)];
+    auto name = r.dir.getFileName();
+
+    if (name.isEmpty())
+        name = r.dir.getFullPathName();     // D:\ (a unidade inteira)
+
+    juce::String text = name;
+
+    if (r.hasSubfolders && r.level > 0)
+        text = tr (Txt::LibRow, name, tr (r.open ? Txt::LibStateOpen : Txt::LibStateClosed));
+
+    // O nivel so e falado quando muda (como o NVDA numa arvore).
+    if (withLevel && r.level != lastSpokenLevel)
+    {
+        if (r.level > 0)
+            text << ", " << tr (Txt::LibLevel, r.level);
+
+        lastSpokenLevel = r.level;
+    }
+
+    return text;
+}
+
+void LibraryBrowser::setFolderIndex (int i)
+{
+    ensureScanned();
+    folderPos = juce::jlimit (0, juce::jmax (0, (int) rows.size() - 1), i);
+
+    if (! searching)
+        loadTracks();
+}
+
+void LibraryBrowser::setTrackIndex (int i)
+{
+    ensureScanned();
+    trackPos = juce::jlimit (0, juce::jmax (0, trackList.size() - 1), i);
 }
 
 juce::String LibraryBrowser::describeCurrent()
 {
     ensureScanned();
 
-    if (entries.isEmpty())
-        return tr (Txt::EmptyFolder, dir.getFileName());
+    if (currentPane == folders)
+        return folderText (folderPos, true);
 
-    return nameOf (current);
+    if (trackList.isEmpty())
+        return searching ? tr (Txt::LibSearchNone, searchText) : tr (Txt::LibTracksEmpty, folder().getFileName());
+
+    return trackName (trackPos);
 }
 
-void LibraryBrowser::setIndex (int i)
+juce::String LibraryBrowser::describePane()
 {
     ensureScanned();
-    current = juce::jlimit (0, juce::jmax (0, entries.size() - 1), i);
+
+    if (currentPane == folders)
+    {
+        lastSpokenLevel = -1;
+        return tr (Txt::LibFoldersPane, folderText (folderPos, true));
+    }
+
+    if (trackList.isEmpty())
+        return describeCurrent();
+
+    if (searching)
+        return trackList.size() == 1 ? tr (Txt::LibSearchOne, trackName (trackPos))
+                                     : tr (Txt::LibSearchResults, trackList.size(), trackName (trackPos));
+
+    return Settings::speakFolderCount() ? tr (Txt::LibTracksPane, trackList.size(), trackName (trackPos))
+                                        : tr (Txt::LibTracksPaneShort, trackName (trackPos));
 }
 
 juce::String LibraryBrowser::move (int delta)
 {
     ensureScanned();
 
-    if (entries.isEmpty())
+    if (currentPane == folders)
+    {
+        setFolderIndex (folderPos + delta);
+        changed();
+        return folderText (folderPos, true);
+    }
+
+    if (trackList.isEmpty())
         return describeCurrent();
 
-    current = juce::jlimit (0, entries.size() - 1, current + delta);
+    trackPos = juce::jlimit (0, trackList.size() - 1, trackPos + delta);
     changed();
-    return nameOf (current);
+    return trackName (trackPos);
 }
 
 juce::String LibraryBrowser::enter()
 {
     ensureScanned();
 
-    if (entries.isEmpty())
+    if (currentPane == tracks)
+        return trackList.isEmpty() ? describeCurrent() : tr (Txt::TrackChosen, trackName (trackPos));
+
+    if (rows.empty())
         return describeCurrent();
 
-    const auto f = entries[current];
+    auto& r = rows[(size_t) folderPos];
 
-    if (! f.isDirectory())
-        return tr (Txt::TrackChosen, f.getFileNameWithoutExtension());
+    if (! r.hasSubfolders)
+        return tr (Txt::LibNoSubfolders, r.dir.getFileName());
 
-    scan (f);
+    if (r.level == 0)
+        return tr (Txt::AlreadyTop, folderText (folderPos, false));     // a pasta padrao fica sempre aberta
+
+    const auto path = r.dir.getFullPathName();
+    const bool opening = ! r.open;
+    const auto name = r.dir.getFileName();
+
+    if (opening)
+        openFolders.addIfNotAlreadyThere (path);
+    else
+        openFolders.removeString (path);
+
+    rebuildRows();
+    remember();
     changed();
 
-    if (entries.isEmpty())
-        return tr (Txt::FolderEmptyShort, f.getFileName());
+    if (! opening)
+        return tr (Txt::LibClosed, name);
 
-    if (! Settings::speakFolderCount())
-        return tr (Txt::FolderFirst, f.getFileName(), nameOf (0));
-
-    return entries.size() == 1 ? tr (Txt::FolderOneItem, f.getFileName(), nameOf (0))
-                               : tr (Txt::FolderItems, f.getFileName(), entries.size(), nameOf (0));
+    const int count = subfoldersOf (rows[(size_t) folderPos].dir).size();
+    return count == 1 ? tr (Txt::LibOpenedOne, name) : tr (Txt::LibOpenedMany, name, count);
 }
 
 juce::String LibraryBrowser::up()
 {
     ensureScanned();
 
-    if (dir == root || ! dir.isAChildOf (root))
-        return tr (Txt::AlreadyTop, describeCurrent());
+    if (currentPane == tracks)
+        return goToPane (folders);
 
-    const auto from = dir;
-    scan (dir.getParentDirectory(), from);
+    if (rows.empty() || rows[(size_t) folderPos].level == 0)
+        return tr (Txt::AlreadyTop, folderText (folderPos, false));
+
+    const int level = rows[(size_t) folderPos].level;
+
+    for (int i = folderPos - 1; i >= 0; --i)
+    {
+        if (rows[(size_t) i].level < level)
+        {
+            setFolderIndex (i);
+            changed();
+            return folderText (folderPos, true);
+        }
+    }
+
+    return describeCurrent();
+}
+
+juce::String LibraryBrowser::goToPane (Pane p)
+{
+    ensureScanned();
+    currentPane = p;
+    remember();
     changed();
-    return tr (Txt::WentBackTo, dir.getFileName(), describeCurrent());
+    return describePane();
+}
+
+juce::String LibraryBrowser::switchPane()
+{
+    return goToPane (currentPane == folders ? tracks : folders);
+}
+
+juce::String LibraryBrowser::search (const juce::String& text, bool everywhere)
+{
+    ensureScanned();
+    const auto wanted = text.trim();
+
+    if (wanted.isEmpty())
+        return clearSearch();
+
+    juce::Array<juce::File> found;
+
+    if (everywhere)
+    {
+        if (! LibraryIndex::ready())
+        {
+            LibraryIndex::rebuild (root);
+            return tr (Txt::LibIndexBuilding);
+        }
+
+        found = LibraryIndex::search (wanted);
+    }
+    else
+    {
+        // So as faixas da pasta escolhida.
+        const auto previous = searching;
+        searching = false;
+        tracksOf = juce::File();
+        loadTracks();
+        searching = previous;
+        const auto key = LibraryIndex::normalise (wanted);
+
+        for (auto& f : trackList)
+            if (LibraryIndex::normalise (f.getFileNameWithoutExtension()).contains (key))
+                found.add (f);
+    }
+
+    searching = true;
+    searchText = wanted;
+    trackList = found;
+    trackPos = 0;
+    currentPane = tracks;
+    changed();
+    return describePane();
+}
+
+juce::String LibraryBrowser::clearSearch()
+{
+    ensureScanned();
+    searching = false;
+    searchText.clear();
+    tracksOf = juce::File();
+    loadTracks();
+    changed();
+    return tr (Txt::LibSearchCleared, describePane());
 }
 
 juce::File LibraryBrowser::selectedTrack()
 {
     ensureScanned();
 
-    if (! juce::isPositiveAndBelow (current, entries.size()) || entries[current].isDirectory())
+    if (currentPane != tracks || ! juce::isPositiveAndBelow (trackPos, trackList.size()))
         return {};
 
-    return entries[current];
+    return trackList[trackPos];
+}
+
+//==============================================================================
+// Janela Biblioteca (F5)
+//==============================================================================
+LibraryPanel::PaneList::PaneList (LibraryPanel& o, LibraryBrowser::Pane p)
+    : juce::ListBox ({}, nullptr), owner (o), which (p)
+{
+    setModel (this);
+    setRowHeight (30);
+    setColour (juce::ListBox::backgroundColourId, Brasil::branco);
+    setColour (juce::ListBox::outlineColourId, Brasil::azul);
+    setOutlineThickness (1);
+}
+
+int LibraryPanel::PaneList::getNumRows()
+{
+    return which == LibraryBrowser::folders ? owner.browser.folderCount() : owner.browser.trackCount();
+}
+
+juce::String LibraryPanel::PaneList::getNameForRow (int row)
+{
+    if (which == LibraryBrowser::tracks)
+        return owner.browser.trackName (row);
+
+    const auto& r = owner.browser.folderRow (row);
+    return r.dir.getFileName().isNotEmpty() ? r.dir.getFileName() : r.dir.getFullPathName();
+}
+
+void LibraryPanel::PaneList::paintListBoxItem (int row, juce::Graphics& g, int width, int height, bool selected)
+{
+    if (! juce::isPositiveAndBelow (row, getNumRows()))
+        return;
+
+    if (selected)
+        g.fillAll (Brasil::azul);
+
+    g.setColour (selected ? Brasil::branco : juce::Colours::black);
+    int x = 10;
+    juce::String text = getNameForRow (row);
+
+    if (which == LibraryBrowser::folders)
+    {
+        const auto& r = owner.browser.folderRow (row);
+        x += r.level * 20;
+
+        if (r.hasSubfolders && r.level > 0)
+            text = (r.open ? "- " : "+ ") + text;
+
+        g.setFont (juce::FontOptions (18.0f, juce::Font::bold));
+    }
+    else
+    {
+        g.setFont (juce::FontOptions (18.0f));
+    }
+
+    g.drawText (text, x, 0, width - x - 10, height, juce::Justification::centredLeft, true);
+}
+
+void LibraryPanel::PaneList::selectedRowsChanged (int row)
+{
+    if (owner.quiet || row < 0)
+        return;
+
+    auto& b = owner.browser;
+
+    if (which == LibraryBrowser::folders)
+    {
+        b.setFolderIndex (row);
+        const juce::ScopedValueSetter<bool> q (owner.quiet, true);
+        owner.trackList.updateContent();
+        owner.trackList.selectRow (b.trackIndex());
+        owner.trackList.repaint();
+        owner.folderLabel.setText (b.folder().getFullPathName(), juce::dontSendNotification);
+    }
+    else
+    {
+        b.setTrackIndex (row);
+    }
+
+    owner.say (b.describeCurrent());
+}
+
+void LibraryPanel::PaneList::returnKeyPressed (int)
+{
+    owner.say (owner.browser.enter());
+    owner.syncFromBrowser();
+}
+
+bool LibraryPanel::PaneList::keyPressed (const juce::KeyPress& key)
+{
+    const bool plain = ! key.getModifiers().isAnyModifierKeyDown();
+
+    // Setas direita e esquerda: de um painel para o outro, como no VirtualDJ com o MallMuzik.
+    if (plain && key.isKeyCode (juce::KeyPress::rightKey) && which == LibraryBrowser::folders)
+    {
+        owner.focusPane (LibraryBrowser::tracks, true);
+        return true;
+    }
+
+    if (plain && key.isKeyCode (juce::KeyPress::leftKey) && which == LibraryBrowser::tracks)
+    {
+        owner.focusPane (LibraryBrowser::folders, true);
+        return true;
+    }
+
+    if (plain && (key.isKeyCode (juce::KeyPress::rightKey) || key.isKeyCode (juce::KeyPress::leftKey)))
+    {
+        owner.say (owner.browser.describeCurrent());     // ja esta na ponta: so repete onde esta
+        return true;
+    }
+
+    if (key.isKeyCode (juce::KeyPress::backspaceKey))
+    {
+        const auto before = owner.browser.pane();
+        owner.say (owner.browser.up());
+        owner.syncFromBrowser();
+
+        if (owner.browser.pane() != before)
+            owner.focusPane (owner.browser.pane(), false);
+
+        return true;
+    }
+
+    // Esc com uma busca na tela: limpa a busca (sem fechar a janela).
+    if (key.isKeyCode (juce::KeyPress::escapeKey) && owner.browser.isSearching())
+    {
+        owner.cancelSearch();
+        return true;
+    }
+
+    const int before = getSelectedRow();
+    const bool handled = juce::ListBox::keyPressed (key);
+
+    const bool nav = key.isKeyCode (juce::KeyPress::upKey) || key.isKeyCode (juce::KeyPress::downKey)
+                  || key.isKeyCode (juce::KeyPress::homeKey) || key.isKeyCode (juce::KeyPress::endKey)
+                  || key.isKeyCode (juce::KeyPress::pageUpKey) || key.isKeyCode (juce::KeyPress::pageDownKey);
+
+    if (nav && getSelectedRow() == before)
+        owner.say (owner.browser.describeCurrent());     // na ponta da lista: repete
+
+    return handled;
+}
+
+void LibraryPanel::PaneList::focusGained (FocusChangeType cause)
+{
+    juce::ListBox::focusGained (cause);
+
+    if (owner.quiet)
+        return;
+
+    if (owner.browser.pane() != which)
+    {
+        const juce::ScopedValueSetter<bool> q (owner.quiet, true);
+        owner.browser.goToPane (which);
+    }
+
+    owner.say (owner.browser.describePane());
+}
+
+bool LibraryPanel::SearchBox::keyPressed (const juce::KeyPress& key)
+{
+    if (key.isKeyCode (juce::KeyPress::returnKey))
+    {
+        owner.runSearch();
+        return true;
+    }
+
+    if (key.isKeyCode (juce::KeyPress::escapeKey))
+    {
+        owner.cancelSearch();
+        return true;
+    }
+
+    return juce::TextEditor::keyPressed (key);
 }
 
 //==============================================================================
@@ -147,12 +766,28 @@ LibraryPanel::LibraryPanel (LibraryBrowser& b, std::function<void (int, const ju
     folderLabel.setColour (juce::Label::textColourId, Brasil::azul);
     addAndMakeVisible (folderLabel);
 
-    list.setTitle (tr (Txt::MusicList));
-    list.setRowHeight (30);
-    list.setColour (juce::ListBox::backgroundColourId, Brasil::branco);
-    list.setColour (juce::ListBox::outlineColourId, Brasil::azul);
-    list.setOutlineThickness (1);
-    addAndMakeVisible (list);
+    for (auto* l : { &foldersTitle, &tracksTitle, &searchLabel })
+    {
+        l->setFont (juce::FontOptions (16.0f, juce::Font::bold));
+        l->setColour (juce::Label::textColourId, Brasil::azul);
+        addAndMakeVisible (l);
+    }
+
+    foldersTitle.setText (tr (Txt::LibFoldersTitle), juce::dontSendNotification);
+    folderList.setTitle (tr (Txt::LibFoldersTitle));
+    addAndMakeVisible (folderList);
+    addAndMakeVisible (trackList);
+
+    searchLabel.setText (tr (Txt::LibSearchLabel), juce::dontSendNotification);
+    searchLabel.attachToComponent (&searchBox, true);
+    searchBox.setTitle (tr (Txt::LibSearchLabel));
+    searchBox.setColour (juce::TextEditor::backgroundColourId, juce::Colours::white);
+    searchBox.setColour (juce::TextEditor::textColourId, juce::Colours::black);
+    searchBox.setColour (juce::TextEditor::outlineColourId, Brasil::azul);
+    searchBox.setColour (juce::CaretComponent::caretColourId, juce::Colours::black);
+    searchBox.setFont (juce::FontOptions (18.0f));
+    addChildComponent (searchBox);
+    searchLabel.setVisible (false);
 
     loadAButton.setButtonText (tr (Txt::LoadIntoA));
     loadAButton.setHelpText (tr (Txt::ShortcutOnly, "Ctrl+L"));
@@ -162,17 +797,18 @@ LibraryPanel::LibraryPanel (LibraryBrowser& b, std::function<void (int, const ju
     loadBButton.setHelpText (tr (Txt::ShortcutOnly, "Alt+L"));
     loadBButton.onClick = [this] { load (1); };
 
-    upButton.setButtonText (tr (Txt::FolderUp));
-    upButton.setHelpText (tr (Txt::ShortcutOnly, "Backspace"));
-    upButton.onClick = [this] { goUp(); };
+    searchButton.setButtonText (tr (Txt::LibSearchButton));
+    searchButton.onClick = [this] { openSearch(); };
 
     closeButton.setButtonText (tr (Txt::Apply));
     closeButton.onClick = [this] { closeParentDialog (*this); };
 
     int order = 1;
-    list.setExplicitFocusOrder (order++);
+    folderList.setExplicitFocusOrder (order++);
+    trackList.setExplicitFocusOrder (order++);
+    searchBox.setExplicitFocusOrder (order++);
 
-    for (auto* btn : { &loadAButton, &loadBButton, &upButton, &closeButton })
+    for (auto* btn : { &loadAButton, &loadBButton, &searchButton, &closeButton })
     {
         btn->setColour (juce::TextButton::buttonColourId, Brasil::azul);
         btn->setColour (juce::TextButton::textColourOffId, Brasil::branco);
@@ -180,15 +816,27 @@ LibraryPanel::LibraryPanel (LibraryBrowser& b, std::function<void (int, const ju
         addAndMakeVisible (btn);
     }
 
-    // O BROWSE da controladora mexe na mesma lista: a janela acompanha.
+    // O BROWSE da controladora mexe nos mesmos paineis: a janela acompanha.
     browser.onChanged = [safe = juce::Component::SafePointer<LibraryPanel> (this)]
     {
-        if (safe != nullptr)
-            safe->syncFromBrowser();
+        if (safe == nullptr)
+            return;
+
+        safe->syncFromBrowser();
+
+        // O Shift+BROWSE trocou de painel: o foco vai junto (sem falar de novo).
+        auto* focused = juce::Component::getCurrentlyFocusedComponent();
+        auto& wanted = safe->browser.pane() == LibraryBrowser::folders ? safe->folderList : safe->trackList;
+
+        if ((focused == &safe->folderList || focused == &safe->trackList) && focused != &wanted)
+            safe->focusPane (safe->browser.pane(), false);
     };
 
+    // O indice da busca e montado (ou atualizado) fora da janela.
+    LibraryIndex::rebuild (Settings::musicFolder());
+
     syncFromBrowser();
-    setSize (640, 520);
+    setSize (820, 560);
 }
 
 LibraryPanel::~LibraryPanel()
@@ -196,65 +844,108 @@ LibraryPanel::~LibraryPanel()
     browser.onChanged = nullptr;
 }
 
+void LibraryPanel::say (const juce::String& text)
+{
+    if (text.isNotEmpty())
+        announce (text);
+}
+
 void LibraryPanel::syncFromBrowser()
 {
     const juce::ScopedValueSetter<bool> q (quiet, true);
     folderLabel.setText (browser.folder().getFullPathName(), juce::dontSendNotification);
-    list.updateContent();
 
-    if (browser.size() > 0)
+    const auto tracksName = browser.isSearching() ? tr (Txt::LibSearchTitle, browser.trackCount()) : tr (Txt::LibTracksTitle);
+    tracksTitle.setText (tracksName, juce::dontSendNotification);
+    trackList.setTitle (tracksName);
+
+    folderList.updateContent();
+    trackList.updateContent();
+
+    if (browser.folderCount() > 0)
     {
-        list.selectRow (browser.index());
-        list.scrollToEnsureRowIsOnscreen (browser.index());
+        folderList.selectRow (browser.folderIndex());
+        folderList.scrollToEnsureRowIsOnscreen (browser.folderIndex());
+    }
+
+    if (browser.trackCount() > 0)
+    {
+        trackList.selectRow (browser.trackIndex());
+        trackList.scrollToEnsureRowIsOnscreen (browser.trackIndex());
     }
     else
     {
-        list.deselectAllRows();
+        trackList.deselectAllRows();
     }
 
-    list.repaint();
+    folderList.repaint();
+    trackList.repaint();
+}
+
+void LibraryPanel::focusPane (LibraryBrowser::Pane p, bool speak)
+{
+    {
+        const juce::ScopedValueSetter<bool> q (quiet, true);
+
+        if (browser.pane() != p)
+            browser.goToPane (p);
+
+        syncFromBrowser();
+        (p == LibraryBrowser::folders ? folderList : trackList).grabKeyboardFocus();
+    }
+
+    if (speak)
+        say (browser.describePane());
 }
 
 void LibraryPanel::focusFirst()
 {
-    // O titulo da janela ja fala a pasta e o item atual.
+    // O titulo da janela ja fala o painel e o item atual.
     syncFromBrowser();
     const juce::ScopedValueSetter<bool> q (quiet, true);
-    list.grabKeyboardFocus();
+    (browser.pane() == LibraryBrowser::folders ? folderList : trackList).grabKeyboardFocus();
 }
 
-void LibraryPanel::paintListBoxItem (int row, juce::Graphics& g, int width, int height, bool selected)
+void LibraryPanel::openSearch()
 {
-    if (! juce::isPositiveAndBelow (row, browser.size()))
+    // Do painel de pastas, busca na biblioteca inteira; do painel de faixas, so na pasta escolhida.
+    searchEverywhere = browser.pane() == LibraryBrowser::folders;
+    searchBox.setText ({}, false);
+    searchBox.setVisible (true);
+    searchLabel.setVisible (true);
+    resized();
+    searchBox.grabKeyboardFocus();
+    say (searchEverywhere ? tr (Txt::LibSearchHintAll) : tr (Txt::LibSearchHintFolder, browser.folder().getFileName()));
+}
+
+void LibraryPanel::runSearch()
+{
+    const auto text = searchBox.getText();
+    const auto result = browser.search (text, searchEverywhere);
+    searchBox.setVisible (false);
+    searchLabel.setVisible (false);
+    resized();
+    focusPane (browser.pane(), false);
+    say (result);
+}
+
+void LibraryPanel::cancelSearch()
+{
+    const bool boxOpen = searchBox.isVisible();
+    searchBox.setVisible (false);
+    searchLabel.setVisible (false);
+    resized();
+
+    if (browser.isSearching())
+    {
+        const auto said = browser.clearSearch();
+        focusPane (browser.pane(), false);
+        say (said);
         return;
+    }
 
-    if (selected)
-        g.fillAll (Brasil::azul);
-
-    g.setColour (selected ? Brasil::branco : juce::Colours::black);
-    g.setFont (juce::FontOptions (18.0f, browser.isFolder (row) ? juce::Font::bold : juce::Font::plain));
-    g.drawText (browser.nameOf (row), 10, 0, width - 20, height, juce::Justification::centredLeft, true);
-}
-
-void LibraryPanel::selectedRowsChanged (int row)
-{
-    if (quiet || row < 0)
-        return;
-
-    browser.setIndex (row);
-    announce (browser.describeCurrent());
-}
-
-void LibraryPanel::enter()
-{
-    announce (browser.enter());
-    list.grabKeyboardFocus();
-}
-
-void LibraryPanel::goUp()
-{
-    announce (browser.up());
-    list.grabKeyboardFocus();
+    if (boxOpen)
+        focusPane (browser.pane(), true);
 }
 
 void LibraryPanel::load (int deck)
@@ -263,7 +954,7 @@ void LibraryPanel::load (int deck)
 
     if (track == juce::File())
     {
-        announce (tr (Txt::ChooseTrackFirst));
+        say (browser.pane() == LibraryBrowser::folders ? tr (Txt::LibChooseTrackPane) : tr (Txt::ChooseTrackFirst));
         return;
     }
 
@@ -282,42 +973,13 @@ bool LibraryPanel::keyPressed (const juce::KeyPress& key)
         if (mods.isAltDown() && ! mods.isCtrlDown())  { load (1); return true; }
     }
 
-    if (key.isKeyCode (juce::KeyPress::backspaceKey))
+    if ((code == 'F' || code == 'f') && mods.isCtrlDown() && ! mods.isAltDown() && ! mods.isShiftDown())
     {
-        goUp();
+        openSearch();
         return true;
     }
 
     return false;
-}
-
-bool LibraryPanel::EntryList::keyPressed (const juce::KeyPress& key)
-{
-    // Backspace volta uma pasta (a lista do JUCE trataria como Delete).
-    if (key.isKeyCode (juce::KeyPress::backspaceKey))
-    {
-        owner.goUp();
-        return true;
-    }
-
-    const int before = getSelectedRow();
-    const bool handled = juce::ListBox::keyPressed (key);
-
-    const bool nav = key.isKeyCode (juce::KeyPress::upKey) || key.isKeyCode (juce::KeyPress::downKey)
-                  || key.isKeyCode (juce::KeyPress::homeKey) || key.isKeyCode (juce::KeyPress::endKey);
-
-    if (nav && getSelectedRow() == before)
-        announce (owner.browser.describeCurrent());
-
-    return handled;
-}
-
-void LibraryPanel::EntryList::focusGained (FocusChangeType cause)
-{
-    juce::ListBox::focusGained (cause);
-
-    if (! owner.quiet)
-        announce (owner.browser.describeCurrent());
 }
 
 void LibraryPanel::paint (juce::Graphics& g)
@@ -331,14 +993,27 @@ void LibraryPanel::resized()
     folderLabel.setBounds (r.removeFromTop (30));
     r.removeFromTop (6);
 
+    if (searchBox.isVisible())
+    {
+        auto row = r.removeFromTop (36);
+        row.removeFromLeft (90);    // espaco para o rotulo Buscar
+        searchBox.setBounds (row);
+        r.removeFromTop (8);
+    }
+
     auto buttons = r.removeFromBottom (46);
     const int w = buttons.getWidth() / 4;
     loadAButton.setBounds (buttons.removeFromLeft (w).reduced (4, 0));
     loadBButton.setBounds (buttons.removeFromLeft (w).reduced (4, 0));
-    upButton.setBounds (buttons.removeFromLeft (w).reduced (4, 0));
+    searchButton.setBounds (buttons.removeFromLeft (w).reduced (4, 0));
     closeButton.setBounds (buttons.reduced (4, 0));
-
     r.removeFromBottom (10);
-    list.setBounds (r);
+
+    auto left = r.removeFromLeft (r.getWidth() * 2 / 5);
+    r.removeFromLeft (10);
+    foldersTitle.setBounds (left.removeFromTop (24));
+    folderList.setBounds (left);
+    tracksTitle.setBounds (r.removeFromTop (24));
+    trackList.setBounds (r);
 }
 }

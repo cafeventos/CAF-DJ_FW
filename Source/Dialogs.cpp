@@ -1,4 +1,5 @@
 #include "NvdaInfo.h"
+#include "Version.h"
 #include "SlowLog.h"
 #include "Lang.h"
 #include "Dialogs.h"
@@ -925,7 +926,7 @@ void ConfigPanel::RecordingPage::resized()
 //==============================================================================
 juce::String ConfigPanel::AboutPage::aboutText()
 {
-    return tr (Txt::AboutText, ProjectInfo::versionString);
+    return tr (Txt::AboutText, appVersion());
 }
 
 void ConfigPanel::AboutPage::AboutText::focusGained (FocusChangeType cause)

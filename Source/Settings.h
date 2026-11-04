@@ -68,6 +68,10 @@ namespace cafdj
         bool autoCafSaveList();             void setAutoCafSaveList (bool);
         juce::String autoCafListName();     void setAutoCafListName (const juce::String&);
 
+        // Biblioteca (F5): pastas abertas na arvore e a pasta escolhida, para a proxima vez.
+        juce::StringArray libraryOpenFolders();   void setLibraryOpenFolders (const juce::StringArray&);
+        juce::String libraryFolder();             void setLibraryFolder (const juce::String&);
+
         /** Falar o que for mexido na controladora. Padrao: sim. */
         bool controllerSpeech();
         void setControllerSpeech (bool);

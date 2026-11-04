@@ -10,6 +10,7 @@
 #include "Speech.h"
 #include "Lang.h"
 #include "Watchdog.h"
+#include "Version.h"
 
 namespace cafdj
 {
@@ -43,8 +44,8 @@ namespace cafdj
     class Application : public juce::JUCEApplication
     {
     public:
-        const juce::String getApplicationName() override    { return "CAF-DJ for Windows"; }
-        const juce::String getApplicationVersion() override { return ProjectInfo::versionString; }
+        const juce::String getApplicationName() override    { return isTestBuild() ? "CAF-DJ for Windows - TESTE" : "CAF-DJ for Windows"; }
+        const juce::String getApplicationVersion() override { return appVersion(); }
         // Um CAF-DJ so: quem cuida e o initialise (platform::claimSingleInstance). O jeito do JUCE
         // mandava mensagem para todas as janelas do Windows e fechava a segunda copia em silencio.
         bool moreThanOneInstanceAllowed() override          { return true; }

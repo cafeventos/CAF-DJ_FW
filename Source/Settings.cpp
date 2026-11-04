@@ -167,6 +167,13 @@ bool autoCafSaveList()                      { return file()->getBoolValue ("auto
 void setAutoCafSaveList (bool on)           { file()->setValue ("autoCafSaveList", on); file()->saveIfNeeded(); }
 juce::String autoCafListName()              { return file()->getValue ("autoCafListName"); }
 void setAutoCafListName (const juce::String& n) { file()->setValue ("autoCafListName", n); file()->saveIfNeeded(); }
+juce::StringArray libraryOpenFolders()
+{
+    return juce::StringArray::fromTokens (file()->getValue ("libraryOpenFolders"), "|", {});
+}
+void setLibraryOpenFolders (const juce::StringArray& f) { file()->setValue ("libraryOpenFolders", f.joinIntoString ("|")); file()->saveIfNeeded(); }
+juce::String libraryFolder()                  { return file()->getValue ("libraryFolder"); }
+void setLibraryFolder (const juce::String& f) { file()->setValue ("libraryFolder", f); file()->saveIfNeeded(); }
 
 bool autoCafCueStops()                      { return file()->getBoolValue ("autoCafCueStops", true); }
 void setAutoCafCueStops (bool on)           { file()->setValue ("autoCafCueStops", on); file()->saveIfNeeded(); }
