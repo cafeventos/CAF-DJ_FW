@@ -1714,6 +1714,10 @@ void MainComponent::showLibrary()
     auto* panel = new LibraryPanel (library, [this] (int d, const juce::File& f)
     {
         (d == 0 ? deckA : deckB).loadInBackground (f);
+    },
+    [safe = juce::Component::SafePointer<MainComponent> (this)] (const juce::KeyPress& key)
+    {
+        return safe != nullptr && safe->keyPressed (key);
     });
 
     // "Biblioteca. Pastas. Electronic, aberta" ou "Biblioteca. Faixas. Ice MC - Think About the Way"

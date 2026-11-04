@@ -97,6 +97,71 @@ namespace LibraryIndex
         return out.trimEnd();
     }
 
+    namespace
+    {
+        std::atomic<bool> stopping { false };
+
+        /** Pastas que nunca tem musica e sao grandes (o sistema, a lixeira, programas). */
+        bool skipFolder (const juce::File& dir)
+        {
+            static const juce::StringArray names { "$recycle.bin", "system volume information", "windows", "program files",
+                                                   "program files (x86)", "programdata", "appdata", "recovery", "config.msi",
+                                                   "$windows.~bt", "$windows.~ws", "msocache", "perflogs", "node_modules" };
+            return names.contains (dir.getFileName().toLowerCase()) || dir.isHidden();
+        }
+    }
+
+    void walk (const juce::File& root, const std::function<void (const juce::File&)>& found)
+    {
+        // Leitura das pastas, uma de cada vez e sem pressa (o HD antigo continua livre para a musica):
+        // - nao segue atalhos de pasta (as "juncoes" do Windows), que podem apontar para uma pasta
+        //   de cima e fazer a leitura girar sem fim (o travamento da versao 0.73-teste1);
+        // - nao passa duas vezes pela mesma pasta, pula as pastas do sistema e tem limites.
+        constexpr int maxFiles = 200000, maxFolders = 50000, maxDepth = 16;
+        std::vector<std::pair<juce::File, int>> pending { { root, 0 } };
+        std::set<juce::String> seen;
+        int files = 0, folders = 0;
+
+        while (! pending.empty() && ! stopping.load())
+        {
+            const auto [dir, depth] = pending.back();
+            pending.pop_back();
+
+            if (! seen.insert (dir.getFullPathName().toLowerCase()).second || ++folders > maxFolders)
+                continue;
+
+            for (const auto& entry : juce::RangedDirectoryIterator (dir, false, "*",
+                                                                     juce::File::findFilesAndDirectories | juce::File::ignoreHiddenFiles,
+                                                                     juce::File::FollowSymlinks::no))
+            {
+                if (stopping.load())
+                    return;
+
+                const auto f = entry.getFile();
+
+                if (entry.isDirectory())
+                {
+                    if (depth < maxDepth && ! f.isSymbolicLink() && ! skipFolder (f))
+                        pending.push_back ({ f, depth + 1 });
+                }
+                else if (LibraryBrowser::isAudioFile (f))
+                {
+                    found (f);
+
+                    if (++files >= maxFiles)
+                        return;
+                }
+            }
+
+            juce::Thread::sleep (1);       // uma folga para o disco a cada pasta
+        }
+    }
+
+    void shutdown()
+    {
+        stopping.store (true);
+    }
+
     void rebuild (const juce::File& root, std::function<void()> done)
     {
         auto& s = state();
@@ -122,7 +187,7 @@ namespace LibraryIndex
             s.busy = true;
         }
 
-        juce::Thread::launch ([root]
+        juce::Thread::launch (juce::Thread::Priority::background, [root]
         {
             const SlowLog::Background working ("montar o indice da biblioteca");
 
@@ -163,18 +228,11 @@ namespace LibraryIndex
             juce::StringArray paths { root.getFullPathName() };
 
             if (root.isDirectory())
-            {
-                for (const auto& entry : juce::RangedDirectoryIterator (root, true, "*", juce::File::findFiles | juce::File::ignoreHiddenFiles))
+                walk (root, [&] (const juce::File& f)
                 {
-                    const auto f = entry.getFile();
-
-                    if (LibraryBrowser::isAudioFile (f))
-                    {
-                        items.push_back ({ f, keyFor (f, root) });
-                        paths.add (f.getFullPathName());
-                    }
-                }
-            }
+                    items.push_back ({ f, keyFor (f, root) });
+                    paths.add (f.getFullPathName());
+                });
 
             std::sort (items.begin(), items.end(), [] (const Item& a, const Item& b)
                        { return a.file.getFileName().compareNatural (b.file.getFileName()) < 0; });
@@ -756,8 +814,9 @@ bool LibraryPanel::SearchBox::keyPressed (const juce::KeyPress& key)
 }
 
 //==============================================================================
-LibraryPanel::LibraryPanel (LibraryBrowser& b, std::function<void (int, const juce::File&)> loadToDeck)
-    : browser (b), loadCallback (std::move (loadToDeck))
+LibraryPanel::LibraryPanel (LibraryBrowser& b, std::function<void (int, const juce::File&)> loadToDeck,
+                            std::function<bool (const juce::KeyPress&)> forwardKey)
+    : browser (b), loadCallback (std::move (loadToDeck)), forward (std::move (forwardKey))
 {
     setTitle (tr (Txt::LibraryName));
     setFocusContainerType (FocusContainerType::keyboardFocusContainer);
@@ -831,9 +890,6 @@ LibraryPanel::LibraryPanel (LibraryBrowser& b, std::function<void (int, const ju
         if ((focused == &safe->folderList || focused == &safe->trackList) && focused != &wanted)
             safe->focusPane (safe->browser.pane(), false);
     };
-
-    // O indice da busca e montado (ou atualizado) fora da janela.
-    LibraryIndex::rebuild (Settings::musicFolder());
 
     syncFromBrowser();
     setSize (820, 560);
@@ -910,6 +966,11 @@ void LibraryPanel::openSearch()
 {
     // Do painel de pastas, busca na biblioteca inteira; do painel de faixas, so na pasta escolhida.
     searchEverywhere = browser.pane() == LibraryBrowser::folders;
+
+    // Busca na biblioteca inteira: o indice so e montado agora (enquanto o DJ escreve), fora da janela.
+    if (searchEverywhere)
+        LibraryIndex::rebuild (Settings::musicFolder());
+
     searchBox.setText ({}, false);
     searchBox.setVisible (true);
     searchLabel.setVisible (true);
@@ -978,6 +1039,12 @@ bool LibraryPanel::keyPressed (const juce::KeyPress& key)
         openSearch();
         return true;
     }
+
+    // O resto vai para a janela principal: Play, Cue, BPM, modos... com a Biblioteca aberta.
+    // Esc fecha a Biblioteca, Tab anda pelos botoes e F5 nao abre outra Biblioteca.
+    if (forward && ! key.isKeyCode (juce::KeyPress::escapeKey) && ! key.isKeyCode (juce::KeyPress::tabKey)
+        && ! key.isKeyCode (juce::KeyPress::F5Key) && ! searchBox.hasKeyboardFocus (false))
+        return forward (key);
 
     return false;
 }

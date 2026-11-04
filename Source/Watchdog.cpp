@@ -27,24 +27,42 @@ Watchdog::~Watchdog()
     stopThread (2000);
 }
 
+juce::uint32 Watchdog::now()
+{
+   #if JUCE_WINDOWS
+    // Nao conta o tempo suspenso ou hibernado. Assim, um computador lento demais (por exemplo, sem
+    // memoria) conta como travamento, e o vigia anota; antes ele achava que era o computador dormindo.
+    ULONGLONG t = 0;
+    QueryUnbiasedInterruptTime (&t);
+    return (juce::uint32) (t / 10000);
+   #else
+    return juce::Time::getMillisecondCounter();
+   #endif
+}
+
 void Watchdog::run()
 {
     bool reported = false;
     const int step = juce::jmax (50, limit / 8);
-    auto lastCheck = juce::Time::getMillisecondCounter();
+   #if ! JUCE_WINDOWS
+    auto lastCheck = now();
+   #endif
 
     while (! threadShouldExit())
     {
         wait (step);
 
-        const auto now = juce::Time::getMillisecondCounter();
+        const auto t = now();
 
-        // O proprio vigia ficou parado (computador suspenso ou hibernado): nao e a janela travada.
-        if ((int) (now - lastCheck) > juce::jmax (limit / 2, step * 4))
-            lastBeat.store (now);
+       #if ! JUCE_WINDOWS
+        // Sem o relogio do Windows: um salto grande do proprio vigia e o computador dormindo.
+        if ((int) (t - lastCheck) > juce::jmax (limit / 2, step * 4))
+            lastBeat.store (t);
 
-        lastCheck = now;
-        const int stuck = (int) (now - lastBeat.load());
+        lastCheck = t;
+       #endif
+
+        const int stuck = (int) (t - lastBeat.load());
 
         if (stuck < limit)
         {

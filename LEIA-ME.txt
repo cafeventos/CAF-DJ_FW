@@ -618,6 +618,20 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 O QUE TESTAR E CONTAR
 
+Versão de teste 0.73-teste2:
+- Corrigido o travamento grande da teste1: a leitura das pastas para a busca
+  seguia os "atalhos de pasta" do Windows (junções), e um atalho que aponta
+  para uma pasta de cima a fazia girar sem fim, ocupando a memória até o
+  computador quase parar (o NVDA chegou a fechar). Agora ela não segue
+  atalhos, não passa duas vezes pela mesma pasta, pula as pastas do sistema
+  (lixeira, Windows, programas), tem limites, anda devagar para não ocupar o
+  disco e só começa no Ctrl+F (não mais ao abrir a Biblioteca).
+- Com a Biblioteca aberta, as teclas que ela não usa vão para a janela
+  principal: Q e P dão o Play, W e O o Cue, A e L falam o BPM, F11 troca o
+  modo... sem precisar fechar a Biblioteca. Esc fecha a Biblioteca.
+- O vigia de travamento agora percebe também o computador lento demais (antes
+  ele achava que era o computador dormindo e não anotava).
+
 Versão de teste 0.73-teste1 (CAF-DJ-teste.exe, só para testar a Biblioteca nova):
 - Biblioteca (F5 e BROWSE) em dois painéis, pastas e faixas, com a árvore de
   pastas (Enter abre e fecha) e a busca com Ctrl+F. Veja BIBLIOTECA acima.

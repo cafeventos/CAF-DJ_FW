@@ -19,7 +19,10 @@ namespace cafdj
         ~Watchdog() override;
 
         /** Chamado pelo timer da janela: estou vivo. */
-        void beat()     { lastBeat.store (juce::Time::getMillisecondCounter()); }
+        void beat()     { lastBeat.store (now()); }
+
+        /** Relogio em ms que nao anda com o computador suspenso ou hibernado (no Windows). */
+        static juce::uint32 now();
 
         /** O vigia do programa (criado no Main, depois da janela); nos testes nao existe. */
         static void beatIfRunning()     { if (auto* w = running.load()) w->beat(); }

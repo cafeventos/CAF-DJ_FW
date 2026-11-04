@@ -1430,6 +1430,37 @@ public:
             expect (b.selectedTrack().getFileName().startsWith ("Vanilla"), "carrega o resultado");
 
             expectEquals (LibraryIndex::normalise (juce::String::fromUTF8 ("  Beyoncé_-_Halo  ")), juce::String ("beyonce - halo"));
+
+            beginTest ("Biblioteca: a leitura das pastas nao segue atalhos de pasta (laco sem fim) e pula as do sistema");
+            {
+                auto loopRoot = testRoot().getChildFile ("laco");
+                loopRoot.deleteRecursively();
+                loopRoot.getChildFile ("A/B").createDirectory();
+                loopRoot.getChildFile ("A/B/faixa.wav").replaceWithText ("x");
+                loopRoot.getChildFile ("$RECYCLE.BIN").createDirectory();
+                loopRoot.getChildFile ("$RECYCLE.BIN/apagada.wav").replaceWithText ("x");
+                // Atalho de pasta que aponta para cima (como uma juncao do Windows): antes, a leitura girava sem fim.
+                loopRoot.createSymbolicLink (loopRoot.getChildFile ("A/B/volta"), true);
+
+                int found = 0;
+                const auto start = juce::Time::getMillisecondCounter();
+                LibraryIndex::walk (loopRoot, [&] (const juce::File&) { ++found; });
+                expectEquals (found, 1, "so a faixa.wav, uma vez");
+                expect (juce::Time::getMillisecondCounter() - start < 5000, "terminou rapido");
+                loopRoot.deleteRecursively();
+            }
+
+            beginTest ("Biblioteca aberta: as teclas que ela nao usa vao para a janela principal (Q da o Play)");
+            {
+                juce::StringArray forwarded;
+                LibraryBrowser lb;
+                LibraryPanel panel (lb, [] (int, const juce::File&) {},
+                                    [&] (const juce::KeyPress& k) { forwarded.add (k.getTextDescription()); return true; });
+                expect (panel.keyPressed (juce::KeyPress ('q')), "Q vai para a janela principal");
+                expect (! panel.keyPressed (juce::KeyPress (juce::KeyPress::escapeKey)), "Esc fecha a Biblioteca");
+                expect (! panel.keyPressed (juce::KeyPress (juce::KeyPress::F5Key)), "F5 nao abre outra");
+                expectEquals (forwarded.joinIntoString (","), juce::String ("Q"));
+            }
             music.deleteRecursively();
         }
 

@@ -11,6 +11,7 @@
 #include "Lang.h"
 #include "Watchdog.h"
 #include "Version.h"
+#include "Library.h"
 
 namespace cafdj
 {
@@ -100,6 +101,7 @@ namespace cafdj
             KeyDetect::shutdown();
             Loudness::shutdown();
             DeckEngine::shutdownWarmUp();
+            LibraryIndex::shutdown();
             Settings::shutdown();
         }
 

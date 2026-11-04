@@ -21,6 +21,12 @@ namespace cafdj
         /** "Beyoncé - Halo" -> "beyonce - halo": minusculas, sem acentos, espacos simples. */
         juce::String normalise (const juce::String&);
 
+        /** Le as faixas da pasta e das de dentro, sem seguir atalhos de pasta, sem repetir pasta e com limites. */
+        void walk (const juce::File& root, const std::function<void (const juce::File&)>& found);
+
+        /** O programa vai fechar: a leitura das pastas para na hora. */
+        void shutdown();
+
         /** So para os testes: espera o indice ficar pronto. */
         bool waitUntilReady (int timeoutMs);
     }
@@ -115,7 +121,10 @@ namespace cafdj
     class LibraryPanel : public juce::Component
     {
     public:
-        LibraryPanel (LibraryBrowser&, std::function<void (int deck, const juce::File&)> loadToDeck);
+        /** forwardKey: as teclas que a Biblioteca nao usa vao para a janela principal (Q da o Play,
+            A fala o BPM...), sem precisar fechar a Biblioteca, como no VirtualDJ. */
+        LibraryPanel (LibraryBrowser&, std::function<void (int deck, const juce::File&)> loadToDeck,
+                      std::function<bool (const juce::KeyPress&)> forwardKey = {});
         ~LibraryPanel() override;
 
         void focusFirst();
@@ -161,6 +170,7 @@ namespace cafdj
 
         LibraryBrowser& browser;
         std::function<void (int, const juce::File&)> loadCallback;
+        std::function<bool (const juce::KeyPress&)> forward;
         bool quiet = false;
         bool searchEverywhere = true;
 
