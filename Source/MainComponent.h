@@ -9,6 +9,7 @@
 #include "AutoCaf.h"
 #include "Controller.h"
 #include "Sampler.h"
+#include "NvdaVoice.h"
 #include "Library.h"
 
 namespace cafdj
@@ -71,6 +72,8 @@ namespace cafdj
         float lastTrim[2] = { 1.0f, 1.0f };
         double deviceRate = 44100.0;
         Sampler sampler;
+        NvdaVoice nvdaVoice;               // voz do NVDA no fone (complemento cafdjFone)
+        int nvdaVoiceCheck = 0;
         LibraryBrowser library;
         std::atomic<float> headMix { 0.0f };
         std::atomic<float> masterVolume { 1.0f }, phonesVolume { 1.0f };   // knobs da Numark e da Hercules

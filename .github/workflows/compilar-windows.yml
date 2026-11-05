@@ -71,6 +71,9 @@ jobs:
           Copy-Item 'LEIA-ME.txt', 'LICENCA.txt' $out
           if (-not (Test-Path 'lang')) { throw 'Pasta lang nao foi gerada pelos testes' }
           Copy-Item -Recurse 'lang' $out
+          # Complemento do NVDA (voz no fone): um .nvda-addon e um zip com o manifest.ini na raiz.
+          Compress-Archive -Force 'nvda-addon/*' 'CAF-DJ-fone.zip'
+          Move-Item -Force 'CAF-DJ-fone.zip' "$out/CAF-DJ-fone.nvda-addon"
 
           # Ligacao direta com o NVDA (NV Access, LGPL 2.1)
           Invoke-WebRequest -Uri 'https://download.nvaccess.org/releases/2024.4/nvda_2024.4_controllerClient.zip' -OutFile 'nvda_client.zip'

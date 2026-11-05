@@ -37,6 +37,7 @@
 #include "Lang.h"
 #include "TranslationEditor.h"
 #include "NvdaInfo.h"
+#include "NvdaVoice.h"
 #include "TempoSource.h"
 #include "Watchdog.h"
 #include "SlowLog.h"
@@ -3341,6 +3342,189 @@ public:
 };
 
 static NvdaInfoTests nvdaInfoTests;
+
+//==============================================================================
+// Voz do NVDA no fone: mensagens do complemento, taxa da placa, so no par do fone
+//==============================================================================
+class NvdaVoiceTests : public juce::UnitTest
+{
+public:
+    NvdaVoiceTests() : juce::UnitTest ("Voz do NVDA no fone", "CAF-DJ") {}
+
+    static void put32 (std::vector<juce::uint8>& v, juce::uint32 x)  { for (int i = 0; i < 4; ++i) v.push_back ((juce::uint8) (x >> (8 * i))); }
+    static void put16 (std::vector<juce::uint8>& v, int x)           { v.push_back ((juce::uint8) x); v.push_back ((juce::uint8) (x >> 8)); }
+
+    // Como o complemento manda: struct.pack('<4sIIHHI', kind, id, taxa, canais, bits, tamanho) + PCM
+    static std::vector<juce::uint8> message (char kind, juce::uint32 player, int rate, int channels, int bits, const std::vector<juce::uint8>& pcm)
+    {
+        std::vector<juce::uint8> v { 'C', 'D', 'J', (juce::uint8) kind };
+        put32 (v, player); put32 (v, (juce::uint32) rate); put16 (v, channels); put16 (v, bits); put32 (v, (juce::uint32) pcm.size());
+        v.insert (v.end(), pcm.begin(), pcm.end());
+        return v;
+    }
+
+    static std::vector<juce::uint8> sine16 (int rate, double hz, double seconds, double silenceBefore)
+    {
+        std::vector<juce::uint8> v;
+        const int quiet = (int) (silenceBefore * rate), n = (int) (seconds * rate);
+
+        for (int i = 0; i < quiet + n; ++i)
+        {
+            const double x = i < quiet ? 0.0 : 0.5 * std::sin (2.0 * juce::MathConstants<double>::pi * hz * (i - quiet) / rate);
+            put16 (v, (int) (juce::int16) juce::roundToInt (x * 32767.0));
+        }
+
+        return v;
+    }
+
+    // Toca tudo o que esta na fila, em blocos de 480, nos canais 2 e 3 de uma placa de 4 canais.
+    static juce::AudioBuffer<float> playAll (NvdaVoice& v, int blocks, float& otherPeak)
+    {
+        juce::AudioBuffer<float> all (2, blocks * 480);
+        juce::AudioBuffer<float> out (4, 480);
+        otherPeak = 0.0f;
+
+        for (int b = 0; b < blocks; ++b)
+        {
+            out.clear();
+            v.mixInto (out, 2, 3, 0, 480, 1.0f);
+            otherPeak = juce::jmax (otherPeak, out.getMagnitude (0, 0, 480), out.getMagnitude (1, 0, 480));
+            all.copyFrom (0, b * 480, out, 2, 0, 480);
+            all.copyFrom (1, b * 480, out, 3, 0, 480);
+        }
+
+        return all;
+    }
+
+    static int soundFrames (const juce::AudioBuffer<float>& b)
+    {
+        int last = -1;
+        for (int i = 0; i < b.getNumSamples(); ++i)
+            if (std::abs (b.getSample (0, i)) > 0.01f)
+                last = i;
+        return last + 1;
+    }
+
+    void runTest() override
+    {
+        beginTest ("Voz a 22 kHz numa placa a 48 kHz: tamanho, tom e silencio do comeco cortado");
+        {
+            NvdaVoice v;
+            v.prepare (48000.0);
+            auto data = message ('A', 7, 22050, 1, 16, sine16 (22050, 441.0, 0.5, 0.2));
+
+            // Chega aos pedacos, como pelo canal.
+            std::vector<juce::uint8> buf;
+            for (size_t i = 0; i < data.size(); i += 333)
+            {
+                buf.insert (buf.end(), data.begin() + (std::ptrdiff_t) i, data.begin() + (std::ptrdiff_t) juce::jmin (data.size(), i + 333));
+                v.consume (buf);
+            }
+            expect (buf.empty(), "mensagem inteira lida");
+
+            float other = 0.0f;
+            auto all = playAll (v, 100, other);
+            expectEquals (other, 0.0f, "nada nas caixas (canais 1 e 2)");
+
+            // 0,5 s de som a 48 kHz; os 0,2 s de silencio do comeco nao tocam.
+            const int frames = soundFrames (all);
+            expect (std::abs (frames - 24000) < 200, "tamanho: " + juce::String (frames));
+            expect (std::abs (all.getSample (0, 0)) < 0.2f && all.getMagnitude (0, 0, 200) > 0.05f, "comeca na voz, sem o silencio");
+
+            int crossings = 0;
+            for (int i = 1; i < frames; ++i)
+                if ((all.getSample (0, i - 1) < 0.0f) != (all.getSample (0, i) < 0.0f))
+                    ++crossings;
+            const double hz = crossings / 2.0 / (frames / 48000.0);
+            expect (std::abs (hz - 441.0) < 5.0, "tom: " + juce::String (hz));
+            expectWithinAbsoluteError (all.getMagnitude (0, 0, frames), 0.5f, 0.03f);
+            expectWithinAbsoluteError (all.getMagnitude (1, 0, frames), 0.5f, 0.03f, "mono nos dois lados");
+        }
+
+        beginTest ("NVDA calou: o que nao tocou some, a fala nova fica");
+        {
+            NvdaVoice v;
+            v.prepare (48000.0);
+            std::vector<juce::uint8> buf = message ('A', 7, 22050, 1, 16, sine16 (22050, 441.0, 1.0, 0.0));
+            v.consume (buf);
+            float other = 0.0f;
+            playAll (v, 10, other);        // 0,1 s tocou
+
+            // Esc no NVDA e logo outra fala, antes do audio rodar.
+            buf = message ('S', 7, 0, 0, 0, {});
+            auto next = message ('A', 7, 22050, 1, 16, sine16 (22050, 441.0, 0.25, 0.0));
+            buf.insert (buf.end(), next.begin(), next.end());
+            v.consume (buf);
+
+            const int frames = soundFrames (playAll (v, 100, other));
+            expect (std::abs (frames - 12000) < 200, "so a fala nova: " + juce::String (frames));
+        }
+
+        beginTest ("Fim da fala: o silencio do comeco da proxima tambem e cortado; silencio no meio fica");
+        {
+            NvdaVoice v;
+            v.prepare (44100.0);
+            auto pcm = sine16 (16000, 300.0, 0.2, 0.0);
+            auto pause = sine16 (16000, 300.0, 0.0, 0.3);
+            pcm.insert (pcm.end(), pause.begin(), pause.end());
+            auto more = sine16 (16000, 300.0, 0.2, 0.0);
+            pcm.insert (pcm.end(), more.begin(), more.end());
+            auto buf = message ('A', 9, 16000, 1, 16, pcm);
+            auto idle = message ('I', 9, 0, 0, 0, {});
+            auto second = message ('A', 9, 16000, 1, 16, sine16 (16000, 300.0, 0.2, 0.5));
+            buf.insert (buf.end(), idle.begin(), idle.end());
+            buf.insert (buf.end(), second.begin(), second.end());
+            v.consume (buf);
+
+            float other = 0.0f;
+            const int frames = soundFrames (playAll (v, 120, other));
+            expect (std::abs (frames - (int) (0.9 * 44100)) < 300, "0,2 + 0,3 + 0,2 + 0,2 s: " + juce::String (frames));
+        }
+
+        beginTest ("8 bits estereo, bipes ao mesmo tempo, mensagens estragadas");
+        {
+            NvdaVoice v;
+            v.prepare (44100.0);
+            std::vector<juce::uint8> pcm;
+            for (int i = 0; i < 4410; ++i) { pcm.push_back ((juce::uint8) (128 + 60)); pcm.push_back ((juce::uint8) (128 - 60)); }
+            auto buf = message ('A', 1, 44100, 2, 8, pcm);
+            auto beep = message ('A', 2, 44100, 1, 16, sine16 (44100, 1000.0, 0.1, 0.0));
+            buf.insert (buf.end(), beep.begin(), beep.end());
+            v.consume (buf);
+
+            float other = 0.0f;
+            auto all = playAll (v, 20, other);
+            // O bipe e mono (igual nos dois lados): a diferenca entre os lados e so a do estereo.
+            expectWithinAbsoluteError (all.getSample (0, 2000) - all.getSample (1, 2000), 120.0f / 128.0f, 0.02f, "esquerda e direita separadas");
+            expect (all.getMagnitude (0, 0, 4000) > 0.8f, "os dois tocadores somados");
+
+            // Lixo: descarta e continua com a proxima mensagem certa.
+            std::vector<juce::uint8> junk (40, 0x55);
+            v.consume (junk);
+            expect (junk.empty(), "lixo descartado");
+            auto big = message ('A', 3, 44100, 1, 16, {});
+            big[16] = 0xff; big[17] = 0xff; big[18] = 0xff; big[19] = 0x7f;
+            v.consume (big);
+            expect (big.empty(), "tamanho impossivel descartado");
+            v.receive (4, pcm.data(), (int) pcm.size(), 0, 2, 8);
+            v.receive (4, pcm.data(), (int) pcm.size(), 44100, 2, 12);
+            expectEquals (soundFrames (playAll (v, 5, other)), 0, "formato invalido nao toca");
+        }
+
+        beginTest ("Desligado: sem canal, sem som; o complemento acompanha o CAF-DJ");
+        {
+            NvdaVoice v;
+            expect (! v.isEnabled() && ! v.isConnected());
+            v.setEnabled (true);
+            expect (v.isEnabled());
+            v.setEnabled (false);
+            expect (! v.isEnabled() && ! v.isConnected());
+            expect (NvdaVoice::addonFile().getFileName() == "CAF-DJ-fone.nvda-addon");
+        }
+    }
+};
+
+static NvdaVoiceTests nvdaVoiceTests;
 
 //==============================================================================
 // Vigia da janela: percebe a janela travada de vez e grava a foto do programa

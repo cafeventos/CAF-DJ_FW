@@ -86,6 +86,7 @@ set(CAFDJ_SOURCES
     Source/Lang.cpp
     Source/TranslationEditor.cpp
     Source/NvdaInfo.cpp
+    Source/NvdaVoice.cpp
     Source/Watchdog.cpp
     Source/TempoSource.cpp
     Source/ScrubSource.cpp)

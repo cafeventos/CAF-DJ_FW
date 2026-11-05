@@ -197,6 +197,8 @@ bool speakKeyOnLoad()                       { return file()->getBoolValue ("spea
 void setSpeakKeyOnLoad (bool on)            { file()->setValue ("speakKeyOnLoad", on); file()->saveIfNeeded(); }
 bool keyLockOnStart()                       { return file()->getBoolValue ("keyLockOnStart", false); }
 void setKeyLockOnStart (bool on)            { file()->setValue ("keyLockOnStart", on); file()->saveIfNeeded(); }
+bool nvdaVoiceInPhones()                    { return file()->getBoolValue ("nvdaVoiceInPhones", false); }
+void setNvdaVoiceInPhones (bool on)         { file()->setValue ("nvdaVoiceInPhones", on); file()->saveIfNeeded(); }
 bool speakDurationOnLoad()                  { return file()->getBoolValue ("speakDurationOnLoad", true); }
 void setSpeakDurationOnLoad (bool on)       { file()->setValue ("speakDurationOnLoad", on); file()->saveIfNeeded(); }
 bool speakLoopInOut()                       { return file()->getBoolValue ("speakLoopInOut", true); }

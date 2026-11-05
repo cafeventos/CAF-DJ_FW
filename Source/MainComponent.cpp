@@ -303,6 +303,7 @@ void MainComponent::activateWindowAndFocus (bool firstTime)
 
 MainComponent::~MainComponent()
 {
+    nvdaVoice.setEnabled (false);      // o NVDA volta a falar no computador antes de tudo fechar
     deviceManager.removeChangeListener (this);
     controller.reset();
     platform::restartLoopMidi();       // o loopMIDI volta ao sair (as portas do rekordbox, por exemplo)
@@ -324,6 +325,7 @@ void MainComponent::prepareToPlay (int samplesPerBlockExpected, double sampleRat
     samplerBuffer.setSize (2, juce::jmax (512, samplesPerBlockExpected * 2));
     recordBuffer.setSize (2, juce::jmax (512, samplesPerBlockExpected * 2));
     sampler.prepareToPlay (samplesPerBlockExpected, sampleRate);
+    nvdaVoice.prepare (sampleRate);
 
     lastGain[0] = engineA.getMasterGain();
     lastGain[1] = engineB.getMasterGain();
@@ -706,10 +708,13 @@ void MainComponent::renderAudio (const juce::AudioSourceChannelInfo& bufferToFil
         lastPhonesVolume = pv;
 
         for (int ch = 0; ch < 2; ++ch)
-        {
             out.addFrom (h + ch, start, clickBuffer, ch, 0, n);
+
+        // A voz do NVDA (se o complemento estiver mandando): so no fone, fora do volume do fone.
+        nvdaVoice.mixInto (out, h, h + 1, start, n, 1.0f);
+
+        for (int ch = 0; ch < 2; ++ch)
             juce::FloatVectorOperations::clip (out.getWritePointer (h + ch, start), out.getReadPointer (h + ch, start), -1.0f, 1.0f, n);
-        }
     }
     else
     {
@@ -1261,6 +1266,13 @@ void MainComponent::checkPreferredCard()
 void MainComponent::timerCallback()
 {
     Watchdog::beatIfRunning();      // o vigia da janela sabe que ela esta viva
+
+    // Voz do NVDA no fone: o canal so fica aberto com a opcao ligada e um fone para onde mandar.
+    if (++nvdaVoiceCheck >= 8)
+    {
+        nvdaVoiceCheck = 0;
+        nvdaVoice.setEnabled (Settings::nvdaVoiceInPhones() && hasPhonesOutput());
+    }
 
     // A tela ficou parada? (o timer deveria chegar 16 vezes por segundo)
     {

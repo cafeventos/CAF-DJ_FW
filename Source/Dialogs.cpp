@@ -1,4 +1,5 @@
 #include "NvdaInfo.h"
+#include "NvdaVoice.h"
 #include "Version.h"
 #include "SlowLog.h"
 #include "Lang.h"
@@ -110,6 +111,30 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     };
     addAndMakeVisible (autoGainBox);
 
+    // Voz do NVDA no fone: o CAF-DJ liga o canal sozinho (em meio segundo) quando ha fone.
+    nvdaVoiceBox.setButtonText (tr (Txt::NvdaVoiceBox));
+    nvdaVoiceBox.setHelpText (tr (Txt::NvdaVoiceHint));
+    nvdaVoiceBox.setColour (juce::ToggleButton::textColourId, juce::Colours::white);
+    nvdaVoiceBox.setColour (juce::ToggleButton::tickColourId, juce::Colours::white);
+    nvdaVoiceBox.setColour (juce::ToggleButton::tickDisabledColourId, juce::Colours::white);
+    nvdaVoiceBox.setToggleState (Settings::nvdaVoiceInPhones(), juce::dontSendNotification);
+    nvdaVoiceBox.onClick = [this]
+    {
+        const bool on = nvdaVoiceBox.getToggleState();
+        Settings::setNvdaVoiceInPhones (on);
+
+        if (! on)
+            return;
+
+        if (! NvdaVoice::addonInstalled())
+            announce (tr (Txt::NvdaVoiceNoAddon));
+        else if (masterBox.getSelectedIndex() == phonesBox.getSelectedIndex())
+            announce (tr (Txt::NvdaVoiceNoPhones));
+        else
+            announce (tr (Txt::NvdaVoiceOn));
+    };
+    addAndMakeVisible (nvdaVoiceBox);
+
     typeBox.onChange   = [this] { announce (typeBox.describe());   schedule ([this] { typeChosen(); }); };
     deviceBox.onChange = [this] { announce (deviceBox.describe()); schedule ([this] { deviceChosen(); }); };
     rateBox.onChange   = [this] { announce (rateBox.describe());   schedule ([this] { rateChosen(); }); };
@@ -149,6 +174,23 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     nvdaButton.onClick = [] { announce (NvdaInfo::describe (NvdaInfo::read())); };
     addAndMakeVisible (nvdaButton);
 
+    addonButton.setButtonText (tr (Txt::NvdaAddonButton));
+    addonButton.setHelpText (tr (Txt::NvdaAddonHint));
+    addonButton.onClick = []
+    {
+        const auto file = NvdaVoice::addonFile();
+
+        if (! file.existsAsFile())
+        {
+            announce (tr (Txt::NvdaAddonMissing, file.getFileName()));
+            return;
+        }
+
+        announce (tr (Txt::NvdaAddonOpening));
+        file.startAsProcess();      // o Windows entrega o arquivo ao NVDA, que pergunta se instala
+    };
+    addAndMakeVisible (addonButton);
+
     closeButton.setButtonText (tr (Txt::Apply));
     closeButton.onClick = [this] { closeParentDialog (*this); };
     addAndMakeVisible (closeButton);
@@ -156,17 +198,18 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     int order = 1;
 
     for (juce::Component* c : std::initializer_list<juce::Component*> { &typeBox, &deviceBox, &masterBox, &phonesBox, &rateBox,
-                                                                        &bufferBox, &levelBox, &autoGainBox, &testButton, &defaultButton, &nvdaButton, &closeButton })
+                                                                        &bufferBox, &levelBox, &autoGainBox, &nvdaVoiceBox, &testButton, &defaultButton,
+                                                                        &nvdaButton, &addonButton, &closeButton })
         c->setExplicitFocusOrder (order++);
 
-    for (auto* b : { &testButton, &defaultButton, &nvdaButton, &closeButton })
+    for (auto* b : { &testButton, &defaultButton, &nvdaButton, &addonButton, &closeButton })
     {
         b->setColour (juce::TextButton::buttonColourId, Brasil::azul);
         b->setColour (juce::TextButton::textColourOffId, Brasil::branco);
     }
 
     refresh();
-    setSize (640, 480);
+    setSize (640, 520);
 }
 
 AudioSettingsPanel::~AudioSettingsPanel()
@@ -463,16 +506,19 @@ void AudioSettingsPanel::resized()
     }
 
     autoGainBox.setBounds (r.removeFromTop (32));
+    r.removeFromTop (4);
+    nvdaVoiceBox.setBounds (r.removeFromTop (32));
     r.removeFromTop (8);
 
     infoLabel.setBounds (getLocalBounds().reduced (16).withY (r.getY()).withHeight (28));
     r.removeFromTop (40);
 
     auto buttons = getLocalBounds().reduced (16).removeFromBottom (44);
-    const int w = buttons.getWidth() / (closeButton.isVisible() ? 4 : 3);
+    const int w = buttons.getWidth() / (closeButton.isVisible() ? 5 : 4);
     testButton.setBounds (buttons.removeFromLeft (w).reduced (4, 0));
     defaultButton.setBounds (buttons.removeFromLeft (w).reduced (4, 0));
     nvdaButton.setBounds (buttons.removeFromLeft (w).reduced (4, 0));
+    addonButton.setBounds (buttons.removeFromLeft (w).reduced (4, 0));
     closeButton.setBounds (buttons.reduced (4, 0));
 }
 

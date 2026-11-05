@@ -1620,6 +1620,33 @@ NvdaButton = "NVDA volume"
 ; dica do botão Volume do NVDA
 ; original: Diz se o NVDA abaixa o som do CAF-DJ enquanto fala, e como mudar
 NvdaButtonHint = "Tells whether NVDA lowers the CAF-DJ sound while speaking, and how to change it"
+; caixa do Config, seção Áudio
+; original: Voz do NVDA no fone da controladora (precisa do complemento CAF-DJ fone)
+NvdaVoiceBox = "NVDA voice in the controller headphones (needs the CAF-DJ headphones add-on)"
+; dica da caixa Voz do NVDA no fone
+; original: O NVDA fala só no fone, o público não ouve. Ao fechar o CAF-DJ, a voz volta para o computador
+NvdaVoiceHint = "NVDA speaks only in the headphones, the audience does not hear it. When CAF-DJ closes, the voice goes back to the computer"
+; falado ao marcar a caixa Voz do NVDA no fone
+; original: Voz do NVDA no fone ligada.
+NvdaVoiceOn = "NVDA voice in the headphones on."
+; falado ao marcar a caixa Voz do NVDA no fone sem o complemento
+; original: Marcada, mas o complemento CAF-DJ fone não está no NVDA. Use o botão Instalar complemento.
+NvdaVoiceNoAddon = "Checked, but the CAF-DJ headphones add-on is not in NVDA. Use the Install add-on button."
+; falado ao marcar a caixa Voz do NVDA no fone sem saída de fone
+; original: Marcada, mas não há saída de fone. Escolha o par do fone nesta seção.
+NvdaVoiceNoPhones = "Checked, but there is no headphones output. Choose the headphones pair in this section."
+; botão do Config, seção Áudio
+; original: Instalar complemento
+NvdaAddonButton = "Install add-on"
+; dica do botão Instalar complemento
+; original: Instala no NVDA o complemento CAF-DJ fone. O NVDA pede confirmação e reinicia
+NvdaAddonHint = "Installs the CAF-DJ headphones add-on in NVDA. NVDA asks for confirmation and restarts"
+; falado ao clicar em Instalar complemento
+; original: Abrindo o instalador do NVDA. Confirme na janela do NVDA.
+NvdaAddonOpening = "Opening the NVDA installer. Confirm in the NVDA window."
+; falado ao clicar em Instalar complemento; @1 = o nome do arquivo
+; original: O arquivo do complemento não está na pasta do CAF-DJ: @1
+NvdaAddonMissing = "The add-on file is not in the CAF-DJ folder: @1"
 ; falado pelo botão Volume do NVDA
 ; original: Não achei a configuração do NVDA neste computador (NVDA portátil ou outro leitor de tela).
 NvdaNotFound = "Could not find the NVDA settings on this computer (portable NVDA or another screen reader)."

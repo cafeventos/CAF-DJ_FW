@@ -627,6 +627,25 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 O QUE TESTAR E CONTAR
 
 Versão de teste 0.73-teste3:
+- Voz do NVDA no fone da controladora (experimental). O NVDA fala só no
+  fone (canais 3 e 4 da FLX4, da DDJ-400 e da Numark), e o público não ouve.
+  Sem cabo virtual: vem um complemento do NVDA junto, o arquivo
+  CAF-DJ-fone.nvda-addon, na pasta do CAF-DJ.
+  Como ligar:
+  1. Config (F3), seção Áudio, botão Instalar complemento. O NVDA pergunta
+     se instala: confirme e deixe o NVDA reiniciar. (Também dá para abrir o
+     arquivo CAF-DJ-fone.nvda-addon direto no Explorer.)
+  2. Na mesma seção, marque a caixa Voz do NVDA no fone da controladora.
+     Precisa ter a saída de fone escolhida (o par do fone diferente do par
+     do master).
+  Em meio segundo a voz vai para o fone. Ao fechar o CAF-DJ, desmarcar a
+  caixa ou desligar a controladora, o NVDA volta sozinho a falar no
+  computador. Fora do CAF-DJ, o complemento não faz nada. O volume da voz é
+  o do próprio NVDA (NVDA+Ctrl+setas, ou a configuração da voz); o knob de
+  volume do fone não mexe nela.
+  O que contar: se a voz ficou atrasada, picotada ou cortada; se algum som
+  do NVDA continuou saindo nas caixas; se o NVDA voltou para o computador
+  ao fechar o CAF-DJ.
 - Modo Tom (Shift+K) e trava de tom (key lock). Veja Modo Tom, acima.
 - Shift+C leva direto ao modo Sync.
 - Sync: o melhor jeito é apertar com a faixa parada, antes de soltar. O
