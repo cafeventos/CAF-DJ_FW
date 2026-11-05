@@ -135,7 +135,7 @@ namespace cafdj
                 syncDeck, syncOff,      // syncOff: o deck e o que esta tocando (decidido na janela)
                 recordStart, recordStop, recordTime,
                 downbeatShift, downbeatHere, gridPosition, reanalyse,
-                keyShift, keyLock, keyReset, keySpeak     // Modo Tom
+                keyShift, keyLock, keyReset, keySpeak     // Modo Tom (keyReset: o deck e o que esta tocando)
             };
 
             Kind kind = none;
@@ -189,12 +189,13 @@ namespace cafdj
                 }
                 else if (mode == tone)
                 {
-                    // Modo Tom: 1 e 2 = meio tom abaixo e acima; 3 = trava de tom; 9 = fala o tom; K = tom original.
+                    // Modo Tom: 1 e 2 = meio tom abaixo e acima; 3 = trava de tom; 9 = fala o tom.
+                    // Ctrl+K: tom original no deck que esta tocando (como o Ctrl+D do Sync); o Alt+K nao faz nada.
                     if (digit == 1)    return make (Command::keyShift, 0, -1.0);
                     if (digit == 2)    return make (Command::keyShift, 0, 1.0);
                     if (digit == 3)    return make (Command::keyLock);
                     if (digit == 9)    return make (Command::keySpeak);
-                    if (upper == 'K')  return make (Command::keyReset);
+                    if (upper == 'K')  return make (ctrl ? Command::keyReset : Command::swallow);
                 }
                 else if (mode == grid)
                 {

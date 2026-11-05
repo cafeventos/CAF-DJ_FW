@@ -1123,7 +1123,6 @@ bool MainComponent::handleModeKey (int key, const juce::ModifierKeys& mods)
         case C::tempoNudge:  deck.nudgeTempo (cmd.amount * tempoStep); break;
         case C::tempoReset:  deck.resetTempo();             break;
         case C::keyShift:    deck.shiftKey ((int) cmd.amount); break;
-        case C::keyReset:    deck.resetKey();               break;
         case C::keyLock:     deck.toggleKeyLock();          break;
         case C::keySpeak:    deck.speakKey();               break;
         case C::bpmScale:    deck.scaleBpm (cmd.amount);    break;
@@ -1141,6 +1140,17 @@ bool MainComponent::handleModeKey (int key, const juce::ModifierKeys& mods)
         case C::recordStart: recordStart(); break;
         case C::recordStop:  recordStop();  break;
         case C::recordTime:  announce (recordStatus()); break;
+        case C::keyReset:
+        {
+            // Ctrl+K: o tom original no deck que esta tocando (com os dois, o que mais se ouve).
+            const int d = playingDeck();
+
+            if (d < 0)
+                announce (tr (Txt::NoDeckPlaying));
+            else
+                (d == 0 ? deckA : deckB).resetKey();
+            break;
+        }
         case C::syncOff:
         {
             const int d = playingDeck();

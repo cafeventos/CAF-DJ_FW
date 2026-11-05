@@ -595,8 +595,8 @@ HelpVolume = "Volume. Ctrl 1 and 2: volume A. Alt 1 and 2: volume B. Ctrl 3 and 
 ; original: BPM. Ctrl Deck A, Alt Deck B. A: aumenta. B: baixa. 0: tempo original. 8: metade do BPM. 9: dobro do BPM. M: metrônomo
 HelpBpm = "BPM. Ctrl Deck A, Alt Deck B. A: faster. B: slower. 0: original tempo. 8: half the BPM. 9: double the BPM. M: metronome"
 ; F1 no modo Tom
-; original: Tom. Ctrl Deck A, Alt Deck B. 1 e 2: meio tom abaixo e acima. 3: trava de tom. 9: fala o tom. K: tom original
-HelpKey = "Key. Ctrl Deck A, Alt Deck B. 1 and 2: half a step down and up. 3: key lock. 9: speaks the key. K: original key"
+; original: Tom. Ctrl Deck A, Alt Deck B. 1 e 2: meio tom abaixo e acima. 3: trava de tom. 9: fala o tom. Ctrl K: tom original no deck que está tocando
+HelpKey = "Key. Ctrl Deck A, Alt Deck B. 1 and 2: half a step down and up. 3: key lock. 9: speaks the key. Ctrl K: original key on the playing deck"
 ; F1 no modo Grid
 ; original: Grid. Ctrl Deck A, Alt Deck B. 1 e 2: o 1 do compasso uma batida antes e depois. 3: batida 1 aqui. 9: fala o compasso. 0: analisa o BPM. M: metrônomo. Setas: ajuste fino
 HelpGrid = "Grid. Ctrl Deck A, Alt Deck B. 1 and 2: the downbeat one beat earlier and later. 3: beat 1 here. 9: speaks the bar. 0: analyzes the BPM. M: metronome. Arrows: fine adjustment"
@@ -2040,8 +2040,8 @@ HelpModosDoTecladoF1111 = "Volume mode: Ctrl+1 and Ctrl+2 = volume A down and up
 ; original: Modo BPM: A = aumenta o tempo 0,1%, B = baixa 0,1%, 0 = tempo original. 8 e 9 = metade e dobro do BPM detectado (quando a análise errou), M = metrônomo do deck
 HelpModosDoTecladoF1112 = "BPM mode: A = tempo up 0.1%, B = down 0.1%, 0 = original tempo. 8 and 9 = half and double the detected BPM (when the analysis got it wrong), M = deck metronome"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: Modo Tom (Shift+K): 1 e 2 = meio tom abaixo e acima, sem mudar a velocidade; 3 = trava de tom (mudar o tempo não muda o tom); 9 = fala o tom; K = tom original. Na Numark, o botão KEYLOCK liga e desliga a trava
-HelpModosDoTecladoF1112Tom = "Key mode (Shift+K): 1 and 2 = half a step down and up, without changing the speed; 3 = key lock (changing the tempo does not change the key); 9 = speaks the key; K = original key. On the Numark, the KEYLOCK button turns the lock on and off"
+; original: Modo Tom (Shift+K): 1 e 2 = meio tom abaixo e acima, sem mudar a velocidade; 3 = trava de tom (mudar o tempo não muda o tom); 9 = fala o tom; Ctrl+K = tom original no deck que está tocando. Na Numark, o botão KEYLOCK liga e desliga a trava
+HelpModosDoTecladoF1112Tom = "Key mode (Shift+K): 1 and 2 = half a step down and up, without changing the speed; 3 = key lock (changing the tempo does not change the key); 9 = speaks the key; Ctrl+K = original key on the playing deck. On the Numark, the KEYLOCK button turns the lock on and off"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: Modo Grid (Shift+G): 1 e 2 = o 1 do compasso uma batida antes e depois, 3 = batida 1 aqui (marca o começo do compasso onde a agulha está; tocando, aperte quando ouvir o 1), 9 = fala o compasso e a batida, 0 = analisa o BPM do deck de novo, M = metrônomo. O ajuste fino fica nas Ctrl+setas e Alt+setas. Na tela, embaixo da forma de onda, o grid aparece com zoom: uma linha por batida e uma linha amarela com o número no 1 de cada compasso
 HelpModosDoTecladoF1113 = "Grid mode (Shift+G): 1 and 2 = the downbeat one beat earlier and later, 3 = beat 1 here (sets the start of the bar where the needle is; while playing, press when you hear the 1), 9 = speaks the bar and the beat, 0 = analyzes the deck's BPM again, M = metronome. Fine adjustment is on Ctrl+arrows and Alt+arrows. On screen, below the waveform, the grid appears zoomed in: one line per beat and a yellow line with the number on the 1 of each bar"

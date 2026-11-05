@@ -2530,7 +2530,8 @@ public:
             expect (at ('2', false).kind == C::keyShift && at ('2', false).amount > 0 && at ('2', false).deck == 1, "Alt+2: meio tom acima no B");
             expect (at ('3', true).kind == C::keyLock, "3: trava de tom");
             expect (at ('9', true).kind == C::keySpeak, "9: fala o tom");
-            expect (at ('K', true).kind == C::keyReset && at ('k', false).kind == C::keyReset, "Ctrl+K / Alt+K: tom original");
+            expect (at ('K', true).kind == C::keyReset, "Ctrl+K: tom original (no deck que esta tocando)");
+            expect (at ('k', false).kind == C::swallow, "Alt+K nao faz nada");
             expect (at ('0', true).kind == C::swallow, "Ctrl+0 nao faz nada no modo Tom");
             expect (at ('L', true).kind == C::none, "Ctrl+L continua carregando");
         }

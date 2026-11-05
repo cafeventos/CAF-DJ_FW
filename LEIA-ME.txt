@@ -180,8 +180,9 @@ Modo BPM: Ctrl+A aumenta e Ctrl+B baixa o tempo do Deck A (0,1% por
 Modo Tom (Shift+K): Ctrl+1 e Ctrl+2 descem e sobem o tom do Deck A em meio
   tom, sem mudar a velocidade ("Tom A, +1. Si bemol menor, 3A"); Ctrl+3 liga
   e desliga a trava de tom (key lock: mudar o tempo não muda o tom);
-  Ctrl+9 fala o tom de agora; Ctrl+K volta ao tom original. Alt
-  faz o mesmo no Deck B. Faixa nova entra no tom original; a trava continua
+  Ctrl+9 fala o tom de agora. Alt+1, Alt+2, Alt+3 e Alt+9 fazem o mesmo no
+  Deck B. Ctrl+K: volta ao tom original o deck que está tocando (com os dois
+  tocando, o que mais se ouve), como o Ctrl+D do Sync. Faixa nova entra no tom original; a trava continua
   como estava. Na Numark, o botão KEYLOCK liga e desliga a trava (luz acesa
   = ligada). Para a trava já começar ligada: Config, seção Controladora.
 Modo Grid (Shift+G): para arrumar onde caem as batidas e o 1 do compasso.
