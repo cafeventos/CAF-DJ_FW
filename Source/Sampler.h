@@ -193,6 +193,10 @@ namespace cafdj
         std::atomic<int> generation { 0 };      // muda a cada reload (o Sync esticado de antes nao vale mais)
         juce::ThreadPool syncPool { juce::ThreadPoolOptions{}.withThreadName ("CAF-DJ sampler sync").withNumberOfThreads (1) };
         std::array<juce::int64, slots> streamDelay {};      // Quantize dos sons longos (-1 = nada pendente)
+        // Sons longos: o audio so mistura o som com streamOn ligado. O "parar" do JUCE (stop) fica
+        // esperando o audio confirmar e travava a janela por segundos a cada toque do pad; aqui
+        // nunca se chama o stop: o som fica "tocando" no JUCE e o CAF-DJ so deixa de misturar.
+        std::array<std::atomic<bool>, slots> streamOn {};
         std::atomic<int> semitones { 0 };
         std::atomic<float> volume { 0.8f };
         float lastVolume = 0.8f;
