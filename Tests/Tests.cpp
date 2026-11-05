@@ -37,6 +37,7 @@
 #include "Lang.h"
 #include "TranslationEditor.h"
 #include "NvdaInfo.h"
+#include "TempoSource.h"
 #include "Watchdog.h"
 #include "SlowLog.h"
 #include <set>
@@ -2306,7 +2307,7 @@ public:
             // O BPM do fader (o "alcancar" acelera so por um instante, por cima disso).
             const double faderBpm = b.getBeats().bpm * (1.0 + deckB.tempoPercent() / 100.0);
             expect (std::abs (faderBpm - a.currentBpm()) < 0.05, "BPM do fader depois do Sync: " + juce::String (faderBpm, 2));
-            pullBoth (a, b, 3.5);
+            pullBoth (a, b, 6.5);       // sem trava de tom, alcanca mais devagar (ate 6 s), sem desafinar
             const double after = deckB.beatPhaseOffset (a);
             expect (std::abs (after) < 0.012, "batidas a " + juce::String (after * 1000.0, 1) + " ms (antes " + juce::String (before * 1000.0, 1) + " ms)");
             expect (std::abs (b.currentBpm() - a.currentBpm()) < 0.05, "BPM nao voltou ao do Sync: " + juce::String (b.currentBpm(), 2));
@@ -2317,6 +2318,30 @@ public:
             deckB.syncTo (a, "A");
             const double paused = deckB.beatPhaseOffset (a);
             expect (std::abs (paused) < 0.012, "parado, batidas a " + juce::String (paused * 1000.0, 1) + " ms");
+
+            beginTest ("Sync com o deck parado: no Play, as batidas encaixam de novo (o outro deck andou)");
+            pullBoth (a, b, 1.3);         // o A continua tocando enquanto o B espera (as batidas se afastam)
+            expect (std::abs (deckB.beatPhaseOffset (a)) > 0.02, "o A andou: o encaixe de antes nao vale mais");
+            deckB.togglePlay();
+            const double atPlay = deckB.beatPhaseOffset (a);
+            expect (std::abs (atPlay) < 0.012, "no Play, batidas a " + juce::String (atPlay * 1000.0, 1) + " ms");
+
+            beginTest ("Modo Tom no deck: meio tom, tom original ao carregar, trava de tom");
+            deckB.shiftKey (2);
+            expectEquals (b.keySemitones(), 2);
+            deckB.shiftKey (-1);
+            expectEquals (b.keySemitones(), 1);
+            deckB.resetKey();
+            expectEquals (b.keySemitones(), 0);
+            const bool lockBefore = b.keyLock();
+            deckB.toggleKeyLock();
+            expect (b.keyLock() != lockBefore, "trava trocou");
+            deckB.shiftKey (3);
+            deckB.togglePlay();         // pausa (com o deck tocando, o CAF-DJ nao carrega outra faixa)
+            deckB.loadFromLibrary (writeKick ("sync124b.wav", 124.0, 0.25, 20.0));
+            expectEquals (b.keySemitones(), 0, "faixa nova no tom original");
+            expect (b.keyLock() != lockBefore, "a trava continua como estava");
+            deckB.toggleKeyLock();
 
             a.stop();
             b.stop();
@@ -2478,7 +2503,7 @@ public:
                 names.add (KeyModes::name (m));
             }
 
-            expectEquals (names.joinIntoString (", "), juce::String (T ("Volume, BPM, Grid, Avanço, Sync, Gravação, Loop, Hot Cue, Sampler, Equalizador, Efeitos")));
+            expectEquals (names.joinIntoString (", "), juce::String (T ("Volume, BPM, Tom, Grid, Avanço, Sync, Gravação, Loop, Hot Cue, Sampler, Equalizador, Efeitos")));
             expectEquals (KeyModes::step (KeyModes::loop, -1), (int) KeyModes::record, "Shift+F11 no Loop vai para Gravacao");
             expectEquals (KeyModes::step (99, 0), (int) KeyModes::effects, "modo invalido vira Efeitos");
             expectEquals ((int) KeyModes::startMode, (int) KeyModes::effects, "o programa abre no modo Efeitos");
@@ -2489,11 +2514,25 @@ public:
             const std::pair<char, int> direct[] = { { 'S', KeyModes::sampler }, { 'L', KeyModes::loop }, { 'B', KeyModes::bpm },
                                                     { 'V', KeyModes::volume }, { 'H', KeyModes::hotCue }, { 'Q', KeyModes::eq },
                                                     { 'E', KeyModes::effects }, { 'A', KeyModes::seek }, { 'e', KeyModes::effects },
-                                                    { 'R', KeyModes::record }, { 'G', KeyModes::grid } };
+                                                    { 'R', KeyModes::record }, { 'G', KeyModes::grid },
+                                                    { 'K', KeyModes::tone }, { 'C', KeyModes::sync } };
             for (auto& d : direct)
                 expectEquals (KeyModes::directMode (d.first), d.second, juce::String ("Shift+") + d.first);
 
             expectEquals (KeyModes::directMode ('Z'), -1, "Shift+Z nao e de modo");
+        }
+
+        beginTest ("Modo Tom (Shift+K): 1 e 2 meio tom, 3 trava, 9 fala, 0 ou K tom original");
+        {
+            using C = KeyModes::Command;
+            auto at = [] (int key, bool ctrl) { return KeyModes::resolveKey (KeyModes::tone, key, ctrl, ! ctrl, false); };
+            expect (at ('1', true).kind == C::keyShift && at ('1', true).amount < 0 && at ('1', true).deck == 0, "Ctrl+1: meio tom abaixo no A");
+            expect (at ('2', false).kind == C::keyShift && at ('2', false).amount > 0 && at ('2', false).deck == 1, "Alt+2: meio tom acima no B");
+            expect (at ('3', true).kind == C::keyLock, "3: trava de tom");
+            expect (at ('9', true).kind == C::keySpeak, "9: fala o tom");
+            expect (at ('0', true).kind == C::keyReset && at ('K', true).kind == C::keyReset && at ('k', false).kind == C::keyReset,
+                    "0 e Ctrl+K / Alt+K: tom original");
+            expect (at ('L', true).kind == C::none, "Ctrl+L continua carregando");
         }
 
         beginTest ("Modo BPM: A aumenta, B baixa, 0 original, 8 e 9 metade e dobro");
@@ -3622,6 +3661,108 @@ public:
 };
 
 static LoudnessScrubTests loudnessScrubTests;
+
+//==============================================================================
+// Trava de tom (key lock) e Modo Tom: o tempo muda sem mudar a afinacao, e o tom muda sem mudar o tempo
+//==============================================================================
+class KeyLockTests : public juce::UnitTest
+{
+public:
+    KeyLockTests() : juce::UnitTest ("Trava de tom", "CAF-DJ") {}
+
+    /** Fonte de teste: um La (440 Hz) que conta quantas amostras foram lidas. */
+    struct Tone : juce::AudioSource
+    {
+        double phase = 0.0, freq = 440.0, rate = 44100.0;
+        juce::int64 read = 0;
+        void prepareToPlay (int, double r) override   { rate = r; }
+        void releaseResources() override {}
+        void getNextAudioBlock (const juce::AudioSourceChannelInfo& info) override
+        {
+            for (int i = 0; i < info.numSamples; ++i)
+            {
+                const float v = 0.5f * (float) std::sin (phase);
+                phase += juce::MathConstants<double>::twoPi * freq / rate;
+
+                for (int ch = 0; ch < info.buffer->getNumChannels(); ++ch)
+                    info.buffer->setSample (ch, info.startSample + i, v);
+            }
+
+            read += info.numSamples;
+        }
+    };
+
+    /** Frequencia pelo numero de vezes que o som cruza o zero (subindo). */
+    static double frequencyOf (const std::vector<float>& x, double rate)
+    {
+        int crossings = 0;
+
+        for (size_t i = 1; i < x.size(); ++i)
+            if (x[i - 1] < 0.0f && x[i] >= 0.0f)
+                ++crossings;
+
+        return crossings * rate / (double) x.size();
+    }
+
+    void runTest() override
+    {
+        auto run = [] (double ratio, bool lock, int semis, double& consumedRatio)
+        {
+            Tone tone;
+            TempoSource t (&tone);
+            t.prepareToPlay (512, 44100.0);
+            t.setRatio (ratio);
+            t.setKeyLock (lock);
+            t.setSemitones (semis);
+
+            juce::AudioBuffer<float> buf (2, 512);
+            std::vector<float> out;
+
+            for (int b = 0; b < 200; ++b)       // ~2,3 s
+            {
+                buf.clear();
+                t.getNextAudioBlock (juce::AudioSourceChannelInfo (&buf, 0, 512));
+
+                if (b >= 20)                     // depois do comeco
+                    for (int i = 0; i < 512; ++i)
+                        out.push_back (buf.getSample (0, i));
+            }
+
+            consumedRatio = (double) tone.read / (200.0 * 512.0);
+            return frequencyOf (out, 44100.0);
+        };
+
+        beginTest ("Sem trava: 8% mais rapido = 8% mais agudo (como um toca-discos)");
+        {
+            double used = 0.0;
+            const double f = run (1.08, false, 0, used);
+            expectWithinAbsoluteError (f, 440.0 * 1.08, 3.0);
+            expectWithinAbsoluteError (used, 1.08, 0.02);
+        }
+
+        beginTest ("Com trava: 8% mais rapido, mesmo tom");
+        {
+            double used = 0.0;
+            const double f = run (1.08, true, 0, used);
+            logMessage ("Trava de tom: " + juce::String (f, 1) + " Hz, leu " + juce::String (used, 3) + " vezes mais rapido");
+            expectWithinAbsoluteError (f, 440.0, 3.0);
+            expectWithinAbsoluteError (used, 1.08, 0.03);
+        }
+
+        beginTest ("Modo Tom: +2 semitons sem mudar a velocidade; com trava e tempo mudado tambem");
+        {
+            double used = 0.0;
+            double f = run (1.0, true, 2, used);
+            expectWithinAbsoluteError (f, 440.0 * std::pow (2.0, 2.0 / 12.0), 3.0);
+            expectWithinAbsoluteError (used, 1.0, 0.03);
+            f = run (0.95, true, -1, used);
+            expectWithinAbsoluteError (f, 440.0 * std::pow (2.0, -1.0 / 12.0), 3.0);
+            expectWithinAbsoluteError (used, 0.95, 0.03);
+        }
+    }
+};
+
+static KeyLockTests keyLockTests;
 
 //==============================================================================
 // So para investigar: CAFDJ_BPM_ARQUIVOS=pasta mostra o BPM que o CAF-DJ acha em cada .wav/.mp3

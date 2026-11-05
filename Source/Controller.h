@@ -56,6 +56,8 @@ namespace cafdj
         std::function<void()> smartFader;
         /** Tempo de volta ao original (0%), por exemplo depois do Sync. */
         std::function<void (int deck)> resetTempo;
+        std::function<void (int deck)> keyLock;             // botao KEYLOCK: trava de tom
+        std::function<bool (int deck)> isKeyLocked;
         /** Tira a faixa do deck (segurar o Load por meio segundo). Nao tira a que esta tocando. */
         std::function<void (int deck)> unload;
         /** Analisa o BPM da faixa de novo. */

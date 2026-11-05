@@ -40,7 +40,7 @@ namespace cafdj
         A logica fica aqui, separada da janela, para os testes automaticos. */
     namespace KeyModes
     {
-        enum Mode { loop = 0, hotCue, sampler, eq, effects, volume, bpm, grid, seek, sync, record, count };
+        enum Mode { loop = 0, hotCue, sampler, eq, effects, volume, bpm, tone, grid, seek, sync, record, count };
 
         /** Modo em que o programa abre (sempre o mesmo). */
         constexpr int startMode = effects;
@@ -56,6 +56,7 @@ namespace cafdj
                 case effects: return tr (Txt::ModeEffects);
                 case volume:  return tr (Txt::ModeVolume);
                 case bpm:     return tr (Txt::ModeBpm);
+                case tone:    return tr (Txt::ModeKey);
                 case grid:    return tr (Txt::ModeGrid);
                 case seek:    return tr (Txt::ModeSeek);
                 case sync:    return tr (Txt::ModeSync);
@@ -78,6 +79,7 @@ namespace cafdj
                 case effects: return tr (Txt::HelpEffects);
                 case volume:  return tr (Txt::HelpVolume);
                 case bpm:     return tr (Txt::HelpBpm);
+                case tone:    return tr (Txt::HelpKey);
                 case grid:    return tr (Txt::HelpGrid);
                 case seek:    return tr (Txt::HelpSeek);
                 case sync:    return tr (Txt::HelpSync);
@@ -110,6 +112,8 @@ namespace cafdj
                 case 'A': return seek;
                 case 'R': return record;
                 case 'G': return grid;
+                case 'K': return tone;      // Tom
+                case 'C': return sync;
                 default:  return -1;
             }
         }
@@ -130,7 +134,8 @@ namespace cafdj
                 seekBy, toStart,
                 syncDeck, syncOff,      // syncOff: o deck e o que esta tocando (decidido na janela)
                 recordStart, recordStop, recordTime,
-                downbeatShift, downbeatHere, gridPosition, reanalyse
+                downbeatShift, downbeatHere, gridPosition, reanalyse,
+                keyShift, keyLock, keyReset, keySpeak     // Modo Tom
             };
 
             Kind kind = none;
@@ -168,7 +173,7 @@ namespace cafdj
 
             // Modos de letras: BPM, Avanco e Sync. Numeros sem funcao nesses modos nao fazem nada;
             // letras sem funcao seguem para os atalhos de sempre (Ctrl+L carrega, Ctrl+E backspin...).
-            if (mode == bpm || mode == grid || mode == seek || mode == sync || mode == record)
+            if (mode == bpm || mode == tone || mode == grid || mode == seek || mode == sync || mode == record)
             {
                 if (shift)
                     return isDigit ? make (Command::swallow) : c;
@@ -181,6 +186,15 @@ namespace cafdj
                     if (digit == 8)    return make (Command::bpmScale, 0, 0.5);
                     if (digit == 9)    return make (Command::bpmScale, 0, 2.0);
                     if (upper == 'M')  return make (Command::metronome);
+                }
+                else if (mode == tone)
+                {
+                    // Modo Tom: 1 e 2 = meio tom abaixo e acima; 3 = trava de tom; 9 = fala o tom; 0 ou K = tom original.
+                    if (digit == 1)    return make (Command::keyShift, 0, -1.0);
+                    if (digit == 2)    return make (Command::keyShift, 0, 1.0);
+                    if (digit == 3)    return make (Command::keyLock);
+                    if (digit == 9)    return make (Command::keySpeak);
+                    if (digit == 0 || upper == 'K')  return make (Command::keyReset);
                 }
                 else if (mode == grid)
                 {
@@ -219,7 +233,7 @@ namespace cafdj
 
             // Modos de letras: BPM, Avanco e Sync. Numeros sem funcao nesses modos nao fazem nada;
             // letras sem funcao seguem para os atalhos de sempre (Ctrl+L carrega, Ctrl+E backspin...).
-            if (mode == bpm || mode == grid || mode == seek || mode == sync || mode == record)
+            if (mode == bpm || mode == tone || mode == grid || mode == seek || mode == sync || mode == record)
             {
                 if (shift)
                     return isDigit ? make (Command::swallow) : c;
@@ -232,6 +246,15 @@ namespace cafdj
                     if (digit == 8)    return make (Command::bpmScale, 0, 0.5);
                     if (digit == 9)    return make (Command::bpmScale, 0, 2.0);
                     if (upper == 'M')  return make (Command::metronome);
+                }
+                else if (mode == tone)
+                {
+                    // Modo Tom: 1 e 2 = meio tom abaixo e acima; 3 = trava de tom; 9 = fala o tom; 0 ou K = tom original.
+                    if (digit == 1)    return make (Command::keyShift, 0, -1.0);
+                    if (digit == 2)    return make (Command::keyShift, 0, 1.0);
+                    if (digit == 3)    return make (Command::keyLock);
+                    if (digit == 9)    return make (Command::keySpeak);
+                    if (digit == 0 || upper == 'K')  return make (Command::keyReset);
                 }
                 else if (mode == grid)
                 {

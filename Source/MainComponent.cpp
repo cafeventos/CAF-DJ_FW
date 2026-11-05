@@ -1122,6 +1122,10 @@ bool MainComponent::handleModeKey (int key, const juce::ModifierKeys& mods)
         }
         case C::tempoNudge:  deck.nudgeTempo (cmd.amount * tempoStep); break;
         case C::tempoReset:  deck.resetTempo();             break;
+        case C::keyShift:    deck.shiftKey ((int) cmd.amount); break;
+        case C::keyReset:    deck.resetKey();               break;
+        case C::keyLock:     deck.toggleKeyLock();          break;
+        case C::keySpeak:    deck.speakKey();               break;
         case C::bpmScale:    deck.scaleBpm (cmd.amount);    break;
         case C::metronome:   deck.toggleMetronome (hasPhonesOutput()); break;
         case C::seekBy:      deck.seek (cmd.amount * seekStep); break;
@@ -1374,6 +1378,7 @@ juce::String MainComponent::helpText()
         + tr (Txt::HelpModosDoTecladoF1110) + "\n"
         + tr (Txt::HelpModosDoTecladoF1111) + "\n"
         + tr (Txt::HelpModosDoTecladoF1112) + "\n"
+        + tr (Txt::HelpModosDoTecladoF1112Tom) + "\n"
         + tr (Txt::HelpModosDoTecladoF1113) + "\n"
         + tr (Txt::HelpModosDoTecladoF1114) + "\n"
         + tr (Txt::HelpModosDoTecladoF1115) + "\n"
@@ -1665,6 +1670,8 @@ void MainComponent::setupController()
     a.browse      = [this] (int delta) { return library.move (delta); };
     a.browseEnter = [this]             { return library.enter(); };
     a.browseUp    = [this]             { return library.switchPane(); };     // Shift + BROWSE: pastas <-> faixas
+    a.keyLock     = [this] (int d)     { (d == 0 ? deckA : deckB).toggleKeyLock(); };
+    a.isKeyLocked = [this] (int d)     { return (d == 0 ? engineA : engineB).keyLock(); };
 
     a.isPlaying      = [eng] (int d) { return eng (d).isPlaying(); };
     a.isLoaded       = [eng] (int d) { return eng (d).isLoaded(); };

@@ -277,7 +277,7 @@ namespace cafdj
         private:
             void timerCallback() override;
             juce::Label statusLabel, infoLabel;
-            CafCheckBox speechBox, tempoBpmBox, invertTempoBox, durationBox, keyBox, folderBox, faderStartBox, quantizeLoopBox, trackEndBox, thirtyBox, bpmBox, loopBox, vinylBox, jogPosBox;
+            CafCheckBox speechBox, tempoBpmBox, invertTempoBox, keyLockBox, durationBox, keyBox, folderBox, faderStartBox, quantizeLoopBox, trackEndBox, thirtyBox, bpmBox, loopBox, vinylBox, jogPosBox;
             juce::Label curveLabel;
             CafSelector curveBox;
         };

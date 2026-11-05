@@ -57,6 +57,7 @@ namespace
             button ("tap" + s,        tr (Txt::MapTap, L (d)),                     Act::tap, d);
             button ("sync" + s,       tr (Txt::MapSync, L (d)),                    Act::sync, d);
             button ("temporeset" + s, tr (Txt::MapTemporeset, L (d)),   Act::tempoReset, d);
+            button ("keylock" + s,    tr (Txt::MapKeylock, L (d)),      Act::keyLock, d);
             button ("unload" + s,     tr (Txt::MapUnload, L (d)), Act::unload, d);
             button ("reanalyse" + s,  tr (Txt::MapReanalyse, L (d)), Act::reanalyse, d);
             button ("clone" + s,      tr (Txt::MapClone, L (d)), Act::cloneDeck, d);
@@ -142,7 +143,7 @@ namespace
             m.push_back (e (N, c.bendUp, Act::bendUp, d));
             m.push_back (e (N, c.bendDown, Act::bendDown, d));
             m.push_back (e (N, c.scratch, Act::vinylMode, d));       // Scratch: vinyl mode (como no Mixxx), nao backspin
-            m.push_back (e (N, c.keylock, Act::notAvailable, d, 1));
+            m.push_back (e (N, c.keylock, Act::keyLock, d));
             m.push_back (e (N, c.fx, Act::effect, d, 1));
             m.push_back (e (C, c.vol, Act::volume, d, 0, Style::absolute));
             m.push_back (e (C, c.pitch, Act::tempo, d, 0, Style::absolute));

@@ -33,6 +33,12 @@ namespace cafdj
         void seek (double deltaSeconds);
         void nudgeTempo (double deltaPercent);
         void resetTempo();
+
+        // Modo Tom (e o botao KEYLOCK da controladora).
+        void shiftKey (int semitones);      // meio tom abaixo (-1) ou acima (+1)
+        void resetKey();                    // tom original
+        void toggleKeyLock();               // trava de tom: mudar o tempo nao muda o tom
+        void speakKey();                    // o tom de agora (com a mudanca) e se a trava esta ligada
         /** Desliga o sync: o tempo volta ao original devagar (tempoGlideSeconds). */
         void syncOff();
         static constexpr double tempoGlideSeconds = 4.0;
@@ -184,6 +190,9 @@ namespace cafdj
         juce::Array<double> tapTimes, tapPositions;
         double gridShiftMs = 0.0;
         double glideFrom = 0.0, glideStartMs = -1.0;
+        // Sync com o deck parado: no Play, as batidas sao encaixadas de novo (o outro deck andou nesse meio tempo).
+        const DeckEngine* syncArmedWith = nullptr;
+        double syncArmedScale = 1.0;
         bool cuePreviewing = false, playDuringPreview = false;
     public:
         /** Atraso da placa de som (o MainComponent atualiza), para o tap cair na batida certa. */

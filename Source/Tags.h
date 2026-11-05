@@ -17,6 +17,7 @@ namespace cafdj
         TrackTags read (const juce::File& track);
 
         /** Tom em portugues e na roda Camelot: "Lá menor, 8A". Vazio se nao reconhecer. */
-        juce::String keyForSpeech (const juce::String& key);
+        /** "Lá menor, 8A". shift: semitons a somar (Modo Tom). */
+        juce::String keyForSpeech (const juce::String& key, int shift = 0);
     }
 }

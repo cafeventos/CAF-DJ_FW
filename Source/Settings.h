@@ -84,6 +84,7 @@ namespace cafdj
         bool loopQuantize();           void setLoopQuantize (bool);          // loops e Beat Jump nas batidas da faixa
         bool speakFolderCount();       void setSpeakFolderCount (bool);      // "atuais2024, 105 itens" ao entrar na pasta
         bool speakKeyOnLoad();         void setSpeakKeyOnLoad (bool);        // ". Tom Lá menor, 8A" ao carregar
+        bool keyLockOnStart();         void setKeyLockOnStart (bool);        // trava de tom ligada ao abrir o CAF-DJ
         bool speakDurationOnLoad();    void setSpeakDurationOnLoad (bool);   // ". Duração 3 minutos..." ao carregar
         bool speakLoopInOut();         void setSpeakLoopInOut (bool);        // "Loop In A", "Loop A, 2 segundos"
 

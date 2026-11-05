@@ -934,6 +934,10 @@ void DeckPanel::syncTo (const DeckEngine& other, const juce::String& otherLetter
     const double scale = other.currentBpm() > 0.0 ? target / other.currentBpm() : 1.0;   // 2 = esta faixa no dobro do BPM da outra
     alignBeatsWith (other, scale);
 
+    // Parado: o encaixe e refeito na hora do Play (o melhor jeito: Sync antes de soltar a faixa).
+    syncArmedWith = engine.isPlaying() ? nullptr : &other;
+    syncArmedScale = scale;
+
     juce::String s = tr (Txt::SyncResult, letter, Beats::bpmText (before), Beats::bpmText (engine.currentBpm()));
 
     if (std::abs (pct) > 8.0)
@@ -1070,6 +1074,8 @@ bool DeckPanel::loadFile (const juce::File& file)
 {
     const SlowLog::Scope slow ("carregar a faixa no " + name);
     {
+        syncArmedWith = nullptr;     // faixa nova: o Sync de antes nao vale mais
+
         if (! engine.load (file))
         {
             announce (tr (Txt::CantOpenFile, file.getFileName()));
@@ -1216,6 +1222,12 @@ void DeckPanel::togglePlay()
     else
     {
         userStopped = false;
+
+        // Sync feito com o deck parado: encaixa as batidas no instante do Play.
+        if (syncArmedWith != nullptr && syncArmedWith->isPlaying() && engine.getBeats().known())
+            alignBeatsWith (*syncArmedWith, syncArmedScale);
+
+        syncArmedWith = nullptr;
         engine.play();     // o som ja diz que tocou
     }
 
@@ -1600,6 +1612,71 @@ void DeckPanel::resetTempo()
     glideStartMs = -1.0;
     setSliderQuietly (tempoSlider, 0.0);
     announce (tr (Txt::TempoBackToOriginal, letter));
+}
+
+namespace
+{
+    /** "+2", "-1" */
+    juce::String signedSemitones (int s)    { return (s > 0 ? "+" : "") + juce::String (s); }
+}
+
+/** O tom da faixa com a mudanca do Modo Tom (vazio se o tom nao e conhecido). */
+static juce::String shiftedKey (const DeckEngine& e)
+{
+    const auto key = e.getKey();
+    return key.isEmpty() ? juce::String() : Tags::keyForSpeech (key, e.keySemitones());
+}
+
+void DeckPanel::shiftKey (int semitones)
+{
+    if (! engine.isLoaded())
+    {
+        announce (tr (Txt::EmptyLoadFirst, name));
+        return;
+    }
+
+    const int before = engine.keySemitones();
+    engine.setKeySemitones (before + semitones);
+    const int now = engine.keySemitones();
+    juce::String s = now == 0 ? tr (Txt::KeyOriginal, letter) : tr (Txt::KeyShifted, letter, signedSemitones (now));
+
+    if (now == before)
+        s << tr (Txt::KeyAtLimit);
+
+    if (const auto k = shiftedKey (engine); k.isNotEmpty())
+        s << ". " << k;
+
+    announce (s);
+}
+
+void DeckPanel::resetKey()
+{
+    engine.setKeySemitones (0);
+    juce::String s = tr (Txt::KeyOriginal, letter);
+
+    if (const auto k = shiftedKey (engine); k.isNotEmpty())
+        s << ". " << k;
+
+    announce (s);
+}
+
+void DeckPanel::toggleKeyLock()
+{
+    engine.setKeyLock (! engine.keyLock());
+    announce (tr (engine.keyLock() ? Txt::KeyLockOn : Txt::KeyLockOff, letter));
+}
+
+void DeckPanel::speakKey()
+{
+    juce::String s = tr (Txt::KeyNow, letter);
+    const auto k = shiftedKey (engine);
+    s << (k.isNotEmpty() ? k : tr (Txt::KeyUnknown));
+
+    if (engine.keySemitones() != 0)
+        s << ", " << signedSemitones (engine.keySemitones());
+
+    s << ". " << tr (engine.keyLock() ? Txt::KeyLockOn : Txt::KeyLockOff, letter);
+    announce (s);
 }
 
 void DeckPanel::announceStatus()

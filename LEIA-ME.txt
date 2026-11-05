@@ -129,12 +129,12 @@ conforme o modo, como no MallMuzik.
 F11: próximo modo. Shift+F11: modo anterior. Ctrl+F11: fala o modo atual.
 F1: fala os atalhos do modo atual. F1 duas vezes seguidas: lista completa.
 Os modos são, nesta ordem: Loop, Hot Cue, Sampler, Equalizador, Efeitos,
-Volume, BPM, Grid, Avanço, Sync e Gravação. O CAF-DJ sempre abre no modo
-Efeitos.
+Volume, BPM, Tom, Grid, Avanço, Sync e Gravação. O CAF-DJ sempre abre no
+modo Efeitos.
 Atalhos diretos para os modos (como no MallMuzik): Shift+S Sampler,
-Shift+L Loop, Shift+B BPM, Shift+V Volume, Shift+H Hot Cue,
-Shift+Q Equalizador, Shift+E Efeitos, Shift+A Avanço, Shift+R Gravação,
-Shift+G Grid.
+Shift+L Loop, Shift+B BPM, Shift+K Tom, Shift+V Volume, Shift+H Hot Cue,
+Shift+Q Equalizador, Shift+E Efeitos, Shift+A Avanço, Shift+C Sync,
+Shift+R Gravação, Shift+G Grid.
 Ao trocar de modo, o CAF-DJ fala só o nome: "Efeitos", "Volume", "BPM".
 Em todos os modos: Ctrl age no Deck A e Alt no Deck B.
 Os números e letras sozinhos não mudam o som: um dedo escapando não liga
@@ -177,6 +177,13 @@ Modo BPM: Ctrl+A aumenta e Ctrl+B baixa o tempo do Deck A (0,1% por
   Ctrl+8 e Ctrl+9 (Alt no B): metade e dobro do BPM detectado, quando a
   análise pegou a metade ou o dobro do andamento.
   Ctrl+M (Alt+M no B): metrônomo do deck, On / Off.
+Modo Tom (Shift+K): Ctrl+1 e Ctrl+2 descem e sobem o tom do Deck A em meio
+  tom, sem mudar a velocidade ("Tom A, +1. Si bemol menor, 3A"); Ctrl+3 liga
+  e desliga a trava de tom (key lock: mudar o tempo não muda o tom);
+  Ctrl+9 fala o tom de agora; Ctrl+0 ou Ctrl+K voltam ao tom original. Alt
+  faz o mesmo no Deck B. Faixa nova entra no tom original; a trava continua
+  como estava. Na Numark, o botão KEYLOCK liga e desliga a trava (luz acesa
+  = ligada). Para a trava já começar ligada: Config, seção Controladora.
 Modo Grid (Shift+G): para arrumar onde caem as batidas e o 1 do compasso.
   Ctrl+1 e Ctrl+2: o 1 do compasso uma batida antes e depois (as batidas
   ficam onde estão; muda qual delas é o 1). Ctrl+3: "batida 1 aqui", o
@@ -617,6 +624,16 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 
 O QUE TESTAR E CONTAR
+
+Versão de teste 0.73-teste3:
+- Modo Tom (Shift+K) e trava de tom (key lock). Veja Modo Tom, acima.
+- Shift+C leva direto ao modo Sync.
+- Sync: o melhor jeito é apertar com a faixa parada, antes de soltar. O
+  CAF-DJ encaixa as batidas de novo no instante do Play (o outro deck andou
+  nesse meio tempo), e a faixa já entra no tempo e na batida. Com a faixa
+  tocando, ele alcança o outro aos poucos: sem a trava de tom, agora vai mais
+  devagar (até 4% e até 6 segundos), para não desafinar a música no meio da
+  pista; com a trava, o tom não muda.
 
 Versão de teste 0.73-teste2:
 - Corrigido o travamento grande da teste1: a leitura das pastas para a busca

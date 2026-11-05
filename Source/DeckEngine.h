@@ -1,5 +1,6 @@
 #pragma once
 
+#include "TempoSource.h"
 #include <JuceHeader.h>
 #include "DeckEffects.h"
 #include "HotCues.h"
@@ -57,7 +58,8 @@ namespace cafdj
         static void shutdownWarmUp();
         bool hasFinished() const                    { return transport.hasStreamFinished(); }
 
-        double getPosition() const                  { return scrubbing ? scrubber.positionSeconds() : loop.currentPosition (transport.getCurrentPosition()); }
+        double getPosition() const                  { return scrubbing ? scrubber.positionSeconds()
+                                                                       : loop.currentPosition (juce::jmax (0.0, transport.getCurrentPosition() - tempoStage.latencySeconds())); }
         double getLength() const                    { return transport.getLengthInSeconds(); }
         double getRemaining() const                 { return juce::jmax (0.0, getLength() - getPosition()); }
         void setPosition (double seconds);
@@ -71,6 +73,13 @@ namespace cafdj
         void setCrossfadeGain (float gain);
         /** Ajuste de tempo em porcentagem, por exemplo -8 a +8 */
         void setTempoPercent (double percent);
+
+        /** Trava de tom (key lock): mudar o tempo nao muda o tom. */
+        void setKeyLock (bool on)                   { tempoStage.setKeyLock (on); }
+        bool keyLock() const                        { return tempoStage.keyLock(); }
+        /** Tom em semitons a partir do original (Modo Tom), sem mudar a velocidade. */
+        void setKeySemitones (int s)                { tempoStage.setSemitones (s); }
+        int keySemitones() const                    { return tempoStage.semitones(); }
 
         /** Ganho para as caixas (volume x crossfader). */
         float getMasterGain() const                 { return masterGain.load(); }
@@ -145,8 +154,8 @@ namespace cafdj
 
         juce::AudioTransportSource transport;
         DeckLoop loop { transport, formatManager };
-        juce::ResamplingAudioSource resampler { &loop, false, 2 };
-        ScrubSource scrubber { resampler };
+        TempoSource tempoStage { &loop };       // andamento, com ou sem trava de tom
+        ScrubSource scrubber { tempoStage };
         DeckEffects effects { scrubber };
         std::unique_ptr<juce::AudioFormatReaderSource> readerSource;
 

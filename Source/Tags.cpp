@@ -287,13 +287,15 @@ TrackTags read (const juce::File& track)
     return out;
 }
 
-juce::String keyForSpeech (const juce::String& key)
+juce::String keyForSpeech (const juce::String& key, int shift)
 {
     int note = 0;
     bool minor = false;
 
     if (! parseKey (key, note, minor))
         return {};
+
+    note = ((note + shift) % 12 + 12) % 12;
 
     const int camelot = (minor ? camelotMinor : camelotMajor)[note];
     return tr (minor ? Txt::KeyMinor : Txt::KeyMajor, tr ((minor ? minorNames : majorNames)[note]), juce::String (camelot) + (minor ? "A" : "B"));

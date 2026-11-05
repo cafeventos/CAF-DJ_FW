@@ -1295,7 +1295,7 @@ void ControllerHub::openOther (const juce::MidiDeviceInfo& info)
     if (dev->model == "Numark Mixtrack Pro")
     {
         const int play[2] = { 0x3b, 0x42 }, cue[2] = { 0x33, 0x3c }, pfl[2] = { 0x65, 0x66 },
-                  hc[2] = { 0x5a, 0x5e }, loop[2] = { 0x53, 0x56 }, del[2] = { 0x59, 0x5d }, scratch[2] = { 0x48, 0x50 };
+                  hc[2] = { 0x5a, 0x5e }, loop[2] = { 0x53, 0x56 }, del[2] = { 0x59, 0x5d }, scratch[2] = { 0x48, 0x50 }, keylock[2] = { 0x51, 0x52 };
 
         for (int d = 0; d < 2; ++d)
         {
@@ -1311,6 +1311,7 @@ void ControllerHub::openOther (const juce::MidiDeviceInfo& info)
 
             dev->lights.push_back ({ 0x90, del[d], 0x64, 5, d, 0 });
             dev->lights.push_back ({ 0x90, scratch[d], 0x64, 7, d, 0 });     // Scratch aceso = vinyl mode ligado
+            dev->lights.push_back ({ 0x90, keylock[d], 0x64, 8, d, 0 });     // KEYLOCK aceso = trava de tom ligada
         }
 
         // Comeca com tudo apagado.
@@ -1392,6 +1393,7 @@ bool ControllerHub::lightState (int what, int deck, int param, const DeviceState
         case 5: return st.deleteMode[deck];
         case 6: return st.killed[deck][param];
         case 7: return Settings::vinylMode();
+        case 8: return act.isKeyLocked && act.isKeyLocked (deck);
         default: return false;
     }
 }
@@ -1485,6 +1487,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             case Act::cuePlay:      if (act.cuePlay) act.cuePlay (d); break;
             case Act::toStart:      if (act.toStart) act.toStart (d); break;
             case Act::backspin:     if (act.backspin) act.backspin (d); break;
+            case Act::keyLock:      if (act.keyLock) act.keyLock (d); break;
             case Act::vinylMode:
                 // Botao Scratch da Numark: liga e desliga o vinyl mode (vale para os dois decks).
                 Settings::setVinylMode (! Settings::vinylMode());

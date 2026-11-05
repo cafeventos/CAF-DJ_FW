@@ -1,4 +1,5 @@
 #include "DeckEngine.h"
+#include "Settings.h"
 #include "SlowLog.h"
 #include <map>
 #include <set>
@@ -16,6 +17,7 @@ DeckEngine::DeckEngine (juce::AudioFormatManager& formats, juce::TimeSliceThread
     transport.addChangeListener (this);
     hotCues.fill (-1.0);
     updateGain();
+    tempoStage.setKeyLock (Settings::keyLockOnStart());     // Config, secao Controladora
 }
 
 DeckEngine::~DeckEngine()
@@ -36,6 +38,8 @@ bool DeckEngine::load (const juce::File& file)
     endScrub();
     transport.stop();
     transport.setSource (nullptr);
+    tempoStage.setSemitones (0);        // faixa nova no tom original (a trava de tom continua como estava)
+    tempoStage.flush();
     loop.setFile (file);
     scrubber.setFile (file, formatManager);
 
@@ -339,6 +343,7 @@ void DeckEngine::setPosition (double seconds)
     // Mudar a posicao da faixa sai do loop (ele fica guardado para o RELOOP).
     loop.cancel();
     transport.setPosition (juce::jlimit (0.0, juce::jmax (0.0, getLength()), seconds));
+    tempoStage.flush();     // com a trava de tom: o som antigo que estava no SoundTouch nao toca mais
 }
 
 void DeckEngine::setVolume (float newVolume)
@@ -398,7 +403,10 @@ bool DeckEngine::startCatchUp (double trackSeconds)
         return true;
 
     // Ate 10% mais rapido (ou mais lento), por pelo menos 0,6 s: como empurrar o prato de leve.
-    constexpr double maxPercent = 10.0, minSeconds = 0.6, maxSeconds = 3.0;
+    // Sem a trava de tom, o empurrao muda a afinacao: entao vai mais devagar (ate 4%, em ate 6 s),
+    // para nao "desafinar" a musica no meio da pista.
+    const bool locked = tempoStage.keyLock();
+    const double maxPercent = locked ? 10.0 : 4.0, minSeconds = 0.6, maxSeconds = locked ? 3.0 : 6.0;
     double seconds = std::abs (trackSeconds) / (tempoRatio * maxPercent / 100.0);
 
     if (seconds > maxSeconds)
@@ -424,7 +432,7 @@ void DeckEngine::applyRatio()
 {
     const double ratio = juce::jmax (0.05, tempoRatio * (1.0 + (pitchBend + catchUp) / 100.0));
     playRatio.store (ratio);
-    resampler.setResamplingRatio (ratio);
+    tempoStage.setRatio (ratio);
 }
 
 void DeckEngine::setBeats (const TrackBeats& b)
