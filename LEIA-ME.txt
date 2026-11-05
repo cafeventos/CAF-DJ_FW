@@ -607,6 +607,8 @@ Novidades da 0.72:
   deixavam a janela parada por 2 a 10 segundos a cada toque do pad, e o som
   demorava a recomeçar. O CAF-DJ esperava uma confirmação do motor de som
   que nunca chegava. Agora o toque recomeça o som na hora.
+- Vigia de travamento: agora percebe também o computador lento demais
+  (antes ele achava que era o computador dormindo e não anotava nada).
 - Auto-CAF: dá para adicionar faixas com a lista tocando, sem apertar mais
   nada: elas entram na fila, depois da faixa atual (o CAF-DJ avisa "Lista
   atualizada, novas tocam depois da atual"). E o Play depois do Stop não recomeça mais a lista nem
