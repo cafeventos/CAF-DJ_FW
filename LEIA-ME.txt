@@ -643,6 +643,10 @@ Versão de teste 0.73-teste4:
   da faixa como ponto de cue, e o deck parecia travado).
 - O aviso "a faixa terminou" vem desligado (caixa no Config, seção
   Controladora).
+- Troca de placa de som mais rápida e sem travar a janela: o CAF-DJ não
+  procura mais placas pelo DirectSound (só pelo Windows Audio). Com a
+  Hercules RMX 2, essa procura deixava a janela parada por vários segundos
+  ao ligar a controladora.
 - Shift+F2 mede quanto tempo o toque no pad do sampler esperou a janela
   antes de virar som (média e maior espera). Ajuda a saber de onde vem a
   demora dos pads.

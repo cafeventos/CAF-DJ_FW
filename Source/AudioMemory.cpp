@@ -191,7 +191,11 @@ int pickCard (const std::vector<CardInfo>& cards, const juce::XmlElement& memory
             continue;       // placa nunca usada no CAF-DJ
 
         // O mesmo tipo de driver da ultima vez (ou o atual, se for a primeira vez).
-        const auto wantedType = p != nullptr ? p->getStringAttribute ("tipo", currentType) : currentType;
+        auto wantedType = p != nullptr ? p->getStringAttribute ("tipo", currentType) : currentType;
+
+        // Tipo que nao existe mais (o DirectSound saiu na 0.73): vale o atual.
+        if (std::none_of (cards.begin(), cards.end(), [&] (const CardInfo& other) { return other.type == wantedType; }))
+            wantedType = currentType;
 
         if (c.type != wantedType)
             continue;

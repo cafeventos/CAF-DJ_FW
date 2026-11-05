@@ -103,6 +103,9 @@ target_compile_definitions(CAFDJ PRIVATE
     JUCE_USE_CURL=0
     JUCE_USE_MP3AUDIOFORMAT=1
     JUCE_USE_WINDOWS_MEDIA_FORMAT=1
+    # Sem DirectSound: so o Windows Audio (WASAPI). Procurar placas pelo DirectSound travava a
+    # janela por segundos com a Hercules RMX 2 (dump de 05/11, dentro do dsound.dll).
+    JUCE_DIRECTSOUND=0
     JUCE_APPLICATION_NAME_STRING="$<TARGET_PROPERTY:CAFDJ,JUCE_PRODUCT_NAME>"
     JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:CAFDJ,JUCE_VERSION>")
 
@@ -147,6 +150,9 @@ target_compile_definitions(CAFDJTests PRIVATE
     JUCE_USE_CURL=0
     JUCE_USE_MP3AUDIOFORMAT=1
     JUCE_USE_WINDOWS_MEDIA_FORMAT=1
+    # Sem DirectSound: so o Windows Audio (WASAPI). Procurar placas pelo DirectSound travava a
+    # janela por segundos com a Hercules RMX 2 (dump de 05/11, dentro do dsound.dll).
+    JUCE_DIRECTSOUND=0
     JUCE_APPLICATION_NAME_STRING="CAF-DJ"
     JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:CAFDJTests,JUCE_VERSION>")
 

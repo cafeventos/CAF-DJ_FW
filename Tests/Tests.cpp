@@ -1079,6 +1079,15 @@ public:
             expectEquals (AudioMemory::pickCard ({ realtek, flx4 }, root, wasapi), 1);
         }
 
+        beginTest ("Placa usada antes pelo DirectSound (que saiu): volta pelo Windows Audio");
+        {
+            juce::XmlElement root ("placas");
+            placa (root, realtek.name, 300.0);
+            placa (root, flx4.name, 100.0, 0);      // o DJ preferiu a Realtek com a FLX4 ligada
+            root.getChildElement (0)->setAttribute ("tipo", "DirectSound");
+            expectEquals (AudioMemory::pickCard ({ realtek, flx4 }, root, wasapi), 0);
+        }
+
         beginTest ("Controladora ligada pela primeira vez: a placa dela ja entra");
         {
             juce::XmlElement root ("placas");
