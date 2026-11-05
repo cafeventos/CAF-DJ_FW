@@ -393,6 +393,9 @@ int Sampler::reload()
         const juce::SpinLock::ScopedLockType sl (lock);
         std::swap (sounds, fresh);
         streamDelay.fill (-1);
+
+        for (auto& on : streamOn)
+            on.store (false);
         ++generation;
     }
 
@@ -433,7 +436,8 @@ bool Sampler::isPlaying (int slot) const
         return false;
 
     const auto& s = sounds[(size_t) slot];
-    return s.stream != nullptr ? (s.stream->isPlaying() || streamDelay[(size_t) slot] >= 0) : s.position >= 0.0;
+    return s.stream != nullptr ? ((streamOn[(size_t) slot].load() && s.stream->isPlaying()) || streamDelay[(size_t) slot] >= 0)
+                               : s.position >= 0.0;
 }
 
 int Sampler::voicesOf (int slot) const
@@ -517,17 +521,19 @@ void Sampler::startSound (int slot)
 
     if (s.stream != nullptr)
     {
-        s.stream->stop();
+        // Recomeca do inicio sem o stop do JUCE (que esperava o audio e travava a janela).
+        streamOn[(size_t) slot].store (false);
         s.stream->setPosition (0.0);
+        s.stream->start();          // so liga o JUCE (se o som tinha chegado ao fim); nao espera nada
 
         if (delay <= 0)
         {
-            s.stream->start();
+            streamOn[(size_t) slot].store (true);
             return;
         }
 
         const juce::SpinLock::ScopedLockType sl (lock);
-        streamDelay[(size_t) slot] = delay;      // o audio da o start na batida
+        streamDelay[(size_t) slot] = delay;      // o audio liga o som na batida
         return;
     }
 
@@ -697,8 +703,8 @@ void Sampler::stop (int slot)
             streamDelay[(size_t) slot] = -1;
         }
 
-        s.stream->stop();
-        s.stream->setPosition (0.0);    // ja deixa o comeco pronto para a proxima vez
+        streamOn[(size_t) slot].store (false);     // o audio deixa de misturar na hora (sem esperar)
+        s.stream->setPosition (0.0);              // ja deixa o comeco pronto para a proxima vez
         return;
     }
 
@@ -888,10 +894,10 @@ void Sampler::mixInto (juce::AudioBuffer<float>& out, int start, int n, int chan
                 }
 
                 streamDelay[idx] = -1;
-                s.stream->start();
+                streamOn[idx].store (true);
             }
 
-            if (! s.stream->isPlaying() || preparedRate <= 0.0)
+            if (! streamOn[idx].load() || ! s.stream->isPlaying() || preparedRate <= 0.0)
                 continue;
 
             if (streamBuffer.getNumSamples() < n)

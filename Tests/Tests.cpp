@@ -1852,6 +1852,63 @@ public:
             kept.moveFileTo (shortFile);
         }
 
+        beginTest ("Som longo (do disco): cada toque recomeca na hora, sem travar a janela");
+        {
+            auto longMusic = testRoot().getChildFile ("musica_sampler_longo");
+            auto longFolder = longMusic.getChildFile ("Samples");
+            longFolder.deleteRecursively();
+            longFolder.createDirectory();
+            writeTone ("tmp_longo.wav", 12.0).moveFileTo (longFolder.getChildFile ("01 batida longa.wav"));
+            const auto savedPads = Settings::samplerPads();
+            Settings::setMusicFolder (longMusic);
+            Sampler::setMode (Sampler::Mode::stutter);     // Stutter: cada toque recomeca
+
+            Sampler longSampler;      // por ultimo: o Sampler dos outros testes deixa de ser o "atual"
+            expectEquals (longSampler.reload(), 1);
+            longSampler.prepareToPlay (512, 44100.0);
+
+            auto level = [&longSampler] (int blocks)
+            {
+                juce::AudioBuffer<float> out (2, 512);
+                float peak = 0.0f;
+
+                for (int b = 0; b < blocks; ++b)
+                {
+                    out.clear();
+                    longSampler.mixInto (out, 0, 512, 2, 44100.0);
+                    peak = juce::jmax (peak, out.getMagnitude (0, 0, 512));
+                    juce::Thread::sleep (2);       // a leitura antecipada do disco acompanha
+                }
+
+                return peak;
+            };
+
+            // Antes: cada toque chamava o "parar" do JUCE, que esperava o audio e travava por segundos.
+            const auto start = juce::Time::getMillisecondCounterHiRes();
+
+            for (int i = 0; i < 5; ++i)
+            {
+                longSampler.press (0, false);
+                level (20);
+            }
+
+            const double took = juce::Time::getMillisecondCounterHiRes() - start;
+            const double pressesOnly = took - 5 * 20 * 2.5;     // tira o tempo dos blocos de audio
+            logMessage ("5 toques no som longo: " + juce::String (juce::roundToInt (took)) + " ms no total");
+            expect (pressesOnly < 400.0, "os toques travaram: " + juce::String (juce::roundToInt (took)) + " ms");
+            expect (longSampler.isPlaying (0), "tocando depois do toque");
+            expect (level (20) > 0.05f, "o som longo toca");
+
+            longSampler.stop (0);               // Shift + pad, no Stutter
+            expect (! longSampler.isPlaying (0), "parou");
+            expect (level (5) < 0.001f, "silencio depois de parar");
+
+            Sampler::setMode (Sampler::Mode::toggle);
+            Settings::setMusicFolder (music);
+            Settings::setSamplerPads (savedPads);
+            longFolder.deleteRecursively();
+        }
+
         beginTest ("Auto-CAF: Stop e Play continuam a lista, sem cortar a musica nem recomecar");
         {
             juce::AudioFormatManager formats;
