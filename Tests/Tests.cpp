@@ -2522,7 +2522,7 @@ public:
             expectEquals (KeyModes::directMode ('Z'), -1, "Shift+Z nao e de modo");
         }
 
-        beginTest ("Modo Tom (Shift+K): 1 e 2 meio tom, 3 trava, 9 fala, 0 ou K tom original");
+        beginTest ("Modo Tom (Shift+K): 1 e 2 meio tom, 3 trava, 9 fala, K tom original");
         {
             using C = KeyModes::Command;
             auto at = [] (int key, bool ctrl) { return KeyModes::resolveKey (KeyModes::tone, key, ctrl, ! ctrl, false); };
@@ -2530,8 +2530,8 @@ public:
             expect (at ('2', false).kind == C::keyShift && at ('2', false).amount > 0 && at ('2', false).deck == 1, "Alt+2: meio tom acima no B");
             expect (at ('3', true).kind == C::keyLock, "3: trava de tom");
             expect (at ('9', true).kind == C::keySpeak, "9: fala o tom");
-            expect (at ('0', true).kind == C::keyReset && at ('K', true).kind == C::keyReset && at ('k', false).kind == C::keyReset,
-                    "0 e Ctrl+K / Alt+K: tom original");
+            expect (at ('K', true).kind == C::keyReset && at ('k', false).kind == C::keyReset, "Ctrl+K / Alt+K: tom original");
+            expect (at ('0', true).kind == C::swallow, "Ctrl+0 nao faz nada no modo Tom");
             expect (at ('L', true).kind == C::none, "Ctrl+L continua carregando");
         }
 

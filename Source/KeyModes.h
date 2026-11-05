@@ -189,12 +189,12 @@ namespace cafdj
                 }
                 else if (mode == tone)
                 {
-                    // Modo Tom: 1 e 2 = meio tom abaixo e acima; 3 = trava de tom; 9 = fala o tom; 0 ou K = tom original.
+                    // Modo Tom: 1 e 2 = meio tom abaixo e acima; 3 = trava de tom; 9 = fala o tom; K = tom original.
                     if (digit == 1)    return make (Command::keyShift, 0, -1.0);
                     if (digit == 2)    return make (Command::keyShift, 0, 1.0);
                     if (digit == 3)    return make (Command::keyLock);
                     if (digit == 9)    return make (Command::keySpeak);
-                    if (digit == 0 || upper == 'K')  return make (Command::keyReset);
+                    if (upper == 'K')  return make (Command::keyReset);
                 }
                 else if (mode == grid)
                 {

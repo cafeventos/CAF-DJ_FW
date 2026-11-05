@@ -595,8 +595,8 @@ HelpVolume = "Volumen. Ctrl 1 y 2: volumen A. Alt 1 y 2: volumen B. Ctrl 3 y 4: 
 ; original: BPM. Ctrl Deck A, Alt Deck B. A: aumenta. B: baixa. 0: tempo original. 8: metade do BPM. 9: dobro do BPM. M: metrônomo
 HelpBpm = "BPM. Ctrl Deck A, Alt Deck B. A: sube. B: baja. 0: tempo original. 8: mitad del BPM. 9: doble del BPM. M: metrónomo"
 ; F1 no modo Tom
-; original: Tom. Ctrl Deck A, Alt Deck B. 1 e 2: meio tom abaixo e acima. 3: trava de tom. 9: fala o tom. 0 ou K: tom original
-HelpKey = "Tono. Ctrl Deck A, Alt Deck B. 1 y 2: medio tono abajo y arriba. 3: bloqueo de tono. 9: dice el tono. 0 o K: tono original"
+; original: Tom. Ctrl Deck A, Alt Deck B. 1 e 2: meio tom abaixo e acima. 3: trava de tom. 9: fala o tom. K: tom original
+HelpKey = "Tono. Ctrl Deck A, Alt Deck B. 1 y 2: medio tono abajo y arriba. 3: bloqueo de tono. 9: dice el tono. K: tono original"
 ; F1 no modo Grid
 ; original: Grid. Ctrl Deck A, Alt Deck B. 1 e 2: o 1 do compasso uma batida antes e depois. 3: batida 1 aqui. 9: fala o compasso. 0: analisa o BPM. M: metrônomo. Setas: ajuste fino
 HelpGrid = "Grid. Ctrl Deck A, Alt Deck B. 1 y 2: el 1 del compás un tiempo antes y después. 3: tiempo 1 aquí. 9: dice el compás. 0: analiza el BPM. M: metrónomo. Flechas: ajuste fino"
@@ -2040,8 +2040,8 @@ HelpModosDoTecladoF1111 = "Modo Volumen: Ctrl+1 y Ctrl+2 = bajar y subir el volu
 ; original: Modo BPM: A = aumenta o tempo 0,1%, B = baixa 0,1%, 0 = tempo original. 8 e 9 = metade e dobro do BPM detectado (quando a análise errou), M = metrônomo do deck
 HelpModosDoTecladoF1112 = "Modo BPM: A = sube el tempo 0,1%, B = baja 0,1%, 0 = tempo original. 8 y 9 = mitad y doble del BPM detectado (cuando el análisis se equivocó), M = metrónomo del deck"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: Modo Tom (Shift+K): 1 e 2 = meio tom abaixo e acima, sem mudar a velocidade; 3 = trava de tom (mudar o tempo não muda o tom); 9 = fala o tom; 0 ou K = tom original. Na Numark, o botão KEYLOCK liga e desliga a trava
-HelpModosDoTecladoF1112Tom = "Modo Tono (Shift+K): 1 y 2 = medio tono abajo y arriba, sin cambiar la velocidad; 3 = bloqueo de tono (cambiar el tempo no cambia el tono); 9 = dice el tono; 0 o K = tono original. En la Numark, el botón KEYLOCK activa y desactiva el bloqueo"
+; original: Modo Tom (Shift+K): 1 e 2 = meio tom abaixo e acima, sem mudar a velocidade; 3 = trava de tom (mudar o tempo não muda o tom); 9 = fala o tom; K = tom original. Na Numark, o botão KEYLOCK liga e desliga a trava
+HelpModosDoTecladoF1112Tom = "Modo Tono (Shift+K): 1 y 2 = medio tono abajo y arriba, sin cambiar la velocidad; 3 = bloqueo de tono (cambiar el tempo no cambia el tono); 9 = dice el tono; K = tono original. En la Numark, el botón KEYLOCK activa y desactiva el bloqueo"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: Modo Grid (Shift+G): 1 e 2 = o 1 do compasso uma batida antes e depois, 3 = batida 1 aqui (marca o começo do compasso onde a agulha está; tocando, aperte quando ouvir o 1), 9 = fala o compasso e a batida, 0 = analisa o BPM do deck de novo, M = metrônomo. O ajuste fino fica nas Ctrl+setas e Alt+setas. Na tela, embaixo da forma de onda, o grid aparece com zoom: uma linha por batida e uma linha amarela com o número no 1 de cada compasso
 HelpModosDoTecladoF1113 = "Modo Grid (Shift+G): 1 y 2 = el 1 del compás un tiempo antes y después, 3 = tiempo 1 aquí (marca el inicio del compás donde está la aguja; sonando, pulsa cuando oigas el 1), 9 = dice el compás y el tiempo, 0 = analiza el BPM del deck de nuevo, M = metrónomo. El ajuste fino está en Ctrl+flechas y Alt+flechas. En pantalla, debajo de la forma de onda, el grid aparece ampliado: una línea por tiempo y una línea amarilla con el número en el 1 de cada compás"
