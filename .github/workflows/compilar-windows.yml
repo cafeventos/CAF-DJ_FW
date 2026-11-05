@@ -90,6 +90,7 @@ jobs:
         with:
           name: ${{ env.PACOTE }}
           path: CAF-DJ_pronto/
+          retention-days: 30      # a cota do GitHub e pequena: os voluntarios ja tem as versoes enviadas
 
       - name: Separar os simbolos (para ler as fotos de travamento)
         shell: pwsh
