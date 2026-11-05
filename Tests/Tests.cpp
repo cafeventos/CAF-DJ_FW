@@ -3624,6 +3624,49 @@ public:
 static LoudnessScrubTests loudnessScrubTests;
 
 //==============================================================================
+// So para investigar: CAFDJ_BPM_ARQUIVOS=pasta mostra o BPM que o CAF-DJ acha em cada .wav/.mp3
+//==============================================================================
+class BpmFilesProbe : public juce::UnitTest
+{
+public:
+    BpmFilesProbe() : juce::UnitTest ("BPM de arquivos (investigacao)", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        beginTest ("BPM e ancora (onde cai a batida) de bumbos sinteticos");
+        for (auto [bpm, offset] : { std::pair<double, double> { 120.0, 0.10 }, { 128.0, 0.30 }, { 95.0, 0.05 }, { 174.0, 0.20 } })
+        {
+            const auto f = writeKick ("ancora" + juce::String (juce::roundToInt (bpm)) + ".wav", bpm, offset, 40.0);
+            const auto b = Beats::analyseNow (f);
+            const double period = 60.0 / bpm;
+            double diff = std::fmod (b.anchor - offset + 10.0 * period, period);
+
+            if (diff > period / 2) diff -= period;
+
+            logMessage ("Bumbo " + juce::String (bpm, 0) + ": achou " + juce::String (b.bpm, 2) + ", ancora errou " + juce::String (diff * 1000.0, 1) + " ms");
+            expect (std::abs (b.bpm - bpm) < 0.1, "BPM " + juce::String (b.bpm, 2) + " em vez de " + juce::String (bpm, 0));
+            expect (std::abs (diff) < 0.012, "ancora errou " + juce::String (diff * 1000.0, 1) + " ms");
+        }
+
+        beginTest ("BPM dos arquivos da pasta CAFDJ_BPM_ARQUIVOS");
+        const auto folder = juce::SystemStats::getEnvironmentVariable ("CAFDJ_BPM_ARQUIVOS", {});
+
+        if (folder.isEmpty())
+            return;
+
+        for (auto& f : juce::File (folder).findChildFiles (juce::File::findFiles, false, "*.wav;*.mp3"))
+        {
+            const auto t0 = juce::Time::getMillisecondCounterHiRes();
+            const auto b = Beats::analyseNow (f);
+            logMessage (juce::String (juce::roundToInt (juce::Time::getMillisecondCounterHiRes() - t0)) + " ms, " + f.getFileName() + " (" + juce::String (f.getSize() / 176400) + " s)");
+            logMessage ("BPM " + f.getFileName() + ": " + juce::String (b.bpm, 2) + " ancora " + juce::String (b.anchor, 3));
+        }
+    }
+};
+
+static BpmFilesProbe bpmFilesProbe;
+
+//==============================================================================
 class ConsoleRunner : public juce::UnitTestRunner
 {
     void logMessage (const juce::String& message) override
