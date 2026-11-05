@@ -603,6 +603,13 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 O QUE TESTAR E CONTAR
 
 Novidades da 0.72:
+- Detecção de BPM nova. O detector antigo se guiava mais pelo grave e errava
+  músicas com baixo sincopado, como freestyle e funk dos anos 80 ("Show Me",
+  das Cover Girls, dava 101 em vez de 113). O novo olha os ataques de todas as
+  frequências e acerta a grade batida por batida: nos testes, BPM exato e a
+  batida no lugar com menos de 1 milissegundo de erro. As faixas analisadas
+  pelas versões antigas são analisadas de novo, uma vez, ao carregar; o BPM
+  acertado pelo DJ (tap, dobro, metade) continua como está.
 - Sampler: os sons longos (mais de 10 segundos, que tocam direto do disco)
   deixavam a janela parada por 2 a 10 segundos a cada toque do pad, e o som
   demorava a recomeçar. O CAF-DJ esperava uma confirmação do motor de som
