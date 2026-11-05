@@ -512,8 +512,9 @@ juce::String LibraryBrowser::enter()
 
     auto& r = rows[(size_t) folderPos];
 
+    // Pasta sem subpastas: Enter (ou apertar o BROWSE) ja vai para as faixas dela.
     if (! r.hasSubfolders)
-        return tr (Txt::LibNoSubfolders, r.dir.getFileName());
+        return trackList.isEmpty() ? tr (Txt::LibTracksEmpty, r.dir.getFileName()) : goToPane (tracks);
 
     if (r.level == 0)
         return tr (Txt::AlreadyTop, folderText (folderPos, false));     // a pasta padrao fica sempre aberta
@@ -661,6 +662,9 @@ LibraryPanel::PaneList::PaneList (LibraryPanel& o, LibraryBrowser::Pane p)
 
 int LibraryPanel::PaneList::getNumRows()
 {
+    if (! owner.active)
+        return 0;       // ainda sem ler as pastas (o CAF-DJ acabou de abrir)
+
     return which == LibraryBrowser::folders ? owner.browser.folderCount() : owner.browser.trackCount();
 }
 
@@ -790,6 +794,9 @@ bool LibraryPanel::PaneList::keyPressed (const juce::KeyPress& key)
 
 void LibraryPanel::PaneList::focusGained (FocusChangeType cause)
 {
+    if (! owner.active)
+        owner.activate();
+
     juce::ListBox::focusGained (cause);
 
     if (owner.quiet)
@@ -823,11 +830,15 @@ bool LibraryPanel::SearchBox::keyPressed (const juce::KeyPress& key)
 
 //==============================================================================
 LibraryPanel::LibraryPanel (LibraryBrowser& b, std::function<void (int, const juce::File&)> loadToDeck,
-                            std::function<bool (const juce::KeyPress&)> forwardKey)
-    : browser (b), loadCallback (std::move (loadToDeck)), forward (std::move (forwardKey))
+                            std::function<bool (const juce::KeyPress&)> forwardKey, bool embeddedIn)
+    : browser (b), loadCallback (std::move (loadToDeck)), forward (std::move (forwardKey)), embedded (embeddedIn), active (! embeddedIn)
 {
     setTitle (tr (Txt::LibraryName));
-    setFocusContainerType (FocusContainerType::keyboardFocusContainer);
+    // Na janela principal, o Tab passa por aqui como por um botao (entra no painel atual e sai).
+    setFocusContainerType (embedded ? FocusContainerType::focusContainer : FocusContainerType::keyboardFocusContainer);
+
+    if (embedded)
+        forward = nullptr;      // as teclas sobem sozinhas para a janela principal
 
     folderLabel.setFont (juce::FontOptions (18.0f, juce::Font::bold));
     folderLabel.setColour (juce::Label::textColourId, Brasil::azul);
@@ -841,6 +852,8 @@ LibraryPanel::LibraryPanel (LibraryBrowser& b, std::function<void (int, const ju
     }
 
     foldersTitle.setText (tr (Txt::LibFoldersTitle), juce::dontSendNotification);
+    tracksTitle.setText (tr (Txt::LibTracksTitle), juce::dontSendNotification);
+    trackList.setTitle (tr (Txt::LibTracksTitle));
     folderList.setTitle (tr (Txt::LibFoldersTitle));
     addAndMakeVisible (folderList);
     addAndMakeVisible (trackList);
@@ -880,7 +893,12 @@ LibraryPanel::LibraryPanel (LibraryBrowser& b, std::function<void (int, const ju
         btn->setColour (juce::TextButton::buttonColourId, Brasil::azul);
         btn->setColour (juce::TextButton::textColourOffId, Brasil::branco);
         btn->setExplicitFocusOrder (order++);
-        addAndMakeVisible (btn);
+
+        // Na janela principal nao ha botoes: Ctrl+L, Alt+L e Ctrl+F fazem o mesmo.
+        if (embedded)
+            btn->setWantsKeyboardFocus (false);
+        else
+            addAndMakeVisible (btn);
     }
 
     // O BROWSE da controladora mexe nos mesmos paineis: a janela acompanha.
@@ -889,6 +907,7 @@ LibraryPanel::LibraryPanel (LibraryBrowser& b, std::function<void (int, const ju
         if (safe == nullptr)
             return;
 
+        safe->active = true;        // o BROWSE ja leu as pastas
         safe->syncFromBrowser();
 
         // O Shift+BROWSE trocou de painel: o foco vai junto (sem falar de novo).
@@ -899,8 +918,35 @@ LibraryPanel::LibraryPanel (LibraryBrowser& b, std::function<void (int, const ju
             safe->focusPane (safe->browser.pane(), false);
     };
 
+    if (active)
+        syncFromBrowser();
+
+    setSize (820, embedded ? 60 : 560);
+}
+
+void LibraryPanel::activate()
+{
+    if (active)
+        return;
+
+    const SlowLog::Scope slow ("ler as pastas da Biblioteca");
+    active = true;
     syncFromBrowser();
-    setSize (820, 560);
+}
+
+bool LibraryPanel::hasFocusInside() const
+{
+    return folderList.hasKeyboardFocus (true) || trackList.hasKeyboardFocus (true) || searchBox.hasKeyboardFocus (true);
+}
+
+void LibraryPanel::updateTabStops()
+{
+    if (! embedded)
+        return;
+
+    // So o painel atual recebe o Tab; o outro se alcanca pelas setas.
+    folderList.setWantsKeyboardFocus (browser.pane() == LibraryBrowser::folders);
+    trackList.setWantsKeyboardFocus (browser.pane() == LibraryBrowser::tracks);
 }
 
 LibraryPanel::~LibraryPanel()
@@ -944,10 +990,15 @@ void LibraryPanel::syncFromBrowser()
 
     folderList.repaint();
     trackList.repaint();
+
+    if (! (folderList.hasKeyboardFocus (true) || trackList.hasKeyboardFocus (true)))
+        updateTabStops();
 }
 
 void LibraryPanel::focusPane (LibraryBrowser::Pane p, bool speak)
 {
+    activate();
+
     {
         const juce::ScopedValueSetter<bool> q (quiet, true);
 
@@ -955,7 +1006,10 @@ void LibraryPanel::focusPane (LibraryBrowser::Pane p, bool speak)
             browser.goToPane (p);
 
         syncFromBrowser();
-        (p == LibraryBrowser::folders ? folderList : trackList).grabKeyboardFocus();
+        auto& list = p == LibraryBrowser::folders ? folderList : trackList;
+        list.setWantsKeyboardFocus (true);
+        list.grabKeyboardFocus();
+        updateTabStops();
     }
 
     if (speak)
@@ -965,9 +1019,13 @@ void LibraryPanel::focusPane (LibraryBrowser::Pane p, bool speak)
 void LibraryPanel::focusFirst()
 {
     // O titulo da janela ja fala o painel e o item atual.
+    active = true;
     syncFromBrowser();
     const juce::ScopedValueSetter<bool> q (quiet, true);
-    (browser.pane() == LibraryBrowser::folders ? folderList : trackList).grabKeyboardFocus();
+    auto& list = browser.pane() == LibraryBrowser::folders ? folderList : trackList;
+    list.setWantsKeyboardFocus (true);
+    list.grabKeyboardFocus();
+    updateTabStops();
 }
 
 void LibraryPanel::openSearch()
@@ -1064,6 +1122,34 @@ void LibraryPanel::paint (juce::Graphics& g)
 
 void LibraryPanel::resized()
 {
+    if (embedded)
+    {
+        // Uma faixa baixa, entre a Ajuda e o Config: Pastas | Faixas (e a busca por cima, quando aberta).
+        auto r = getLocalBounds().reduced (4, 2);
+        folderLabel.setVisible (false);
+
+        if (searchBox.isVisible())
+        {
+            r.removeFromLeft (70);      // rotulo Buscar
+            searchBox.setBounds (r.reduced (0, 6));
+            foldersTitle.setVisible (false);
+            tracksTitle.setVisible (false);
+            folderList.setBounds ({});
+            trackList.setBounds ({});
+            return;
+        }
+
+        foldersTitle.setVisible (true);
+        tracksTitle.setVisible (true);
+        auto left = r.removeFromLeft (r.getWidth() * 2 / 5);
+        r.removeFromLeft (8);
+        foldersTitle.setBounds (left.removeFromLeft (80));
+        folderList.setBounds (left);
+        tracksTitle.setBounds (r.removeFromLeft (80));
+        trackList.setBounds (r);
+        return;
+    }
+
     auto r = getLocalBounds().reduced (14);
     folderLabel.setBounds (r.removeFromTop (30));
     r.removeFromTop (6);

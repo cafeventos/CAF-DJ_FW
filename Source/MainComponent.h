@@ -89,6 +89,7 @@ namespace cafdj
         AutoCaf autoCaf { deckA, deckB, engineA, engineB, mixerPanel };
 
         CafButton helpButton, configButton;
+        std::unique_ptr<LibraryPanel> libraryPanel;     // Biblioteca na janela, entre a Ajuda e o Config
         std::unique_ptr<ControllerHub> controller;
         void setupController();
         juce::String headMixText (double value) const;

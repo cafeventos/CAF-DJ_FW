@@ -124,7 +124,18 @@ namespace cafdj
         /** forwardKey: as teclas que a Biblioteca nao usa vao para a janela principal (Q da o Play,
             A fala o BPM...), sem precisar fechar a Biblioteca, como no VirtualDJ. */
         LibraryPanel (LibraryBrowser&, std::function<void (int deck, const juce::File&)> loadToDeck,
-                      std::function<bool (const juce::KeyPress&)> forwardKey = {});
+                      std::function<bool (const juce::KeyPress&)> forwardKey = {}, bool embedded = false);
+
+        /** Dentro da janela principal (entre a Ajuda e o Config): sem botoes, e o Tab para so uma
+            vez, no painel atual (as setas trocam de painel). As teclas que a Biblioteca nao usa
+            sobem para a janela principal sozinhas. */
+        bool isEmbedded() const             { return embedded; }
+
+        /** O foco esta num dos paineis (ou na busca). */
+        bool hasFocusInside() const;
+
+        /** Na janela principal, as pastas so sao lidas depois que o CAF-DJ abriu (ou no primeiro uso). */
+        void activate();
         ~LibraryPanel() override;
 
         void focusFirst();
@@ -167,8 +178,11 @@ namespace cafdj
         void runSearch();
         void cancelSearch();
         void load (int deck);
+        void updateTabStops();
 
         LibraryBrowser& browser;
+        const bool embedded;
+        bool active = false;
         std::function<void (int, const juce::File&)> loadCallback;
         std::function<bool (const juce::KeyPress&)> forward;
         bool quiet = false;

@@ -191,12 +191,28 @@ MainComponent::MainComponent()
         b->setColour (juce::TextButton::textColourOffId, Brasil::branco);
     }
 
-    // Ordem do Tab: Deck A, Mixer, Deck B, Ajuda, Configuracoes.
+    // Biblioteca dentro da janela (antes era a janela do F5): o Tab chega nela entre a Ajuda e o
+    // Config, e o BROWSE da controladora mexe nesta mesma lista.
+    libraryPanel = std::make_unique<LibraryPanel> (library, [this] (int d, const juce::File& f)
+    {
+        (d == 0 ? deckA : deckB).loadInBackground (f);
+    }, nullptr, true);
+    addAndMakeVisible (*libraryPanel);
+
+    // As pastas sao lidas logo depois de abrir, sem atrasar a abertura.
+    juce::Timer::callAfterDelay (2000, [safe = juce::Component::SafePointer<MainComponent> (this)]
+    {
+        if (safe != nullptr && safe->libraryPanel != nullptr)
+            safe->libraryPanel->activate();
+    });
+
+    // Ordem do Tab: Deck A, Mixer, Deck B, Ajuda, Biblioteca, Configuracoes.
     deckA.setExplicitFocusOrder (1);
     mixerPanel.setExplicitFocusOrder (2);
     deckB.setExplicitFocusOrder (3);
     helpButton.setExplicitFocusOrder (4);
-    configButton.setExplicitFocusOrder (5);
+    libraryPanel->setExplicitFocusOrder (5);
+    configButton.setExplicitFocusOrder (6);
 
     Loudness::setEnabled (Settings::autoGain());
     Loudness::setMasterLevelDb (Settings::masterLevelDb());
@@ -1689,9 +1705,20 @@ void MainComponent::setupController()
     a.scaleBpm  = [deck] (int d, double f)             { deck (d).scaleBpm (f); };
     a.nudgeGrid = [deck] (int d, double ms)            { deck (d).nudgeGrid (ms); };
 
-    a.browse      = [this] (int delta) { return library.move (delta); };
-    a.browseEnter = [this]             { return library.enter(); };
-    a.browseUp    = [this]             { return library.switchPane(); };     // Shift + BROWSE: pastas <-> faixas
+    // O BROWSE mexe na Biblioteca da janela, e o foco vai para ela (sem falar de novo): ao voltar
+    // para o teclado, as setas continuam de onde a controladora parou.
+    auto browsing = [this] (juce::String said)
+    {
+        const bool dialogOpen = juce::ModalComponentManager::getInstance()->getNumModalComponents() > 0;
+
+        if (libraryPanel != nullptr && ! dialogOpen && ! libraryPanel->hasFocusInside())
+            libraryPanel->focusFirst();
+
+        return said;
+    };
+    a.browse      = [this, browsing] (int delta) { return browsing (library.move (delta)); };
+    a.browseEnter = [this, browsing]             { return browsing (library.enter()); };
+    a.browseUp    = [this, browsing]             { return browsing (library.switchPane()); };     // Shift + BROWSE: pastas <-> faixas
     a.keyLock     = [this] (int d)     { (d == 0 ? deckA : deckB).toggleKeyLock(); };
     a.isKeyLocked = [this] (int d)     { return (d == 0 ? engineA : engineB).keyLock(); };
 
@@ -1738,20 +1765,14 @@ void MainComponent::loadFromLibrary (int d)
 
 void MainComponent::showLibrary()
 {
+    // F5: o foco vai para a Biblioteca, que fica na janela (entre a Ajuda e o Config).
     const SlowLog::Scope slow ("abrir a Biblioteca");
     SlowLog::lastAction() = "abriu a Biblioteca";
-    auto* panel = new LibraryPanel (library, [this] (int d, const juce::File& f)
-    {
-        (d == 0 ? deckA : deckB).loadInBackground (f);
-    },
-    [safe = juce::Component::SafePointer<MainComponent> (this)] (const juce::KeyPress& key)
-    {
-        return safe != nullptr && safe->keyPressed (key);
-    });
+    libraryPanel->focusFirst();
 
     // "Biblioteca. Pastas. Electronic, aberta" ou "Biblioteca. Faixas. Ice MC - Think About the Way"
-    openDialog (panel, tr (Txt::LibraryTitle, tr (library.pane() == LibraryBrowser::folders ? Txt::LibFoldersTitle : Txt::LibTracksTitle),
-                           library.describeCurrent()), this);
+    announce (tr (Txt::LibraryTitle, tr (library.pane() == LibraryBrowser::folders ? Txt::LibFoldersTitle : Txt::LibTracksTitle),
+                  library.describeCurrent()), false);
 }
 
 void MainComponent::showConfig (int section, const juce::String& extra)
@@ -1796,9 +1817,14 @@ void MainComponent::resized()
 {
     auto area = getLocalBounds().reduced (10);
 
-    auto bottom = area.removeFromBottom (50);
-    helpButton.setBounds (bottom.removeFromLeft (bottom.getWidth() / 2).reduced (6));
-    configButton.setBounds (bottom.reduced (6));
+    // Embaixo: Ajuda | Biblioteca (pastas e faixas) | Config.
+    auto bottom = area.removeFromBottom (56);
+    const int buttonWidth = juce::jlimit (120, 200, bottom.getWidth() / 7);
+    helpButton.setBounds (bottom.removeFromLeft (buttonWidth).reduced (6));
+    configButton.setBounds (bottom.removeFromRight (buttonWidth).reduced (6));
+
+    if (libraryPanel != nullptr)
+        libraryPanel->setBounds (bottom);
 
     const int mixerWidth = juce::jlimit (240, 320, area.getWidth() / 4);
     const int deckWidth = (area.getWidth() - mixerWidth) / 2;

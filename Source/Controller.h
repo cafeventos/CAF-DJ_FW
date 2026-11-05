@@ -211,6 +211,12 @@ namespace cafdj
         struct MidiStats { int received = 0, recognised = 0, lastStatus = 0, lastData1 = 0, lastValue = 0, reopened = 0; bool sourceUnknown = false; };
         std::map<juce::String, MidiStats> midiStats;
 
+        // Pads do sampler: quanto o toque esperou a janela para virar som (Shift+F2).
+        double messageArrivedMs = 0.0;
+        int padHits = 0;
+        double padWaitSumMs = 0.0, padWaitMaxMs = 0.0;
+        void notePadHit();
+
         std::map<juce::String, bool> userMapCache;
         std::map<juce::String, double> failedOpen;
 

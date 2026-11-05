@@ -705,7 +705,7 @@ AutoCafTitleOn = "Auto-CAF on. Playing: @1"
 ; título da seção Auto-CAF; @1 = quantas
 ; original: Auto-CAF. Lista pronta com @1 faixas
 AutoCafTitleReady = "Auto-CAF. List ready with @1 tracks"
-; título da Biblioteca (F5), falado ao abrir; @1 = pasta, @2 = item escolhido
+; falado ao ir para a Biblioteca (F5); @1 = pasta, @2 = item escolhido
 ; original: Biblioteca. @1. @2
 LibraryTitle = "Library. @1. @2"
 ; título do Config (F3), falado ao abrir; @1 = seção
@@ -2280,8 +2280,8 @@ HelpGeral07 = "Settings, Appearance section: the DJ avatar (DJ with pink glasses
 ; original: Se a tela ficar parada, o CAF-DJ anota em lentidao.txt, na pasta CAF-DJ do AppData, e o Shift+F2 fala a última vez
 HelpGeral08 = "If the screen freezes, CAF-DJ notes it in lentidao.txt, in the CAF-DJ folder in AppData, and Shift+F2 speaks the last time"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: F5: Biblioteca, em dois painéis: pastas à esquerda e faixas à direita. Setas para a direita e para a esquerda trocam de painel, Enter abre e fecha a pasta, Ctrl+F busca (no painel de pastas, na biblioteca inteira; no de faixas, só na pasta), Esc limpa a busca, Ctrl+L carrega no Deck A, Alt+L no Deck B
-HelpGeral09 = "F5: Library, in two panels: folders on the left and tracks on the right. Right and left arrows switch panels, Enter opens and closes the folder, Ctrl+F searches (in the folders panel, the whole library; in the tracks panel, only that folder), Esc clears the search, Ctrl+L loads into Deck A, Alt+L into Deck B"
+; original: Biblioteca: fica na janela principal, entre a Ajuda e o Config (o Tab chega nela; F5 leva direto). Pastas à esquerda e faixas à direita: setas para a direita e para a esquerda trocam de painel, Enter abre e fecha a pasta (numa pasta sem subpastas, vai para as faixas), Ctrl+F busca (no painel de pastas, na biblioteca inteira; no de faixas, só na pasta), Esc limpa a busca, Ctrl+L carrega no Deck A, Alt+L no Deck B. O BROWSE da controladora mexe na mesma lista
+HelpGeral09 = "Library: it is in the main window, between Help and Config (Tab reaches it; F5 goes straight there). Folders on the left and tracks on the right: right and left arrows switch panels, Enter opens and closes the folder (in a folder without subfolders, it goes to the tracks), Ctrl+F searches (in the folders panel, the whole library; in the tracks panel, only that folder), Esc clears the search, Ctrl+L loads into Deck A, Alt+L into Deck B. The controller BROWSE moves in the same list"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: Shift+F4: fala a faixa do Auto-CAF e quanto falta para a lista acabar (ou Função Off)
 HelpGeral10 = "Shift+F4: speaks the Auto-CAF track and how long until the list ends (or Function Off)"

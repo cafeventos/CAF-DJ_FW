@@ -626,6 +626,27 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 O QUE TESTAR E CONTAR
 
+Versão de teste 0.73-teste4:
+- A Biblioteca agora fica dentro da janela principal, entre a Ajuda e o
+  Config. O Tab chega nela (uma parada só, no painel atual); as setas para a
+  direita e para a esquerda trocam entre Pastas e Faixas. O F5 leva direto
+  para ela. Os atalhos do CAF-DJ continuam valendo com o foco na Biblioteca
+  (Q, W, Ctrl+L, Alt+L, Ctrl+F...). Não há mais janela separada: o Alt+F4
+  fecha o CAF-DJ normalmente.
+- Girar ou apertar o browser da controladora leva o foco para a Biblioteca:
+  ao voltar para o teclado, as setas seguem de onde a controladora parou.
+- Enter (ou apertar o browser) numa pasta sem subpastas vai direto para as
+  faixas dela.
+- Flanger e Phaser mais fortes (dá para ouvir o efeito), no mesmo volume da
+  música e sem picos.
+- Faixa que terminou: Play e Cue tocam de novo (antes, o Cue marcava o fim
+  da faixa como ponto de cue, e o deck parecia travado).
+- O aviso "a faixa terminou" vem desligado (caixa no Config, seção
+  Controladora).
+- Shift+F2 mede quanto tempo o toque no pad do sampler esperou a janela
+  antes de virar som (média e maior espera). Ajuda a saber de onde vem a
+  demora dos pads.
+
 Versão de teste 0.73-teste3:
 - Voz do NVDA no fone da controladora (experimental). O NVDA fala só no
   fone (canais 3 e 4 da FLX4, da DDJ-400 e da Numark), e o público não ouve.

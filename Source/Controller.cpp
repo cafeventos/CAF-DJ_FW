@@ -222,10 +222,11 @@ void ControllerHub::disconnect (bool speak)
 //==============================================================================
 void ControllerHub::handleIncomingMidiMessage (juce::MidiInput* source, const juce::MidiMessage& message)
 {
-    // Chega numa thread do MIDI: guarda e trata na thread da interface.
+    // Chega numa thread do MIDI: guarda (com a hora da chegada) e trata na thread da interface.
     {
         const juce::ScopedLock sl (queueLock);
         queue.emplace_back (source, message);
+        queue.back().second.setTimeStamp (juce::Time::getMillisecondCounterHiRes());
     }
 
     // Acorda a thread da interface na hora (antes, a mensagem esperava o timer, ate 10 ms).
@@ -241,7 +242,21 @@ void ControllerHub::processQueue()
     }
 
     for (auto& m : messages)
+    {
+        messageArrivedMs = m.second.getTimeStamp();
         handle (m.first, m.second);
+    }
+}
+
+void ControllerHub::notePadHit()
+{
+    if (messageArrivedMs <= 0.0)
+        return;
+
+    const double wait = juce::jmax (0.0, nowMs() - messageArrivedMs);
+    ++padHits;
+    padWaitSumMs += wait;
+    padWaitMaxMs = juce::jmax (padWaitMaxMs, wait);
 }
 
 void ControllerHub::timerCallback()
@@ -445,6 +460,7 @@ void ControllerHub::handle (juce::MidiInput* source, const juce::MidiMessage& m)
 
 void ControllerHub::simulateMessage (const juce::String& deviceName, const juce::MidiMessage& m)
 {
+    messageArrivedMs = nowMs();
     OtherDevice* other = nullptr;
 
     if (ControllerMap::isFlx4Family (deviceName))
@@ -863,7 +879,10 @@ void ControllerHub::handlePad (int deck, int note, bool shifted)
         if (! shifted && act.hasSample && ! act.hasSample (slot))
             announce (tr (Txt::SlotEmpty, act.samplerPadName ? act.samplerPadName (slot) : tr (Txt::PadNumber, slot + 1)));
         else if (act.sampler)
+        {
             act.sampler (slot, shifted);
+            notePadHit();
+        }
     }
     else if (note >= beatLoopFirst && note < beatLoopFirst + 8)
     {
@@ -1016,6 +1035,12 @@ juce::String ControllerHub::midiReport() const
 
     if (learnCallback != nullptr)
         s << T ("Mappers aprendendo em ") << learnDevice << ". ";
+
+    // Pads: o toque espera a janela antes de virar som (fora isso, so o buffer da placa).
+    if (padHits > 0)
+        s << T ("Pads do sampler: ") << padHits << T (" toques, espera média de ")
+          << juce::String (padWaitSumMs / padHits, 1).replaceCharacter ('.', ',') << T (" ms, maior ")
+          << juce::String (padWaitMaxMs, 1).replaceCharacter ('.', ',') << T (" ms. ");
 
     return s;
 }
@@ -1568,7 +1593,10 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                 if (act.hasSample && ! act.hasSample (e.param))
                     announce (tr (Txt::SlotEmpty, act.samplerPadName ? act.samplerPadName (e.param) : tr (Txt::PadNumber, e.param + 1)));
                 else if (act.sampler)
+                {
                     act.sampler (e.param, false);
+                    notePadHit();
+                }
                 break;
 
             case Act::notAvailable:

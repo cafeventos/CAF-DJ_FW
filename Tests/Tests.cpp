@@ -388,6 +388,7 @@ public:
         hub.simulateMessage (flx, note (0x97, 0x32, 0));  // soltou (modo Segurar)
         hub.simulateMessage (flx, note (0x98, 0x32));     // Shift + pad 3 (para, no modo Stutter)
         expect (rec.calls == juce::StringArray ({ "sampler 2", "solto 2", "sampler 2 shift" }), "sampler fez: " + rec.text());
+        expect (hub.midiReport().contains ("Pads do sampler: 2 toques, espera"), "Shift+F2 mede a espera dos pads: " + hub.midiReport());
 
         beginTest ("DDJ-FLX4 com 16 pads: os pads do Deck B tocam a pagina seguinte");
         Settings::setSamplerSixteenPads (true);
@@ -1380,8 +1381,11 @@ public:
             said = lib.move (1);
             expect (said.startsWith ("C") && said.contains (juce::String::fromUTF8 ("nível 2")), "falou: " + said);
             expectEquals (lib.trackCount(), 2, "as faixas acompanham a pasta escolhida");
+            // Enter (ou apertar o BROWSE) numa pasta sem subpastas: vai direto para as faixas dela.
             said = lib.enter();
-            expect (said.contains ("subpastas"), "C nao tem subpastas: " + said);
+            expectEquals (said, juce::String ("Faixas, 2. Calvin Harris - Summer"), "C nao tem subpastas");
+            expect (lib.pane() == LibraryBrowser::tracks);
+            lib.goToPane (LibraryBrowser::folders);
 
             // Seta para a direita: painel de faixas.
             said = lib.goToPane (LibraryBrowser::tracks);
@@ -1494,6 +1498,45 @@ public:
                 expect (! panel.keyPressed (juce::KeyPress (juce::KeyPress::escapeKey)), "Esc fecha a Biblioteca");
                 expect (! panel.keyPressed (juce::KeyPress (juce::KeyPress::F5Key)), "F5 nao abre outra");
                 expectEquals (forwarded.joinIntoString (","), juce::String ("Q"));
+            }
+
+            beginTest ("Biblioteca na janela principal: um so Tab, entre a Ajuda e o Config; teclas sobem");
+            {
+                LibraryBrowser lb;
+                lb.goToPane (LibraryBrowser::folders);
+                juce::Component window;
+                juce::TextButton help ("Ajuda"), config ("Config");
+                LibraryPanel panel (lb, [] (int, const juce::File&) {}, nullptr, true);
+                window.setFocusContainerType (juce::Component::FocusContainerType::keyboardFocusContainer);
+                for (auto* c : std::initializer_list<juce::Component*> { &help, &panel, &config })
+                    window.addAndMakeVisible (c);
+                help.setWantsKeyboardFocus (true);
+                config.setWantsKeyboardFocus (true);
+                help.setExplicitFocusOrder (1);
+                panel.setExplicitFocusOrder (2);
+                config.setExplicitFocusOrder (3);
+                window.setSize (1000, 60);
+                help.setBounds (0, 0, 100, 60);
+                panel.setBounds (100, 0, 800, 60);
+                config.setBounds (900, 0, 100, 60);
+
+                juce::KeyboardFocusTraverser traverser;
+                auto names = [&]
+                {
+                    juce::StringArray n;
+                    for (auto* c : traverser.getAllComponents (&window))
+                        n.add (c->getTitle().isNotEmpty() ? c->getTitle() : c->getName());
+                    return n.joinIntoString (" | ");
+                };
+
+                panel.activate();
+                expectEquals (names(), juce::String ("Ajuda | Pastas | Config"), "so o painel de pastas no Tab");
+                lb.goToPane (LibraryBrowser::tracks);
+                expectEquals (names(), juce::String ("Ajuda | Faixas | Config"), "agora so o de faixas");
+                lb.goToPane (LibraryBrowser::folders);
+
+                expect (! panel.keyPressed (juce::KeyPress ('q')), "Q sobe para a janela principal (sem repetir)");
+                expect (! panel.keyPressed (juce::KeyPress (juce::KeyPress::escapeKey)), "Esc sobe");
             }
             music.deleteRecursively();
         }
@@ -4162,3 +4205,31 @@ public:
 };
 
 static FxStrengthTests fxStrengthTests;
+
+//==============================================================================
+// Foto da janela principal (so quando pedido: CAFDJ_FOTO=pasta)
+//==============================================================================
+class MainWindowPhoto : public juce::UnitTest
+{
+public:
+    MainWindowPhoto() : juce::UnitTest ("Foto da janela principal", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        const auto foto = juce::SystemStats::getEnvironmentVariable ("CAFDJ_FOTO", {});
+        if (foto.isEmpty())
+            return;
+
+        beginTest ("Foto");
+        auto mc = std::make_unique<MainComponent>();
+        mc->setSize (1180, 680);
+        auto img = mc->createComponentSnapshot (mc->getLocalBounds(), true, 1.0f);
+        juce::File out (foto + "/janela.png");
+        out.deleteFile();
+        juce::FileOutputStream os (out);
+        juce::PNGImageFormat().writeImageToStream (img, os);
+        mc.reset();
+    }
+};
+
+static MainWindowPhoto mainWindowPhoto;

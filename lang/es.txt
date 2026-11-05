@@ -705,7 +705,7 @@ AutoCafTitleOn = "Auto-CAF activo. Sonando: @1"
 ; título da seção Auto-CAF; @1 = quantas
 ; original: Auto-CAF. Lista pronta com @1 faixas
 AutoCafTitleReady = "Auto-CAF. Lista lista con @1 pistas"
-; título da Biblioteca (F5), falado ao abrir; @1 = pasta, @2 = item escolhido
+; falado ao ir para a Biblioteca (F5); @1 = pasta, @2 = item escolhido
 ; original: Biblioteca. @1. @2
 LibraryTitle = "Biblioteca. @1. @2"
 ; título do Config (F3), falado ao abrir; @1 = seção
@@ -2280,8 +2280,8 @@ HelpGeral07 = "Config, sección Apariencia: el DJ avatar (DJ de gafas rosas, DJ 
 ; original: Se a tela ficar parada, o CAF-DJ anota em lentidao.txt, na pasta CAF-DJ do AppData, e o Shift+F2 fala a última vez
 HelpGeral08 = "Si la pantalla se congela, CAF-DJ lo anota en lentidao.txt, en la carpeta CAF-DJ de AppData, y Shift+F2 dice la última vez"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: F5: Biblioteca, em dois painéis: pastas à esquerda e faixas à direita. Setas para a direita e para a esquerda trocam de painel, Enter abre e fecha a pasta, Ctrl+F busca (no painel de pastas, na biblioteca inteira; no de faixas, só na pasta), Esc limpa a busca, Ctrl+L carrega no Deck A, Alt+L no Deck B
-HelpGeral09 = "F5: Biblioteca, en dos paneles: carpetas a la izquierda y pistas a la derecha. Las flechas derecha e izquierda cambian de panel, Enter abre y cierra la carpeta, Ctrl+F busca (en el panel de carpetas, en toda la biblioteca; en el de pistas, solo en la carpeta), Esc borra la búsqueda, Ctrl+L carga en el Deck A, Alt+L en el Deck B"
+; original: Biblioteca: fica na janela principal, entre a Ajuda e o Config (o Tab chega nela; F5 leva direto). Pastas à esquerda e faixas à direita: setas para a direita e para a esquerda trocam de painel, Enter abre e fecha a pasta (numa pasta sem subpastas, vai para as faixas), Ctrl+F busca (no painel de pastas, na biblioteca inteira; no de faixas, só na pasta), Esc limpa a busca, Ctrl+L carrega no Deck A, Alt+L no Deck B. O BROWSE da controladora mexe na mesma lista
+HelpGeral09 = "Biblioteca: está en la ventana principal, entre Ayuda y Config (el Tab llega a ella; F5 va directo). Carpetas a la izquierda y pistas a la derecha: las flechas derecha e izquierda cambian de panel, Enter abre y cierra la carpeta (en una carpeta sin subcarpetas, va a las pistas), Ctrl+F busca (en el panel de carpetas, en toda la biblioteca; en el de pistas, solo en esa carpeta), Esc borra la búsqueda, Ctrl+L carga en el Deck A, Alt+L en el Deck B. El BROWSE de la controladora se mueve en la misma lista"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: Shift+F4: fala a faixa do Auto-CAF e quanto falta para a lista acabar (ou Função Off)
 HelpGeral10 = "Shift+F4: dice la pista del Auto-CAF y cuánto falta para que termine la lista (o Función Off)"
