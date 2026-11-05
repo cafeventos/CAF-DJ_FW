@@ -259,18 +259,19 @@ void DeckEffects::prepareToPlay (int samplesPerBlockExpected, double newSampleRa
     const juce::dsp::ProcessSpec spec { sampleRate, (juce::uint32) maxFxBlock, 2 };
     flangerFx.prepare (spec);
     flangerFx.setRate (0.12f);
-    flangerFx.setDepth (0.3f);
+    // Mais forte (pedido do DJ: com o volume igualado, o efeito quase nao se notava).
+    flangerFx.setDepth (0.4f);
     flangerFx.setCentreDelay (4.0f);
-    flangerFx.setFeedback (0.8f);
+    flangerFx.setFeedback (0.92f);
     flangerFx.setMix (0.5f);
 
     // Phaser: varre de ~100 Hz a ~8 kHz com ressonancia alta: o som "gira", diferente do flanger.
     phaserFx.prepare (spec);
-    // Ressonancia mais baixa que antes (0,85): menos "metalico", mais perto do phaser de uma mesa.
-    phaserFx.setRate (0.25f);
-    phaserFx.setDepth (0.8f);
-    phaserFx.setCentreFrequency (1000.0f);
-    phaserFx.setFeedback (0.55f);
+    // A forca de antes (com 0,55 de ressonancia ficou leve demais); o volume agora e igualado sozinho.
+    phaserFx.setRate (0.3f);
+    phaserFx.setDepth (1.0f);
+    phaserFx.setCentreFrequency (900.0f);
+    phaserFx.setFeedback (0.85f);
     phaserFx.setMix (0.5f);
 
     // Rampas para ligar, desligar e mudar o EQ sem estalos.
@@ -484,6 +485,7 @@ void DeckEffects::processModulation (Fx& fx, juce::SmoothedValue<float>& mix, Ef
             fx.reset();
             wasModulating[which] = false;
             modulationGain[which] = 1.0f;
+            lastModulationGain[which] = 1.0f;
         }
 
         return;
@@ -506,6 +508,7 @@ void DeckEffects::processModulation (Fx& fx, juce::SmoothedValue<float>& mix, Ef
     // o ganho devagar (~150 ms), para nao "bombear". Limitado entre -6 e +8 dB.
     {
         double dry = 0.0, wet = 0.0;
+        float dryPeak = 0.0f, wetPeak = 0.0f;
 
         for (int ch = 0; ch < 2; ++ch)
         {
@@ -516,27 +519,37 @@ void DeckEffects::processModulation (Fx& fx, juce::SmoothedValue<float>& mix, Ef
             {
                 dry += (double) d[i] * d[i];
                 wet += (double) w[i] * w[i];
+                dryPeak = juce::jmax (dryPeak, std::abs (d[i]));
+                wetPeak = juce::jmax (wetPeak, std::abs (w[i]));
             }
         }
 
         if (dry > 1.0e-7 * n && wet > 1.0e-9 * n)
         {
-            const float target = juce::jlimit (0.5f, 2.5f, (float) std::sqrt (dry / wet));
+            const float target = juce::jlimit (0.25f, 2.5f, (float) std::sqrt (dry / wet));
             const float alpha = 1.0f - std::exp (-(float) n / (0.15f * (float) sampleRate));
             modulationGain[which] += (target - modulationGain[which]) * alpha;
+
+            // Ressonancia (uma nota que bate com o efeito): o pico nao passa muito o da musica, na hora.
+            if (wetPeak * modulationGain[which] > 1.25f * dryPeak)
+                modulationGain[which] = 1.25f * dryPeak / wetPeak;
         }
     }
 
+    // O ganho muda em rampa dentro do bloco (sem degrau, sem estalo).
     const float gain = modulationGain[which] * level;
+    const float from = lastModulationGain[which] * level;
+    lastModulationGain[which] = modulationGain[which];
 
     for (int i = 0; i < n; ++i)
     {
         const float m = mix.getNextValue();
+        const float g = from + (gain - from) * (float) (i + 1) / (float) n;
 
         for (int ch = 0; ch < channels; ++ch)
         {
             auto* out = buffer.getWritePointer (ch, start);
-            out[i] = out[i] * (1.0f - m) + scratch.getSample (ch, i) * m * gain;
+            out[i] = out[i] * (1.0f - m) + scratch.getSample (ch, i) * m * g;
         }
     }
 }

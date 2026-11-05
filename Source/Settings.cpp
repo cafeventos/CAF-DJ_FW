@@ -181,7 +181,7 @@ void setAutoCafCueStops (bool on)           { file()->setValue ("autoCafCueStops
 bool controllerSpeech()                     { return file()->getBoolValue ("controllerSpeech", true); }
 void setControllerSpeech (bool on)          { file()->setValue ("controllerSpeech", on); file()->saveIfNeeded(); }
 
-bool speakTrackEnd()                        { return file()->getBoolValue ("speakTrackEnd", true); }
+bool speakTrackEnd()                        { return file()->getBoolValue ("speakTrackEnd", false); }
 void setSpeakTrackEnd (bool on)             { file()->setValue ("speakTrackEnd", on); file()->saveIfNeeded(); }
 bool speakThirtySeconds()                   { return file()->getBoolValue ("speakThirtySeconds", true); }
 void setSpeakThirtySeconds (bool on)        { file()->setValue ("speakThirtySeconds", on); file()->saveIfNeeded(); }

@@ -1272,7 +1272,15 @@ void DeckPanel::cue()
         if (engine.isScrubbing())
             engine.setPosition (engine.getPosition());
 
-        if (std::abs (engine.getPosition() - engine.getCuePoint()) > 0.01)
+        // A faixa terminou: o Cue nao marca o fim da faixa como ponto de cue; volta ao cue.
+        if (engine.hasFinished())
+        {
+            if (engine.getCuePoint() >= engine.getLength() - 1.0)
+                engine.setCuePoint (engine.restartPoint());
+
+            engine.setPosition (engine.getCuePoint());
+        }
+        else if (std::abs (engine.getPosition() - engine.getCuePoint()) > 0.01)
             engine.setCuePoint (engine.getPosition());
         else
             engine.setPosition (engine.getCuePoint());

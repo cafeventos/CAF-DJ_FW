@@ -135,8 +135,9 @@ void DeckEngine::play()
     if (! isLoaded())
         return;
 
+    // Faixa que terminou: Play toca de novo a partir do cue (ou do comeco, se o cue ficou no fim).
     if (hasFinished())
-        transport.setPosition (cuePoint);
+        setPosition (restartPoint());
 
     transport.start();
 }

@@ -636,6 +636,32 @@ public:
             deck.loadFromLibrary (writeTone ("silencio.wav", 10.0, 1.37));
             expect (std::abs (engine.getPosition() - 1.37) < 0.05, "agulha em " + juce::String (engine.getPosition(), 3));
 
+            beginTest ("Faixa terminou: Play e Cue tocam de novo");
+            Settings::setStartAtSound (false);
+            for (bool lock : { false, true })
+            {
+                engine.setKeyLock (lock);
+                deck.loadFromLibrary (writeTone ("curta.wav", 2.0));
+                deck.togglePlay();
+                pull (engine, 3.0);
+                expect (! engine.isPlaying() && engine.hasFinished(), "nao terminou");
+                const juce::String lockText = lock ? " (trava de tom)" : "";
+
+                deck.togglePlay();
+                pull (engine, 0.5);
+                expect (engine.isPlaying() && engine.getPosition() > 0.2 && engine.getPosition() < 1.0,
+                        "Play depois do fim: tocando " + juce::String ((int) engine.isPlaying()) + " em " + juce::String (engine.getPosition(), 2) + lockText);
+
+                pull (engine, 2.5);
+                expect (! engine.isPlaying(), "terminou de novo" + lockText);
+                deck.cue();
+                pull (engine, 0.4);
+                expect (engine.isPlaying() && engine.getPosition() > 0.1 && engine.getPosition() < 1.0,
+                        "Cue depois do fim: tocando " + juce::String ((int) engine.isPlaying()) + " em " + juce::String (engine.getPosition(), 2) + lockText);
+                deck.cueReleased();
+            }
+            engine.setKeyLock (false);
+
             engine.output().releaseResources();
         }
 
@@ -4031,3 +4057,108 @@ int main()
     // Sai direto (sem esperar as threads de analise de BPM que ainda estiverem rodando).
     std::_Exit (failures == 0 ? 0 : 1);
 }
+
+//==============================================================================
+// Flanger e Phaser com musica (ruido parecido com musica): tem que dar para ouvir o efeito
+//==============================================================================
+class FxStrengthTests : public juce::UnitTest
+{
+public:
+    FxStrengthTests() : juce::UnitTest ("Forca do Flanger e do Phaser", "CAF-DJ") {}
+
+    struct Noise : juce::AudioSource
+    {
+        juce::Random r { 7 };
+        float p = 0.0f;
+        void prepareToPlay (int, double) override {}
+        void releaseResources() override {}
+        void getNextAudioBlock (const juce::AudioSourceChannelInfo& info) override
+        {
+            for (int i = 0; i < info.numSamples; ++i)
+            {
+                p = 0.97f * p + 0.03f * (r.nextFloat() * 2.0f - 1.0f);         // grave mais forte, como musica
+                const float v = 0.25f * (r.nextFloat() * 2.0f - 1.0f) + 2.0f * p;
+                for (int ch = 0; ch < info.buffer->getNumChannels(); ++ch)
+                    info.buffer->setSample (ch, info.startSample + i, v);
+            }
+        }
+    };
+
+    static juce::AudioBuffer<float> render (int fx)
+    {
+        Noise noise;
+        DeckEffects effects (noise);
+        effects.prepareToPlay (512, 44100.0);
+        if (fx >= 0)
+            effects.setOn ((DeckEffects::Effect) fx, true);
+        juce::AudioBuffer<float> all (2, 12 * 44100);
+        for (int pos = 0; pos + 512 <= all.getNumSamples(); pos += 512)
+        {
+            juce::AudioSourceChannelInfo info (&all, pos, 512);
+            effects.getNextAudioBlock (info);
+        }
+        effects.releaseResources();
+        return all;
+    }
+
+    /** Quanto o som "mexe" com o tempo (o efeito varrendo as frequencias), em dB, e o volume (RMS). */
+    static std::pair<double, double> measure (const juce::AudioBuffer<float>& x)
+    {
+        juce::dsp::FFT fft (11);
+        const int N = 2048, bands = 24;
+        std::vector<float> w (2 * N);
+        std::vector<std::vector<double>> e (bands);
+        double power = 0.0;
+
+        for (int s = 44100; s + N <= x.getNumSamples(); s += N)
+        {
+            std::fill (w.begin(), w.end(), 0.0f);
+            for (int i = 0; i < N; ++i)
+            {
+                power += std::pow (x.getSample (0, s + i), 2.0);
+                w[(size_t) i] = x.getSample (0, s + i) * (0.5f - 0.5f * std::cos (juce::MathConstants<float>::twoPi * i / N));
+            }
+            fft.performFrequencyOnlyForwardTransform (w.data());
+
+            for (int b = 0; b < bands; ++b)
+            {
+                const double f0 = 100.0 * std::pow (100.0, b / (double) bands), f1 = 100.0 * std::pow (100.0, (b + 1) / (double) bands);
+                double sum = 1e-12;
+                for (int k = (int) (f0 * N / 44100.0); k <= (int) (f1 * N / 44100.0); ++k)
+                    sum += (double) w[(size_t) k] * w[(size_t) k];
+                e[(size_t) b].push_back (10.0 * std::log10 (sum));
+            }
+        }
+
+        double spread = 0.0;
+        for (auto& v : e)
+        {
+            double m = 0.0, q = 0.0;
+            for (auto y : v) m += y;
+            m /= (double) v.size();
+            for (auto y : v) q += (y - m) * (y - m);
+            spread += std::sqrt (q / (double) v.size());
+        }
+
+        return { spread / bands, power };
+    }
+
+    void runTest() override
+    {
+        beginTest ("Com musica, o Flanger e o Phaser se ouvem, no mesmo volume");
+        const auto dry = measure (render (-1));
+
+        for (int fx : { (int) DeckEffects::flanger, (int) DeckEffects::phaser })
+        {
+            const auto m = measure (render (fx));
+            const auto name = DeckEffects::nameOf ((DeckEffects::Effect) fx);
+            const double moves = m.first - dry.first, db = 10.0 * std::log10 (m.second / dry.second);
+            logMessage (name + ": mexe " + juce::String (moves, 2) + " dB a mais que a musica, volume " + juce::String (db, 1) + " dB");
+            // Pedido do DJ: o efeito ficou leve demais (0,4 a 0,5 dB). Antes de igualar o volume, o Phaser dava 1,1.
+            expect (moves > 1.0, name + " leve demais: " + juce::String (moves, 2));
+            expect (std::abs (db) < 1.5, name + ": volume " + juce::String (db, 1) + " dB");
+        }
+    }
+};
+
+static FxStrengthTests fxStrengthTests;

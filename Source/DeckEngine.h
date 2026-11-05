@@ -57,6 +57,8 @@ namespace cafdj
         static bool isWarm (const juce::File&);
         static void shutdownWarmUp();
         bool hasFinished() const                    { return transport.hasStreamFinished(); }
+        /** Onde a faixa recomeca depois de terminar: o cue, ou o comeco se o cue estiver no fim. */
+        double restartPoint() const                 { return cuePoint < getLength() - 1.0 ? cuePoint : 0.0; }
 
         double getPosition() const                  { return scrubbing ? scrubber.positionSeconds()
                                                                        : loop.currentPosition (juce::jmax (0.0, transport.getCurrentPosition() - tempoStage.latencySeconds())); }
