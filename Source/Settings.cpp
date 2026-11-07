@@ -6,6 +6,7 @@ namespace
 {
     std::unique_ptr<juce::ApplicationProperties> props;
     std::atomic<int> masterLive { 0 }, phonesLive { 1 };
+    std::atomic<bool> monoLive { false };
 
     juce::PropertiesFile* file()
     {
@@ -48,6 +49,7 @@ void initialise()
     props = std::make_unique<juce::ApplicationProperties>();
     props->setStorageParameters (options);
     masterLive.store (masterPair());
+    monoLive.store (masterMono());
     phonesLive.store (phonesPair());
 }
 
@@ -252,5 +254,8 @@ int phonesPair()            { return juce::jlimit (0, 15, file()->getIntValue ("
 void setMasterPair (int p)  { file()->setValue ("masterPair", p); masterLive.store (p); }
 void setPhonesPair (int p)  { file()->setValue ("phonesPair", p); phonesLive.store (p); }
 int masterPairNow()         { return masterLive.load(); }
+bool masterMono()           { return file()->getBoolValue ("masterMono", false); }
+void setMasterMono (bool on){ file()->setValue ("masterMono", on); file()->saveIfNeeded(); monoLive.store (on); }
+bool masterMonoNow()        { return monoLive.load(); }
 int phonesPairNow()         { return phonesLive.load(); }
 }

@@ -111,6 +111,20 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     };
     addAndMakeVisible (autoGainBox);
 
+    // Master em mono: vale na hora (a thread de audio le o valor a cada bloco).
+    monoBox.setButtonText (tr (Txt::MasterMonoBox));
+    monoBox.setHelpText (tr (Txt::MasterMonoHint));
+    monoBox.setColour (juce::ToggleButton::textColourId, juce::Colours::white);
+    monoBox.setColour (juce::ToggleButton::tickColourId, juce::Colours::white);
+    monoBox.setColour (juce::ToggleButton::tickDisabledColourId, juce::Colours::white);
+    monoBox.setToggleState (Settings::masterMono(), juce::dontSendNotification);
+    monoBox.onClick = [this]
+    {
+        Settings::setMasterMono (monoBox.getToggleState());
+        announce (tr (monoBox.getToggleState() ? Txt::MasterMonoOn : Txt::MasterMonoOff));
+    };
+    addAndMakeVisible (monoBox);
+
     // Voz do NVDA no fone: o CAF-DJ liga o canal sozinho (em meio segundo) quando ha fone.
     nvdaVoiceBox.setButtonText (tr (Txt::NvdaVoiceBox));
     nvdaVoiceBox.setHelpText (tr (Txt::NvdaVoiceHint));
@@ -198,7 +212,7 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     int order = 1;
 
     for (juce::Component* c : std::initializer_list<juce::Component*> { &typeBox, &deviceBox, &masterBox, &phonesBox, &rateBox,
-                                                                        &bufferBox, &levelBox, &autoGainBox, &nvdaVoiceBox, &testButton, &defaultButton,
+                                                                        &bufferBox, &levelBox, &autoGainBox, &monoBox, &nvdaVoiceBox, &testButton, &defaultButton,
                                                                         &nvdaButton, &addonButton, &closeButton })
         c->setExplicitFocusOrder (order++);
 
@@ -209,7 +223,7 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     }
 
     refresh();
-    setSize (640, 520);
+    setSize (640, 556);
 }
 
 AudioSettingsPanel::~AudioSettingsPanel()
@@ -506,6 +520,8 @@ void AudioSettingsPanel::resized()
     }
 
     autoGainBox.setBounds (r.removeFromTop (32));
+    r.removeFromTop (4);
+    monoBox.setBounds (r.removeFromTop (32));
     r.removeFromTop (4);
     nvdaVoiceBox.setBounds (r.removeFromTop (32));
     r.removeFromTop (8);

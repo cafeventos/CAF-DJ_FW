@@ -626,6 +626,12 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 O QUE TESTAR E CONTAR
 
+Versão de teste 0.73-teste5:
+- Master em mono: caixa nova no Config, seção Áudio. Os dois lados das
+  caixas recebem o mesmo som, para som de pista ligado num canal só, ou
+  caixas longe uma da outra. Vale na hora, sem reiniciar. A gravação
+  continua em estéreo.
+
 Versão de teste 0.73-teste4:
 - A Biblioteca agora fica dentro da janela principal, entre a Ajuda e o
   Config. O Tab chega nela (uma parada só, no painel atual); as setas para a

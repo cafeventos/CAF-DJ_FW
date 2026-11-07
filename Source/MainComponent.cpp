@@ -685,6 +685,17 @@ void MainComponent::renderAudio (const juce::AudioSourceChannelInfo& bufferToFil
     masterBuffer.applyGainRamp (0, n, lastMasterVolume, mv);
     lastMasterVolume = mv;
 
+    // Master em mono (Config, secao Audio): os dois lados recebem a media (nada se perde
+    // quando a pista so tem um canal ligado, ou as caixas ficam longe uma da outra).
+    if (Settings::masterMonoNow() && masterBuffer.getNumChannels() >= 2)
+    {
+        auto* l = masterBuffer.getWritePointer (0);
+        auto* r = masterBuffer.getWritePointer (1);
+
+        for (int i = 0; i < n; ++i)
+            l[i] = r[i] = 0.5f * (l[i] + r[i]);
+    }
+
     // Limitador: dois decks somados (e efeitos) podem passar do maximo da placa e estourar.
     if (applyLimiter (masterBuffer, n, limiterGain, lastLimiterGain))
         limiterBlocks.fetch_add (1);

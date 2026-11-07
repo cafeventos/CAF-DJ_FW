@@ -4242,3 +4242,25 @@ public:
 };
 
 static MainWindowPhoto mainWindowPhoto;
+
+//==============================================================================
+// Master em mono (Config, secao Audio)
+//==============================================================================
+class MasterMonoTests : public juce::UnitTest
+{
+public:
+    MasterMonoTests() : juce::UnitTest ("Master em mono", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        beginTest ("A opcao fica guardada e vale na hora para o audio");
+        const bool before = Settings::masterMono();
+        Settings::setMasterMono (true);
+        expect (Settings::masterMono() && Settings::masterMonoNow());
+        Settings::setMasterMono (false);
+        expect (! Settings::masterMono() && ! Settings::masterMonoNow());
+        Settings::setMasterMono (before);
+    }
+};
+
+static MasterMonoTests masterMonoTests;

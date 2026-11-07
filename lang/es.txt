@@ -1621,6 +1621,18 @@ NvdaButton = "Volumen del NVDA"
 ; original: Diz se o NVDA abaixa o som do CAF-DJ enquanto fala, e como mudar
 NvdaButtonHint = "Dice si el NVDA baja el sonido de CAF-DJ mientras habla, y cómo cambiarlo"
 ; caixa do Config, seção Áudio
+; original: Master em mono (os dois lados com o mesmo som)
+MasterMonoBox = "Master en mono (los dos lados con el mismo sonido)"
+; dica da caixa Master em mono
+; original: Para som de pista ligado num canal só, ou caixas longe uma da outra. A gravação continua em estéreo
+MasterMonoHint = "Para un sonido de pista conectado en un solo canal, o altavoces lejos uno del otro. La grabación sigue en estéreo"
+; falado ao marcar a caixa Master em mono
+; original: Master em mono.
+MasterMonoOn = "Master en mono."
+; falado ao desmarcar a caixa Master em mono
+; original: Master em estéreo.
+MasterMonoOff = "Master en estéreo."
+; caixa do Config, seção Áudio
 ; original: Voz do NVDA no fone da controladora (precisa do complemento CAF-DJ fone)
 NvdaVoiceBox = "Voz del NVDA en los auriculares de la controladora (necesita el complemento CAF-DJ auriculares)"
 ; dica da caixa Voz do NVDA no fone

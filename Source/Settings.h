@@ -137,6 +137,12 @@ namespace cafdj
         int masterPairNow();
         int phonesPairNow();
 
+        /** Master em mono (esquerda e direita iguais): para som de pista ligado num canal so,
+            ou caixas espalhadas pelo salao. A gravacao continua em estereo. */
+        bool masterMono();
+        void setMasterMono (bool);
+        bool masterMonoNow();       // para a thread de audio
+
         juce::File autoCafLastFolder();
         void setAutoCafLastFolder (const juce::File&);
     }
