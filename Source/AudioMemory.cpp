@@ -167,6 +167,65 @@ void applyRouting (juce::AudioDeviceManager& dm)
     }
 }
 
+juce::String micInputFor (const juce::StringArray& inputNames, const juce::String& outputName)
+{
+    // O nome da placa fica entre parenteses, depois do numero que o Windows poe: "Linha (2- DDJ-FLX4)".
+    auto key = outputName.fromFirstOccurrenceOf ("(", false, false).upToLastOccurrenceOf (")", false, false).trim();
+
+    if (key.isEmpty())
+        key = outputName;
+
+    while (key.isNotEmpty() && juce::CharacterFunctions::isDigit (key[0]))
+        key = key.substring (1);
+
+    key = key.trimCharactersAtStart ("- ").trim();
+
+    if (key.length() < 3)
+        return {};
+
+    for (auto& name : inputNames)
+        if (name.containsIgnoreCase (key))
+            return name;
+
+    return {};
+}
+
+juce::String applyMic (juce::AudioDeviceManager& dm)
+{
+    auto* type = dm.getCurrentDeviceTypeObject();
+
+    if (type == nullptr || dm.getCurrentAudioDevice() == nullptr)
+        return {};
+
+    juce::AudioDeviceManager::AudioDeviceSetup setup;
+    dm.getAudioDeviceSetup (setup);
+    const auto wanted = Settings::micEnabled() ? micInputFor (type->getDeviceNames (true), setup.outputDeviceName)
+                                               : juce::String();
+    const bool hasInputs = setup.inputChannels.countNumberOfSetBits() > 0;
+
+    if (wanted == setup.inputDeviceName && hasInputs == wanted.isNotEmpty())
+        return {};
+
+    setup.inputDeviceName = wanted;
+    setup.useDefaultInputChannels = false;
+    setup.inputChannels.clear();
+
+    if (wanted.isNotEmpty())
+        setup.inputChannels.setRange (0, 2, true);
+
+    const auto error = dm.setAudioDeviceSetup (setup, true);
+
+    // O Windows recusou o microfone: o som das caixas nao pode ficar sem placa. Volta sem a entrada.
+    if (error.isNotEmpty() && wanted.isNotEmpty())
+    {
+        setup.inputDeviceName = {};
+        setup.inputChannels.clear();
+        dm.setAudioDeviceSetup (setup, true);
+    }
+
+    return error;
+}
+
 int pickCard (const std::vector<CardInfo>& cards, const juce::XmlElement& memory, const juce::String& currentType)
 {
     // Qual placa usar, entre as que estao ligadas agora:
@@ -269,6 +328,9 @@ juce::String restorePreferred (juce::AudioDeviceManager& dm)
     dm.getAudioDeviceSetup (setup);
     setup.outputDeviceName = bestReal;
     setup.useDefaultOutputChannels = true;
+    setup.inputDeviceName = {};             // o microfone da placa nova vem depois (applyMic)
+    setup.inputChannels.clear();
+    setup.useDefaultInputChannels = false;
 
     if (auto* p = find (*root, bestCard))
     {

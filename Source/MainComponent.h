@@ -10,6 +10,7 @@
 #include "Controller.h"
 #include "Sampler.h"
 #include "NvdaVoice.h"
+#include "Mic.h"
 #include "Library.h"
 
 namespace cafdj
@@ -72,6 +73,9 @@ namespace cafdj
         float lastTrim[2] = { 1.0f, 1.0f };
         double deviceRate = 44100.0;
         Sampler sampler;
+        Mic mic;                                    // microfone da controladora (modo Microfone, Shift+M)
+        juce::AudioBuffer<float> micIn;             // a entrada, copiada antes de o buffer virar saida
+        std::atomic<int> micInputs { 0 };           // entradas abertas agora (0 = sem microfone)
         NvdaVoice nvdaVoice;               // voz do NVDA no fone (complemento cafdjFone)
         int nvdaVoiceCheck = 0;
         LibraryBrowser library;
@@ -116,6 +120,7 @@ namespace cafdj
         juce::String recordStatus() const;
         void changeKeyMode (int direction);
         /** Ctrl/Alt + numero ou letra no modo atual. Devolve false se a tecla nao for do modo. */
+        void micCommand (const KeyModes::Command&);
         bool handleModeKey (int key, const juce::ModifierKeys&);
         std::array<bool, 8> keyPadDown {};     // Ctrl+1 a Ctrl+8 segurados (modo Segurar do sampler)
         /** Quantize do sampler: segundos ate a proxima batida da faixa que esta tocando (-1 = nenhuma). */

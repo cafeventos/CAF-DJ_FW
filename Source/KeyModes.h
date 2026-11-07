@@ -35,12 +35,15 @@ namespace cafdj
                      Alt+S = duracao.
 
         Atalhos diretos (Shift + letra, como no MallMuzik): S Sampler, L Loop, B BPM, V Volume, H Hot Cue,
-        Q Equalizador, E Efeitos, A Avanco, R Gravacao, G Grid.
+        Q Equalizador, E Efeitos, A Avanco, R Gravacao, G Grid, K Tom, C Sync, M Microfone.
+
+        Microfone:   Ctrl ou Alt + 1 = reverb, 2 = eco, 3 e 4 = volume menos e mais, 5 e 6 = tom abaixo e acima,
+                     9 = desliga os efeitos, 0 = mudo / ligado.
 
         A logica fica aqui, separada da janela, para os testes automaticos. */
     namespace KeyModes
     {
-        enum Mode { loop = 0, hotCue, sampler, eq, effects, volume, bpm, tone, grid, seek, sync, record, count };
+        enum Mode { loop = 0, hotCue, sampler, eq, effects, volume, bpm, tone, grid, seek, sync, record, mic, count };
 
         /** Modo em que o programa abre (sempre o mesmo). */
         constexpr int startMode = effects;
@@ -61,6 +64,7 @@ namespace cafdj
                 case seek:    return tr (Txt::ModeSeek);
                 case sync:    return tr (Txt::ModeSync);
                 case record:  return tr (Txt::ModeRecord);
+                case mic:     return tr (Txt::ModeMic);
                 default:      break;
             }
 
@@ -84,6 +88,7 @@ namespace cafdj
                 case seek:    return tr (Txt::HelpSeek);
                 case sync:    return tr (Txt::HelpSync);
                 case record:  return tr (Txt::HelpRecord);
+                case mic:     return tr (Txt::HelpMic);
                 default:      break;
             }
 
@@ -114,6 +119,7 @@ namespace cafdj
                 case 'G': return grid;
                 case 'K': return tone;      // Tom
                 case 'C': return sync;
+                case 'M': return mic;       // Microfone
                 default:  return -1;
             }
         }
@@ -135,7 +141,8 @@ namespace cafdj
                 syncDeck, syncOff,      // syncOff: o deck e o que esta tocando (decidido na janela)
                 recordStart, recordStop, recordTime,
                 downbeatShift, downbeatHere, gridPosition, reanalyse,
-                keyShift, keyLock, keyReset, keySpeak     // Modo Tom (keyReset: o deck e o que esta tocando)
+                keyShift, keyLock, keyReset, keySpeak,    // Modo Tom (keyReset: o deck e o que esta tocando)
+                micReverb, micEcho, micVolume, micPitch, micEffectsOff, micMute     // Modo Microfone
             };
 
             Kind kind = none;
@@ -170,6 +177,30 @@ namespace cafdj
                 c.amount = amount;
                 return c;
             };
+
+            // Modo Microfone: Ctrl ou Alt (o microfone nao e de um deck). 1 reverb, 2 eco, 3 e 4 volume,
+            // 5 e 6 tom, 9 desliga os efeitos, 0 mudo. Letras seguem para os atalhos de sempre.
+            if (mode == mic)
+            {
+                if (! isDigit)
+                    return c;
+
+                if (shift)
+                    return make (Command::swallow);
+
+                switch (digit)
+                {
+                    case 1:  return make (Command::micReverb);
+                    case 2:  return make (Command::micEcho);
+                    case 3:  return make (Command::micVolume, 0, -1.0);
+                    case 4:  return make (Command::micVolume, 0, 1.0);
+                    case 5:  return make (Command::micPitch, 0, -1.0);
+                    case 6:  return make (Command::micPitch, 0, 1.0);
+                    case 9:  return make (Command::micEffectsOff);
+                    case 0:  return make (Command::micMute);
+                    default: return make (Command::swallow);
+                }
+            }
 
             // Modos de letras: BPM, Avanco e Sync. Numeros sem funcao nesses modos nao fazem nada;
             // letras sem funcao seguem para os atalhos de sempre (Ctrl+L carrega, Ctrl+E backspin...).

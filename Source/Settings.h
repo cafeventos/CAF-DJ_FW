@@ -143,6 +143,10 @@ namespace cafdj
         void setMasterMono (bool);
         bool masterMonoNow();       // para a thread de audio
 
+        /** Microfone da controladora (FLX4: o microfone chega pelo USB e o CAF-DJ mistura no master). */
+        bool micEnabled();
+        void setMicEnabled (bool);
+
         juce::File autoCafLastFolder();
         void setAutoCafLastFolder (const juce::File&);
     }

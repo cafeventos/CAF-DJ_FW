@@ -626,6 +626,20 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 O QUE TESTAR E CONTAR
 
+Versão de teste 0.73-teste6:
+- Microfone da controladora. A DDJ-FLX4 manda o microfone pelo USB e não o
+  coloca sozinha nas caixas: quem mistura é o programa. Para ligar: Config
+  (F3), seção Áudio, caixa "Microfone da controladora (entra no master)".
+  O CAF-DJ abre a entrada de som da mesma placa e fala qual usou. Se não
+  houver som, confira no Windows: Configurações, Privacidade, Microfone,
+  "Permitir que aplicativos da área de trabalho acessem o microfone".
+- Modo Microfone (Shift+M, também no F11), com Ctrl ou Alt:
+  1 = reverb (sala pequena), 2 = eco breve, 3 e 4 = volume menos e mais
+  (3 dB por toque), 5 e 6 = tom abaixo e acima (meio tom por toque, até 6),
+  9 = desliga os efeitos do microfone, 0 = mudo / ligado.
+- O microfone entra no master e na gravação. Cuidado com microfonia: o
+  microfone perto das caixas pode apitar.
+
 Versão de teste 0.73-teste5:
 - Master em mono: caixa nova no Config, seção Áudio. Os dois lados das
   caixas recebem o mesmo som, para som de pista ligado num canal só, ou

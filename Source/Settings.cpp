@@ -257,5 +257,7 @@ int masterPairNow()         { return masterLive.load(); }
 bool masterMono()           { return file()->getBoolValue ("masterMono", false); }
 void setMasterMono (bool on){ file()->setValue ("masterMono", on); file()->saveIfNeeded(); monoLive.store (on); }
 bool masterMonoNow()        { return monoLive.load(); }
+bool micEnabled()           { return file()->getBoolValue ("micEnabled", false); }
+void setMicEnabled (bool on){ file()->setValue ("micEnabled", on); file()->saveIfNeeded(); }
 int phonesPairNow()         { return phonesLive.load(); }
 }

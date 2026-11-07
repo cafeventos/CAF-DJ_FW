@@ -125,6 +125,32 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     };
     addAndMakeVisible (monoBox);
 
+    // Microfone da controladora: abre a entrada de som da mesma placa (a FLX4 manda o microfone pelo USB).
+    micBox.setButtonText (tr (Txt::MicBox));
+    micBox.setHelpText (tr (Txt::MicHint));
+    micBox.setColour (juce::ToggleButton::textColourId, juce::Colours::white);
+    micBox.setColour (juce::ToggleButton::tickColourId, juce::Colours::white);
+    micBox.setColour (juce::ToggleButton::tickDisabledColourId, juce::Colours::white);
+    micBox.setToggleState (Settings::micEnabled(), juce::dontSendNotification);
+    micBox.onClick = [this]
+    {
+        const bool on = micBox.getToggleState();
+        Settings::setMicEnabled (on);
+        const auto error = AudioMemory::applyMic (dm);
+        juce::AudioDeviceManager::AudioDeviceSetup setup;
+        dm.getAudioDeviceSetup (setup);
+
+        if (! on)
+            announce (tr (Txt::MicBoxOff));
+        else if (error.isNotEmpty())
+            announce (tr (Txt::MicBoxError, error));
+        else if (setup.inputDeviceName.isEmpty())
+            announce (tr (Txt::MicBoxNotFound));
+        else
+            announce (tr (Txt::MicBoxOn, setup.inputDeviceName));
+    };
+    addAndMakeVisible (micBox);
+
     // Voz do NVDA no fone: o CAF-DJ liga o canal sozinho (em meio segundo) quando ha fone.
     nvdaVoiceBox.setButtonText (tr (Txt::NvdaVoiceBox));
     nvdaVoiceBox.setHelpText (tr (Txt::NvdaVoiceHint));
@@ -212,7 +238,7 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     int order = 1;
 
     for (juce::Component* c : std::initializer_list<juce::Component*> { &typeBox, &deviceBox, &masterBox, &phonesBox, &rateBox,
-                                                                        &bufferBox, &levelBox, &autoGainBox, &monoBox, &nvdaVoiceBox, &testButton, &defaultButton,
+                                                                        &bufferBox, &levelBox, &autoGainBox, &monoBox, &micBox, &nvdaVoiceBox, &testButton, &defaultButton,
                                                                         &nvdaButton, &addonButton, &closeButton })
         c->setExplicitFocusOrder (order++);
 
@@ -223,7 +249,7 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     }
 
     refresh();
-    setSize (640, 556);
+    setSize (640, 592);
 }
 
 AudioSettingsPanel::~AudioSettingsPanel()
@@ -383,6 +409,7 @@ void AudioSettingsPanel::typeChosen()
         dm.setCurrentAudioDeviceType (name, true);
     }
     AudioMemory::applyRouting (dm);
+    AudioMemory::applyMic (dm);
     AudioMemory::remember (dm, true);
     refresh();
     announce (tr (Txt::AudioActive, describe (dm)), false);
@@ -397,6 +424,9 @@ void AudioSettingsPanel::deviceChosen()
     dm.getAudioDeviceSetup (setup);
     setup.outputDeviceName = deviceBox.getText();
     setup.useDefaultOutputChannels = true;
+    setup.inputDeviceName = {};             // o microfone da placa nova vem logo depois (applyMic)
+    setup.inputChannels.clear();
+    setup.useDefaultInputChannels = false;
 
     const auto error = applySetup (setup);
     if (error.isNotEmpty())
@@ -407,6 +437,7 @@ void AudioSettingsPanel::deviceChosen()
 
     // Placa ja conhecida: master e fones voltam como estavam nela.
     AudioMemory::applyRouting (dm);
+    AudioMemory::applyMic (dm);
     AudioMemory::remember (dm, true);      // o DJ escolheu esta placa
     refresh();
 }
@@ -522,6 +553,8 @@ void AudioSettingsPanel::resized()
     autoGainBox.setBounds (r.removeFromTop (32));
     r.removeFromTop (4);
     monoBox.setBounds (r.removeFromTop (32));
+    r.removeFromTop (4);
+    micBox.setBounds (r.removeFromTop (32));
     r.removeFromTop (4);
     nvdaVoiceBox.setBounds (r.removeFromTop (32));
     r.removeFromTop (8);

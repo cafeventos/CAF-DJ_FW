@@ -38,5 +38,11 @@ namespace cafdj
 
         /** A placa e de uma controladora ligada? ("Alto-falantes (MixTrack Pro)" com a entrada MIDI "MixTrack Pro".) */
         bool belongsToController (const juce::String& cardName);
+
+        /** A entrada de som da mesma placa ("Microfone (DDJ-FLX4)" para "Linha (2- DDJ-FLX4)"), ou vazio. */
+        juce::String micInputFor (const juce::StringArray& inputNames, const juce::String& outputName);
+
+        /** Liga (ou desliga) a entrada do microfone da placa atual, conforme o Config. Devolve o erro, se houver. */
+        juce::String applyMic (juce::AudioDeviceManager&);
     }
 }

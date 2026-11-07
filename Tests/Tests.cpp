@@ -38,6 +38,7 @@
 #include "TranslationEditor.h"
 #include "NvdaInfo.h"
 #include "NvdaVoice.h"
+#include "Mic.h"
 #include "TempoSource.h"
 #include "Watchdog.h"
 #include "SlowLog.h"
@@ -2582,8 +2583,8 @@ public:
                 names.add (KeyModes::name (m));
             }
 
-            expectEquals (names.joinIntoString (", "), juce::String (T ("Volume, BPM, Tom, Grid, Avanço, Sync, Gravação, Loop, Hot Cue, Sampler, Equalizador, Efeitos")));
-            expectEquals (KeyModes::step (KeyModes::loop, -1), (int) KeyModes::record, "Shift+F11 no Loop vai para Gravacao");
+            expectEquals (names.joinIntoString (", "), juce::String (T ("Volume, BPM, Tom, Grid, Avanço, Sync, Gravação, Microfone, Loop, Hot Cue, Sampler, Equalizador, Efeitos")));
+            expectEquals (KeyModes::step (KeyModes::loop, -1), (int) KeyModes::mic, "Shift+F11 no Loop vai para Microfone");
             expectEquals (KeyModes::step (99, 0), (int) KeyModes::effects, "modo invalido vira Efeitos");
             expectEquals ((int) KeyModes::startMode, (int) KeyModes::effects, "o programa abre no modo Efeitos");
         }
@@ -4264,3 +4265,124 @@ public:
 };
 
 static MasterMonoTests masterMonoTests;
+
+//==============================================================================
+// Microfone da controladora: entrada certa, volume, mudo, eco, reverb, tom; modo Microfone
+//==============================================================================
+class MicTests : public juce::UnitTest
+{
+public:
+    MicTests() : juce::UnitTest ("Microfone", "CAF-DJ") {}
+
+    // Toca "seconds" de um seno no canal "ch" (o outro em silencio) e devolve o master (esquerda).
+    static std::vector<float> run (Mic& mic, double seconds, double hz, int ch = 0, float level = 0.3f)
+    {
+        const double rate = 44100.0;
+        const int block = 441;
+        std::vector<float> out;
+        juce::AudioBuffer<float> in (2, block), master (2, block);
+        int t = 0;
+
+        for (int b = 0; b < (int) (seconds * rate / block); ++b)
+        {
+            in.clear();
+            for (int i = 0; i < block; ++i, ++t)
+                in.setSample (ch, i, level * (float) std::sin (juce::MathConstants<double>::twoPi * hz * t / rate));
+            master.clear();
+            mic.process (in.getArrayOfReadPointers(), 2, master.getWritePointer (0), master.getWritePointer (1), block);
+            out.insert (out.end(), master.getReadPointer (0), master.getReadPointer (0) + block);
+        }
+
+        return out;
+    }
+
+    static float peakOf (const std::vector<float>& v, size_t from, size_t to)
+    {
+        float p = 0.0f;
+        for (size_t i = from; i < juce::jmin (to, v.size()); ++i)
+            p = juce::jmax (p, std::abs (v[i]));
+        return p;
+    }
+
+    static double hzOf (const std::vector<float>& v, size_t from)
+    {
+        int crossings = 0;
+        for (size_t i = from + 1; i < v.size(); ++i)
+            if ((v[i - 1] < 0.0f) != (v[i] < 0.0f))
+                ++crossings;
+        return crossings / 2.0 / ((double) (v.size() - from) / 44100.0);
+    }
+
+    void runTest() override
+    {
+        beginTest ("O microfone entra no master (achando o canal certo), com volume e mudo");
+        {
+            Mic mic;
+            mic.prepare (44100.0, 441);
+            auto out = run (mic, 1.0, 440.0, 1);           // microfone no canal 2
+            expectWithinAbsoluteError (peakOf (out, 22050, out.size()), 0.3f, 0.02f, "canal 2 achado");
+
+            expectEquals (mic.nudgeVolume (2), 6);
+            out = run (mic, 0.5, 440.0, 1);
+            expectWithinAbsoluteError (peakOf (out, 2000, out.size()), 0.3f * juce::Decibels::decibelsToGain (6.0f), 0.03f, "+6 dB");
+            expectEquals (mic.nudgeVolume (-20), -24, "limite de baixo");
+            expectEquals (mic.nudgeVolume (20), 12, "limite de cima");
+            mic.nudgeVolume (-4);
+
+            expect (mic.toggleMute());
+            out = run (mic, 0.3, 440.0, 1);
+            expect (peakOf (out, 1000, out.size()) < 1.0e-4f, "mudo");
+            expect (! mic.toggleMute());
+        }
+
+        beginTest ("Eco e reverb deixam rastro; o tom muda a nota");
+        {
+            Mic mic;
+            mic.prepare (44100.0, 441);
+            mic.toggleEcho();
+            auto out = run (mic, 0.1, 440.0);           // 0,1 s de som...
+            auto tail = run (mic, 0.5, 440.0, 0, 0.0f); // ...e silencio
+            expect (peakOf (tail, 0, tail.size()) > 0.05f, "eco depois do som");
+            mic.effectsOff();
+            expect (! mic.isEchoOn() && ! mic.isReverbOn() && mic.pitchSemitones() == 0);
+
+            mic.toggleReverb();
+            run (mic, 0.2, 440.0);
+            tail = run (mic, 0.3, 440.0, 0, 0.0f);
+            expect (peakOf (tail, 0, tail.size()) > 0.005f, "reverb depois do som");
+            mic.effectsOff();
+
+            expectEquals (mic.nudgePitch (12), 6, "tom ate +6");
+            mic.nudgePitch (-6);
+            mic.nudgePitch (2);
+            out = run (mic, 2.0, 220.0);
+            const double hz = hzOf (out, 22050);
+            expect (std::abs (hz - 220.0 * std::pow (2.0, 2.0 / 12.0)) < 8.0, "dois semitons acima: " + juce::String (hz));
+        }
+
+        beginTest ("A entrada da mesma placa");
+        {
+            juce::StringArray inputs { "Microfone (Realtek High Definition Audio)", "Microfone (2- DDJ-FLX4)" };
+            expectEquals (AudioMemory::micInputFor (inputs, "Linha (2- DDJ-FLX4)"), juce::String ("Microfone (2- DDJ-FLX4)"));
+            expectEquals (AudioMemory::micInputFor (inputs, "Linha (DDJ-FLX4)"), juce::String ("Microfone (2- DDJ-FLX4)"));
+            expectEquals (AudioMemory::micInputFor (inputs, "Alto-falantes (MixTrack Pro)"), juce::String());
+        }
+
+        beginTest ("Modo Microfone: Shift+M e os numeros");
+        {
+            using C = KeyModes::Command;
+            expectEquals (KeyModes::directMode ('M'), (int) KeyModes::mic);
+            expect (KeyModes::resolveKey (KeyModes::mic, '1', true, false, false).kind == C::micReverb);
+            expect (KeyModes::resolveKey (KeyModes::mic, '2', false, true, false).kind == C::micEcho, "Alt tambem");
+            expect (KeyModes::resolveKey (KeyModes::mic, '4', true, false, false) == C { C::micVolume, 0, 0, 1.0 });
+            expect (KeyModes::resolveKey (KeyModes::mic, '5', true, false, false) == C { C::micPitch, 0, 0, -1.0 });
+            expect (KeyModes::resolveKey (KeyModes::mic, '9', true, false, false).kind == C::micEffectsOff);
+            expect (KeyModes::resolveKey (KeyModes::mic, '0', true, false, false).kind == C::micMute);
+            expect (KeyModes::resolveKey (KeyModes::mic, '7', true, false, false).kind == C::swallow);
+            expect (KeyModes::resolveKey (KeyModes::mic, 'L', true, false, false).kind == C::none, "Ctrl+L continua carregando");
+            expect (KeyModes::help (KeyModes::mic).startsWith ("Microfone"));
+        }
+    }
+};
+
+static MicTests micTests;

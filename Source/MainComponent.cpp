@@ -234,6 +234,7 @@ MainComponent::MainComponent()
     // dela ("Linha (2- DDJ-FLX4)" virou "Linha (3- DDJ-FLX4)"), com o master e os fones dela.
     AudioMemory::restorePreferred (deviceManager);
     AudioMemory::applyRouting (deviceManager);
+    AudioMemory::applyMic (deviceManager);
     deviceManager.addChangeListener (this);
 
     // As unidades de disco do Config (secao Biblioteca) ja vao sendo consultadas, fora da janela.
@@ -342,6 +343,13 @@ void MainComponent::prepareToPlay (int samplesPerBlockExpected, double sampleRat
     recordBuffer.setSize (2, juce::jmax (512, samplesPerBlockExpected * 2));
     sampler.prepareToPlay (samplesPerBlockExpected, sampleRate);
     nvdaVoice.prepare (sampleRate);
+    micIn.setSize (2, juce::jmax (512, samplesPerBlockExpected * 2));
+    mic.prepare (sampleRate, samplesPerBlockExpected);
+
+    if (auto* device = deviceManager.getCurrentAudioDevice())
+        micInputs.store (juce::jmin (2, device->getActiveInputChannels().countNumberOfSetBits()));
+    else
+        micInputs.store (0);
 
     lastGain[0] = engineA.getMasterGain();
     lastGain[1] = engineB.getMasterGain();
@@ -542,6 +550,13 @@ void MainComponent::renderAudio (const juce::AudioSourceChannelInfo& bufferToFil
     const int outChannels = out.getNumChannels();
     outputChannels.store (outChannels);
 
+    // O microfone chega nos primeiros canais do buffer: guarda antes de virar saida.
+    const int numMic = juce::jmin (micInputs.load(), out.getNumChannels(), micIn.getNumChannels());
+
+    if (numMic > 0 && n <= micIn.getNumSamples())
+        for (int ch = 0; ch < numMic; ++ch)
+            micIn.copyFrom (ch, 0, out, ch, start, n);
+
     out.clear (start, n);
 
     DeckEngine* engines[2] = { &engineA, &engineB };
@@ -664,6 +679,10 @@ void MainComponent::renderAudio (const juce::AudioSourceChannelInfo& bufferToFil
         masterBuffer.applyGainRamp (0, n, lastMasterLevel, level);
         lastMasterLevel = level;
     }
+
+    // Microfone da controladora: entra no master (e na gravacao), antes do volume master e do limitador.
+    if (numMic > 0 && n <= micIn.getNumSamples())
+        mic.process (micIn.getArrayOfReadPointers(), numMic, masterBuffer.getWritePointer (0), masterBuffer.getWritePointer (1), n);
 
     // Gravacao: o som do master ANTES do knob master (o knob e so para as caixas), com um limitador
     // proprio. Assim o arquivo sai sempre no mesmo nivel, em qualquer controladora e com o knob baixo.
@@ -1104,6 +1123,35 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     return false;
 }
 
+void MainComponent::micCommand (const KeyModes::Command& cmd)
+{
+    using C = KeyModes::Command;
+
+    if (micInputs.load() <= 0)
+    {
+        announce (tr (Settings::micEnabled() ? Txt::MicNotFound : Txt::MicOffInConfig));
+        return;
+    }
+
+    auto signedDb = [] (int v) { return (v > 0 ? "+" : "") + juce::String (v); };
+
+    switch (cmd.kind)
+    {
+        case C::micReverb:      announce (tr (mic.toggleReverb() ? Txt::MicReverbOn : Txt::MicReverbOff)); break;
+        case C::micEcho:        announce (tr (mic.toggleEcho() ? Txt::MicEchoOn : Txt::MicEchoOff)); break;
+        case C::micVolume:      announce (tr (Txt::MicVolume, signedDb (mic.nudgeVolume ((int) cmd.amount)))); break;
+        case C::micPitch:
+        {
+            const int p = mic.nudgePitch ((int) cmd.amount);
+            announce (p == 0 ? tr (Txt::MicPitchOriginal) : tr (Txt::MicPitch, signedDb (p)));
+            break;
+        }
+        case C::micEffectsOff:  mic.effectsOff(); announce (tr (Txt::MicEffectsOff)); break;
+        case C::micMute:        announce (tr (mic.toggleMute() ? Txt::MicMuted : Txt::MicOn)); break;
+        default: break;
+    }
+}
+
 void MainComponent::changeKeyMode (int direction)
 {
     keyMode = KeyModes::step (keyMode, direction);
@@ -1157,6 +1205,16 @@ bool MainComponent::handleModeKey (int key, const juce::ModifierKeys& mods)
         case C::keyShift:    deck.shiftKey ((int) cmd.amount); break;
         case C::keyLock:     deck.toggleKeyLock();          break;
         case C::keySpeak:    deck.speakKey();               break;
+
+        // Modo Microfone (o microfone nao e de um deck).
+        case C::micReverb:
+        case C::micEcho:
+        case C::micVolume:
+        case C::micPitch:
+        case C::micEffectsOff:
+        case C::micMute:
+            micCommand (cmd);
+            break;
         case C::bpmScale:    deck.scaleBpm (cmd.amount);    break;
         case C::metronome:   deck.toggleMetronome (hasPhonesOutput()); break;
         case C::seekBy:      deck.seek (cmd.amount * seekStep); break;
@@ -1281,6 +1339,7 @@ void MainComponent::checkPreferredCard()
         {
             const SlowLog::Scope slow ("abrir a placa de som");
             name = AudioMemory::restorePreferred (safe->deviceManager);
+            AudioMemory::applyMic (safe->deviceManager);     // a placa nova tambem traz o microfone dela
         }
 
         // A placa de uma controladora nao precisa de aviso: a controladora ja avisou que foi conectada.
@@ -1428,6 +1487,7 @@ juce::String MainComponent::helpText()
         + tr (Txt::HelpModosDoTecladoF1111) + "\n"
         + tr (Txt::HelpModosDoTecladoF1112) + "\n"
         + tr (Txt::HelpModosDoTecladoF1112Tom) + "\n"
+        + tr (Txt::HelpModosDoTecladoF1113Mic) + "\n"
         + tr (Txt::HelpModosDoTecladoF1113) + "\n"
         + tr (Txt::HelpModosDoTecladoF1114) + "\n"
         + tr (Txt::HelpModosDoTecladoF1115) + "\n"

@@ -609,6 +609,12 @@ HelpSync = "Sync. Ctrl S: sync del Deck A. Alt S: sync del Deck B. Ctrl D: disat
 ; F1 no modo Gravação
 ; original: Gravação. Alt I: inicia. Alt P: para e salva. Alt S: duração
 HelpRecord = "Registrazione. Alt I: avvia. Alt P: ferma e salva. Alt S: durata"
+; nome do modo
+; original: Microfone
+ModeMic = "Microfono"
+; F1 no modo Microfone
+; original: Microfone. Ctrl ou Alt. 1: reverb. 2: eco. 3 e 4: volume menos e mais. 5 e 6: tom abaixo e acima. 9: desliga os efeitos. 0: mudo ou ligado
+HelpMic = "Microfono. Ctrl o Alt. 1: riverbero. 2: eco. 3 e 4: volume meno e più. 5 e 6: tono giù e su. 9: spegne gli effetti. 0: muto o attivo"
 
 [Principal]
 ; botão das perguntas de Sim ou Não
@@ -705,6 +711,42 @@ AutoCafTitleOn = "Auto-CAF attivo. In riproduzione: @1"
 ; título da seção Auto-CAF; @1 = quantas
 ; original: Auto-CAF. Lista pronta com @1 faixas
 AutoCafTitleReady = "Auto-CAF. Lista pronta con @1 tracce"
+; modo Microfone, com a caixa marcada mas sem entrada
+; original: Sem microfone nesta placa.
+MicNotFound = "Nessun microfono su questa scheda."
+; modo Microfone, com a caixa desmarcada
+; original: Microfone desligado. Ligue no Config, seção Áudio.
+MicOffInConfig = "Microfono spento. Attivalo in Config, sezione Audio."
+; modo Microfone
+; original: Reverb do microfone ligado.
+MicReverbOn = "Riverbero del microfono attivo."
+; modo Microfone
+; original: Reverb do microfone desligado.
+MicReverbOff = "Riverbero del microfono spento."
+; modo Microfone
+; original: Eco do microfone ligado.
+MicEchoOn = "Eco del microfono attivo."
+; modo Microfone
+; original: Eco do microfone desligado.
+MicEchoOff = "Eco del microfono spento."
+; modo Microfone; @1 = +3, 0, -6...
+; original: Microfone @1 dB.
+MicVolume = "Microfono @1 dB."
+; modo Microfone; @1 = +1, -2... semitons
+; original: Tom do microfone @1.
+MicPitch = "Tono del microfono @1."
+; modo Microfone
+; original: Tom do microfone original.
+MicPitchOriginal = "Tono del microfono originale."
+; modo Microfone
+; original: Efeitos do microfone desligados.
+MicEffectsOff = "Effetti del microfono spenti."
+; modo Microfone
+; original: Microfone mudo.
+MicMuted = "Microfono muto."
+; modo Microfone
+; original: Microfone ligado.
+MicOn = "Microfono attivo."
 ; falado ao ir para a Biblioteca (F5); @1 = pasta, @2 = item escolhido
 ; original: Biblioteca. @1. @2
 LibraryTitle = "Libreria. @1. @2"
@@ -1621,6 +1663,24 @@ NvdaButton = "Volume di NVDA"
 ; original: Diz se o NVDA abaixa o som do CAF-DJ enquanto fala, e como mudar
 NvdaButtonHint = "Dice se NVDA abbassa il suono di CAF-DJ mentre parla, e come cambiarlo"
 ; caixa do Config, seção Áudio
+; original: Microfone da controladora (entra no master)
+MicBox = "Microfono del controller (va al master)"
+; dica da caixa Microfone da controladora
+; original: Para controladoras que mandam o microfone pelo USB, como a DDJ-FLX4. Os efeitos ficam no modo Microfone, Shift+M
+MicHint = "Per i controller che inviano il microfono via USB, come il DDJ-FLX4. Gli effetti sono nella modalità Microfono, Shift+M"
+; falado ao marcar a caixa; @1 = a entrada de som usada
+; original: Microfone ligado: @1.
+MicBoxOn = "Microfono attivo: @1."
+; falado ao marcar a caixa Microfone sem entrada na placa
+; original: Marcada, mas esta placa não tem microfone pelo USB.
+MicBoxNotFound = "Selezionata, ma questa scheda non ha un microfono via USB."
+; falado ao marcar a caixa Microfone; @1 = o erro
+; original: Marcada, mas o Windows não abriu o microfone: @1
+MicBoxError = "Selezionata, ma Windows non ha aperto il microfono: @1"
+; falado ao desmarcar a caixa Microfone
+; original: Microfone desligado.
+MicBoxOff = "Microfono spento."
+; caixa do Config, seção Áudio
 ; original: Master em mono (os dois lados com o mesmo som)
 MasterMonoBox = "Master in mono (entrambi i lati con lo stesso suono)"
 ; dica da caixa Master em mono
@@ -2052,8 +2112,8 @@ HelpModosDoTecladoF1102 = "F11: modalità successiva. Shift+F11: modalità prece
 ; original: Os modos são Loop, Hot Cue, Sampler, Equalizador, Efeitos, Volume, BPM, Tom, Grid, Avanço, Sync e Gravação
 HelpModosDoTecladoF1103 = "Le modalità sono Loop, Hot Cue, Sampler, Equalizzatore, Effetti, Volume, BPM, Tonalità, Grid, Avanzamento, Sync e Registrazione"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: Atalhos diretos: Shift+S Sampler, Shift+L Loop, Shift+B BPM, Shift+K Tom, Shift+V Volume, Shift+H Hot Cue, Shift+Q Equalizador, Shift+E Efeitos, Shift+A Avanço, Shift+C Sync, Shift+R Gravação, Shift+G Grid
-HelpModosDoTecladoF1104 = "Scorciatoie dirette: Shift+S Sampler, Shift+L Loop, Shift+B BPM, Shift+K Tonalità, Shift+V Volume, Shift+H Hot Cue, Shift+Q Equalizzatore, Shift+E Effetti, Shift+A Avanzamento, Shift+C Sync, Shift+R Registrazione, Shift+G Grid"
+; original: Atalhos diretos: Shift+S Sampler, Shift+L Loop, Shift+B BPM, Shift+K Tom, Shift+V Volume, Shift+H Hot Cue, Shift+Q Equalizador, Shift+E Efeitos, Shift+A Avanço, Shift+C Sync, Shift+R Gravação, Shift+G Grid, Shift+M Microfone
+HelpModosDoTecladoF1104 = "Scorciatoie dirette: Shift+S Sampler, Shift+L Loop, Shift+B BPM, Shift+K Tonalità, Shift+V Volume, Shift+H Hot Cue, Shift+Q Equalizzatore, Shift+E Effetti, Shift+A Avanzamento, Shift+C Sync, Shift+R Registrazione, Shift+G Grid, Shift+M Microfono"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: Em todos os modos: Ctrl age no Deck A e Alt no Deck B. Os números e letras sozinhos não mudam o som (um dedo escapando não liga efeito nem muda volume)
 HelpModosDoTecladoF1105 = "In tutte le modalità: Ctrl agisce sul Deck A e Alt sul Deck B. Numeri e lettere da soli non cambiano il suono (un dito che scivola non attiva un effetto né cambia il volume)"
@@ -2081,6 +2141,9 @@ HelpModosDoTecladoF1112 = "Modalità BPM: A = alza il tempo dello 0,1%, B = abba
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: Modo Tom (Shift+K): 1 e 2 = meio tom abaixo e acima, sem mudar a velocidade; 3 = trava de tom (mudar o tempo não muda o tom); 9 = fala o tom; Ctrl+K = tom original no deck que está tocando. Na Numark, o botão KEYLOCK liga e desliga a trava
 HelpModosDoTecladoF1112Tom = "Modalità Tonalità (Shift+K): 1 e 2 = mezzo tono sotto e sopra, senza cambiare la velocità; 3 = blocco della tonalità (cambiare il tempo non cambia la tonalità); 9 = dice la tonalità; Ctrl+K = tonalità originale nel deck in riproduzione. Sul Numark, il pulsante KEYLOCK attiva e disattiva il blocco"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Modo Microfone (Shift+M), para o microfone da controladora (ligue no Config, seção Áudio): Ctrl ou Alt mais 1 = reverb, 2 = eco, 3 e 4 = volume menos e mais, 5 e 6 = tom abaixo e acima, 9 = desliga os efeitos, 0 = mudo ou ligado
+HelpModosDoTecladoF1113Mic = "Modalità Microfono (Shift+M), per il microfono del controller (attivalo in Config, sezione Audio): Ctrl o Alt più 1 = riverbero, 2 = eco, 3 e 4 = volume meno e più, 5 e 6 = tono giù e su, 9 = spegne gli effetti, 0 = muto o attivo"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: Modo Grid (Shift+G): 1 e 2 = o 1 do compasso uma batida antes e depois, 3 = batida 1 aqui (marca o começo do compasso onde a agulha está; tocando, aperte quando ouvir o 1), 9 = fala o compasso e a batida, 0 = analisa o BPM do deck de novo, M = metrônomo. O ajuste fino fica nas Ctrl+setas e Alt+setas. Na tela, embaixo da forma de onda, o grid aparece com zoom: uma linha por batida e uma linha amarela com o número no 1 de cada compasso
 HelpModosDoTecladoF1113 = "Modalità Grid (Shift+G): 1 e 2 = il primo battito della battuta un battito prima e dopo, 3 = battito 1 qui (imposta l'inizio della battuta dove si trova la puntina; in riproduzione, premi quando senti l'1), 9 = dice la battuta e il battito, 0 = analizza di nuovo il BPM del deck, M = metronomo. La regolazione fine è su Ctrl+frecce e Alt+frecce. Sullo schermo, sotto la forma d'onda, il grid appare ingrandito: una linea per battito e una linea gialla con il numero sull'1 di ogni battuta"
