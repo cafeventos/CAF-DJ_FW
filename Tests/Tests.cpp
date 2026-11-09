@@ -1370,7 +1370,7 @@ public:
             Settings::setSpeakFolderCount (true);
 
             LibraryBrowser lib;
-            expectEquals (lib.folderCount(), 3, "raiz, Electronic e Flashback (fechadas)");
+            expectEquals (lib.folderCount(), 4, "Pedidos, raiz, Electronic e Flashback (fechadas)");
             expect (lib.pane() == LibraryBrowser::folders);
             expectEquals (lib.trackCount(), 1, "na raiz, so a Raiz.wav");
 
@@ -1384,8 +1384,8 @@ public:
             // Enter abre: as subpastas aparecem logo abaixo, um nivel para dentro.
             said = lib.enter();
             expectEquals (said, juce::String ("Electronic, aberta, 2 subpastas"));
-            expectEquals (lib.folderCount(), 5);
-            expect (lib.folderRow (2).dir == c && lib.folderRow (2).level == 2, "C logo abaixo, nivel 2");
+            expectEquals (lib.folderCount(), 6);
+            expect (lib.folderRow (3).dir == c && lib.folderRow (3).level == 2, "C logo abaixo, nivel 2");
             expect (Settings::libraryOpenFolders().contains (electronic.getFullPathName()), "lembra que esta aberta");
 
             said = lib.move (1);
@@ -1412,14 +1412,14 @@ public:
             said = lib.up();
             expect (said.startsWith ("Electronic, aberta"), "falou: " + said);
             expectEquals (lib.enter(), juce::String ("Electronic, fechada"));
-            expectEquals (lib.folderCount(), 3);
+            expectEquals (lib.folderCount(), 4);
 
             // Abrindo de novo, a arvore volta como estava (pastas abertas e a pasta escolhida).
             lib.enter();
             lib.move (2);       // I
             lib.goToPane (LibraryBrowser::folders);
             LibraryBrowser again;
-            expectEquals (again.folderCount(), 5, "Electronic continua aberta");
+            expectEquals (again.folderCount(), 6, "Electronic continua aberta");
             expect (again.folder() == i, "volta na pasta I");
 
             if (auto foto = juce::SystemStats::getEnvironmentVariable ("CAFDJ_FOTO", {}); foto.isNotEmpty())
@@ -1508,6 +1508,51 @@ public:
                 expect (! panel.keyPressed (juce::KeyPress (juce::KeyPress::escapeKey)), "Esc fecha a Biblioteca");
                 expect (! panel.keyPressed (juce::KeyPress (juce::KeyPress::F5Key)), "F5 nao abre outra");
                 expectEquals (forwarded.joinIntoString (","), juce::String ("Q"));
+            }
+
+            beginTest ("Pedidos: Shift+P guarda a faixa, Delete tira da lista sem apagar o arquivo, e a lista fica guardada");
+            {
+                const auto savedRequests = Settings::libraryRequests();
+                Settings::setLibraryRequests ({});
+                LibraryBrowser lb;
+                lb.goToPane (LibraryBrowser::folders);
+                lb.setFolderIndex (0);
+                expect (lb.showingRequests());
+                expectEquals (lb.describeCurrent(), juce::String ("Pedidos, 0"));
+                expectEquals (lb.enter(), juce::String ("Nenhuma faixa em Pedidos"));
+
+                // Uma faixa da raiz vai para Pedidos.
+                lb.setFolderIndex (1);
+                lb.goToPane (LibraryBrowser::tracks);
+                const auto raiz = lb.selectedTrack();
+                expect (raiz.existsAsFile());
+                expectEquals (lb.addRequest (raiz), juce::String::fromUTF8 ("Música pedida."));
+                expectEquals (lb.addRequest (raiz), juce::String::fromUTF8 ("Já está nos Pedidos."));
+                expectEquals (Settings::libraryRequests().size(), 1, "guardada");
+
+                LibraryBrowser reopened;     // o CAF-DJ abriu de novo
+                expectEquals (reopened.requestCount(), 1, "continua ao abrir de novo");
+
+                lb.goToPane (LibraryBrowser::folders);
+                lb.setFolderIndex (0);
+                expectEquals (lb.describeCurrent(), juce::String ("Pedidos, 1"));
+                expectEquals (lb.enter(), juce::String ("Faixas, 1. ") + raiz.getFileNameWithoutExtension(), "Enter em Pedidos vai para as faixas");
+                expect (lb.selectedTrack() == raiz, "carrega como qualquer faixa (Ctrl+L)");
+                const auto said = lb.removeSelectedRequest();
+                expect (said.startsWith ("Retirada dos Pedidos: ") && said.contains ("Nenhuma faixa em Pedidos"), said);
+                expect (raiz.existsAsFile(), "o arquivo continua no computador");
+                expectEquals (Settings::libraryRequests().size(), 0);
+
+                // Arquivo que sumiu sai da lista sozinho.
+                auto gone = music.getChildFile ("sumiu.wav");
+                gone.replaceWithText ("x");
+                lb.addRequest (gone);
+                gone.deleteFile();
+                LibraryBrowser later;
+                later.goToPane (LibraryBrowser::folders);
+                later.setFolderIndex (0);
+                expectEquals (later.trackCount(), 0, "arquivo apagado no Explorer some dos Pedidos");
+                Settings::setLibraryRequests (savedRequests);
             }
 
             beginTest ("Biblioteca na janela principal: um so Tab, entre a Ajuda e o Config; teclas sobem");

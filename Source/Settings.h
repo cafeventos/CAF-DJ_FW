@@ -71,6 +71,9 @@ namespace cafdj
         // Biblioteca (F5): pastas abertas na arvore e a pasta escolhida, para a proxima vez.
         juce::StringArray libraryOpenFolders();   void setLibraryOpenFolders (const juce::StringArray&);
         juce::String libraryFolder();             void setLibraryFolder (const juce::String&);
+        /** Lista Pedidos (Shift+P na Biblioteca): os caminhos, na ordem em que foram pedidos. */
+        juce::StringArray libraryRequests();      void setLibraryRequests (const juce::StringArray&);
+        bool clearRequestsOnClose();              void setClearRequestsOnClose (bool);
 
         /** Falar o que for mexido na controladora. Padrao: sim. */
         bool controllerSpeech();

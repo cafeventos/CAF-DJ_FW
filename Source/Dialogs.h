@@ -158,6 +158,7 @@ namespace cafdj
             juce::Label folderLabel, infoLabel;
             CafSelector folderBox;
             CafButton browseButton;
+            CafCheckBox clearRequestsBox;
             juce::Array<juce::File> folders;
             std::unique_ptr<juce::FileChooser> chooser;
             bool updating = false;

@@ -626,6 +626,19 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 O QUE TESTAR E CONTAR
 
+Versão de teste 0.73-teste7:
+- Lista Pedidos (como a Sidelist do VirtualDJ): na Biblioteca, com a faixa
+  escolhida no painel de faixas, Shift+P manda a faixa para Pedidos e o
+  CAF-DJ fala "Música pedida.". Pedidos é a primeira linha do painel de
+  pastas (Home leva direto), com o número de faixas. Lá, as faixas ficam
+  na ordem em que foram pedidas e carregam como qualquer outra (Ctrl+L,
+  Alt+L, ou o Load da controladora). Delete tira a faixa da lista, sem
+  apagar o arquivo, que continua onde estava.
+- Os Pedidos continuam lá ao fechar e abrir o CAF-DJ. Para começar cada
+  festa com a lista vazia, marque no Config, seção Biblioteca, "Esvaziar a
+  lista Pedidos ao fechar o CAF-DJ".
+- Arquivo apagado ou movido no Explorer some dos Pedidos sozinho.
+
 Versão de teste 0.73-teste6:
 - Microfone da controladora. A DDJ-FLX4 manda o microfone pelo USB e não o
   coloca sozinha nas caixas: quem mistura é o programa. Para ligar: Config

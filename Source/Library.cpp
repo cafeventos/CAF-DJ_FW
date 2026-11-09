@@ -322,14 +322,19 @@ void LibraryBrowser::ensureScanned()
     searching = false;
     currentPane = folders;
     openFolders = Settings::libraryOpenFolders();
+    if (firstTime)
+        requests = Settings::libraryRequests();
+
     rebuildRows();
-    folderPos = 0;
+    folderPos = 1;      // a pasta padrao (a linha 0 e Pedidos)
 
     // Volta para a pasta escolhida da ultima vez.
     if (firstTime)
         for (size_t i = 0; i < rows.size(); ++i)
-            if (rows[i].dir.getFullPathName() == Settings::libraryFolder())
+            if (! rows[i].requests && rows[i].dir.getFullPathName() == Settings::libraryFolder())
                 folderPos = (int) i;
+
+    folderPos = juce::jlimit (0, (int) rows.size() - 1, folderPos);
 
     loadTracks();
 }
@@ -350,8 +355,14 @@ juce::Array<juce::File> LibraryBrowser::subfoldersOf (const juce::File& dir)
 
 void LibraryBrowser::rebuildRows()
 {
-    const auto selected = rows.empty() ? juce::File() : rows[(size_t) juce::jlimit (0, (int) rows.size() - 1, folderPos)].dir;
+    const bool wasRequests = ! rows.empty() && rows[(size_t) juce::jlimit (0, (int) rows.size() - 1, folderPos)].requests;
+    const auto selected = rows.empty() || wasRequests ? juce::File() : rows[(size_t) juce::jlimit (0, (int) rows.size() - 1, folderPos)].dir;
     rows.clear();
+
+    // Pedidos: sempre a primeira linha, para chegar rapido (Home).
+    FolderRow requestsRow;
+    requestsRow.requests = true;
+    rows.push_back (requestsRow);
 
     std::function<void (const juce::File&, int)> add = [&] (const juce::File& dir, int level)
     {
@@ -372,19 +383,104 @@ void LibraryBrowser::rebuildRows()
             if (rows[i].dir == selected)
                 folderPos = (int) i;
 
+    if (wasRequests)
+        folderPos = 0;
+
     folderPos = juce::jlimit (0, (int) rows.size() - 1, folderPos);
+}
+
+bool LibraryBrowser::showingRequests()
+{
+    ensureScanned();
+    return ! rows.empty() && rows[(size_t) folderPos].requests;
+}
+
+juce::String LibraryBrowser::addRequest (const juce::File& f)
+{
+    ensureScanned();
+
+    if (! f.existsAsFile())
+        return tr (Txt::LibChooseTrackPane);
+
+    if (requests.contains (f.getFullPathName()))
+        return tr (Txt::RequestAlready);
+
+    requests.add (f.getFullPathName());
+    Settings::setLibraryRequests (requests);
+
+    // Pedidos na tela: a lista ja mostra a nova (sem mudar a faixa escolhida).
+    if (showingRequests() && ! searching)
+    {
+        trackList.add (f);
+        changed();
+    }
+
+    return tr (Txt::RequestAdded);
+}
+
+juce::String LibraryBrowser::removeSelectedRequest()
+{
+    ensureScanned();
+
+    if (! showingRequests() || currentPane != tracks || trackList.isEmpty())
+        return {};
+
+    const auto f = trackList[trackPos];
+    requests.removeString (f.getFullPathName());
+    Settings::setLibraryRequests (requests);
+    trackList.remove (trackPos);
+    trackPos = juce::jlimit (0, juce::jmax (0, trackList.size() - 1), trackPos);
+    changed();
+
+    const auto removed = tr (Txt::RequestRemoved, f.getFileNameWithoutExtension());
+
+    return trackList.isEmpty() ? removed + " " + tr (Txt::LibTracksEmpty, tr (Txt::RequestsName))
+                               : removed + " " + trackName (trackPos);
 }
 
 void LibraryBrowser::loadTracks()
 {
-    const auto dir = folder();
-
     if (searching)
         return;
 
-    if (dir == tracksOf && ! trackList.isEmpty())
+    if (showingRequests())
+    {
+        // Pedidos: na ordem em que foram pedidas. Arquivo que sumiu sai da lista.
+        if (tracksAreRequests && ! trackList.isEmpty())
+            return;
+
+        tracksAreRequests = true;
+        tracksOf = juce::File();
+        trackList.clearQuick();
+        trackPos = 0;
+        juce::StringArray kept;
+
+        for (auto& path : requests)
+        {
+            juce::File f (path);
+
+            if (f.existsAsFile())
+            {
+                trackList.add (f);
+                kept.add (path);
+            }
+        }
+
+        if (kept != requests)
+        {
+            requests = kept;
+            Settings::setLibraryRequests (requests);
+        }
+
+        return;
+    }
+
+    const auto dir = folder();
+
+    if (dir == tracksOf && ! trackList.isEmpty() && ! tracksAreRequests)
         return;
 
+    tracksAreRequests = false;
     tracksOf = dir;
     trackList.clearQuick();
     trackPos = 0;
@@ -401,7 +497,9 @@ void LibraryBrowser::loadTracks()
 void LibraryBrowser::remember()
 {
     Settings::setLibraryOpenFolders (openFolders);
-    Settings::setLibraryFolder (folder().getFullPathName());
+
+    if (! showingRequests())
+        Settings::setLibraryFolder (folder().getFullPathName());
 }
 
 juce::String LibraryBrowser::folderText (int i, bool withLevel)
@@ -410,6 +508,13 @@ juce::String LibraryBrowser::folderText (int i, bool withLevel)
         return tr (Txt::EmptyFolder, root.getFullPathName());
 
     const auto& r = rows[(size_t) juce::jlimit (0, (int) rows.size() - 1, i)];
+
+    if (r.requests)
+    {
+        lastSpokenLevel = 0;
+        return tr (Txt::RequestsRow, requests.size());
+    }
+
     auto name = r.dir.getFileName();
 
     if (name.isEmpty())
@@ -455,7 +560,8 @@ juce::String LibraryBrowser::describeCurrent()
         return folderText (folderPos, true);
 
     if (trackList.isEmpty())
-        return searching ? tr (Txt::LibSearchNone, searchText) : tr (Txt::LibTracksEmpty, folder().getFileName());
+        return searching ? tr (Txt::LibSearchNone, searchText)
+                         : tr (Txt::LibTracksEmpty, showingRequests() ? tr (Txt::RequestsName) : folder().getFileName());
 
     return trackName (trackPos);
 }
@@ -514,7 +620,8 @@ juce::String LibraryBrowser::enter()
 
     // Pasta sem subpastas: Enter (ou apertar o BROWSE) ja vai para as faixas dela.
     if (! r.hasSubfolders)
-        return trackList.isEmpty() ? tr (Txt::LibTracksEmpty, r.dir.getFileName()) : goToPane (tracks);
+        return trackList.isEmpty() ? tr (Txt::LibTracksEmpty, r.requests ? tr (Txt::RequestsName) : r.dir.getFileName())
+                                   : goToPane (tracks);
 
     if (r.level == 0)
         return tr (Txt::AlreadyTop, folderText (folderPos, false));     // a pasta padrao fica sempre aberta
@@ -551,7 +658,7 @@ juce::String LibraryBrowser::up()
         return goToPane (folders);
 
     if (rows.empty() || rows[(size_t) folderPos].level == 0)
-        return tr (Txt::AlreadyTop, folderText (folderPos, false));
+        return tr (Txt::AlreadyTop, folderText (folderPos, false));     // a pasta padrao e Pedidos ficam em cima
 
     const int level = rows[(size_t) folderPos].level;
 
@@ -608,6 +715,7 @@ juce::String LibraryBrowser::search (const juce::String& text, bool everywhere)
         const auto previous = searching;
         searching = false;
         tracksOf = juce::File();
+        tracksAreRequests = false;
         loadTracks();
         searching = previous;
         const auto key = LibraryIndex::normalise (wanted);
@@ -632,6 +740,7 @@ juce::String LibraryBrowser::clearSearch()
     searching = false;
     searchText.clear();
     tracksOf = juce::File();
+    tracksAreRequests = false;
     loadTracks();
     changed();
     return tr (Txt::LibSearchCleared, describePane());
@@ -674,7 +783,21 @@ juce::String LibraryPanel::PaneList::getNameForRow (int row)
         return owner.browser.trackName (row);
 
     const auto& r = owner.browser.folderRow (row);
+
+    if (r.requests)
+        return tr (Txt::RequestsRow, owner.browser.requestCount());
+
     return r.dir.getFileName().isNotEmpty() ? r.dir.getFileName() : r.dir.getFullPathName();
+}
+
+void LibraryPanel::PaneList::deleteKeyPressed (int)
+{
+    // Delete em Pedidos: tira da lista, sem apagar o arquivo (a ListBox recebe o Delete primeiro).
+    if (which == LibraryBrowser::tracks && owner.browser.showingRequests())
+    {
+        owner.say (owner.browser.removeSelectedRequest());
+        owner.syncFromBrowser();
+    }
 }
 
 void LibraryPanel::PaneList::paintListBoxItem (int row, juce::Graphics& g, int width, int height, bool selected)
@@ -1042,7 +1165,8 @@ void LibraryPanel::openSearch()
     searchLabel.setVisible (true);
     resized();
     searchBox.grabKeyboardFocus();
-    say (searchEverywhere ? tr (Txt::LibSearchHintAll) : tr (Txt::LibSearchHintFolder, browser.folder().getFileName()));
+    say (searchEverywhere ? tr (Txt::LibSearchHintAll)
+                          : tr (Txt::LibSearchHintFolder, browser.showingRequests() ? tr (Txt::RequestsName) : browser.folder().getFileName()));
 }
 
 void LibraryPanel::runSearch()
@@ -1103,6 +1227,24 @@ bool LibraryPanel::keyPressed (const juce::KeyPress& key)
     if ((code == 'F' || code == 'f') && mods.isCtrlDown() && ! mods.isAltDown() && ! mods.isShiftDown())
     {
         openSearch();
+        return true;
+    }
+
+    // Shift+P: a faixa vai para Pedidos (o arquivo fica onde esta).
+    if ((code == 'P' || code == 'p') && mods.isShiftDown() && ! mods.isCtrlDown() && ! mods.isAltDown())
+    {
+        const auto f = browser.selectedTrack();
+        say (f == juce::File() ? tr (Txt::LibChooseTrackPane) : browser.addRequest (f));
+        syncFromBrowser();
+        return true;
+    }
+
+    // Delete em Pedidos: tira da lista, sem apagar o arquivo.
+    if (key.isKeyCode (juce::KeyPress::deleteKey) && ! mods.isAnyModifierKeyDown() && browser.showingRequests()
+        && browser.pane() == LibraryBrowser::tracks)
+    {
+        say (browser.removeSelectedRequest());
+        syncFromBrowser();
         return true;
     }
 

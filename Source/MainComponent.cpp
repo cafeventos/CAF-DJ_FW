@@ -321,6 +321,10 @@ void MainComponent::activateWindowAndFocus (bool firstTime)
 MainComponent::~MainComponent()
 {
     nvdaVoice.setEnabled (false);      // o NVDA volta a falar no computador antes de tudo fechar
+
+    // Pedidos: esvazia ao fechar, se o DJ escolheu assim (Config, secao Biblioteca).
+    if (Settings::clearRequestsOnClose())
+        Settings::setLibraryRequests ({});
     deviceManager.removeChangeListener (this);
     controller.reset();
     platform::restartLoopMidi();       // o loopMIDI volta ao sair (as portas do rekordbox, por exemplo)

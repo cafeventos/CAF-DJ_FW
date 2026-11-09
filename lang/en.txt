@@ -1145,6 +1145,21 @@ LibTracksPane = "Tracks, @1. @2"
 ; foco no painel de faixas, sem contar; @1 = faixa escolhida
 ; original: Faixas. @1
 LibTracksPaneShort = "Tracks. @1"
+; nome da lista Pedidos (como a Sidelist do VirtualDJ)
+; original: Pedidos
+RequestsName = "Requests"
+; primeira linha do painel de pastas; @1 = quantas faixas
+; original: Pedidos, @1
+RequestsRow = "Requests, @1"
+; Shift+P: a faixa foi para Pedidos
+; original: Música pedida.
+RequestAdded = "Track requested."
+; Shift+P numa faixa que já está em Pedidos
+; original: Já está nos Pedidos.
+RequestAlready = "Already in Requests."
+; Delete em Pedidos; @1 = a faixa (o arquivo continua no computador)
+; original: Retirada dos Pedidos: @1.
+RequestRemoved = "Removed from Requests: @1."
 ; painel de faixas vazio; @1 = pasta
 ; original: Nenhuma faixa em @1
 LibTracksEmpty = "No tracks in @1"
@@ -1662,6 +1677,12 @@ NvdaButton = "NVDA volume"
 ; dica do botão Volume do NVDA
 ; original: Diz se o NVDA abaixa o som do CAF-DJ enquanto fala, e como mudar
 NvdaButtonHint = "Tells whether NVDA lowers the CAF-DJ sound while speaking, and how to change it"
+; caixa do Config, seção Biblioteca
+; original: Esvaziar a lista Pedidos ao fechar o CAF-DJ
+ClearRequestsBox = "Empty the Requests list when closing CAF-DJ"
+; dica da caixa Esvaziar a lista Pedidos
+; original: Desmarcada, os Pedidos continuam lá ao abrir o CAF-DJ de novo. Os arquivos nunca são apagados
+ClearRequestsHint = "Unchecked, the Requests stay there when CAF-DJ opens again. The files are never deleted"
 ; caixa do Config, seção Áudio
 ; original: Microfone da controladora (entra no master)
 MicBox = "Controller microphone (goes to the master)"
@@ -2355,8 +2376,8 @@ HelpGeral07 = "Settings, Appearance section: the DJ avatar (DJ with pink glasses
 ; original: Se a tela ficar parada, o CAF-DJ anota em lentidao.txt, na pasta CAF-DJ do AppData, e o Shift+F2 fala a última vez
 HelpGeral08 = "If the screen freezes, CAF-DJ notes it in lentidao.txt, in the CAF-DJ folder in AppData, and Shift+F2 speaks the last time"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: Biblioteca: fica na janela principal, entre a Ajuda e o Config (o Tab chega nela; F5 leva direto). Pastas à esquerda e faixas à direita: setas para a direita e para a esquerda trocam de painel, Enter abre e fecha a pasta (numa pasta sem subpastas, vai para as faixas), Ctrl+F busca (no painel de pastas, na biblioteca inteira; no de faixas, só na pasta), Esc limpa a busca, Ctrl+L carrega no Deck A, Alt+L no Deck B. O BROWSE da controladora mexe na mesma lista
-HelpGeral09 = "Library: it is in the main window, between Help and Config (Tab reaches it; F5 goes straight there). Folders on the left and tracks on the right: right and left arrows switch panels, Enter opens and closes the folder (in a folder without subfolders, it goes to the tracks), Ctrl+F searches (in the folders panel, the whole library; in the tracks panel, only that folder), Esc clears the search, Ctrl+L loads into Deck A, Alt+L into Deck B. The controller BROWSE moves in the same list"
+; original: Biblioteca: fica na janela principal, entre a Ajuda e o Config (o Tab chega nela; F5 leva direto). Pastas à esquerda e faixas à direita: setas para a direita e para a esquerda trocam de painel, Enter abre e fecha a pasta (numa pasta sem subpastas, vai para as faixas), Ctrl+F busca (no painel de pastas, na biblioteca inteira; no de faixas, só na pasta), Esc limpa a busca, Ctrl+L carrega no Deck A, Alt+L no Deck B. O BROWSE da controladora mexe na mesma lista. Shift+P manda a faixa para Pedidos (a primeira linha das pastas); em Pedidos, Delete tira a faixa da lista sem apagar o arquivo
+HelpGeral09 = "Library: it is in the main window, between Help and Config (Tab reaches it; F5 goes straight there). Folders on the left and tracks on the right: right and left arrows switch panels, Enter opens and closes the folder (in a folder without subfolders, it goes to the tracks), Ctrl+F searches (in the folders panel, the whole library; in the tracks panel, only that folder), Esc clears the search, Ctrl+L loads into Deck A, Alt+L into Deck B. The controller BROWSE moves in the same list. Shift+P sends the track to Requests (the first row of the folders); in Requests, Delete removes the track from the list without deleting the file"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: Shift+F4: fala a faixa do Auto-CAF e quanto falta para a lista acabar (ou Função Off)
 HelpGeral10 = "Shift+F4: speaks the Auto-CAF track and how long until the list ends (or Function Off)"

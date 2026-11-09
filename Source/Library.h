@@ -49,6 +49,7 @@ namespace cafdj
             int level = 0;              // 0 = a pasta padrao
             bool open = false;
             bool hasSubfolders = false;
+            bool requests = false;      // a lista Pedidos (a primeira linha da arvore)
         };
 
         // --- Fala ---
@@ -83,6 +84,14 @@ namespace cafdj
         /** A pasta escolhida na arvore. */
         juce::File folder()                     { ensureScanned(); return rows.empty() ? root : rows[(size_t) folderPos].dir; }
 
+        // --- Pedidos (como a Sidelist do VirtualDJ): faixas guardadas para tocar mais tarde ---
+        /** Shift+P: a faixa escolhida vai para Pedidos ("Musica pedida."). O arquivo nao muda de lugar. */
+        juce::String addRequest (const juce::File&);
+        /** Delete em Pedidos: tira a faixa escolhida da lista (o arquivo continua no computador). */
+        juce::String removeSelectedRequest();
+        bool showingRequests();
+        int requestCount()                      { ensureScanned(); return requests.size(); }
+
         /** Chamado quando algo muda (a janela F5 acompanha o BROWSE). */
         std::function<void()> onChanged;
 
@@ -108,6 +117,8 @@ namespace cafdj
         juce::StringArray openFolders;
         juce::Array<juce::File> trackList;
         juce::File tracksOf;            // pasta das faixas mostradas
+        bool tracksAreRequests = false;
+        juce::StringArray requests;     // Pedidos (caminhos completos)
         int folderPos = 0, trackPos = 0;
         int lastSpokenLevel = -1;
         Pane currentPane = folders;
@@ -154,6 +165,7 @@ namespace cafdj
             void paintListBoxItem (int row, juce::Graphics&, int width, int height, bool selected) override;
             void selectedRowsChanged (int row) override;
             void returnKeyPressed (int) override;
+            void deleteKeyPressed (int) override;
             void listBoxItemDoubleClicked (int, const juce::MouseEvent&) override  { returnKeyPressed (0); }
             bool keyPressed (const juce::KeyPress&) override;
             void focusGained (FocusChangeType) override;

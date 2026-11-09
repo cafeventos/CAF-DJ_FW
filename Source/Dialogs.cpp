@@ -730,8 +730,18 @@ ConfigPanel::LibraryPage::LibraryPage()
     infoLabel.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (infoLabel);
 
+    clearRequestsBox.setButtonText (tr (Txt::ClearRequestsBox));
+    clearRequestsBox.setHelpText (tr (Txt::ClearRequestsHint));
+    clearRequestsBox.setColour (juce::ToggleButton::textColourId, juce::Colours::black);
+    clearRequestsBox.setColour (juce::ToggleButton::tickColourId, juce::Colours::black);
+    clearRequestsBox.setColour (juce::ToggleButton::tickDisabledColourId, juce::Colours::black);
+    clearRequestsBox.setToggleState (Settings::clearRequestsOnClose(), juce::dontSendNotification);
+    clearRequestsBox.onClick = [this] { Settings::setClearRequestsOnClose (clearRequestsBox.getToggleState()); };
+    addAndMakeVisible (clearRequestsBox);
+
     folderBox.setExplicitFocusOrder (1);
     browseButton.setExplicitFocusOrder (2);
+    clearRequestsBox.setExplicitFocusOrder (3);
 
     refresh();
 
@@ -899,6 +909,8 @@ void ConfigPanel::LibraryPage::resized()
     r.removeFromTop (12);
     browseButton.setBounds (r.removeFromTop (40).withWidth (260));
     r.removeFromTop (16);
+    clearRequestsBox.setBounds (r.removeFromTop (32));
+    r.removeFromTop (12);
     infoLabel.setBounds (r.removeFromTop (60));
 }
 
