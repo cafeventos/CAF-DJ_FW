@@ -638,6 +638,10 @@ Versão de teste 0.73-teste7:
   festa com a lista vazia, marque no Config, seção Biblioteca, "Esvaziar a
   lista Pedidos ao fechar o CAF-DJ".
 - Arquivo apagado ou movido no Explorer some dos Pedidos sozinho.
+- Auto-CAF: abrir uma lista agora troca a lista atual pela aberta. Para
+  juntar as duas, como antes, marque no Config, seção Opções do Auto-CAF,
+  "Mesclar playlists". Com o Auto-CAF tocando, só dá para abrir outra lista
+  com essa caixa marcada (a lista que está tocando não é trocada no meio).
 
 Versão de teste 0.73-teste6:
 - Microfone da controladora. A DDJ-FLX4 manda o microfone pelo USB e não o

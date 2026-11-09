@@ -197,6 +197,8 @@ juce::StringArray libraryRequests()         { return juce::StringArray::fromLine
 void setLibraryRequests (const juce::StringArray& list) { file()->setValue ("libraryRequests", list.joinIntoString ("\n")); file()->saveIfNeeded(); }
 bool clearRequestsOnClose()                 { return file()->getBoolValue ("clearRequestsOnClose", false); }
 void setClearRequestsOnClose (bool on)      { file()->setValue ("clearRequestsOnClose", on); file()->saveIfNeeded(); }
+bool autoCafMergeLists()                    { return file()->getBoolValue ("autoCafMergeLists", false); }
+void setAutoCafMergeLists (bool on)         { file()->setValue ("autoCafMergeLists", on); file()->saveIfNeeded(); }
 bool speakFolderCount()                     { return file()->getBoolValue ("speakFolderCount", true); }
 void setSpeakFolderCount (bool on)          { file()->setValue ("speakFolderCount", on); file()->saveIfNeeded(); }
 bool speakKeyOnLoad()                       { return file()->getBoolValue ("speakKeyOnLoad", true); }

@@ -201,7 +201,7 @@ namespace cafdj
         private:
             juce::Label infoLabel;
             CafNumberField fadeField { tr (Txt::FadeInterval), 0, 60, tr (Txt::Segundo), tr (Txt::Segundos) };
-            CafCheckBox shuffleBox, repeatBox, folderBox, cueBox;
+            CafCheckBox shuffleBox, repeatBox, folderBox, cueBox, mergeBox;
         };
 
         /** Secao Gravacao: pasta das gravacoes e esperar o Play para comecar. */

@@ -64,6 +64,8 @@ namespace cafdj
         void setAutoCafCueStops (bool);
         /** Config, secao Avancado: o botao Criar do Auto-CAF ja da o Play na lista. */
         bool autoCafPlayOnCreate();         void setAutoCafPlayOnCreate (bool);
+        /** Abrir uma lista: junta com a que ja esta (marcado) ou troca por ela (padrao). */
+        bool autoCafMergeLists();           void setAutoCafMergeLists (bool);
         /** Auto-CAF: salvar a lista ao criar, e o nome do arquivo. */
         bool autoCafSaveList();             void setAutoCafSaveList (bool);
         juce::String autoCafListName();     void setAutoCafListName (const juce::String&);

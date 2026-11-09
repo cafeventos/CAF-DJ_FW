@@ -1312,12 +1312,18 @@ ConfigPanel::AutoCafPage::AutoCafPage()
     folderBox.onClick = [this] { Settings::setAutoCafRememberFolder (folderBox.getToggleState()); };
     addAndMakeVisible (folderBox);
 
+    mergeBox.setButtonText (tr (Txt::MergeListsBox));
+    mergeBox.setHelpText (tr (Txt::MergeListsHint));
+    mergeBox.setToggleState (Settings::autoCafMergeLists(), juce::dontSendNotification);
+    mergeBox.onClick = [this] { Settings::setAutoCafMergeLists (mergeBox.getToggleState()); };
+    addAndMakeVisible (mergeBox);
 
     fadeField.setExplicitFocusOrder (1);
     shuffleBox.setExplicitFocusOrder (2);
     repeatBox.setExplicitFocusOrder (3);
     cueBox.setExplicitFocusOrder (4);
     folderBox.setExplicitFocusOrder (5);
+    mergeBox.setExplicitFocusOrder (6);
 }
 
 void ConfigPanel::AutoCafPage::paint (juce::Graphics& g)
@@ -1335,7 +1341,7 @@ void ConfigPanel::AutoCafPage::resized()
     fadeField.setBounds (r.removeFromTop (38).withWidth (220));
     r.removeFromTop (12);
 
-    for (auto* c : { &shuffleBox, &repeatBox, &cueBox, &folderBox })
+    for (auto* c : { &shuffleBox, &repeatBox, &cueBox, &folderBox, &mergeBox })
     {
         c->setBounds (r.removeFromTop (34));
         r.removeFromTop (4);

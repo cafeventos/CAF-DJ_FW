@@ -385,10 +385,31 @@ void AutoCafPanel::openList()
             return;
         }
 
-        safe->ac.playlist.addArray (tracks);
-        safe->ac.listChanged();
-        safe->updateUi();
-        announce (tr (Txt::ListOpened, fc.getResult().getFileNameWithoutExtension(), tracks.size(), safe->ac.playlist.size()));
+        const auto name = fc.getResult().getFileNameWithoutExtension();
+
+        // Mesclar (Config, Opcoes do Auto-CAF) junta com a lista que ja esta; senao, a lista aberta
+        // substitui a anterior. Tocando, nao da para trocar a lista debaixo dele.
+        if (Settings::autoCafMergeLists() || safe->ac.playlist.isEmpty())
+        {
+            safe->ac.playlist.addArray (tracks);
+            safe->ac.listChanged();
+            safe->updateUi();
+            announce (tr (Txt::ListOpened, name, tracks.size(), safe->ac.playlist.size()));
+        }
+        else if (safe->ac.isRunning())
+        {
+            announce (tr (Txt::StopToReplaceList));
+            return;
+        }
+        else
+        {
+            safe->ac.playlist = tracks;
+            safe->ac.forgetPosition();
+            safe->ac.listChanged();
+            safe->updateUi();
+            announce (tr (Txt::ListReplaced, name, tracks.size()));
+        }
+
         safe->mainButton.grabKeyboardFocus();
     });
 }

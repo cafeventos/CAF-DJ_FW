@@ -1027,6 +1027,12 @@ OpenListTitle = "Auto-CAF: scegli la lista"
 ; @1 = nome da lista, @2 = quantas entraram, @3 = total
 ; original: Lista @1: @2 faixas. Total: @3.
 ListOpened = "Lista @1: @2 tracce. Totale: @3."
+; Abrir lista, com Mesclar playlists desmarcado; @1 = nome, @2 = quantas faixas
+; original: Lista @1 aberta no lugar da anterior: @2 faixas.
+ListReplaced = "Lista @1 aperta al posto della precedente: @2 brani."
+; Abrir lista com o Auto-CAF tocando e Mesclar desmarcado
+; original: Pare o Auto-CAF para trocar a lista, ou marque Mesclar playlists no Config, Opções do Auto-CAF.
+StopToReplaceList = "Ferma Auto-CAF per cambiare la lista, o seleziona Unisci playlist in Config, Opzioni di Auto-CAF."
 ; @1 = nome da lista
 ; original: Nenhuma faixa da lista @1 foi encontrada
 ListNoTracks = "Nessuna traccia della lista @1 è stata trovata"
@@ -1677,6 +1683,12 @@ NvdaButton = "Volume di NVDA"
 ; dica do botão Volume do NVDA
 ; original: Diz se o NVDA abaixa o som do CAF-DJ enquanto fala, e como mudar
 NvdaButtonHint = "Dice se NVDA abbassa il suono di CAF-DJ mentre parla, e come cambiarlo"
+; caixa do Config, seção Opções do Auto-CAF
+; original: Mesclar playlists (a lista aberta entra junto com a que já está)
+MergeListsBox = "Unisci playlist (la lista aperta si aggiunge a quella attuale)"
+; dica da caixa Mesclar playlists
+; original: Desmarcada, abrir uma lista troca a lista atual por ela
+MergeListsHint = "Se non selezionata, aprire una lista sostituisce quella attuale"
 ; caixa do Config, seção Biblioteca
 ; original: Esvaziar a lista Pedidos ao fechar o CAF-DJ
 ClearRequestsBox = "Svuota la lista Richieste alla chiusura di CAF-DJ"
