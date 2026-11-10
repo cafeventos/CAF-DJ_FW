@@ -1419,6 +1419,40 @@ void DeckPanel::backspin()
         onUserStop();
 }
 
+void DeckPanel::brake()
+{
+    if (! engine.isPlaying() || engine.isBraking())
+        return;
+
+    // Sem aviso falado, como o backspin: o som da freada ja diz tudo. O deck para quando ela acaba.
+    userStopped = true;
+    engine.brake();
+
+    if (onUserStop)
+        onUserStop();
+}
+
+void DeckPanel::filterFade()
+{
+    auto& fx = engine.getEffects();
+
+    if (fx.isFilterFading())
+    {
+        fx.cancelFilterFade();
+        announce (tr (Txt::FilterFadeCancelled, letter));
+        return;
+    }
+
+    if (! engine.isPlaying())
+    {
+        announce (tr (Txt::DeckIdle, letter));
+        return;
+    }
+
+    fx.startFilterFade();
+    announce (tr (Txt::FilterFadeOn, letter));
+}
+
 void DeckPanel::updateEffectButtons()
 {
     for (int i = 0; i < DeckEffects::numEffects; ++i)
@@ -1718,6 +1752,32 @@ void DeckPanel::refresh (bool updateText)
         return;
 
     updateTempoGlide();
+
+    // O eco no ritmo: a duracao da batida acompanha o BPM e o andamento.
+    {
+        const double bpm = engine.currentBpm();
+        engine.getEffects().setBeatSeconds (bpm > 20.0 ? 60.0 / bpm : 0.0);
+    }
+
+    // A freada acabou: o deck para de verdade.
+    if (engine.finishBrakeIfDone())
+        updatePlayButton();
+
+    // Fade com filtro: chegou ao silencio, o deck para; se o DJ pausou antes, cancela.
+    if (engine.getEffects().filterFadeFinished())
+    {
+        userStopped = true;
+        engine.stop();
+        engine.getEffects().cancelFilterFade();
+        updatePlayButton();
+
+        if (onUserStop)
+            onUserStop();
+    }
+    else if (engine.getEffects().isFilterFading() && ! engine.isPlaying())
+    {
+        engine.getEffects().cancelFilterFade();
+    }
 
     if (engine.getEffects().loopOutFinished())
         finishLoopOut();

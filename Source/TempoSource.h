@@ -37,12 +37,22 @@ namespace cafdj
 
         bool isStretching() const               { return keyLock_.load() || semitones_.load() != 0; }
 
+        /** Freada (como desligar o motor do toca-discos): a velocidade cai ate parar em "seconds",
+            o tom caindo junto, e o som some no fim. */
+        void startBrake (double seconds)        { brakeSeconds.store (juce::jmax (0.1, seconds)); brakeRequested.store (true); }
+        bool isBraking() const                  { return braking.load() || brakeRequested.load(); }
+        /** A freada chegou ao fim (o deck ja pode parar de verdade). */
+        bool brakeFinished() const              { return brakeDone.load(); }
+        /** Depois de parar o deck: volta a velocidade normal para o proximo Play. */
+        void resetBrake()                       { brakeCancel.store (true); braking.store (false); brakeDone.store (false); }
+
         void prepareToPlay (int samplesPerBlockExpected, double sampleRate) override;
         void releaseResources() override;
         void getNextAudioBlock (const juce::AudioSourceChannelInfo&) override;
 
     private:
-        void stretchBlock (const juce::AudioSourceChannelInfo&);
+        void stretchBlock (const juce::AudioSourceChannelInfo&, bool keepSettings = false);
+        void brakeBlock (const juce::AudioSourceChannelInfo&, double brake);
 
         juce::AudioSource* input;
         juce::ResamplingAudioSource resampler;
@@ -52,6 +62,13 @@ namespace cafdj
         std::atomic<bool> keyLock_ { false }, flushRequested { false };
         std::atomic<int> semitones_ { 0 };
         std::atomic<double> latency { 0.0 };
+        std::atomic<double> brakeSeconds { 1.2 };
+        std::atomic<bool> brakeRequested { false }, brakeCancel { false }, braking { false }, brakeDone { false };
+        double brakeMul = 1.0;      // so a thread de audio
+        float lastBrakeGain = 1.0f;
+
+        /** Velocidade da freada neste bloco (1 = normal) e o volume do fim dela. */
+        double advanceBrake (int n, float& gainFrom, float& gainTo);
 
         double rate = 44100.0, appliedTempo = -1.0, appliedPitch = -1.0;
         bool wasStretching = false;

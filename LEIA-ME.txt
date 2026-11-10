@@ -631,6 +631,23 @@ Versão de teste 0.73-teste8:
   Para usar, marque a caixa no Config, seção Áudio, a cada vez. (Com a
   caixa guardada marcada, o CAF-DJ aberto sem a controladora chegou a abrir
   o microfone do notebook, com microfonia.)
+- Efeitos de pista, inspirados nos pads da comunidade do VirtualDJ:
+  - Eco no ritmo: com o BPM da faixa conhecido, o eco cai em frações da
+    batida (1/8, 1/4, 1/2, 3/4, 1 e 2 batidas; começa em 3/4). Os botões
+    BEAT da controladora trocam a fração. Sem BPM, continua em milissegundos.
+  - Freada com eco (modo Efeitos, Ctrl ou Alt + 8): a faixa desacelera como
+    um toca-discos desligado, em pouco mais de 1 segundo, e o eco continua
+    soando depois. O deck para no fim.
+  - Backspin com rastro de eco: o Ctrl+E e o Ctrl+I agora também deixam um
+    eco soando depois do giro.
+  - Fade com filtro (modo Efeitos, Ctrl ou Alt + 9): o filtro de agudos sobe
+    sozinho por 8 batidas e o som some; o deck para no fim. Apertar de novo
+    cancela.
+  - Freada e Fade com filtro também aparecem no Mappers, para pads da
+    controladora.
+- Biblioteca: Shift+Enter fecha a pasta (de dentro de uma subpasta, fecha a
+  de cima e o cursor vai para ela). Duas vezes rápido: fecha todas e volta
+  para a pasta padrão.
 
 Versão de teste 0.73-teste7:
 - Lista Pedidos (como a Sidelist do VirtualDJ): na Biblioteca, com a faixa

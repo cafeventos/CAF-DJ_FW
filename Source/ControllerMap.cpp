@@ -29,6 +29,8 @@ namespace
             button ("cueplay" + s,    tr (Txt::MapCueplay, L (d)),          Act::cuePlay, d);
             button ("start" + s,      tr (Txt::MapStart, L (d)),     Act::toStart, d);
             button ("backspin" + s,   tr (Txt::MapBackspin, L (d)),                Act::backspin, d);
+            button ("brake" + s,      tr (Txt::MapBrake, L (d)),                   Act::brake, d);
+            button ("filterfade" + s, tr (Txt::MapFilterFade, L (d)),              Act::filterFade, d);
             button ("load" + s,       tr (Txt::MapLoad, L (d)),      Act::load, d);
             button ("pfl" + s,        tr (Txt::MapPfl, L (d)),    Act::pfl, d);
 

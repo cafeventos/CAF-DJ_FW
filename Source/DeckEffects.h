@@ -43,8 +43,22 @@ namespace cafdj
         void setDepth (Effect e, float d)       { depth[e].store (juce::jlimit (0.0f, 1.0f, d)); }
         float getDepth (Effect e) const         { return depth[e].load(); }
 
-        /** Tempo do Eco: 125, 250, 375, 500, 750 ou 1000 ms (BEAT esquerda e direita). */
+        /** Tempo do Eco (BEAT esquerda e direita). Com o BPM conhecido, em batidas: 1/8, 1/4, 1/2, 3/4,
+            1 ou 2 (o eco acompanha a musica); sem BPM, 125 a 1000 ms. */
         juce::String nudgeEchoTime (int direction);
+        /** Duracao de uma batida agora (60 / BPM tocando), ou 0 sem BPM. A janela atualiza sempre. */
+        void setBeatSeconds (double s)          { beatSeconds.store (s > 0.2 && s < 2.0 ? s : 0.0); }
+
+        // --- Rastro de eco (backspin e freada): o eco pega o som do giro e continua depois dele ---
+        void startTail()                        { tailSend.store (true); }
+        void endTail()                          { tailSend.store (false); tailBoostRequested.store (true); }
+
+        // --- Fade com filtro: o filtro de agudos sobe sozinho em 8 batidas e o som some ---
+        void startFilterFade()                  { fadeRequested.store (true); }
+        void cancelFilterFade()                 { fadeRequested.store (false); fadeActive.store (false); fadeDone.store (false); fadeCancel.store (true); }
+        bool isFilterFading() const             { return fadeActive.load() || fadeRequested.load(); }
+        bool filterFadeFinished() const         { return fadeDone.load(); }
+        static constexpr double filterFadeBeats = 8.0;
 
         // --- Equalizador ---
         /** Muda o EQ um passo para baixo (-1) ou para cima (+1); devolve o texto do novo valor. */
@@ -94,6 +108,17 @@ namespace cafdj
         std::atomic<bool> enabled[numEffects] {};
         std::atomic<float> depth[numEffects] { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
         std::atomic<int> echoMs { 375 };
+        std::atomic<double> beatSeconds { 0.0 };
+        std::atomic<int> echoBeatIndex { 3 };          // 3/4 de batida
+        static constexpr int numEchoBeats = 6;
+        static const double echoBeats[numEchoBeats];
+        std::atomic<bool> tailSend { false }, tailBoostRequested { false };
+        int tailBoostLeft = 0;                          // amostras com realimentacao maior (rastro longo)
+        std::atomic<bool> fadeRequested { false }, fadeCancel { false }, fadeActive { false }, fadeDone { false };
+        double fadeProgress = 0.0;
+        float fadeGain = 1.0f;
+        juce::IIRFilter fadeFilter[2];
+        void processFilterFade (juce::AudioBuffer<float>&, int start, int n, int channels);
         static constexpr int numEchoSteps = 6;
         static const int echoSteps[numEchoSteps];
 

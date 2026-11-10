@@ -1512,6 +1512,8 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             case Act::cuePlay:      if (act.cuePlay) act.cuePlay (d); break;
             case Act::toStart:      if (act.toStart) act.toStart (d); break;
             case Act::backspin:     if (act.backspin) act.backspin (d); break;
+            case Act::brake:        if (act.brake) act.brake (d); break;
+            case Act::filterFade:   if (act.filterFade) act.filterFade (d); break;
             case Act::keyLock:      if (act.keyLock) act.keyLock (d); break;
             case Act::vinylMode:
                 // Botao Scratch da Numark: liga e desliga o vinyl mode (vale para os dois decks).

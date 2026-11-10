@@ -638,6 +638,41 @@ public:
             deck.loadFromLibrary (writeTone ("silencio.wav", 10.0, 1.37));
             expect (std::abs (engine.getPosition() - 1.37) < 0.05, "agulha em " + juce::String (engine.getPosition(), 3));
 
+            beginTest ("Freada: a faixa desacelera, some e o deck para; o proximo Play toca normal");
+            {
+                deck.loadFromLibrary (writeTone ("freada.wav", 8.0));
+                deck.togglePlay();
+                pull (engine, 0.5);
+                const double before = engine.getPosition();
+                deck.brake();
+                expect (engine.isBraking());
+                pull (engine, 0.6);
+                const double during = engine.getPosition() - before;
+                expect (during > 0.1 && during < 0.55, "desacelerando: andou " + juce::String (during, 2) + " s em 0,6 s");
+                pull (engine, 1.0);
+                deck.refresh (false);
+                expect (! engine.isPlaying() && ! engine.isBraking(), "parou depois da freada");
+                const double stoppedAt = engine.getPosition();
+                deck.togglePlay();
+                pull (engine, 0.5);
+                expect (engine.isPlaying() && std::abs (engine.getPosition() - stoppedAt - 0.5) < 0.1,
+                        "Play depois da freada, velocidade normal: " + juce::String (engine.getPosition() - stoppedAt, 2));
+                deck.togglePlay();
+            }
+
+            beginTest ("Fade com filtro: 8 batidas e o deck para");
+            {
+                deck.togglePlay();
+                pull (engine, 0.2);
+                engine.getEffects().setBeatSeconds (0.25);       // 240 BPM: 8 batidas = 2 s
+                deck.filterFade();
+                expect (engine.getEffects().isFilterFading());
+                pull (engine, 2.3);
+                expect (engine.getEffects().filterFadeFinished(), "chegou ao fim");
+                deck.refresh (false);
+                expect (! engine.isPlaying() && ! engine.getEffects().isFilterFading(), "deck parou e o fade saiu");
+            }
+
             beginTest ("Faixa terminou: Play e Cue tocam de novo");
             Settings::setStartAtSound (false);
             for (bool lock : { false, true })
@@ -1553,6 +1588,26 @@ public:
                 later.setFolderIndex (0);
                 expectEquals (later.trackCount(), 0, "arquivo apagado no Explorer some dos Pedidos");
                 Settings::setLibraryRequests (savedRequests);
+
+                // Shift+Enter: fecha a pasta (de dentro de uma subpasta, fecha a de cima); duas vezes, todas.
+                LibraryBrowser tree;
+                tree.goToPane (LibraryBrowser::folders);
+                tree.closeAll();
+                for (int k = 0; k < tree.folderCount(); ++k)
+                    if (tree.folderRow (k).dir == electronic)
+                        tree.setFolderIndex (k);
+                expect (tree.folder() == electronic);
+                tree.enter();
+                tree.move (1);
+                expect (tree.folder() == c);
+                expectEquals (tree.closeFolder(), juce::String ("Electronic, fechada"));
+                expect (tree.folder() == electronic, "o cursor foi para a pasta de cima");
+                expectEquals (tree.folderCount(), 4);
+                tree.enter();
+                tree.move (2);
+                expect (tree.closeAll().startsWith ("Todas as pastas fechadas."));
+                expectEquals (tree.folderCount(), 4);
+                expectEquals (tree.folderIndex(), 1, "na pasta padrao");
             }
 
             beginTest ("Biblioteca na janela principal: um so Tab, entre a Ajuda e o Config; teclas sobem");
@@ -4431,3 +4486,95 @@ public:
 };
 
 static MicTests micTests;
+
+//==============================================================================
+// Eco no ritmo da musica e rastro de eco (backspin e freada)
+//==============================================================================
+class BeatEchoTests : public juce::UnitTest
+{
+public:
+    BeatEchoTests() : juce::UnitTest ("Eco no ritmo e rastro", "CAF-DJ") {}
+
+    struct Click : juce::AudioSource
+    {
+        int pos = 0;
+        bool once = true;
+        void prepareToPlay (int, double) override {}
+        void releaseResources() override {}
+        void getNextAudioBlock (const juce::AudioSourceChannelInfo& info) override
+        {
+            info.clearActiveBufferRegion();
+            for (int i = 0; i < info.numSamples; ++i, ++pos)
+                if (pos == 1000 && once)
+                    for (int ch = 0; ch < info.buffer->getNumChannels(); ++ch)
+                        info.buffer->setSample (ch, info.startSample + i, 1.0f);
+        }
+    };
+
+    // Onde (em segundos depois do clique) aparece o primeiro eco.
+    static double firstEcho (DeckEffects& fx, Click& src)
+    {
+        juce::AudioBuffer<float> all (2, 2 * 44100);
+        for (int pos = 0; pos + 512 <= all.getNumSamples(); pos += 512)
+        {
+            juce::AudioSourceChannelInfo info (&all, pos, 512);
+            fx.getNextAudioBlock (info);
+        }
+        for (int i = 1200; i < all.getNumSamples(); ++i)
+            if (std::abs (all.getSample (0, i)) > 0.05f)
+                return (i - 1000) / 44100.0;
+        return -1.0;
+    }
+
+    void runTest() override
+    {
+        beginTest ("Com BPM, o eco cai em fracoes da batida");
+        {
+            Click src;
+            DeckEffects fx (src);
+            fx.prepareToPlay (512, 44100.0);
+            fx.setBeatSeconds (0.5);                // 120 BPM
+            fx.setOn (DeckEffects::echo, true);
+            auto t = firstEcho (fx, src);
+            expect (std::abs (t - 0.375) < 0.01, "3/4 de batida: " + juce::String (t, 3));
+            expectEquals (fx.nudgeEchoTime (-1), juce::String ("Eco: 1/2 de batida."));
+            expectEquals (fx.nudgeEchoTime (+2), juce::String ("Eco: 1 batida."));
+            expectEquals (fx.nudgeEchoTime (+5), juce::String ("Eco: 2 batidas."), "para no maximo");
+            fx.releaseResources();
+
+            Click src2;
+            DeckEffects fx2 (src2);
+            fx2.prepareToPlay (512, 44100.0);
+            fx2.setBeatSeconds (0.5);
+            fx2.nudgeEchoTime (-1);                 // 1/2 batida
+            fx2.setOn (DeckEffects::echo, true);
+            t = firstEcho (fx2, src2);
+            expect (std::abs (t - 0.25) < 0.01, "1/2 batida: " + juce::String (t, 3));
+            fx2.releaseResources();
+        }
+
+        beginTest ("Sem BPM, o eco volta para milissegundos");
+        {
+            Click src;
+            DeckEffects fx (src);
+            fx.prepareToPlay (512, 44100.0);
+            expect (fx.nudgeEchoTime (+1).contains ("500"));
+            fx.releaseResources();
+        }
+
+        beginTest ("Rastro: com o eco desligado, a freada ainda ecoa");
+        {
+            Click src;
+            DeckEffects fx (src);
+            fx.prepareToPlay (512, 44100.0);
+            fx.setBeatSeconds (0.5);
+            fx.startTail();
+            const auto t = firstEcho (fx, src);
+            expect (std::abs (t - 0.375) < 0.01, "ecoou: " + juce::String (t, 3));
+            fx.endTail();
+            fx.releaseResources();
+        }
+    }
+};
+
+static BeatEchoTests beatEchoTests;

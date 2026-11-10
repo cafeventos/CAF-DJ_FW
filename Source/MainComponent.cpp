@@ -1188,6 +1188,8 @@ bool MainComponent::handleModeKey (int key, const juce::ModifierKeys& mods)
         case C::eqReset:     deck.resetEq();                break;
         case C::effect:      deck.toggleEffect ((DeckEffects::Effect) cmd.param); break;
         case C::effectsOff:  deck.effectsOff();             break;
+        case C::brake:       deck.brake();                  break;
+        case C::filterFade:  deck.filterFade();             break;
         case C::samplerPitchReset: announce (sampler.resetPitch()); break;
         case C::samplerGroupVolume: announce (sampler.nudgeGroupVolume (cmd.param, (int) cmd.amount)); break;
         case C::samplerOutput:
@@ -1679,6 +1681,8 @@ void MainComponent::setupController()
     a.togglePlay = [deck] (int d) { deck (d).togglePlay(); };
     a.cue        = [deck] (int d) { deck (d).cue(); };
     a.backspin   = [deck] (int d) { deck (d).backspin(); };
+    a.brake      = [deck] (int d) { deck (d).brake(); };
+    a.filterFade = [deck] (int d) { deck (d).filterFade(); };
     a.toStart    = [deck] (int d) { deck (d).jumpToStart(); };
     a.load       = [this] (int d) { loadFromLibrary (d); };
     a.unload     = [deck] (int d) { deck (d).unload(); };

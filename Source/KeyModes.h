@@ -142,7 +142,8 @@ namespace cafdj
                 recordStart, recordStop, recordTime,
                 downbeatShift, downbeatHere, gridPosition, reanalyse,
                 keyShift, keyLock, keyReset, keySpeak,    // Modo Tom (keyReset: o deck e o que esta tocando)
-                micReverb, micEcho, micVolume, micPitch, micEffectsOff, micMute     // Modo Microfone
+                micReverb, micEcho, micVolume, micPitch, micEffectsOff, micMute,    // Modo Microfone
+                brake, filterFade                                                   // Modo Efeitos, 8 e 9
             };
 
             Kind kind = none;
@@ -393,7 +394,10 @@ namespace cafdj
                     if (digit <= 7)
                         return make (Command::effect, fxForDigit[digit]);
 
-                    return make (Command::swallow);
+                    if (digit == 8)
+                        return make (Command::brake);       // freada com rastro de eco
+
+                    return make (Command::filterFade);      // 9: fade com filtro em 8 batidas
                 }
 
                 case volume:

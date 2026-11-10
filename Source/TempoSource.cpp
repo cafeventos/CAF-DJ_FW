@@ -34,8 +34,58 @@ void TempoSource::releaseResources()
     resampler.releaseResources();
 }
 
+double TempoSource::advanceBrake (int n, float& gainFrom, float& gainTo)
+{
+    if (brakeCancel.exchange (false))
+    {
+        brakeMul = 1.0;
+        lastBrakeGain = 1.0f;
+    }
+
+    if (brakeRequested.exchange (false))
+    {
+        brakeMul = 1.0;
+        lastBrakeGain = 1.0f;
+        brakeDone.store (false);
+        braking.store (true);
+    }
+
+    gainFrom = gainTo = 1.0f;
+
+    if (! braking.load())
+        return 1.0;
+
+    // A velocidade cai em linha reta; no ultimo terco o som tambem some (ninguem ouve o vinil a 2 rpm).
+    brakeMul = juce::jmax (0.0, brakeMul - (double) n / (brakeSeconds.load() * rate));
+    gainFrom = lastBrakeGain;
+    gainTo = (float) juce::jlimit (0.0, 1.0, brakeMul / 0.33);
+    lastBrakeGain = gainTo;
+
+    if (brakeMul <= 0.02)
+        brakeDone.store (true);
+
+    return juce::jmax (0.02, brakeMul);
+}
+
 void TempoSource::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
 {
+    float gainFrom = 1.0f, gainTo = 1.0f;
+    const double brake = advanceBrake (info.numSamples, gainFrom, gainTo);
+
+    if (brakeDone.load())
+    {
+        info.clearActiveBufferRegion();     // a freada acabou: silencio ate o deck parar
+        return;
+    }
+
+    if (brake < 1.0)
+    {
+        // Freando: sempre como um toca-discos (a trava de tom nao vale numa freada).
+        brakeBlock (info, brake);
+        info.buffer->applyGainRamp (info.startSample, info.numSamples, gainFrom, gainTo);
+        return;
+    }
+
     const bool stretching = isStretching();
 
     if (! stretching)
@@ -62,19 +112,44 @@ void TempoSource::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
     stretchBlock (info);
 }
 
-void TempoSource::stretchBlock (const juce::AudioSourceChannelInfo& info)
+void TempoSource::brakeBlock (const juce::AudioSourceChannelInfo& info, double brake)
+{
+    if (! isStretching())
+    {
+        resampler.setResamplingRatio (juce::jmax (0.02, ratio_.load() * brake));
+        resampler.getNextAudioBlock (info);
+        return;
+    }
+
+    // Com trava ou tom mudado: o SoundTouch muda velocidade e tom juntos (ate 1/4 da velocidade;
+    // dali para baixo o volume ja esta sumindo).
+    const double tempo = juce::jlimit (0.25, 4.0, ratio_.load() * brake);
+    const double pitch = std::pow (2.0, semitones_.load() / 12.0) * tempo;
+
+    if (tempo != appliedTempo)  { st->setTempo (tempo); appliedTempo = tempo; }
+    if (pitch != appliedPitch)  { st->setPitch (pitch); appliedPitch = pitch; }
+
+    wasStretching = true;
+    stretchBlock (info, true);
+}
+
+void TempoSource::stretchBlock (const juce::AudioSourceChannelInfo& info, bool keepSettings)
 {
     if (flushRequested.exchange (false))
         st->clear();
 
     // Com trava: so a velocidade muda (o tom fica). Sem trava, mas com o tom mudado: a velocidade
     // muda o tom tambem (como um toca-discos), mais os semitons escolhidos.
-    const double tempo = juce::jlimit (0.25, 4.0, ratio_.load());
-    const double shift = std::pow (2.0, semitones_.load() / 12.0);
-    const double pitch = keyLock_.load() ? shift : shift * tempo;
+    const double tempo = keepSettings ? appliedTempo : juce::jlimit (0.25, 4.0, ratio_.load());
 
-    if (tempo != appliedTempo)  { st->setTempo (tempo); appliedTempo = tempo; }
-    if (pitch != appliedPitch)  { st->setPitch (pitch); appliedPitch = pitch; }
+    if (! keepSettings)
+    {
+        const double shift = std::pow (2.0, semitones_.load() / 12.0);
+        const double pitch = keyLock_.load() ? shift : shift * tempo;
+
+        if (tempo != appliedTempo)  { st->setTempo (tempo); appliedTempo = tempo; }
+        if (pitch != appliedPitch)  { st->setPitch (pitch); appliedPitch = pitch; }
+    }
 
     const int n = info.numSamples;
 

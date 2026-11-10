@@ -153,10 +153,38 @@ void DeckEngine::backspin()
     setPosition (getPosition() - distance);
 }
 
+void DeckEngine::brake()
+{
+    if (! isPlaying() || effects.isBackspinning() || tempoStage.isBraking())
+        return;
+
+    endScrub();
+    loop.cancel();
+    effects.startTail();                    // o eco acompanha a freada e continua depois
+    tempoStage.startBrake (brakeSeconds);
+}
+
+bool DeckEngine::finishBrakeIfDone()
+{
+    if (! tempoStage.brakeFinished())
+        return false;
+
+    transport.stop();
+    tempoStage.resetBrake();
+    effects.endTail();
+    return true;
+}
+
 void DeckEngine::stop()
 {
     endScrub();
     transport.stop();
+
+    if (tempoStage.isBraking())
+    {
+        tempoStage.resetBrake();
+        effects.endTail();
+    }
 }
 
 float DeckEngine::getChannelGain() const

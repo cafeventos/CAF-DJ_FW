@@ -650,6 +650,53 @@ juce::String LibraryBrowser::enter()
     return count == 1 ? tr (Txt::LibOpenedOne, name) : tr (Txt::LibOpenedMany, name, count);
 }
 
+juce::String LibraryBrowser::closeFolder()
+{
+    ensureScanned();
+
+    if (currentPane != folders || rows.empty())
+        return describeCurrent();
+
+    // A propria pasta, se estiver aberta; senao, a pasta de cima (e o cursor vai para ela).
+    int target = folderPos;
+
+    if (! (rows[(size_t) target].open && rows[(size_t) target].level > 0))
+    {
+        const int level = rows[(size_t) folderPos].level;
+        target = -1;
+
+        for (int i = folderPos - 1; i >= 0; --i)
+            if (rows[(size_t) i].level < level)
+            {
+                target = i;
+                break;
+            }
+
+        if (target < 0 || rows[(size_t) target].level == 0)
+            return tr (Txt::AlreadyTop, folderText (folderPos, false));
+    }
+
+    const auto name = rows[(size_t) target].dir.getFileName();
+    openFolders.removeString (rows[(size_t) target].dir.getFullPathName());
+    setFolderIndex (target);
+    rebuildRows();
+    remember();
+    changed();
+    return tr (Txt::LibClosed, name);
+}
+
+juce::String LibraryBrowser::closeAll()
+{
+    ensureScanned();
+    openFolders.clear();
+    currentPane = folders;
+    rebuildRows();
+    setFolderIndex (juce::jmin (1, (int) rows.size() - 1));     // a pasta padrao (a linha 0 e Pedidos)
+    remember();
+    changed();
+    return tr (Txt::LibAllClosed, folderText (folderPos, false));
+}
+
 juce::String LibraryBrowser::up()
 {
     ensureScanned();
@@ -856,6 +903,17 @@ void LibraryPanel::PaneList::selectedRowsChanged (int row)
 
 void LibraryPanel::PaneList::returnKeyPressed (int)
 {
+    // Shift+Enter: fecha a pasta; duas vezes rapido (meio segundo), fecha todas.
+    if (juce::ModifierKeys::currentModifiers.isShiftDown() && which == LibraryBrowser::folders)
+    {
+        const auto now = juce::Time::getMillisecondCounterHiRes();
+        const bool twice = now - owner.lastShiftEnterMs < 500.0;
+        owner.lastShiftEnterMs = twice ? 0.0 : now;
+        owner.say (twice ? owner.browser.closeAll() : owner.browser.closeFolder());
+        owner.syncFromBrowser();
+        return;
+    }
+
     owner.say (owner.browser.enter());
     owner.syncFromBrowser();
 }

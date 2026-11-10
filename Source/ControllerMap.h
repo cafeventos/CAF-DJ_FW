@@ -11,7 +11,7 @@ namespace cafdj
     enum class Act
     {
         // Botoes de deck
-        play, cue, cuePlay, toStart, backspin, load, pfl,
+        play, cue, cuePlay, toStart, backspin, load, pfl, brake, filterFade,
         hotCue, hotCueClear, hotCueDeleteMode,
         loopIn, loopOut, reloop, loopHalf, loopDouble, autoLoop,
         effect, eqKill, seekBack, seekForward, bendDown, bendUp,

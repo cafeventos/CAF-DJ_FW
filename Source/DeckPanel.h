@@ -53,6 +53,10 @@ namespace cafdj
         /** Desliga todos os efeitos deste deck (modo Efeitos, tecla 0). */
         void effectsOff();
         void backspin();
+        /** Freada com rastro de eco (modo Efeitos, 8). */
+        void brake();
+        /** Fade com filtro em 8 batidas (modo Efeitos, 9): liga, ou cancela se ja estiver correndo. */
+        void filterFade();
 
         // Usados pela controladora: mudam sem falar e devolvem o texto para falar depois.
         juce::String setTempoFromController (double percent);

@@ -67,9 +67,23 @@ juce::String DeckEffects::nameOf (Band b)
 }
 
 const int DeckEffects::echoSteps[DeckEffects::numEchoSteps] = { 125, 250, 375, 500, 750, 1000 };
+const double DeckEffects::echoBeats[DeckEffects::numEchoBeats] = { 0.125, 0.25, 0.5, 0.75, 1.0, 2.0 };
 
 juce::String DeckEffects::nudgeEchoTime (int direction)
 {
+    // Com o BPM: em batidas (o eco cai no ritmo da musica).
+    if (beatSeconds.load() > 0.0)
+    {
+        const int i = juce::jlimit (0, numEchoBeats - 1, echoBeatIndex.load() + direction);
+        echoBeatIndex.store (i);
+        static const char* fractions[] = { "1/8", "1/4", "1/2", "3/4" };
+
+        if (i < 4)
+            return tr (Txt::EchoBeatFraction, fractions[i]);
+
+        return i == 4 ? tr (Txt::EchoBeatOne) : tr (Txt::EchoBeatsMany, 2);
+    }
+
     int nearest = 0;
 
     for (int i = 1; i < numEchoSteps; ++i)
@@ -184,12 +198,66 @@ juce::String DeckEffects::setFilterKnob (double value)
 double DeckEffects::startBackspin (double tempoRatio)
 {
     backspinRequested.store (true);
+    startTail();        // o eco pega o vinil voltando e continua depois (como no VirtualDJ)
 
     // Distancia percorrida para tras: a velocidade cai em linha reta do pico ate zero.
     return spinPeakSpeed * backspinSeconds * 0.5 * juce::jmax (0.1, tempoRatio);
 }
 
 //==============================================================================
+void DeckEffects::processFilterFade (juce::AudioBuffer<float>& buffer, int start, int n, int channels)
+{
+    if (fadeCancel.exchange (false))
+    {
+        fadeActive.store (false);
+        fadeDone.store (false);
+        fadeRequested.store (false);
+    }
+
+    if (fadeRequested.exchange (false))
+    {
+        fadeProgress = 0.0;
+        fadeGain = 1.0f;
+        fadeDone.store (false);
+        fadeActive.store (true);
+
+        for (auto& f : fadeFilter)
+            f.reset();
+    }
+
+    if (! fadeActive.load())
+        return;
+
+    if (fadeDone.load())
+    {
+        for (int ch = 0; ch < channels; ++ch)
+            buffer.clear (ch, start, n);
+        return;
+    }
+
+    // 8 batidas no andamento atual (sem BPM: 4 segundos). O corte sobe de 20 Hz a 6 kHz; nas duas
+    // ultimas batidas o volume tambem desce ate o silencio.
+    const double beat = beatSeconds.load();
+    const double total = (beat > 0.0 ? beat * filterFadeBeats : 4.0) * sampleRate;
+    fadeProgress = juce::jmin (1.0, fadeProgress + (double) n / total);
+
+    const double cutoff = 20.0 * std::pow (6000.0 / 20.0, fadeProgress);
+    const auto coeffs = juce::IIRCoefficients::makeHighPass (sampleRate, cutoff, 1.1);
+
+    for (int ch = 0; ch < channels; ++ch)
+    {
+        fadeFilter[ch].setCoefficients (coeffs);
+        fadeFilter[ch].processSamples (buffer.getWritePointer (ch, start), n);
+    }
+
+    const float target = (float) juce::jlimit (0.0, 1.0, (1.0 - fadeProgress) / 0.25);
+    buffer.applyGainRamp (start, n, fadeGain, target);
+    fadeGain = target;
+
+    if (fadeProgress >= 1.0)
+        fadeDone.store (true);
+}
+
 void DeckEffects::resetState()
 {
     for (int ch = 0; ch < 2; ++ch)
@@ -237,8 +305,8 @@ void DeckEffects::prepareToPlay (int samplesPerBlockExpected, double newSampleRa
         alignHP[ch].set (hp4k);
     }
 
-    // Linha de atraso com espaco para ate 1 segundo; o tempo do Eco muda pelo Beat FX.
-    delayBuffer.setSize (2, (int) (1.05 * sampleRate) + 1);
+    // Linha de atraso com espaco para ate 2,5 segundos (2 batidas a 50 BPM); o tempo do Eco muda pelo Beat FX.
+    delayBuffer.setSize (2, (int) (2.5 * sampleRate) + 1);
     delaySamples = juce::jmax (1, (int) (echoMs.load() / 1000.0 * sampleRate));
     delayBuffer.clear();
     delayWrite = 0;
@@ -402,7 +470,11 @@ void DeckEffects::processBackspin (juce::AudioBuffer<float>& buffer, int start, 
     }
 
     if (spinSample >= spinLength)
+    {
         backspinActive.store (false);
+        tailSend.store (false);             // o giro acabou: o eco so continua soando, sumindo aos poucos
+        tailBoostLeft = (int) (4.0 * sampleRate);
+    }
 }
 
 //==============================================================================
@@ -602,9 +674,12 @@ void DeckEffects::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
         recordHistory (buffer, start, n, channels);
     }
 
-    // Tempo do Eco mudou (Beat FX, BEAT esquerda/direita).
+    // Tempo do Eco mudou (Beat FX, BEAT esquerda/direita), ou o andamento da musica mudou.
     {
-        const int wanted = juce::jlimit (1, delayBuffer.getNumSamples() - 1, (int) (echoMs.load() / 1000.0 * sampleRate));
+        const double beat = beatSeconds.load();
+        const double seconds = beat > 0.0 ? beat * echoBeats[juce::jlimit (0, numEchoBeats - 1, echoBeatIndex.load())]
+                                          : echoMs.load() / 1000.0;
+        const int wanted = juce::jlimit (1, delayBuffer.getNumSamples() - 1, (int) (seconds * sampleRate));
 
         if (wanted != delaySamples)
         {
@@ -612,7 +687,11 @@ void DeckEffects::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
             delayWrite = delayWrite % delaySamples;
         }
     }
-    echoSend.setTargetValue (isOn (echo) ? 1.0f : 0.0f);
+    echoSend.setTargetValue (isOn (echo) || tailSend.load() ? 1.0f : 0.0f);
+
+    if (tailBoostRequested.exchange (false))
+        tailBoostLeft = (int) (4.0 * sampleRate);   // depois da freada/backspin: o rastro dura mais
+
     reverbSend.setTargetValue (isOn (reverb) ? 1.0f : 0.0f);
 
     // --- Knob de filtro da controladora (passa-baixa ou passa-alta que varre) ---
@@ -668,12 +747,15 @@ void DeckEffects::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
                 auto* out = buffer.getWritePointer (ch, start);
                 auto* line = delayBuffer.getWritePointer (ch);
                 const float delayed = line[w];
-                line[w] = out[i] * send + delayed * echoFeedback;
+                line[w] = out[i] * send + delayed * (tailSend.load (std::memory_order_relaxed) || tailBoostLeft > 0 ? 0.62f : echoFeedback);
                 out[i] += delayed * echoLevel * depth[echo].load (std::memory_order_relaxed);
             }
 
             if (++w >= delaySamples)
                 w = 0;
+
+            if (tailBoostLeft > 0)
+                --tailBoostLeft;
         }
 
         delayWrite = w;
@@ -697,5 +779,6 @@ void DeckEffects::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
 
     // --- Loop Out (por ultimo: o fade leva junto o eco e o reverb) ---
     processLoopOut (buffer, start, n, channels);
+    processFilterFade (buffer, start, n, channels);
 }
 }

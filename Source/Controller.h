@@ -10,7 +10,7 @@ namespace cafdj
         As que devolvem texto devolvem o que deve ser falado quando o controle parar de se mexer. */
     struct ControllerActions
     {
-        std::function<void (int deck)> togglePlay, cue, backspin, toStart, load;
+        std::function<void (int deck)> togglePlay, cue, backspin, toStart, load, brake, filterFade;
         std::function<juce::String (int deck)> toggleHeadphoneCue;
         std::function<juce::String (int deck, double value01)> setVolume;
         std::function<juce::String (int deck, double percent)> setTempo;

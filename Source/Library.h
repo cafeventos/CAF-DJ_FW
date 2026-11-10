@@ -92,6 +92,11 @@ namespace cafdj
         bool showingRequests();
         int requestCount()                      { ensureScanned(); return requests.size(); }
 
+        /** Shift+Enter: fecha a pasta atual (ou a de cima, levando o cursor para ela). */
+        juce::String closeFolder();
+        /** Shift+Enter duas vezes rapido: fecha todas e volta para a pasta padrao. */
+        juce::String closeAll();
+
         /** Chamado quando algo muda (a janela F5 acompanha o BROWSE). */
         std::function<void()> onChanged;
 
@@ -195,6 +200,7 @@ namespace cafdj
         LibraryBrowser& browser;
         const bool embedded;
         bool active = false;
+        double lastShiftEnterMs = 0.0;
         std::function<void (int, const juce::File&)> loadCallback;
         std::function<bool (const juce::KeyPress&)> forward;
         bool quiet = false;

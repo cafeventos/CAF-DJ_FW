@@ -105,6 +105,12 @@ namespace cafdj
         /** Backspin: o deck para e o que acabou de tocar volta girando ao contrario. */
         void backspin();
 
+        /** Freada com rastro de eco: a faixa desacelera ate parar (como desligar o toca-discos). */
+        void brake();
+        bool isBraking() const                      { return tempoStage.isBraking(); }
+        /** A freada acabou: para o deck de verdade (chamado pela janela). Devolve true se parou agora. */
+        bool finishBrakeIfDone();
+
         /** Trim (ganho do canal), knob de 0 a 1: esquerda mudo, meio 0 dB, direita +9 dB.
             Devolve o texto em dB. */
         juce::String setTrimKnob (double value01);
@@ -156,6 +162,7 @@ namespace cafdj
 
         juce::AudioTransportSource transport;
         DeckLoop loop { transport, formatManager };
+        static constexpr double brakeSeconds = 1.2;
         TempoSource tempoStage { &loop };       // andamento, com ou sem trava de tom
         ScrubSource scrubber { tempoStage };
         DeckEffects effects { scrubber };
