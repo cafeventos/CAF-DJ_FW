@@ -234,6 +234,10 @@ MainComponent::MainComponent()
     // dela ("Linha (2- DDJ-FLX4)" virou "Linha (3- DDJ-FLX4)"), com o master e os fones dela.
     AudioMemory::restorePreferred (deviceManager);
     AudioMemory::applyRouting (deviceManager);
+
+    // O microfone sempre comeca desligado: liga so quando o DJ marca a caixa (evita microfonia
+    // ao abrir, por exemplo sem a controladora, com o microfone do notebook).
+    Settings::setMicEnabled (false);
     AudioMemory::applyMic (deviceManager);
     deviceManager.addChangeListener (this);
 
