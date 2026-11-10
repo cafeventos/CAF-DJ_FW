@@ -694,7 +694,7 @@ juce::String LibraryBrowser::closeAll()
     setFolderIndex (juce::jmin (1, (int) rows.size() - 1));     // a pasta padrao (a linha 0 e Pedidos)
     remember();
     changed();
-    return tr (Txt::LibAllClosed, folderText (folderPos, false));
+    return tr (Txt::LibAllClosed);
 }
 
 juce::String LibraryBrowser::up()

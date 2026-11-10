@@ -38,6 +38,7 @@ bool DeckEngine::load (const juce::File& file)
     endScrub();
     transport.stop();
     transport.setSource (nullptr);
+    readAhead.reset();
     tempoStage.setSemitones (0);        // faixa nova no tom original (a trava de tom continua como estava)
     tempoStage.flush();
     loop.setFile (file);
@@ -45,8 +46,10 @@ bool DeckEngine::load (const juce::File& file)
 
     readerSource = std::make_unique<juce::AudioFormatReaderSource> (reader.release(), true);
 
-    // Buffer de leitura antecipada: o disco nunca trava o audio.
-    transport.setSource (readerSource.get(), 32768, &thread, sourceRate, 2);
+    // Leitura antecipada de 4 segundos, feita fora da trava do audio: um disco lento faz no maximo
+    // o deck falhar um instante, nunca trava o som todo nem a tela (ReadAhead.h).
+    readAhead = std::make_unique<ReadAheadSource> (readerSource.get(), thread, (int) (sourceRate * 4.0), 2);
+    transport.setSource (readAhead.get(), 0, nullptr, sourceRate, 2);
 
     trackName = file.getFileNameWithoutExtension();
     currentFile = file;
@@ -76,6 +79,7 @@ void DeckEngine::unload()
     loop.setFile ({});
     scrubber.setFile ({}, formatManager);
     autoGainDb.store (0.0f);
+    readAhead.reset();
     readerSource.reset();
     trackName.clear();
     currentFile = juce::File();

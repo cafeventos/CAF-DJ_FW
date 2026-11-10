@@ -626,6 +626,17 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 O QUE TESTAR E CONTAR
 
+Versão de teste 0.73-teste9:
+- Som travando (teste8 no Realtek): quando o disco demorava a entregar um
+  trecho da música (HD ocupado, antivírus, Windows lendo outra coisa), o som
+  todo esperava a leitura, às vezes por mais de 1 segundo, e a tela parava
+  junto. Agora a música é lida 4 segundos à frente, e a leitura acontece
+  fora do caminho do som: um disco lento faz, no máximo, aquele deck falhar
+  um instante; o outro deck, o sampler, a voz e a tela continuam.
+- O lentidao.txt passa a anotar "disco lento" com o tempo da leitura, e o
+  Shift+F2 conta as vezes que o disco atrasou a música.
+- Shift+Enter duas vezes na Biblioteca agora fala só "Tudo Fechado".
+
 Versão de teste 0.73-teste8:
 - O microfone da controladora sempre começa desligado ao abrir o CAF-DJ.
   Para usar, marque a caixa no Config, seção Áudio, a cada vez. (Com a

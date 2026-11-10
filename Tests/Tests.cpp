@@ -39,6 +39,7 @@
 #include "NvdaInfo.h"
 #include "NvdaVoice.h"
 #include "Mic.h"
+#include "ReadAhead.h"
 #include "TempoSource.h"
 #include "Watchdog.h"
 #include "SlowLog.h"
@@ -1605,7 +1606,7 @@ public:
                 expectEquals (tree.folderCount(), 4);
                 tree.enter();
                 tree.move (2);
-                expect (tree.closeAll().startsWith ("Todas as pastas fechadas."));
+                expect (tree.closeAll() == "Tudo Fechado");
                 expectEquals (tree.folderCount(), 4);
                 expectEquals (tree.folderIndex(), 1, "na pasta padrao");
             }
@@ -4578,3 +4579,101 @@ public:
 };
 
 static BeatEchoTests beatEchoTests;
+
+// Leitura antecipada: o disco lento nao pode travar o audio (a lentidao do teste8 no Realtek).
+struct ReadAheadTests : public juce::UnitTest
+{
+    ReadAheadTests() : juce::UnitTest ("Leitura antecipada sem travar o audio", "CAF-DJ") {}
+
+    // Fonte de rampa (amostra i vale i/1e6), que pode ficar "lenta" como um HD ocupado.
+    struct SlowRamp : public juce::PositionableAudioSource
+    {
+        std::atomic<int> delayMs { 0 };
+        juce::int64 pos = 0, length = 2000000;
+
+        void prepareToPlay (int, double) override {}
+        void releaseResources() override {}
+        void getNextAudioBlock (const juce::AudioSourceChannelInfo& info) override
+        {
+            if (const int d = delayMs.load(); d > 0)
+                juce::Thread::sleep (d);
+
+            for (int ch = 0; ch < info.buffer->getNumChannels(); ++ch)
+                for (int i = 0; i < info.numSamples; ++i)
+                    info.buffer->setSample (ch, info.startSample + i, (float) ((pos + i) % 1000000) / 1.0e6f);
+
+            pos += info.numSamples;
+        }
+        void setNextReadPosition (juce::int64 p) override    { pos = p; }
+        juce::int64 getNextReadPosition() const override     { return pos; }
+        juce::int64 getTotalLength() const override          { return length; }
+        bool isLooping() const override                      { return false; }
+    };
+
+    void runTest() override
+    {
+        beginTest ("Toca o que o disco leu, na ordem certa");
+        {
+            juce::TimeSliceThread thread ("teste leitura");
+            thread.startThread();
+            SlowRamp ramp;
+            ReadAheadSource ra (&ramp, thread, 44100 * 4, 2);
+            ra.prepareToPlay (480, 44100.0);
+            ra.setNextReadPosition (1000);
+            juce::Thread::sleep (100);
+
+            juce::AudioBuffer<float> out (2, 480);
+            bool ok = true;
+
+            for (int b = 0; b < 50; ++b)
+            {
+                ra.getNextAudioBlock (juce::AudioSourceChannelInfo (out));
+
+                for (int i = 0; i < 480; ++i)
+                    ok = ok && std::abs (out.getSample (1, i) - (float) (1000 + b * 480 + i) / 1.0e6f) < 1.0e-6f;
+            }
+
+            expect (ok, "as amostras saem na ordem do arquivo");
+            expectEquals ((int) ra.getNextReadPosition(), 1000 + 50 * 480);
+            ra.releaseResources();
+            thread.stopThread (2000);
+        }
+
+        beginTest ("Disco lento: o audio nao espera a leitura");
+        {
+            juce::TimeSliceThread thread ("teste leitura lenta");
+            thread.startThread();
+            SlowRamp ramp;
+            ReadAheadSource::takeSlowRead();
+            ReadAheadSource::resetDiskMisses();
+            ReadAheadSource ra (&ramp, thread, 44100 * 4, 2);
+            ra.prepareToPlay (480, 44100.0);
+
+            ramp.delayMs = 400;                     // cada trecho leva 0,4 s para sair do disco
+            ra.setNextReadPosition (900000);        // pulo (Cue, hot cue): o disco precisa ler de novo
+            juce::Thread::sleep (20);
+
+            juce::AudioBuffer<float> out (2, 480);
+            double worst = 0.0;
+
+            for (int b = 0; b < 60; ++b)
+            {
+                const double t0 = juce::Time::getMillisecondCounterHiRes();
+                ra.getNextAudioBlock (juce::AudioSourceChannelInfo (out));
+                worst = juce::jmax (worst, juce::Time::getMillisecondCounterHiRes() - t0);
+                juce::Thread::sleep (10);
+            }
+
+            expectLessThan (worst, 50.0, "o bloco de audio nunca espera o disco (antes: 400 ms)");
+            expectGreaterThan (ReadAheadSource::diskMisses(), 0, "o diagnostico conta a falha do deck");
+
+            ramp.delayMs = 0;
+            juce::Thread::sleep (500);
+            expectGreaterOrEqual (ReadAheadSource::takeSlowRead(), 300.0, "a leitura lenta vai para o lentidao.txt");
+            ra.releaseResources();
+            thread.stopThread (2000);
+        }
+    }
+};
+
+static ReadAheadTests readAheadTests;

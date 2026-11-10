@@ -9,6 +9,7 @@
 #include "Tags.h"
 #include "Loudness.h"
 #include "ScrubSource.h"
+#include "ReadAhead.h"
 
 namespace cafdj
 {
@@ -167,6 +168,7 @@ namespace cafdj
         ScrubSource scrubber { tempoStage };
         DeckEffects effects { scrubber };
         std::unique_ptr<juce::AudioFormatReaderSource> readerSource;
+        std::unique_ptr<ReadAheadSource> readAhead;     // destruido antes do readerSource
 
         juce::String trackName;
         juce::File currentFile;

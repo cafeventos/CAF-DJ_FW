@@ -467,6 +467,10 @@ juce::String MainComponent::audioDiagnosis (bool reset)
     if (totalBlocks.load() > 0 && worstBlockAt.load() > 0 && worstBlockMs.load() > juce::jmax (20.0, blockBudgetMs.load() * 2.0))
         s << tr (Txt::DiagWorstAt, juce::Time (worstBlockAt.load()).formatted ("%H:%M:%S"));
 
+    // O disco nao entregou a musica a tempo (o deck falhou um instante, o resto seguiu).
+    if (ReadAheadSource::diskMisses() > 0)
+        s << tr (Txt::DiagDiskMisses, ReadAheadSource::diskMisses());
+
     // Cada deck, etapa por etapa: onde o som some?
     DeckEngine* engines[2] = { &engineA, &engineB };
     auto pct = [] (float v) { return juce::String (juce::roundToInt (v * 100.0f)) + "%"; };
@@ -537,6 +541,7 @@ juce::String MainComponent::audioDiagnosis (bool reset)
         totalBlocks.store (0);
         limiterBlocks.store (0);
         invalidFixes.store (0);
+        ReadAheadSource::resetDiskMisses();
 
         for (int d = 0; d < 2; ++d)
         {
@@ -1391,6 +1396,14 @@ void MainComponent::timerCallback()
         const auto background = SlowLog::backgroundAround();
         SlowLog::write ("som travado (um bloco de audio demorou)"
                             + (background.isNotEmpty() ? "; em segundo plano: " + background : juce::String()), stall);
+    }
+
+    // A leitura da musica no disco demorou (HD ocupado, antivirus, pendrive): o deck pode ter falhado.
+    if (const double read = ReadAheadSource::takeSlowRead(); read > 0.0)
+    {
+        const auto background = SlowLog::backgroundAround();
+        SlowLog::write ("disco lento (ler um trecho da musica demorou)"
+                            + (background.isNotEmpty() ? "; em segundo plano: " + background : juce::String()), read);
     }
 
     // Transicao do DJ: a outra faixa passou a ser a que mais se ouve (e ficou assim por 1,5 s).

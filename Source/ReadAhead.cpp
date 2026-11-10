@@ -1,0 +1,275 @@
+#include "ReadAhead.h"
+
+namespace cafdj
+{
+namespace
+{
+    constexpr int maxChunk = 2048;      // amostras lidas por vez (como no JUCE)
+}
+
+ReadAheadSource::ReadAheadSource (juce::PositionableAudioSource* s, juce::TimeSliceThread& thread,
+                                  int bufferSizeSamples, int numChannels)
+    : source (s), backgroundThread (thread),
+      samplesToBuffer (juce::jmax (4096, bufferSizeSamples)), channels (juce::jmax (1, numChannels))
+{
+    jassert (source != nullptr);
+}
+
+ReadAheadSource::~ReadAheadSource()
+{
+    releaseResources();
+}
+
+void ReadAheadSource::prepareToPlay (int samplesPerBlockExpected, double newRate)
+{
+    const int needed = juce::jmax (samplesPerBlockExpected * 2, samplesToBuffer);
+
+    if (prepared && juce::approximatelyEqual (newRate, rate) && needed == buffer.getNumSamples())
+        return;
+
+    backgroundThread.removeTimeSliceClient (this);     // espera a leitura em andamento terminar
+
+    prepared = true;
+    rate = newRate;
+    source->prepareToPlay (samplesPerBlockExpected, newRate);
+
+    {
+        const juce::ScopedLock cl (copyLock);
+        buffer.setSize (channels, needed);
+        buffer.clear();
+        scratch.setSize (channels, maxChunk + 8);
+    }
+
+    {
+        const juce::ScopedLock sl (rangeLock);
+        validStart = validEnd = 0;
+    }
+
+    backgroundThread.addTimeSliceClient (this);
+
+    // Um quarto de segundo pronto antes de tocar (no maximo 1 s esperando um disco lento).
+    const auto until = juce::Time::getMillisecondCounter() + 1000;
+
+    for (;;)
+    {
+        {
+            const juce::ScopedLock sl (rangeLock);
+
+            if (validEnd - validStart >= juce::jmin ((int) newRate / 4, buffer.getNumSamples() / 2))
+                break;
+        }
+
+        if (juce::Time::getMillisecondCounter() > until)
+            break;
+
+        backgroundThread.moveToFrontOfQueue (this);
+        juce::Thread::sleep (5);
+    }
+}
+
+void ReadAheadSource::releaseResources()
+{
+    prepared = false;
+    backgroundThread.removeTimeSliceClient (this);
+
+    {
+        const juce::ScopedLock cl (copyLock);
+        buffer.setSize (channels, 0);
+    }
+
+    {
+        const juce::ScopedLock sl (rangeLock);
+        validStart = validEnd = 0;
+    }
+
+    source->releaseResources();
+}
+
+juce::Range<int> ReadAheadSource::validRange (int numSamples) const
+{
+    const juce::ScopedLock sl (rangeLock);
+    const auto pos = nextPlayPos.load();
+
+    return { (int) (juce::jlimit (validStart, validEnd, pos) - pos),
+             (int) (juce::jlimit (validStart, validEnd, pos + numSamples) - pos) };
+}
+
+void ReadAheadSource::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
+{
+    const auto range = validRange (info.numSamples);
+    const int start = range.getStart(), end = range.getEnd();
+
+    // O disco ainda nao entregou este trecho (dentro da faixa): conta, se durar mais que uns blocos
+    // (logo depois de pular de ponto e normal faltar um bloco).
+    if (end - start < info.numSamples && nextPlayPos.load() < getTotalLength())
+    {
+        if (++missStreak == 4)
+            misses().fetch_add (1);
+    }
+    else
+    {
+        missStreak = 0;
+    }
+
+    if (start >= end)
+    {
+        info.clearActiveBufferRegion();
+        nextPlayPos += info.numSamples;
+        return;
+    }
+
+    const juce::ScopedLock cl (copyLock);      // a outra thread so segura isto para copiar
+    const int size = buffer.getNumSamples();
+
+    if (size <= 0)
+    {
+        info.clearActiveBufferRegion();
+        nextPlayPos += info.numSamples;
+        return;
+    }
+
+    if (start > 0)
+        info.buffer->clear (info.startSample, start);
+
+    if (end < info.numSamples)
+        info.buffer->clear (info.startSample + end, info.numSamples - end);
+
+    const auto pos = nextPlayPos.load();
+
+    for (int ch = juce::jmin (channels, info.buffer->getNumChannels()); --ch >= 0;)
+    {
+        const int from = (int) ((start + pos) % size);
+        const int to = (int) ((end + pos) % size);
+
+        if (from < to)
+        {
+            info.buffer->copyFrom (ch, info.startSample + start, buffer, ch, from, end - start);
+        }
+        else
+        {
+            const int first = size - from;
+            info.buffer->copyFrom (ch, info.startSample + start, buffer, ch, from, first);
+            info.buffer->copyFrom (ch, info.startSample + start + first, buffer, ch, 0, (end - start) - first);
+        }
+    }
+
+    nextPlayPos += info.numSamples;
+}
+
+juce::int64 ReadAheadSource::getNextReadPosition() const
+{
+    const auto pos = nextPlayPos.load();
+    const auto total = source->getTotalLength();
+
+    return (source->isLooping() && pos > 0 && total > 0) ? pos % total : pos;
+}
+
+void ReadAheadSource::setNextReadPosition (juce::int64 newPosition)
+{
+    {
+        const juce::ScopedLock sl (rangeLock);
+        nextPlayPos = newPosition;
+    }
+
+    backgroundThread.moveToFrontOfQueue (this);
+}
+
+bool ReadAheadSource::readNextChunk()
+{
+    juce::int64 newStart, newEnd, readStart = 0, readEnd = 0;
+    int size = 0;
+
+    {
+        const juce::ScopedLock sl (rangeLock);
+        size = buffer.getNumSamples();
+
+        if (size <= 0)
+            return false;
+
+        if (wasLooping != isLooping())
+        {
+            wasLooping = isLooping();
+            validStart = validEnd = 0;
+        }
+
+        newStart = juce::jmax ((juce::int64) 0, nextPlayPos.load());
+        newEnd = newStart + size - 4;
+
+        if (newStart < validStart || newStart >= validEnd)
+        {
+            // Pulou para fora do que estava lido: comeca de novo dali.
+            newEnd = juce::jmin (newEnd, newStart + maxChunk);
+            readStart = newStart;
+            readEnd = newEnd;
+            validStart = validEnd = 0;
+        }
+        else if (std::abs ((int) (newStart - validStart)) > 512 || std::abs ((int) (newEnd - validEnd)) > 512)
+        {
+            newEnd = juce::jmin (newEnd, validEnd + maxChunk);
+            readStart = validEnd;
+            readEnd = newEnd;
+            validStart = newStart;
+            validEnd = juce::jmin (validEnd, newEnd);
+        }
+    }
+
+    if (readStart == readEnd)
+        return false;
+
+    const int from = (int) (readStart % size);
+    const int to = (int) (readEnd % size);
+
+    if (from < to)
+    {
+        readSection (readStart, (int) (readEnd - readStart), from);
+    }
+    else
+    {
+        const int first = size - from;
+        readSection (readStart, first, from);
+        readSection (readStart + first, (int) (readEnd - readStart) - first, 0);
+    }
+
+    {
+        const juce::ScopedLock sl (rangeLock);
+        validStart = newStart;
+        validEnd = newEnd;
+    }
+
+    return true;
+}
+
+void ReadAheadSource::readSection (juce::int64 start, int length, int bufferOffset)
+{
+    if (length <= 0)
+        return;
+
+    // Le e decodifica SEM trava: o audio continua tocando o que ja esta no buffer.
+    const double t0 = juce::Time::getMillisecondCounterHiRes();
+
+    if (source->getNextReadPosition() != start)
+        source->setNextReadPosition (start);
+
+    juce::AudioSourceChannelInfo info (&scratch, 0, length);
+    source->getNextAudioBlock (info);
+
+    const double took = juce::Time::getMillisecondCounterHiRes() - t0;
+
+    if (took >= 200.0 && took > slowRead().load())
+        slowRead().store (took);
+
+    // So a copia e feita com a trava (microssegundos).
+    const juce::ScopedLock cl (copyLock);
+
+    if (bufferOffset + length > buffer.getNumSamples())
+        return;     // o buffer mudou de tamanho enquanto lia
+
+    for (int ch = 0; ch < channels; ++ch)
+        buffer.copyFrom (ch, bufferOffset, scratch, ch, 0, length);
+}
+
+int ReadAheadSource::useTimeSlice()
+{
+    return readNextChunk() ? 1 : 100;
+}
+}

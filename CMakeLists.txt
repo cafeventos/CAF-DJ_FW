@@ -38,7 +38,7 @@ endif()
 
 # Versao de teste (ramo de uma novidade grande): CAF-DJ-teste.exe, com numero proprio.
 option(CAFDJ_TESTE "Compilar a versao de teste" OFF)
-set(CAFDJ_ROTULO_TESTE "0.73-teste8" CACHE STRING "Numero da versao de teste")
+set(CAFDJ_ROTULO_TESTE "0.73-teste9" CACHE STRING "Numero da versao de teste")
 
 if(CAFDJ_TESTE)
     set(CAFDJ_PRODUTO "CAF-DJ-teste")
@@ -59,6 +59,7 @@ set(CAFDJ_SOURCES
     Source/DeckPanel.cpp
     Source/DeckEngine.cpp
     Source/DeckLoop.cpp
+    Source/ReadAhead.cpp
     Source/DeckEffects.cpp
     Source/MixerPanel.cpp
     Source/WaveformView.cpp

@@ -1157,9 +1157,9 @@ LibOpenedMany = "@1, aperta, @2 sottocartelle"
 ; Enter fechou a pasta; @1 = nome
 ; original: @1, fechada
 LibClosed = "@1, chiusa"
-; Shift+Enter duas vezes; @1 = a pasta padrão
-; original: Todas as pastas fechadas. @1
-LibAllClosed = "Tutte le cartelle chiuse. @1"
+; Shift+Enter duas vezes: todas as pastas da Biblioteca ficam fechadas
+; original: Tudo Fechado
+LibAllClosed = "Tutto Chiuso"
 ; Enter numa pasta sem subpastas; @1 = nome
 ; original: @1 não tem subpastas. Para as faixas: seta para a direita
 LibNoSubfolders = "@1 non ha sottocartelle. Per le tracce: freccia destra"
@@ -2487,6 +2487,9 @@ DiagNotRunning = "L'audio non è in funzione. Controlla Impostazioni, sezione Au
 ; @1 e @2 = tempos, @3 a @6 = contagens
 ; original: Cada bloco tem @1. O mais demorado levou @2. Blocos quase no limite: @3. Vezes que a placa ficou esperando: @4. Limitador agiu em @5 blocos. Valores inválidos corrigidos: @6.
 DiagBlocks = "Ogni blocco dura @1. Il più lento ha impiegato @2. Blocchi quasi al limite: @3. Volte in cui la scheda è rimasta in attesa: @4. Il limitatore è intervenuto in @5 blocchi. Valori non validi corretti: @6."
+; @1 = contagem; vem depois da frase dos blocos
+; original:  Vezes que o disco atrasou a música (o deck falhou um instante): @1.
+DiagDiskMisses = " Volte in cui il disco ha ritardato la musica (il deck si è interrotto un attimo): @1."
 ; @1 = hora, como 15:53:45; vem logo depois da frase dos blocos
 ; original:  O bloco mais demorado foi às @1.
 DiagWorstAt = " Il blocco più lento è stato alle @1."
