@@ -636,6 +636,8 @@ Versão de teste 0.73-teste9:
 - O lentidao.txt passa a anotar "disco lento" com o tempo da leitura, e o
   Shift+F2 conta as vezes que o disco atrasou a música.
 - Shift+Enter duas vezes na Biblioteca agora fala só "Tudo Fechado".
+- Freada com eco: no fim, depois do silêncio, escapava um pedacinho da música
+  em velocidade normal (o "artefato"). Saiu; o eco continua sumindo sozinho.
 
 Versão de teste 0.73-teste8:
 - O microfone da controladora sempre começa desligado ao abrir o CAF-DJ.

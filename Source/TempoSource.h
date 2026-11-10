@@ -66,6 +66,7 @@ namespace cafdj
         std::atomic<bool> brakeRequested { false }, brakeCancel { false }, braking { false }, brakeDone { false };
         double brakeMul = 1.0;      // so a thread de audio
         float lastBrakeGain = 1.0f;
+        bool discardBlock = false;  // so a thread de audio: o bloco depois de cancelar a freada sai mudo
 
         /** Velocidade da freada neste bloco (1 = normal) e o volume do fim dela. */
         double advanceBrake (int n, float& gainFrom, float& gainTo);

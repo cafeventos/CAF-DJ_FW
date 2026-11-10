@@ -40,12 +40,14 @@ double TempoSource::advanceBrake (int n, float& gainFrom, float& gainTo)
     {
         brakeMul = 1.0;
         lastBrakeGain = 1.0f;
+        discardBlock = true;
     }
 
     if (brakeRequested.exchange (false))
     {
         brakeMul = 1.0;
         lastBrakeGain = 1.0f;
+        discardBlock = false;
         brakeDone.store (false);
         braking.store (true);
     }
@@ -75,6 +77,19 @@ void TempoSource::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
     if (brakeDone.load())
     {
         info.clearActiveBufferRegion();     // a freada acabou: silencio ate o deck parar
+        return;
+    }
+
+    if (discardBlock)
+    {
+        // Logo depois da freada (ou de parar no meio dela): o deck acabou de parar e o transporte
+        // ainda entrega um ultimo bloco, em velocidade normal, sumindo. Era o "artefato" no fim da
+        // freada. Esse bloco e o resto do som lento guardado no reamostrador e no SoundTouch vao fora.
+        discardBlock = false;
+        input->getNextAudioBlock (info);
+        info.clearActiveBufferRegion();
+        resampler.flushBuffers();
+        st->clear();
         return;
     }
 

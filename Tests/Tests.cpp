@@ -4195,7 +4195,17 @@ int main()
 
     ConsoleRunner runner;
     runner.setAssertOnFailure (false);
-    runner.runTestsInCategory ("CAF-DJ");
+    // CAFDJ_SO=nome roda so um grupo de testes (para conferir rapido); sem ela, todos.
+    if (const auto only = juce::SystemStats::getEnvironmentVariable ("CAFDJ_SO", {}); only.isNotEmpty())
+    {
+        for (auto* t : juce::UnitTest::getAllTests())
+            if (t->getName() == only)
+                runner.runTests ({ t });
+    }
+    else
+    {
+        runner.runTestsInCategory ("CAF-DJ");
+    }
 
     int failures = 0, passes = 0;
 
@@ -4677,3 +4687,80 @@ struct ReadAheadTests : public juce::UnitTest
 };
 
 static ReadAheadTests readAheadTests;
+
+// Fim da freada: depois do silencio, nada de um ultimo pedaco da musica em velocidade normal.
+struct BrakeEndTests : public juce::UnitTest
+{
+    BrakeEndTests() : juce::UnitTest ("Fim da freada sem artefato", "CAF-DJ") {}
+
+    struct Constant : public juce::PositionableAudioSource
+    {
+        juce::int64 pos = 0;
+        void prepareToPlay (int, double) override {}
+        void releaseResources() override {}
+        void getNextAudioBlock (const juce::AudioSourceChannelInfo& info) override
+        {
+            for (int ch = 0; ch < info.buffer->getNumChannels(); ++ch)
+                juce::FloatVectorOperations::fill (info.buffer->getWritePointer (ch, info.startSample), 0.5f, info.numSamples);
+            pos += info.numSamples;
+        }
+        void setNextReadPosition (juce::int64 p) override    { pos = p; }
+        juce::int64 getNextReadPosition() const override     { return pos; }
+        juce::int64 getTotalLength() const override          { return 100000000; }
+        bool isLooping() const override                      { return false; }
+    };
+
+    void runTest() override
+    {
+        for (bool lock : { false, true })
+        {
+            beginTest (lock ? "Freada com trava de tom" : "Freada sem trava de tom");
+            Constant music;
+            juce::AudioTransportSource transport;
+            transport.setSource (&music);
+            TempoSource tempo (&transport);
+            tempo.setKeyLock (lock);
+            tempo.prepareToPlay (480, 48000.0);
+            transport.prepareToPlay (480, 48000.0);
+            transport.start();
+
+            juce::AudioBuffer<float> out (2, 480);
+            auto block = [&]
+            {
+                out.clear();
+                tempo.getNextAudioBlock (juce::AudioSourceChannelInfo (out));
+                return out.getMagnitude (0, 480);
+            };
+
+            for (int i = 0; i < 20; ++i)
+                block();
+
+            tempo.startBrake (0.3);
+            int guard = 0;
+            while (! tempo.brakeFinished() && ++guard < 500)
+                block();
+
+            expect (tempo.brakeFinished(), "a freada terminou");
+
+            // O que o DeckEngine faz quando a janela ve o fim da freada.
+            transport.stop();
+            tempo.resetBrake();
+
+            float after = 0.0f;
+            for (int i = 0; i < 5; ++i)
+                after = juce::jmax (after, block());
+
+            expectLessThan (after, 0.001f, "som depois do fim da freada (era o pedaco em velocidade normal)");
+
+            transport.start();          // proximo Play: volta normal
+            float playing = 0.0f;
+            for (int i = 0; i < 40; ++i)
+                playing = juce::jmax (playing, block());
+            expectGreaterThan (playing, 0.3f, "o proximo Play toca");
+
+            transport.setSource (nullptr);
+        }
+    }
+};
+
+static BrakeEndTests brakeEndTests;
