@@ -99,9 +99,16 @@ void ReadAheadSource::getNextAudioBlock (const juce::AudioSourceChannelInfo& inf
     const auto range = validRange (info.numSamples);
     const int start = range.getStart(), end = range.getEnd();
 
-    // O disco ainda nao entregou este trecho (dentro da faixa): conta, se durar mais que uns blocos
-    // (logo depois de pular de ponto e normal faltar um bloco).
-    if (end - start < info.numSamples && nextPlayPos.load() < getTotalLength())
+    // O disco ainda nao entregou este trecho (dentro da faixa): conta, se durar mais que uns blocos.
+    // Logo depois de um pulo (Cue, hot cue, jog) e normal o primeiro pedaco demorar um pouco: so
+    // conta o que falta com a musica ja correndo (mais de 0,3 s depois do pulo), que e o disco lento.
+    if (seeked.exchange (false))
+        sinceSeek = 0;
+
+    sinceSeek = juce::jmin (sinceSeek + info.numSamples, 1 << 30);
+    const bool settled = rate > 0.0 && sinceSeek > (int) (rate * 0.3);
+
+    if (end - start < info.numSamples && nextPlayPos.load() < getTotalLength() && settled)
     {
         if (++missStreak == 4)
             misses().fetch_add (1);
@@ -170,6 +177,8 @@ void ReadAheadSource::setNextReadPosition (juce::int64 newPosition)
         const juce::ScopedLock sl (rangeLock);
         nextPlayPos = newPosition;
     }
+
+    seeked.store (true);
 
     backgroundThread.moveToFrontOfQueue (this);
 }

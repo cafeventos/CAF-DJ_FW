@@ -58,6 +58,8 @@ namespace cafdj
         double rate = 0.0;
         bool wasLooping = false, prepared = false;
         int missStreak = 0;     // so na thread do audio
+        int sinceSeek = 0;      // amostras tocadas desde o ultimo pulo (so na thread do audio)
+        std::atomic<bool> seeked { false };
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ReadAheadSource)
     };
