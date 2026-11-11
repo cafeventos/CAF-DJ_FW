@@ -642,6 +642,9 @@ Versão de teste 0.73-teste9:
 - Shift+F na Biblioteca: a pasta escolhida vira a pasta padrão, sem ir ao
   Config. Útil num computador novo: Meu Computador, navega até as músicas,
   Shift+F.
+- Loop Out (Ctrl/Alt+7 no modo Efeitos) e o primeiro loop de cada faixa: a
+  tela parava 1,6 a 1,8 segundo enquanto o arquivo era aberto e percorrido.
+  Agora isso é feito em segundo plano assim que a faixa carrega.
 - Freada com eco: no fim, depois do silêncio, escapava um pedacinho da música
   em velocidade normal (o "artefato"). Saiu; o eco continua sumindo sozinho.
 

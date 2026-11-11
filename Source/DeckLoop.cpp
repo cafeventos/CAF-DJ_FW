@@ -67,6 +67,29 @@ DeckLoop::DeckLoop (juce::AudioTransportSource& t, juce::AudioFormatManager& f)
 {
 }
 
+DeckLoop::~DeckLoop()
+{
+    warmer.stopThread (4000);
+}
+
+void DeckLoop::Warmer::run()
+{
+    const juce::ScopedLock rl (owner.readerLock);
+
+    if (threadShouldExit() || owner.file == juce::File() || owner.loopReader != nullptr)
+        return;
+
+    owner.loopReader.reset (owner.formats.createReaderFor (owner.file));
+    auto* reader = owner.loopReader.get();
+
+    if (reader == nullptr || threadShouldExit() || reader->lengthInSamples < 8192)
+        return;
+
+    // Ler um pedacinho perto do fim faz o leitor do MP3 conhecer o arquivo inteiro.
+    juce::AudioBuffer<float> tiny ((int) juce::jmax (1u, reader->numChannels), 16);
+    reader->read (&tiny, 0, 16, reader->lengthInSamples - 4096, true, true);
+}
+
 void DeckLoop::prepareToPlay (int blockSize, double sampleRate)
 {
     transport.prepareToPlay (blockSize, sampleRate);
@@ -106,9 +129,16 @@ void DeckLoop::setFile (const juce::File& f)
         publish();
     }
 
-    const juce::ScopedLock rl (readerLock);
-    loopReader.reset();
-    file = f;
+    warmer.stopThread (4000);
+
+    {
+        const juce::ScopedLock rl (readerLock);
+        loopReader.reset();
+        file = f;
+    }
+
+    if (f != juce::File())
+        warmer.startThread (juce::Thread::Priority::low);
 }
 
 bool DeckLoop::fillMemory (double start, double end, juce::AudioBuffer<float>& dest)

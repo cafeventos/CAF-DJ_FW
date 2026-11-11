@@ -18,6 +18,7 @@ namespace cafdj
         static constexpr double minSeconds = 0.03;
 
         DeckLoop (juce::AudioTransportSource& transport, juce::AudioFormatManager& formats);
+        ~DeckLoop() override;
 
         void prepareToPlay (int blockSize, double sampleRate) override;
         void releaseResources() override;
@@ -64,6 +65,17 @@ namespace cafdj
         // percorrer o arquivo ate o ponto) demorava ate 2 segundos.
         std::unique_ptr<juce::AudioFormatReader> loopReader;
         juce::CriticalSection readerLock;
+
+        // Abre o leitor do loop logo que a faixa carrega, em segundo plano, e percorre o arquivo ate
+        // o fim (no MP3, isso monta o mapa dos quadros). Sem isso, o primeiro Loop Out ou loop da
+        // faixa abria o arquivo na hora e a tela parava 1,5 a 2 segundos.
+        struct Warmer : juce::Thread
+        {
+            explicit Warmer (DeckLoop& l) : juce::Thread ("CAF-DJ loop"), owner (l) {}
+            void run() override;
+            DeckLoop& owner;
+        };
+        Warmer warmer { *this };
         double rate = 44100.0;
 
         mutable juce::SpinLock lock;
