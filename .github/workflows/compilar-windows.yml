@@ -23,6 +23,18 @@ jobs:
       - name: Baixar o codigo
         uses: actions/checkout@v4
 
+      - name: Nome do pacote de teste (com o numero da versao)
+        shell: pwsh
+        run: |
+          # Teste: "CAF-DJ-0.73-teste10" no lugar de "CAF-DJ-teste-biblioteca" (o nome ja diz qual versao e).
+          # (Outro nome de variavel: o env do job teria preferencia sobre o GITHUB_ENV.)
+          $nome = $env:PACOTE
+          if ($env:TESTE -eq 'ON') {
+            $rotulo = (Select-String -Path CMakeLists.txt -Pattern 'CAFDJ_ROTULO_TESTE "([^"]+)"').Matches[0].Groups[1].Value
+            $nome = "CAF-DJ-$rotulo"
+          }
+          "NOME_PACOTE=$nome" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
       - name: Reaproveitar o JUCE baixado antes
         uses: actions/cache@v4
         with:
@@ -83,12 +95,12 @@ jobs:
           if (-not $dll) { throw 'DLL do NVDA nao encontrada no pacote' }
           Copy-Item $dll.FullName "$out/nvdaControllerClient.dll"
 
-          Compress-Archive -Force "$out/*" "$env:PACOTE.zip"
+          Compress-Archive -Force "$out/*" "$env:NOME_PACOTE.zip"
 
       - name: Guardar o programa compilado
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.PACOTE }}
+          name: ${{ env.NOME_PACOTE }}
           path: CAF-DJ_pronto/
           retention-days: 30      # a cota do GitHub e pequena: os voluntarios ja tem as versoes enviadas
 
