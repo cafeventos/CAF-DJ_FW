@@ -209,6 +209,16 @@ void DeckEffects::processFilterFade (juce::AudioBuffer<float>& buffer, int start
 {
     if (fadeCancel.exchange (false))
     {
+        // Saindo do silencio do fim do fade: o deck acabou de parar e o leitor ainda entrega um
+        // ultimo bloco da musica, sem filtro e com volume cheio, sumindo. Era o "artefato" na caida
+        // do Ctrl/Alt+9. Esses blocos saem mudos.
+        // E o que estava guardado no eco e no reverb (a musica de antes do fade) tambem nao volta.
+        if (fadeCancelSilent.exchange (false))
+        {
+            fadeMuteBlocks = 3;
+            resetState();
+        }
+
         fadeActive.store (false);
         fadeDone.store (false);
         fadeRequested.store (false);
@@ -218,11 +228,22 @@ void DeckEffects::processFilterFade (juce::AudioBuffer<float>& buffer, int start
     {
         fadeProgress = 0.0;
         fadeGain = 1.0f;
+        fadeMuteBlocks = 0;
         fadeDone.store (false);
         fadeActive.store (true);
 
         for (auto& f : fadeFilter)
             f.reset();
+    }
+
+    if (fadeMuteBlocks > 0 && ! fadeActive.load())
+    {
+        --fadeMuteBlocks;
+
+        for (int ch = 0; ch < channels; ++ch)
+            buffer.clear (ch, start, n);
+
+        return;
     }
 
     if (! fadeActive.load())

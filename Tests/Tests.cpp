@@ -672,6 +672,18 @@ public:
                 expect (engine.getEffects().filterFadeFinished(), "chegou ao fim");
                 deck.refresh (false);
                 expect (! engine.isPlaying() && ! engine.getEffects().isFilterFading(), "deck parou e o fade saiu");
+
+                // Depois do silencio, nada da musica escapando (o ultimo bloco do leitor, sem filtro).
+                float after = 0.0f;
+                juce::AudioBuffer<float> out (2, 512);
+                for (int i = 0; i < 8; ++i)
+                {
+                    out.clear();
+                    juce::AudioSourceChannelInfo info (&out, 0, 512);
+                    engine.output().getNextAudioBlock (info);
+                    after = juce::jmax (after, out.getMagnitude (0, 512));
+                }
+                expectLessThan (after, 0.001f, "som depois da caida do fade com filtro");
             }
 
             beginTest ("Faixa terminou: Play e Cue tocam de novo");

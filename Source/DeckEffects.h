@@ -57,7 +57,8 @@ namespace cafdj
 
         // --- Fade com filtro: o filtro de agudos sobe sozinho em 8 batidas e o som some ---
         void startFilterFade()                  { fadeRequested.store (true); }
-        void cancelFilterFade()                 { fadeRequested.store (false); fadeActive.store (false); fadeDone.store (false); fadeCancel.store (true); }
+        void cancelFilterFade()                 { fadeCancelSilent.store (fadeDone.load()); fadeRequested.store (false);
+                                                  fadeActive.store (false); fadeDone.store (false); fadeCancel.store (true); }
         bool isFilterFading() const             { return fadeActive.load() || fadeRequested.load(); }
         bool filterFadeFinished() const         { return fadeDone.load(); }
         static constexpr double filterFadeBeats = 8.0;
@@ -121,6 +122,8 @@ namespace cafdj
         float fadeGain = 1.0f;
         juce::IIRFilter fadeFilter[2];
         void processFilterFade (juce::AudioBuffer<float>&, int start, int n, int channels);
+        int fadeMuteBlocks = 0;
+        std::atomic<bool> fadeCancelSilent { false };   // cancelado ja no silencio do fim     // so na thread do audio: blocos mudos depois do fim do fade
         static constexpr int numEchoSteps = 6;
         static const int echoSteps[numEchoSteps];
 
