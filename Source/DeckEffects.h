@@ -51,6 +51,8 @@ namespace cafdj
 
         // --- Rastro de eco (backspin e freada): o eco pega o som do giro e continua depois dele ---
         void startTail()                        { tailSend.store (true); }
+        /** O rastro do eco da freada/backspin ainda soando (so na thread do audio). */
+        bool tailActive() const                 { return tailSend.load() || tailBoostLeft > 0; }
         void endTail()                          { tailSend.store (false); tailBoostRequested.store (true); }
 
         // --- Fade com filtro: o filtro de agudos sobe sozinho em 8 batidas e o som some ---

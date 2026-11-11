@@ -2558,6 +2558,15 @@ PeakBackspin = "il backspin attivo"
 ; original: o jog tocando o som (vinyl mode)
 PeakScrubbing = "il jog che suona (vinyl mode)"
 ; causa de pico
+; original: a freada
+PeakBrake = "la frenata"
+; causa de pico
+; original: o rastro do eco da freada ou do backspin
+PeakEchoTail = "la coda dell'eco della frenata o del backspin"
+; causa de pico
+; original: o deck já parado
+PeakDeckStopped = "il deck già fermo"
+; causa de pico
 ; original: um loop repetindo
 PeakLoop = "un loop che si ripete"
 ; @1 = porcentagem, @2 = hora

@@ -163,13 +163,14 @@ namespace cafdj
             std::atomic<float> eqDb[3] { 0.0f, 0.0f, 0.0f };
             std::atomic<float> filter { 0.0f };
             std::atomic<bool> backspin { false }, scrubbing { false }, looping { false };
+            std::atomic<int> extra { 0 };           // bit 0 freada, 1 rastro do eco, 2 deck ja parado
         };
         PeakMoment peakMoment[2];
         juce::String peakCause (int deck) const;
     public:
         /** O texto do Shift+F2 sobre o maior pico do deck (separado para os testes). */
         static juce::String describePeak (float peak, juce::int64 atMs, int effects, const float* eqDb, float filter,
-                                          bool backspin, bool scrubbing, bool looping);
+                                          bool backspin, bool scrubbing, bool looping, int extra = 0);
     private:
         double lastCallbackMs = 0.0;
         juce::String audioDiagnosis (bool reset);

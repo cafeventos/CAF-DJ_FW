@@ -627,6 +627,8 @@ void MainComponent::renderAudio (const juce::AudioSourceChannelInfo& bufferToFil
                     pm.backspin.store (fx.isBackspinning());
                     pm.scrubbing.store (engines[d]->isScrubbing());
                     pm.looping.store (engines[d]->getLoop().isRepeating());
+                    pm.extra.store ((engines[d]->isBraking() ? 1 : 0) | (fx.tailActive() ? 2 : 0)
+                                    | (engines[d]->isPlaying() ? 0 : 4));
                 }
             }
         }
@@ -2014,11 +2016,11 @@ juce::String MainComponent::peakCause (int d) const
     const auto& pm = peakMoment[d];
     const float eq[3] = { pm.eqDb[0].load(), pm.eqDb[1].load(), pm.eqDb[2].load() };
     return describePeak (deckPeak[d].load(), pm.atMs.load(), pm.effects.load(), eq, pm.filter.load(),
-                         pm.backspin.load(), pm.scrubbing.load(), pm.looping.load());
+                         pm.backspin.load(), pm.scrubbing.load(), pm.looping.load(), pm.extra.load());
 }
 
 juce::String MainComponent::describePeak (float peak, juce::int64 atMs, int effects, const float* eqDb, float filter,
-                                          bool backspin, bool scrubbing, bool looping)
+                                          bool backspin, bool scrubbing, bool looping, int extra)
 {
     // So para picos acima de 150%: "O pico de 963% foi as 08:40:12, com Eco ligado e grave em +6 dB."
     if (atMs == 0 || peak <= 1.5f)
@@ -2042,6 +2044,9 @@ juce::String MainComponent::describePeak (float peak, juce::int64 atMs, int effe
     if (backspin)   what.add (tr (Txt::PeakBackspin));
     if (scrubbing)  what.add (tr (Txt::PeakScrubbing));
     if (looping)    what.add (tr (Txt::PeakLoop));
+    if ((extra & 1) != 0)   what.add (tr (Txt::PeakBrake));
+    if ((extra & 2) != 0)   what.add (tr (Txt::PeakEchoTail));
+    if ((extra & 4) != 0)   what.add (tr (Txt::PeakDeckStopped));
 
     const auto when = juce::Time (atMs).formatted ("%H:%M:%S");
     const int percent = juce::roundToInt (peak * 100.0f);
