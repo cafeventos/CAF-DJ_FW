@@ -406,11 +406,11 @@ KeyOriginal = "Key @1, original"
 ; original: , no limite
 KeyAtLimit = ", at the limit"
 ; @1 = A ou B
-; original: Trava de tom @1, On
-KeyLockOn = "Key lock @1, On"
+; original: Key Lock @1, On
+KeyLockOn = "Key Lock @1, On"
 ; @1 = A ou B
-; original: Trava de tom @1, Off
-KeyLockOff = "Key lock @1, Off"
+; original: Key Lock @1, Off
+KeyLockOff = "Key Lock @1, Off"
 ; começo da fala do 9 no modo Tom; @1 = A ou B
 ; original: Tom @1: 
 KeyNow = "Key @1: "
@@ -613,8 +613,8 @@ HelpVolume = "Volume. Ctrl 1 and 2: volume A. Alt 1 and 2: volume B. Ctrl 3 and 
 ; original: BPM. Ctrl Deck A, Alt Deck B. A: aumenta. B: baixa. 0: tempo original. 8: metade do BPM. 9: dobro do BPM. M: metrônomo
 HelpBpm = "BPM. Ctrl Deck A, Alt Deck B. A: faster. B: slower. 0: original tempo. 8: half the BPM. 9: double the BPM. M: metronome"
 ; F1 no modo Tom
-; original: Tom. Ctrl Deck A, Alt Deck B. 1 e 2: meio tom abaixo e acima. 3: trava de tom. 9: fala o tom. Ctrl K: tom original no deck que está tocando
-HelpKey = "Key. Ctrl Deck A, Alt Deck B. 1 and 2: half a step down and up. 3: key lock. 9: speaks the key. Ctrl K: original key on the playing deck"
+; original: Tom. Ctrl Deck A, Alt Deck B. 1 e 2: meio tom abaixo e acima. 3: Key Lock. 9: fala o tom. Ctrl K: tom original no deck que está tocando
+HelpKey = "Key. Ctrl Deck A, Alt Deck B. 1 and 2: half a step down and up. 3: Key Lock. 9: speaks the key. Ctrl K: original key on the playing deck"
 ; F1 no modo Grid
 ; original: Grid. Ctrl Deck A, Alt Deck B. 1 e 2: o 1 do compasso uma batida antes e depois. 3: batida 1 aqui. 9: fala o compasso. 0: analisa o BPM. M: metrônomo. Setas: ajuste fino
 HelpGrid = "Grid. Ctrl Deck A, Alt Deck B. 1 and 2: the downbeat one beat earlier and later. 3: beat 1 here. 9: speaks the bar. 0: analyzes the BPM. M: metronome. Arrows: fine adjustment"
@@ -910,8 +910,8 @@ DeleteModeOff = "Delete Off, @1"
 ; original: Sync: ainda não disponível no CAF-DJ
 NotAvailableSync = "Sync: not available in CAF-DJ yet"
 ; botão Key Lock sem função ainda
-; original: Trava de tom: ainda não disponível no CAF-DJ
-NotAvailableKeyLock = "Key lock: not available in CAF-DJ yet"
+; original: Key Lock: ainda não disponível no CAF-DJ
+NotAvailableKeyLock = "Key Lock: not available in CAF-DJ yet"
 ; botão sem função ainda
 ; original: Fim da faixa: ainda não disponível no CAF-DJ
 NotAvailableEnd = "End of track: not available in CAF-DJ yet"
@@ -1351,8 +1351,8 @@ MapSync = "Sync @1"
 ; original: Tempo no original @1
 MapTemporeset = "Tempo at original @1"
 ; controladora, nome da função no Mappers; @1 = A ou B
-; original: Trava de tom @1
-MapKeylock = "Key lock @1"
+; original: Key Lock @1
+MapKeylock = "Key Lock @1"
 ; controladora, nome da função no Mappers; @1 = A ou B
 ; original: Tirar a faixa do deck @1
 MapUnload = "Unload the track @1"
@@ -1981,8 +1981,8 @@ FalarLoopInLoopOut = "Speak Loop In and Loop Out"
 ; original: Vinyl mode: com a faixa parada, o jog toca o som enquanto gira
 VinylModeFaixaParadaJog = "Vinyl mode: with the track stopped, the jog plays the sound while it turns"
 ; caixa do Config, seção Controladora
-; original: Trava de tom ligada ao abrir o CAF-DJ: mudar o tempo não muda o tom
-KeyLockOnStartBox = "Key lock on when CAF-DJ opens: changing the tempo does not change the key"
+; original: Key Lock ligado ao abrir o CAF-DJ: mudar o tempo não muda o tom
+KeyLockOnStartBox = "Key Lock on when CAF-DJ opens: changing the tempo does not change the key"
 ; janelas do Config, Áudio e Ajuda; texto da tela ou falado
 ; original: Falar a posição ao girar o jog com a faixa parada
 FalarPosicaoAoGirarJog = "Speak the position when turning the jog with the track stopped"
@@ -2220,8 +2220,8 @@ HelpModosDoTecladoF1111 = "Volume mode: Ctrl+1 and Ctrl+2 = volume A down and up
 ; original: Modo BPM: A = aumenta o tempo 0,1%, B = baixa 0,1%, 0 = tempo original. 8 e 9 = metade e dobro do BPM detectado (quando a análise errou), M = metrônomo do deck
 HelpModosDoTecladoF1112 = "BPM mode: A = tempo up 0.1%, B = down 0.1%, 0 = original tempo. 8 and 9 = half and double the detected BPM (when the analysis got it wrong), M = deck metronome"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: Modo Tom (Shift+K): 1 e 2 = meio tom abaixo e acima, sem mudar a velocidade; 3 = trava de tom (mudar o tempo não muda o tom); 9 = fala o tom; Ctrl+K = tom original no deck que está tocando. Na Numark, o botão KEYLOCK liga e desliga a trava
-HelpModosDoTecladoF1112Tom = "Key mode (Shift+K): 1 and 2 = half a step down and up, without changing the speed; 3 = key lock (changing the tempo does not change the key); 9 = speaks the key; Ctrl+K = original key on the playing deck. On the Numark, the KEYLOCK button turns the lock on and off"
+; original: Modo Tom (Shift+K): 1 e 2 = meio tom abaixo e acima, sem mudar a velocidade; 3 = Key Lock (mudar o tempo não muda o tom); 9 = fala o tom; Ctrl+K = tom original no deck que está tocando. Na Numark, o botão KEYLOCK liga e desliga o Key Lock
+HelpModosDoTecladoF1112Tom = "Key mode (Shift+K): 1 and 2 = half a step down and up, without changing the speed; 3 = Key Lock (changing the tempo does not change the key); 9 = speaks the key; Ctrl+K = original key on the playing deck. On the Numark, the KEYLOCK button turns Key Lock on and off"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: Modo Microfone (Shift+M), para o microfone da controladora (ligue no Config, seção Áudio): Ctrl ou Alt mais 1 = reverb, 2 = eco, 3 e 4 = volume menos e mais, 5 e 6 = tom abaixo e acima, 9 = desliga os efeitos, 0 = mudo ou ligado
 HelpModosDoTecladoF1113Mic = "Microphone mode (Shift+M), for the controller microphone (turn it on in Config, Audio section): Ctrl or Alt plus 1 = reverb, 2 = echo, 3 and 4 = volume down and up, 5 and 6 = pitch down and up, 9 = turns the effects off, 0 = mute or on"
