@@ -638,7 +638,7 @@ Versão de teste 0.73-teste9:
 - Shift+Enter duas vezes na Biblioteca agora fala só "Tudo Fechado".
 - Biblioteca: nova linha "Meu Computador", logo depois de Pedidos. Enter abre
   e mostra as unidades (C:, D:...), que abrem como qualquer pasta. Backspace
-  no topo (pasta padrão ou Pedidos) leva até ela.
+  na pasta padrão leva até ela (Pedidos fica à parte).
 - Shift+F na Biblioteca: a pasta escolhida vira a pasta padrão, sem ir ao
   Config. Útil num computador novo: Meu Computador, navega até as músicas,
   Shift+F.

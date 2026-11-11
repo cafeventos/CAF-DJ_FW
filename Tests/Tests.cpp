@@ -1627,7 +1627,9 @@ public:
                 expectEquals (pc.trackCount(), 0, "Meu Computador nao tem faixas");
                 expect (pc.up().startsWith (juce::String::fromUTF8 ("Já está na pasta principal.")));
                 pc.setFolderIndex (0);
-                expectEquals (pc.up(), juce::String ("Meu Computador, fechado"), "de Pedidos tambem");
+                expect (pc.up().contains ("Pedidos"), "Pedidos fica fora das pastas do Windows: Backspace nao sai dele");
+                expect (pc.showingRequests());
+                pc.setFolderIndex (1);
 
                 // Enter abre: as unidades aparecem (aqui no Linux, a raiz /).
                 const int drives = LibraryBrowser::drives().size();

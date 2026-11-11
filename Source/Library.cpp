@@ -830,8 +830,9 @@ juce::String LibraryBrowser::up()
     if (rows.empty())
         return describeCurrent();
 
-    // No topo (Pedidos ou a pasta padrao), Backspace vai para Meu Computador; dali, nao sobe mais.
-    if (rows[(size_t) folderPos].computer)
+    // Na pasta padrao, Backspace vai para Meu Computador; dali nao sobe mais. Pedidos e uma lista a parte,
+    // fora das pastas do Windows: fica onde esta.
+    if (rows[(size_t) folderPos].computer || rows[(size_t) folderPos].requests)
         return tr (Txt::AlreadyTop, folderText (folderPos, false));
 
     if (rows[(size_t) folderPos].level == 0)
