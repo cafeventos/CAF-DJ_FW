@@ -1175,6 +1175,27 @@ LibTracksPaneShort = "Tracce. @1"
 ; nome da lista Pedidos (como a Sidelist do VirtualDJ)
 ; original: Pedidos
 RequestsName = "Richieste"
+; segunda linha do painel de pastas; abre as unidades C:, D:...
+; original: Meu Computador
+ComputerName = "Il mio computer"
+; linha Meu Computador com as unidades à mostra
+; original: Meu Computador, aberto
+ComputerOpen = "Il mio computer, aperto"
+; linha Meu Computador com as unidades escondidas
+; original: Meu Computador, fechado
+ComputerClosed = "Il mio computer, chiuso"
+; Enter abriu Meu Computador
+; original: Meu Computador, aberto, 1 unidade
+ComputerOpenedOne = "Il mio computer, aperto, 1 unità"
+; Enter abriu Meu Computador; @1 = quantas unidades
+; original: Meu Computador, aberto, @1 unidades
+ComputerOpenedMany = "Il mio computer, aperto, @1 unità"
+; Shift+F em Pedidos ou Meu Computador
+; original: Escolha uma pasta para ser a pasta padrão.
+ChooseFolderForDefault = "Scegli una cartella da rendere la cartella predefinita."
+; Shift+F na própria pasta padrão; @1 = nome
+; original: @1 já é a pasta padrão.
+AlreadyDefault = "@1 è già la cartella predefinita."
 ; primeira linha do painel de pastas; @1 = quantas faixas
 ; original: Pedidos, @1
 RequestsRow = "Richieste, @1"
@@ -2415,8 +2436,8 @@ HelpGeral07 = "Impostazioni, sezione Aspetto: il DJ avatar (DJ con gli occhiali 
 ; original: Se a tela ficar parada, o CAF-DJ anota em lentidao.txt, na pasta CAF-DJ do AppData, e o Shift+F2 fala a última vez
 HelpGeral08 = "Se lo schermo si blocca, CAF-DJ lo annota in lentidao.txt, nella cartella CAF-DJ di AppData, e Shift+F2 dice l'ultima volta"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: Biblioteca: fica na janela principal, entre a Ajuda e o Config (o Tab chega nela; F5 leva direto). Pastas à esquerda e faixas à direita: setas para a direita e para a esquerda trocam de painel, Enter abre e fecha a pasta (numa pasta sem subpastas, vai para as faixas), Ctrl+F busca (no painel de pastas, na biblioteca inteira; no de faixas, só na pasta), Esc limpa a busca, Ctrl+L carrega no Deck A, Alt+L no Deck B. O BROWSE da controladora mexe na mesma lista. Shift+P manda a faixa para Pedidos (a primeira linha das pastas); em Pedidos, Delete tira a faixa da lista sem apagar o arquivo. Shift+Enter fecha a pasta; duas vezes rápido, fecha todas
-HelpGeral09 = "Libreria: è nella finestra principale, tra Aiuto e Config (il Tab ci arriva; F5 va diretto). Cartelle a sinistra e brani a destra: le frecce destra e sinistra cambiano pannello, Invio apre e chiude la cartella (in una cartella senza sottocartelle, va ai brani), Ctrl+F cerca (nel pannello delle cartelle, in tutta la libreria; in quello dei brani, solo in quella cartella), Esc cancella la ricerca, Ctrl+L carica nel Deck A, Alt+L nel Deck B. Il BROWSE del controller si muove nella stessa lista. Shift+P manda il brano alle Richieste (la prima riga delle cartelle); nelle Richieste, Canc toglie il brano dalla lista senza cancellare il file. Shift+Invio chiude la cartella; due volte veloce, le chiude tutte"
+; original: Biblioteca: fica na janela principal, entre a Ajuda e o Config (o Tab chega nela; F5 leva direto). Pastas à esquerda e faixas à direita: setas para a direita e para a esquerda trocam de painel, Enter abre e fecha a pasta (numa pasta sem subpastas, vai para as faixas), Ctrl+F busca (no painel de pastas, na biblioteca inteira; no de faixas, só na pasta), Esc limpa a busca, Ctrl+L carrega no Deck A, Alt+L no Deck B. O BROWSE da controladora mexe na mesma lista. Shift+P manda a faixa para Pedidos (a primeira linha das pastas); em Pedidos, Delete tira a faixa da lista sem apagar o arquivo. Shift+Enter fecha a pasta; duas vezes rápido, fecha todas. Meu Computador (logo depois de Pedidos; Backspace no topo leva até ele) mostra as unidades C:, D:...; Shift+F faz da pasta escolhida a pasta padrão
+HelpGeral09 = "Libreria: è nella finestra principale, tra Aiuto e Config (il Tab ci arriva; F5 va diretto). Cartelle a sinistra e brani a destra: le frecce destra e sinistra cambiano pannello, Invio apre e chiude la cartella (in una cartella senza sottocartelle, va ai brani), Ctrl+F cerca (nel pannello delle cartelle, in tutta la libreria; in quello dei brani, solo in quella cartella), Esc cancella la ricerca, Ctrl+L carica nel Deck A, Alt+L nel Deck B. Il BROWSE del controller si muove nella stessa lista. Shift+P manda il brano alle Richieste (la prima riga delle cartelle); nelle Richieste, Canc toglie il brano dalla lista senza cancellare il file. Shift+Invio chiude la cartella; due volte veloce, le chiude tutte. Il mio computer (subito dopo Richieste; Backspace in cima porta lì) mostra le unità C:, D:...; Shift+F rende la cartella scelta la cartella predefinita"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: Shift+F4: fala a faixa do Auto-CAF e quanto falta para a lista acabar (ou Função Off)
 HelpGeral10 = "Shift+F4: dice la traccia dell'Auto-CAF e quanto manca alla fine della lista (o Funzione Off)"

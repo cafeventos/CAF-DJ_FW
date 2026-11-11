@@ -50,12 +50,15 @@ namespace cafdj
             bool open = false;
             bool hasSubfolders = false;
             bool requests = false;      // a lista Pedidos (a primeira linha da arvore)
+            bool computer = false;      // Meu Computador (a segunda linha; abre as unidades)
+            bool underComputer = false; // unidade ou pasta aberta a partir de Meu Computador
         };
 
         // --- Fala ---
         juce::String move (int delta);          // anda no painel atual
         juce::String enter();                   // pastas: abre ou fecha; faixas: diz a faixa escolhida
         juce::String up();                      // pastas: vai para a pasta de cima; faixas: volta para as pastas
+        juce::String makeDefault();             // Shift+F: a pasta escolhida vira a pasta padrao
         juce::String switchPane();              // troca de painel (Shift + BROWSE)
         juce::String goToPane (Pane);           // setas direita e esquerda
         juce::String describeCurrent();
@@ -83,6 +86,9 @@ namespace cafdj
         juce::File selectedTrack();
         /** A pasta escolhida na arvore. */
         juce::File folder()                     { ensureScanned(); return rows.empty() ? root : rows[(size_t) folderPos].dir; }
+        bool showingComputer()                  { ensureScanned(); return ! rows.empty() && rows[(size_t) folderPos].computer; }
+        int defaultRow() const;                 // linha da pasta padrao (depois de Pedidos e Meu Computador)
+        static juce::Array<juce::File> drives();    // unidades prontas (sem CD vazio nem rede caida)
 
         // --- Pedidos (como a Sidelist do VirtualDJ): faixas guardadas para tocar mais tarde ---
         /** Shift+P: a faixa escolhida vai para Pedidos ("Musica pedida."). O arquivo nao muda de lugar. */

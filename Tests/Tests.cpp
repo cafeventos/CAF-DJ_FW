@@ -1406,7 +1406,7 @@ public:
             Settings::setSpeakFolderCount (true);
 
             LibraryBrowser lib;
-            expectEquals (lib.folderCount(), 4, "Pedidos, raiz, Electronic e Flashback (fechadas)");
+            expectEquals (lib.folderCount(), 5, "Pedidos, Meu Computador, raiz, Electronic e Flashback (fechadas)");
             expect (lib.pane() == LibraryBrowser::folders);
             expectEquals (lib.trackCount(), 1, "na raiz, so a Raiz.wav");
 
@@ -1420,8 +1420,8 @@ public:
             // Enter abre: as subpastas aparecem logo abaixo, um nivel para dentro.
             said = lib.enter();
             expectEquals (said, juce::String ("Electronic, aberta, 2 subpastas"));
-            expectEquals (lib.folderCount(), 6);
-            expect (lib.folderRow (3).dir == c && lib.folderRow (3).level == 2, "C logo abaixo, nivel 2");
+            expectEquals (lib.folderCount(), 7);
+            expect (lib.folderRow (4).dir == c && lib.folderRow (4).level == 2, "C logo abaixo, nivel 2");
             expect (Settings::libraryOpenFolders().contains (electronic.getFullPathName()), "lembra que esta aberta");
 
             said = lib.move (1);
@@ -1448,14 +1448,14 @@ public:
             said = lib.up();
             expect (said.startsWith ("Electronic, aberta"), "falou: " + said);
             expectEquals (lib.enter(), juce::String ("Electronic, fechada"));
-            expectEquals (lib.folderCount(), 4);
+            expectEquals (lib.folderCount(), 5);
 
             // Abrindo de novo, a arvore volta como estava (pastas abertas e a pasta escolhida).
             lib.enter();
             lib.move (2);       // I
             lib.goToPane (LibraryBrowser::folders);
             LibraryBrowser again;
-            expectEquals (again.folderCount(), 6, "Electronic continua aberta");
+            expectEquals (again.folderCount(), 7, "Electronic continua aberta");
             expect (again.folder() == i, "volta na pasta I");
 
             if (auto foto = juce::SystemStats::getEnvironmentVariable ("CAFDJ_FOTO", {}); foto.isNotEmpty())
@@ -1558,7 +1558,7 @@ public:
                 expectEquals (lb.enter(), juce::String ("Nenhuma faixa em Pedidos"));
 
                 // Uma faixa da raiz vai para Pedidos.
-                lb.setFolderIndex (1);
+                lb.setFolderIndex (2);
                 lb.goToPane (LibraryBrowser::tracks);
                 const auto raiz = lb.selectedTrack();
                 expect (raiz.existsAsFile());
@@ -1603,12 +1603,63 @@ public:
                 expect (tree.folder() == c);
                 expectEquals (tree.closeFolder(), juce::String ("Electronic, fechada"));
                 expect (tree.folder() == electronic, "o cursor foi para a pasta de cima");
-                expectEquals (tree.folderCount(), 4);
+                expectEquals (tree.folderCount(), 5);
                 tree.enter();
                 tree.move (2);
                 expect (tree.closeAll() == "Tudo Fechado");
-                expectEquals (tree.folderCount(), 4);
-                expectEquals (tree.folderIndex(), 1, "na pasta padrao");
+                expectEquals (tree.folderCount(), 5);
+                expectEquals (tree.folderIndex(), 2, "na pasta padrao");
+            }
+
+            beginTest ("Meu Computador: logo depois de Pedidos, Backspace no topo chega nele, Shift+F troca a pasta padrao");
+            {
+                Settings::setLibraryOpenFolders ({});
+                Settings::setLibraryFolder ({});
+                LibraryBrowser pc;
+                pc.goToPane (LibraryBrowser::folders);
+                expect (pc.folderRow (1).computer, "a segunda linha");
+                expectEquals (pc.folderIndex(), 2, "comeca na pasta padrao");
+                expect (pc.folder() == music);
+
+                // Backspace na pasta padrao: Meu Computador. Dali nao sobe mais.
+                expectEquals (pc.up(), juce::String ("Meu Computador, fechado"));
+                expect (pc.showingComputer());
+                expectEquals (pc.trackCount(), 0, "Meu Computador nao tem faixas");
+                expect (pc.up().startsWith (juce::String::fromUTF8 ("Já está na pasta principal.")));
+                pc.setFolderIndex (0);
+                expectEquals (pc.up(), juce::String ("Meu Computador, fechado"), "de Pedidos tambem");
+
+                // Enter abre: as unidades aparecem (aqui no Linux, a raiz /).
+                const int drives = LibraryBrowser::drives().size();
+                expectGreaterThan (drives, 0);
+                const auto opened = pc.enter();
+                expect (opened.startsWith ("Meu Computador, aberto"), opened);
+                expectEquals (pc.folderCount(), 5 + drives);
+                expect (pc.folderRow (2).underComputer && pc.folderRow (2).level == 1, "unidade no nivel 1");
+                expect (pc.folderRow (2 + drives).dir == music && pc.folderRow (2 + drives).level == 0, "a pasta padrao vem depois");
+
+                // Navega ate uma pasta pelo Meu Computador e faz dela a pasta padrao.
+                pc.move (1);
+                expect (pc.folder() == LibraryBrowser::drives()[0]);
+                expect (pc.up() == "Meu Computador, aberto", "de uma unidade, Backspace volta ao Meu Computador");
+                expectEquals (pc.closeFolder(), juce::String ("Meu Computador, fechado"));
+                expectEquals (pc.folderCount(), 5);
+
+                for (int k = 0; k < pc.folderCount(); ++k)
+                    if (pc.folderRow (k).dir == electronic)
+                        pc.setFolderIndex (k);
+
+                expectEquals (pc.makeDefault(), juce::String::fromUTF8 ("Pasta padrão: ") + electronic.getFullPathName());
+                expect (Settings::musicFolder() == electronic, "guardada como pasta padrao");
+                expect (pc.folder() == electronic && pc.folderIndex() == 2, "a arvore recomeca nela");
+                expectEquals (pc.trackCount(), 0, "Electronic nao tem faixas soltas");
+                expectEquals (pc.folderCount(), 5, "Pedidos, Meu Computador, Electronic, C e I");
+                expect (pc.makeDefault().contains (juce::String::fromUTF8 ("já é a pasta padrão")));
+                pc.setFolderIndex (1);
+                expectEquals (pc.makeDefault(), juce::String::fromUTF8 ("Escolha uma pasta para ser a pasta padrão."));
+
+                Settings::setMusicFolder (music);
+                Settings::setLibraryOpenFolders ({});
             }
 
             beginTest ("Biblioteca na janela principal: um so Tab, entre a Ajuda e o Config; teclas sobem");

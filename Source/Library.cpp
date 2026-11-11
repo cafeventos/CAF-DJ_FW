@@ -326,13 +326,21 @@ void LibraryBrowser::ensureScanned()
         requests = Settings::libraryRequests();
 
     rebuildRows();
-    folderPos = 1;      // a pasta padrao (a linha 0 e Pedidos)
+    folderPos = defaultRow();      // a pasta padrao (antes dela: Pedidos e Meu Computador)
 
-    // Volta para a pasta escolhida da ultima vez.
+    // Volta para a pasta escolhida da ultima vez (primeiro na arvore da pasta padrao).
     if (firstTime)
+    {
+        int found = -1;
+
         for (size_t i = 0; i < rows.size(); ++i)
-            if (! rows[i].requests && rows[i].dir.getFullPathName() == Settings::libraryFolder())
-                folderPos = (int) i;
+            if (! rows[i].requests && ! rows[i].computer && rows[i].dir.getFullPathName() == Settings::libraryFolder()
+                 && (found < 0 || (rows[(size_t) found].underComputer && ! rows[i].underComputer)))
+                found = (int) i;
+
+        if (found >= 0)
+            folderPos = found;
+    }
 
     folderPos = juce::jlimit (0, (int) rows.size() - 1, folderPos);
 
@@ -353,10 +361,45 @@ juce::Array<juce::File> LibraryBrowser::subfoldersOf (const juce::File& dir)
     return found;
 }
 
+namespace
+{
+    // Chave de Meu Computador na lista de pastas abertas (nao e um caminho de verdade).
+    const juce::String computerKey = "::meu-computador";
+}
+
+juce::Array<juce::File> LibraryBrowser::drives()
+{
+    juce::Array<juce::File> roots, ready;
+    juce::File::findFileSystemRoots (roots);
+
+    for (auto& d : roots)
+    {
+        // CD sem disco, leitor de cartao vazio: nao aparecem.
+        if (d.isOnCDRomDrive() && ! d.exists())
+            continue;
+
+        if (d.isDirectory())
+            ready.add (d);
+    }
+
+    return ready;
+}
+
+int LibraryBrowser::defaultRow() const
+{
+    for (size_t i = 0; i < rows.size(); ++i)
+        if (rows[i].level == 0 && ! rows[i].requests && ! rows[i].computer)
+            return (int) i;
+
+    return juce::jmax (0, (int) rows.size() - 1);
+}
+
 void LibraryBrowser::rebuildRows()
 {
-    const bool wasRequests = ! rows.empty() && rows[(size_t) juce::jlimit (0, (int) rows.size() - 1, folderPos)].requests;
-    const auto selected = rows.empty() || wasRequests ? juce::File() : rows[(size_t) juce::jlimit (0, (int) rows.size() - 1, folderPos)].dir;
+    const auto old = rows.empty() ? FolderRow() : rows[(size_t) juce::jlimit (0, (int) rows.size() - 1, folderPos)];
+    const bool wasRequests = ! rows.empty() && old.requests;
+    const bool wasComputer = ! rows.empty() && old.computer;
+    const auto selected = rows.empty() || wasRequests || wasComputer ? juce::File() : old.dir;
     rows.clear();
 
     // Pedidos: sempre a primeira linha, para chegar rapido (Home).
@@ -364,27 +407,58 @@ void LibraryBrowser::rebuildRows()
     requestsRow.requests = true;
     rows.push_back (requestsRow);
 
-    std::function<void (const juce::File&, int)> add = [&] (const juce::File& dir, int level)
+    std::function<void (const juce::File&, int, bool)> add = [&] (const juce::File& dir, int level, bool underComputer)
     {
         const auto children = subfoldersOf (dir);
         // A pasta padrao fica sempre aberta; as outras, como o DJ deixou.
-        const bool open = level == 0 || openFolders.contains (dir.getFullPathName());
-        rows.push_back ({ dir, level, open, ! children.isEmpty() });
+        const bool open = (level == 0 && ! underComputer) || openFolders.contains (dir.getFullPathName());
+        FolderRow row { dir, level, open, ! children.isEmpty() };
+        row.underComputer = underComputer;
+        rows.push_back (row);
 
         if (open)
             for (auto& child : children)
-                add (child, level + 1);
+                add (child, level + 1, underComputer);
     };
 
-    add (root, 0);
+    // Meu Computador: logo depois de Pedidos; aberto, mostra as unidades (C:, D:...).
+    FolderRow computerRow;
+    computerRow.computer = true;
+    computerRow.open = openFolders.contains (computerKey);
+    computerRow.hasSubfolders = true;
+    rows.push_back (computerRow);
 
+    if (computerRow.open)
+    {
+        // As unidades sao lidas uma vez (uma unidade de rede caida pode demorar para responder).
+        if (subfolderCache.find (computerKey) == subfolderCache.end())
+            subfolderCache[computerKey] = drives();
+
+        for (auto& d : subfolderCache[computerKey])
+            add (d, 1, true);
+    }
+
+    add (root, 0, false);
+
+    // Volta para a mesma linha (a mesma pasta, do mesmo lado: padrao ou Meu Computador).
     if (selected != juce::File())
+    {
+        int found = -1;
+
         for (size_t i = 0; i < rows.size(); ++i)
-            if (rows[i].dir == selected)
-                folderPos = (int) i;
+            if (rows[i].dir == selected && ! rows[i].computer && ! rows[i].requests
+                 && (found < 0 || (rows[i].underComputer == old.underComputer && rows[(size_t) found].underComputer != old.underComputer)))
+                found = (int) i;
+
+        if (found >= 0)
+            folderPos = found;
+    }
 
     if (wasRequests)
         folderPos = 0;
+
+    if (wasComputer)
+        folderPos = 1;
 
     folderPos = juce::jlimit (0, (int) rows.size() - 1, folderPos);
 }
@@ -477,6 +551,16 @@ void LibraryBrowser::loadTracks()
 
     const auto dir = folder();
 
+    if (showingComputer())
+    {
+        // Meu Computador nao tem faixas: so as unidades.
+        tracksAreRequests = false;
+        tracksOf = juce::File();
+        trackList.clearQuick();
+        trackPos = 0;
+        return;
+    }
+
     if (dir == tracksOf && ! trackList.isEmpty() && ! tracksAreRequests)
         return;
 
@@ -498,7 +582,7 @@ void LibraryBrowser::remember()
 {
     Settings::setLibraryOpenFolders (openFolders);
 
-    if (! showingRequests())
+    if (! showingRequests() && ! showingComputer())
         Settings::setLibraryFolder (folder().getFullPathName());
 }
 
@@ -515,10 +599,23 @@ juce::String LibraryBrowser::folderText (int i, bool withLevel)
         return tr (Txt::RequestsRow, requests.size());
     }
 
+    if (r.computer)
+    {
+        lastSpokenLevel = 0;
+        return tr (r.open ? Txt::ComputerOpen : Txt::ComputerClosed);
+    }
+
     auto name = r.dir.getFileName();
 
     if (name.isEmpty())
-        name = r.dir.getFullPathName();     // D:\ (a unidade inteira)
+    {
+        // Unidade inteira: "C:, Disco local".
+        name = r.dir.getFullPathName().trimCharactersAtEnd ("\\/");
+        const auto label = r.dir.getVolumeLabel().trim();
+
+        if (label.isNotEmpty())
+            name << ", " << label;
+    }
 
     juce::String text = name;
 
@@ -561,7 +658,8 @@ juce::String LibraryBrowser::describeCurrent()
 
     if (trackList.isEmpty())
         return searching ? tr (Txt::LibSearchNone, searchText)
-                         : tr (Txt::LibTracksEmpty, showingRequests() ? tr (Txt::RequestsName) : folder().getFileName());
+                         : tr (Txt::LibTracksEmpty, showingRequests() ? tr (Txt::RequestsName)
+                                                    : showingComputer() ? tr (Txt::ComputerName) : folder().getFileName());
 
     return trackName (trackPos);
 }
@@ -623,12 +721,18 @@ juce::String LibraryBrowser::enter()
         return trackList.isEmpty() ? tr (Txt::LibTracksEmpty, r.requests ? tr (Txt::RequestsName) : r.dir.getFileName())
                                    : goToPane (tracks);
 
-    if (r.level == 0)
+    if (r.level == 0 && ! r.computer)
         return tr (Txt::AlreadyTop, folderText (folderPos, false));     // a pasta padrao fica sempre aberta
 
-    const auto path = r.dir.getFullPathName();
+    const bool isComputer = r.computer;     // r deixa de valer depois do rebuildRows
+    const auto path = r.computer ? computerKey : r.dir.getFullPathName();
     const bool opening = ! r.open;
-    const auto name = r.dir.getFileName();
+    const auto name = r.computer ? tr (Txt::ComputerName)
+                    : r.dir.getFileName().isNotEmpty() ? r.dir.getFileName()
+                    : r.dir.getFullPathName().trimCharactersAtEnd ("\\/");
+
+    if (isComputer)
+        subfolderCache.erase (computerKey);     // ao abrir, le as unidades de novo (pendrive recem-ligado)
 
     if (opening)
         openFolders.addIfNotAlreadyThere (path);
@@ -638,6 +742,14 @@ juce::String LibraryBrowser::enter()
     rebuildRows();
     remember();
     changed();
+
+    if (isComputer)
+    {
+        const int units = (int) subfolderCache[computerKey].size();
+        return ! opening ? tr (Txt::ComputerClosed)
+             : ! Settings::speakFolderCount() ? tr (Txt::ComputerOpen)
+             : units == 1 ? tr (Txt::ComputerOpenedOne) : tr (Txt::ComputerOpenedMany, units);
+    }
 
     if (! opening)
         return tr (Txt::LibClosed, name);
@@ -660,7 +772,7 @@ juce::String LibraryBrowser::closeFolder()
     // A propria pasta, se estiver aberta; senao, a pasta de cima (e o cursor vai para ela).
     int target = folderPos;
 
-    if (! (rows[(size_t) target].open && rows[(size_t) target].level > 0))
+    if (! (rows[(size_t) target].open && (rows[(size_t) target].level > 0 || rows[(size_t) target].computer)))
     {
         const int level = rows[(size_t) folderPos].level;
         target = -1;
@@ -672,12 +784,23 @@ juce::String LibraryBrowser::closeFolder()
                 break;
             }
 
-        if (target < 0 || rows[(size_t) target].level == 0)
+        if (target < 0 || (rows[(size_t) target].level == 0 && ! rows[(size_t) target].computer))
             return tr (Txt::AlreadyTop, folderText (folderPos, false));
     }
 
-    const auto name = rows[(size_t) target].dir.getFileName();
-    openFolders.removeString (rows[(size_t) target].dir.getFullPathName());
+    if (rows[(size_t) target].computer)
+    {
+        openFolders.removeString (computerKey);
+        setFolderIndex (target);
+        rebuildRows();
+        remember();
+        changed();
+        return tr (Txt::ComputerClosed);
+    }
+
+    const auto& t = rows[(size_t) target];
+    const auto name = t.dir.getFileName().isNotEmpty() ? t.dir.getFileName() : t.dir.getFullPathName().trimCharactersAtEnd ("\\/");
+    openFolders.removeString (t.dir.getFullPathName());
     setFolderIndex (target);
     rebuildRows();
     remember();
@@ -691,7 +814,7 @@ juce::String LibraryBrowser::closeAll()
     openFolders.clear();
     currentPane = folders;
     rebuildRows();
-    setFolderIndex (juce::jmin (1, (int) rows.size() - 1));     // a pasta padrao (a linha 0 e Pedidos)
+    setFolderIndex (defaultRow());      // a pasta padrao (antes dela: Pedidos e Meu Computador)
     remember();
     changed();
     return tr (Txt::LibAllClosed);
@@ -704,8 +827,19 @@ juce::String LibraryBrowser::up()
     if (currentPane == tracks)
         return goToPane (folders);
 
-    if (rows.empty() || rows[(size_t) folderPos].level == 0)
-        return tr (Txt::AlreadyTop, folderText (folderPos, false));     // a pasta padrao e Pedidos ficam em cima
+    if (rows.empty())
+        return describeCurrent();
+
+    // No topo (Pedidos ou a pasta padrao), Backspace vai para Meu Computador; dali, nao sobe mais.
+    if (rows[(size_t) folderPos].computer)
+        return tr (Txt::AlreadyTop, folderText (folderPos, false));
+
+    if (rows[(size_t) folderPos].level == 0)
+    {
+        setFolderIndex (1);
+        changed();
+        return folderText (folderPos, true);
+    }
 
     const int level = rows[(size_t) folderPos].level;
 
@@ -720,6 +854,32 @@ juce::String LibraryBrowser::up()
     }
 
     return describeCurrent();
+}
+
+juce::String LibraryBrowser::makeDefault()
+{
+    ensureScanned();
+
+    if (rows.empty() || showingRequests() || showingComputer())
+        return tr (Txt::ChooseFolderForDefault);
+
+    const auto dir = folder();
+
+    if (dir == root)
+        return tr (Txt::AlreadyDefault, dir.getFileName().isNotEmpty() ? dir.getFileName() : dir.getFullPathName());
+
+    // A nova pasta padrao comeca com a arvore fechada; Meu Computador tambem fecha (missao cumprida).
+    Settings::setMusicFolder (dir);
+    Settings::setLibraryFolder (dir.getFullPathName());
+    openFolders.clear();
+    Settings::setLibraryOpenFolders (openFolders);
+    scanned = false;
+    rows.clear();
+    tracksOf = juce::File();
+    ensureScanned();
+    currentPane = folders;
+    changed();
+    return tr (Txt::DefaultFolder, dir.getFullPathName());
 }
 
 juce::String LibraryBrowser::goToPane (Pane p)
@@ -1285,6 +1445,15 @@ bool LibraryPanel::keyPressed (const juce::KeyPress& key)
     if ((code == 'F' || code == 'f') && mods.isCtrlDown() && ! mods.isAltDown() && ! mods.isShiftDown())
     {
         openSearch();
+        return true;
+    }
+
+    // Shift+F: a pasta escolhida vira a pasta padrao (sem ir ao Config).
+    if ((code == 'F' || code == 'f') && mods.isShiftDown() && ! mods.isCtrlDown() && ! mods.isAltDown())
+    {
+        say (browser.makeDefault());
+        syncFromBrowser();
+        focusPane (browser.pane(), false);
         return true;
     }
 

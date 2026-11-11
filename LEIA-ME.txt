@@ -636,6 +636,12 @@ Versão de teste 0.73-teste9:
 - O lentidao.txt passa a anotar "disco lento" com o tempo da leitura, e o
   Shift+F2 conta as vezes que o disco atrasou a música.
 - Shift+Enter duas vezes na Biblioteca agora fala só "Tudo Fechado".
+- Biblioteca: nova linha "Meu Computador", logo depois de Pedidos. Enter abre
+  e mostra as unidades (C:, D:...), que abrem como qualquer pasta. Backspace
+  no topo (pasta padrão ou Pedidos) leva até ela.
+- Shift+F na Biblioteca: a pasta escolhida vira a pasta padrão, sem ir ao
+  Config. Útil num computador novo: Meu Computador, navega até as músicas,
+  Shift+F.
 - Freada com eco: no fim, depois do silêncio, escapava um pedacinho da música
   em velocidade normal (o "artefato"). Saiu; o eco continua sumindo sozinho.
 
