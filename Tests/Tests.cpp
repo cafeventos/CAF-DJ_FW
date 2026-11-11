@@ -4817,3 +4817,59 @@ struct BrakeEndTests : public juce::UnitTest
 };
 
 static BrakeEndTests brakeEndTests;
+
+// Salvar lista do Auto-CAF: comeca desmarcada e nunca grava por cima de outra lista.
+struct AutoCafSaveTests : public juce::UnitTest
+{
+    AutoCafSaveTests() : juce::UnitTest ("Salvar lista sem apagar outra", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        beginTest ("Caixa desmarcada ao abrir; top20 existente vira top20 (2)");
+        auto music = testRoot().getChildFile ("salvar-lista");
+        music.deleteRecursively();
+        music.createDirectory();
+        const auto oldMusic = Settings::musicFolder();
+        Settings::setMusicFolder (music);
+
+        Settings::setAutoCafSaveList (true);
+        Settings::setAutoCafListName ("top20");
+        juce::AudioFormatManager formats;
+        registerAudioFormats (formats);
+        juce::TimeSliceThread thread ("salvar lista");
+        DeckEngine ea (formats, thread), eb (formats, thread);
+        const DeckKeys keys { "Q", "W", "Ctrl+L", "modo BPM" };
+        DeckPanel da ("A", ea, keys, Palette::deckA()), db ("B", eb, keys, Palette::deckB());
+        AudioMeter meter;
+        MixerPanel mixer (ea, eb, meter);
+        AutoCaf ac (da, db, ea, eb, mixer);
+        AutoCafPanel panel (ac, false);
+        expect (! panel.saveBox.getToggleState(), "a caixa nao vem marcada de outro dia");
+        expect (! Settings::autoCafSaveList());
+        expect (! panel.nameEditor.isVisible(), "sem a caixa, o campo Nome nao aparece");
+
+        auto a = music.getChildFile ("a.wav"); a.replaceWithText ("x");
+        auto b = music.getChildFile ("b.wav"); b.replaceWithText ("x");
+        const auto lists = AutoCaf::playlistFolder();
+        lists.createDirectory();
+        AutoCaf::savePlaylist ({ a }, lists.getChildFile ("top20.m3u8"));
+
+        expectEquals (panel.saveListIfWanted(), juce::String(), "desmarcada: nao grava nada");
+
+        panel.saveBox.setToggleState (true, juce::sendNotificationSync);
+        expect (panel.nameEditor.isVisible(), "marcada: o campo Nome aparece");
+        panel.nameEditor.setText ("top20", juce::sendNotification);
+        ac.playlist = { a, b };
+        const auto said = panel.saveListIfWanted();
+        expect (said.contains ("top20 (2)"), said);
+        expectEquals (AutoCaf::readPlaylist (lists.getChildFile ("top20.m3u8")).size(), 1, "o top20 original ficou intacto");
+        expectEquals (AutoCaf::readPlaylist (lists.getChildFile ("top20 (2).m3u8")).size(), 2);
+        expect (panel.saveListIfWanted().contains ("top20 (3)"));
+
+        Settings::setAutoCafSaveList (false);
+        Settings::setMusicFolder (oldMusic);
+        music.deleteRecursively();
+    }
+};
+
+static AutoCafSaveTests autoCafSaveTests;

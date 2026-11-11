@@ -3,6 +3,8 @@
 #include "AutoCaf.h"
 #include "Widgets.h"
 
+struct AutoCafSaveTests;     // teste (Tests.cpp)
+
 namespace cafdj
 {
     /** Janela do Auto-CAF.
@@ -53,6 +55,8 @@ namespace cafdj
         juce::String saveListIfWanted();
         void clearList();
         void updateUi();
+
+        friend struct ::AutoCafSaveTests;
 
         AutoCaf& ac;
         bool quiet = false;

@@ -42,7 +42,10 @@ AutoCafPanel::AutoCafPanel (AutoCaf& autoCaf, bool openExplorerNow)
     // Salvar lista: marcado, aparece o campo Nome; a lista e gravada ao Criar (ou ao dar Play).
     saveBox.setButtonText (tr (Txt::SaveListBox));
     saveBox.setHelpText (tr (Txt::SaveListHint));
-    saveBox.setToggleState (Settings::autoCafSaveList(), juce::dontSendNotification);
+    // Comeca sempre desmarcada: uma caixa esquecida marcada de outro dia regravava a lista com o
+    // nome antigo (o top20 virou a mescla de top10 e top20). Salvar e decisao de cada vez.
+    Settings::setAutoCafSaveList (false);
+    saveBox.setToggleState (false, juce::dontSendNotification);
     saveBox.onClick = [this]
     {
         Settings::setAutoCafSaveList (saveBox.getToggleState());
@@ -357,7 +360,13 @@ juce::String AutoCafPanel::saveListIfWanted()
     if (name.isEmpty())
         name = "CAF-DJ " + juce::Time::getCurrentTime().formatted ("%Y-%m-%d %H-%M");
 
-    const auto file = AutoCaf::playlistFolder().getChildFile (name + ".m3u8");
+    // Nunca por cima de uma lista que ja existe: top20 vira "top20 (2)", "top20 (3)"...
+    auto file = AutoCaf::playlistFolder().getChildFile (name + ".m3u8");
+
+    for (int n = 2; file.exists() && n < 1000; ++n)
+        file = AutoCaf::playlistFolder().getChildFile (name + " (" + juce::String (n) + ").m3u8");
+
+    name = file.getFileNameWithoutExtension();
 
     if (! AutoCaf::savePlaylist (ac.playlist, file))
         return tr (Txt::ListSaveFailed, file.getFullPathName());

@@ -626,6 +626,12 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 O QUE TESTAR E CONTAR
 
+Versão de teste 0.73-teste10:
+- Auto-CAF, "Salvar lista": a caixa começa sempre desmarcada (antes, marcada
+  de outro dia, regravava a lista com o nome antigo; o top20 virou a mescla de
+  top10 e top20). E nunca grava por cima de uma lista que já existe: top20
+  vira "top20 (2)", e o CAF-DJ fala o nome usado.
+
 Versão de teste 0.73-teste9:
 - Som travando (teste8 no Realtek): quando o disco demorava a entregar um
   trecho da música (HD ocupado, antivírus, Windows lendo outra coisa), o som
