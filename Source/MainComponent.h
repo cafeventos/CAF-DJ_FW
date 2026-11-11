@@ -78,6 +78,9 @@ namespace cafdj
         std::atomic<int> micInputs { 0 };           // entradas abertas agora (0 = sem microfone)
         NvdaVoice nvdaVoice;               // voz do NVDA no fone (complemento cafdjFone)
         int nvdaVoiceCheck = 0;
+        juce::String voiceCardName;         // placa da ultima conferencia da voz no fone
+        bool voiceCardIsController = false;
+        int voiceCardRecheck = 0;
         LibraryBrowser library;
         std::atomic<float> headMix { 0.0f };
         std::atomic<float> masterVolume { 1.0f }, phonesVolume { 1.0f };   // knobs da Numark e da Hercules

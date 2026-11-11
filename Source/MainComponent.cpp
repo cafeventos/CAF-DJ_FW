@@ -1374,7 +1374,22 @@ void MainComponent::timerCallback()
     if (++nvdaVoiceCheck >= 8)
     {
         nvdaVoiceCheck = 0;
-        nvdaVoice.setEnabled (Settings::nvdaVoiceInPhones() && hasPhonesOutput());
+
+        // So na placa de uma controladora. Com o cabo solto, o som vai para a placa do notebook: os
+        // canais 3 e 4 dela nao chegam a lugar nenhum, e o NVDA ficava mudo. Ai a voz volta ao NVDA.
+        const auto* device = deviceManager.getCurrentAudioDevice();
+        const auto cardName = device != nullptr ? device->getName() : juce::String();
+
+        // A controladora religada pode aparecer como placa antes de aparecer como MIDI: sem achar,
+        // confere de novo a cada 5 segundos.
+        if (cardName != voiceCardName || (! voiceCardIsController && ++voiceCardRecheck >= 10))
+        {
+            voiceCardRecheck = 0;
+            voiceCardName = cardName;
+            voiceCardIsController = cardName.isNotEmpty() && AudioMemory::belongsToController (cardName);
+        }
+
+        nvdaVoice.setEnabled (Settings::nvdaVoiceInPhones() && hasPhonesOutput() && voiceCardIsController);
     }
 
     // A tela ficou parada? (o timer deveria chegar 16 vezes por segundo)
