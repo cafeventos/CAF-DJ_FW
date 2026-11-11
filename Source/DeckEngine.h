@@ -62,7 +62,10 @@ namespace cafdj
         double restartPoint() const                 { return cuePoint < getLength() - 1.0 ? cuePoint : 0.0; }
 
         double getPosition() const                  { return scrubbing ? scrubber.positionSeconds()
-                                                                       : loop.currentPosition (juce::jmax (0.0, transport.getCurrentPosition() - tempoStage.latencySeconds())); }
+                                                                       : loop.currentPosition (juce::jmax (0.0, transport.getCurrentPosition() - heardDelay())); }
+        /** Tocando com trava de tom, o que se ouve esta um pouco atras do leitor (o SoundTouch guarda
+            uns milissegundos). Parado nao: o ponto e exatamente onde o leitor esta. */
+        double heardDelay() const                   { return transport.isPlaying() ? tempoStage.latencySeconds() : 0.0; }
         double getLength() const                    { return transport.getLengthInSeconds(); }
         double getRemaining() const                 { return juce::jmax (0.0, getLength() - getPosition()); }
         void setPosition (double seconds);

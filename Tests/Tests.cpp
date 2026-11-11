@@ -686,6 +686,36 @@ public:
                 expectLessThan (after, 0.001f, "som depois da caida do fade com filtro");
             }
 
+            beginTest ("Trava de tom: pausar, andar com o jog e marcar o Cue no ponto escolhido");
+            {
+                deck.loadFromLibrary (writeTone ("jog.wav", 30.0));
+                engine.setKeyLock (true);
+                deck.togglePlay();
+                pull (engine, 1.5);
+                const double heard = engine.getPosition();
+                deck.togglePlay();      // pausa
+                pull (engine, 0.2);
+                const double paused = engine.getPosition();
+                expect (std::abs (paused - heard) < 0.06, "pausou no ponto ouvido: " + juce::String (heard, 3) + " -> " + juce::String (paused, 3));
+
+                // Jog para frente, 20 passos de 0,01 s (o jog parado, sem vinyl mode).
+                for (int i = 0; i < 20; ++i)
+                {
+                    engine.setPosition (engine.getPosition() + 0.01);
+                    pull (engine, 0.02);
+                }
+
+                const double after = engine.getPosition();
+                expect (std::abs (after - (paused + 0.2)) < 0.02, "o jog andou para frente: " + juce::String (paused, 3) + " -> " + juce::String (after, 3));
+
+                deck.cue();             // pausado fora do cue: marca ali
+                expect (std::abs (engine.getCuePoint() - after) < 0.02, "Cue marcado no ponto do jog: " + juce::String (engine.getCuePoint(), 3));
+                deck.cueReleased();
+                pull (engine, 0.2);
+                expect (! engine.isPlaying() && std::abs (engine.getPosition() - after) < 0.02, "soltou o Cue: volta ao ponto marcado, nao antes");
+                engine.setKeyLock (false);
+            }
+
             beginTest ("Faixa terminou: Play e Cue tocam de novo");
             Settings::setStartAtSound (false);
             for (bool lock : { false, true })

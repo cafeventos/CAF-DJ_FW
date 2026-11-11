@@ -181,8 +181,21 @@ bool DeckEngine::finishBrakeIfDone()
 
 void DeckEngine::stop()
 {
+    // Com trava de tom, o som ouvido vem uns milissegundos atras do leitor. Ao pausar, o deck fica
+    // exatamente no ponto que se ouviu (antes, parado, a posicao descontava esse atraso de novo:
+    // cada passo do jog andava para tras e o Cue marcava antes do ponto escolhido).
+    const bool wasPlaying = transport.isPlaying();
+    const double heard = wasPlaying ? getPosition() : 0.0;
+    const bool behind = wasPlaying && tempoStage.latencySeconds() > 0.0005 && ! loop.isActive();
+
     endScrub();
     transport.stop();
+
+    if (behind)
+    {
+        transport.setPosition (juce::jmax (0.0, heard));
+        tempoStage.flush();
+    }
 
     if (tempoStage.isBraking())
     {

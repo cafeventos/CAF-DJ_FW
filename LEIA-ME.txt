@@ -631,6 +631,11 @@ Versão de teste 0.73-teste10:
   de outro dia, regravava a lista com o nome antigo; o top20 virou a mescla de
   top10 e top20). E nunca grava por cima de uma lista que já existe: top20
   vira "top20 (2)", e o CAF-DJ fala o nome usado.
+- Trava de tom ligada: pausar, procurar o ponto com o jog e marcar com Cue não
+  funcionava. Parado, o CAF-DJ descontava de novo o pequeno atraso da trava
+  de tom: cada passo do jog andava para trás (o teste voltou a faixa de 1,5 s
+  até o início) e o Cue marcava antes do ponto. Agora a pausa fica no ponto
+  ouvido, o jog anda para o lado certo e o Cue marca onde você parou.
 - Fade com filtro (Ctrl/Alt+9): na caída, depois do silêncio, escapava um
   pedaço da música sem filtro (o leitor entregava o último bloco e o eco/reverb
   devolvia o que tinha guardado). Agora o fim é silêncio de verdade.
