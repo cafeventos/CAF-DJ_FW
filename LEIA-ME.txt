@@ -627,6 +627,14 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 O QUE TESTAR E CONTAR
 
 Versão de teste 0.73-teste11:
+- NVDA parava de navegar no CAF-DJ (só via a janela, e as teclas não
+  chegavam): às vezes nenhum controle ficava com o foco. Agora o CAF-DJ
+  percebe em meio segundo e devolve o foco ao último controle (ou ao Deck A);
+  uma tecla apertada nessa hora também vale. Fica anotado no lentidao.txt
+  ("foco perdido"), para descobrirmos o que tira o foco.
+- Complemento CAF-DJ-fone 0.1.1: com o MallMuzik Headphone Cue instalado
+  junto, ao fechar o NVDA um complemento desfazia o do outro e a fala dava
+  erro. Agora cada um só desfaz o que é seu.
 - Samples do CAF-DJ: 8 sons próprios, criados por síntese (sem direito autoral
   de ninguém): sirene dub, sirene alarme, buzina, laser, rajada de laser,
   explosão, subida (riser) e descida. Vêm na pasta "Samples CAF-DJ" e, na

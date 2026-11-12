@@ -18,7 +18,8 @@ namespace cafdj
     /** A janela principal: Deck A (verde), Mixer (azul e branco), Deck B (amarelo). */
     class MainComponent : public juce::AudioAppComponent,
                           private juce::Timer,
-                          private juce::ChangeListener
+                          private juce::ChangeListener,
+                          private juce::FocusChangeListener
     {
     public:
         MainComponent();
@@ -64,6 +65,26 @@ namespace cafdj
         void chooseFileWhenKeysReleased (DeckPanel& deck, int triesLeft = 50);
         void loadFromLibrary (int deck);
         void activateWindowAndFocus (bool firstTime);
+
+        // Guarda do foco: se nenhum controle da janela ficar com o foco (o NVDA so ve a janela e para
+        // de navegar, e as teclas nao chegam), o foco volta ao ultimo controle (ou ao Deck A).
+        void globalFocusChanged (juce::Component* focused) override;
+        void guardFocus();
+        bool focusIsLost() const;
+        juce::Component::SafePointer<juce::Component> lastFocus;
+        juce::String lastFocusName;
+        int focusLostChecks = 0, focusTicks = 0;
+
+        /** Teclas que chegam a janela sem nenhum controle em foco: o foco volta e a tecla vale. */
+        struct KeyRescue : public juce::KeyListener
+        {
+            explicit KeyRescue (MainComponent& m) : owner (m) {}
+            bool keyPressed (const juce::KeyPress&, juce::Component*) override;
+            bool keyStateChanged (bool isKeyDown, juce::Component*) override;
+            MainComponent& owner;
+        };
+        KeyRescue keyRescue { *this };
+        juce::Component* keyRescueWindow = nullptr;
         static juce::File settingsFile();
 
         juce::AudioFormatManager formatManager;

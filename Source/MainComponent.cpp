@@ -257,6 +257,7 @@ MainComponent::MainComponent()
     });
 
     startTimerHz (16);
+    juce::Desktop::getInstance().addFocusChangeListener (this);
     // Opcao do Config, secao Avancado: o loopMIDI aberto impede algumas controladoras de mandar comandos.
     if (Settings::stopLoopMidi() && platform::stopLoopMidi() > 0)
         juce::Thread::sleep (500);     // o Windows leva um instante para soltar as portas
@@ -330,6 +331,10 @@ void MainComponent::activateWindowAndFocus (bool firstTime)
 MainComponent::~MainComponent()
 {
     nvdaVoice.setEnabled (false);      // o NVDA volta a falar no computador antes de tudo fechar
+    juce::Desktop::getInstance().removeFocusChangeListener (this);
+
+    if (keyRescueWindow != nullptr)
+        keyRescueWindow->removeKeyListener (&keyRescue);
 
     // Pedidos: esvazia ao fechar, se o DJ escolheu assim (Config, secao Biblioteca).
     if (Settings::clearRequestsOnClose())
@@ -1371,9 +1376,88 @@ void MainComponent::checkPreferredCard()
     });
 }
 
+void MainComponent::globalFocusChanged (juce::Component* focused)
+{
+    if (focused != nullptr && focused != this && isParentOf (focused))
+    {
+        lastFocus = focused;
+        lastFocusName = focused->getTitle().isNotEmpty() ? focused->getTitle() : focused->getName();
+    }
+}
+
+bool MainComponent::focusIsLost() const
+{
+    auto* window = getTopLevelComponent();
+    auto* peer = window != nullptr ? window->getPeer() : nullptr;
+
+    // So quando o Windows diz que a janela principal tem o foco e nenhuma janela do programa esta por cima.
+    if (peer == nullptr || ! peer->isFocused() || juce::Component::getCurrentlyModalComponent() != nullptr)
+        return false;
+
+    auto* focused = juce::Component::getCurrentlyFocusedComponent();
+    return focused == nullptr || focused == window || ! focused->isShowing();
+}
+
+void MainComponent::guardFocus()
+{
+    if (! focusIsLost())
+    {
+        focusLostChecks = 0;
+        return;
+    }
+
+    // Meio segundo sem nenhum controle em foco (passagens rapidas de um controle a outro nao contam).
+    if (++focusLostChecks < 2)
+        return;
+
+    focusLostChecks = 0;
+    const bool backToLast = lastFocus != nullptr && lastFocus->isShowing() && isParentOf (lastFocus.getComponent());
+
+    if (backToLast)
+        lastFocus->grabKeyboardFocus();
+    else
+        deckA.focusFirstControl();
+
+    SlowLog::write ("foco perdido (o NVDA so via a janela); voltou para "
+                        + (backToLast && lastFocusName.isNotEmpty() ? lastFocusName : juce::String ("o Deck A")), 500.0);
+}
+
+bool MainComponent::KeyRescue::keyPressed (const juce::KeyPress& key, juce::Component*)
+{
+    auto* focused = juce::Component::getCurrentlyFocusedComponent();
+
+    if (focused != nullptr && focused != owner.getTopLevelComponent())
+        return false;   // a tecla ja passou pela janela principal pelo caminho normal
+
+    owner.focusLostChecks = 1;
+    owner.guardFocus();
+    return owner.keyPressed (key);
+}
+
+bool MainComponent::KeyRescue::keyStateChanged (bool isKeyDown, juce::Component*)
+{
+    auto* focused = juce::Component::getCurrentlyFocusedComponent();
+
+    if (focused != nullptr && focused != owner.getTopLevelComponent())
+        return false;
+
+    return owner.keyStateChanged (isKeyDown);
+}
+
 void MainComponent::timerCallback()
 {
     Watchdog::beatIfRunning();      // o vigia da janela sabe que ela esta viva
+
+    // As teclas que chegam a janela sem controle em foco tambem valem (e o foco volta).
+    if (keyRescueWindow == nullptr)
+        if (auto* window = getTopLevelComponent(); window != nullptr && window != this)
+        {
+            keyRescueWindow = window;
+            window->addKeyListener (&keyRescue);
+        }
+
+    if (++focusTicks % 4 == 0)
+        guardFocus();
 
     // Voz do NVDA no fone: o canal so fica aberto com a opcao ligada e um fone para onde mandar.
     if (++nvdaVoiceCheck >= 8)

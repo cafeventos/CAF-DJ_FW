@@ -199,9 +199,13 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
 	def terminate(self):
 		global _link
+		# Outro complemento (o MallMuzik Headphone Cue, por exemplo) pode ter se instalado por cima:
+		# so devolve o original se o que esta no NVDA ainda for nosso. E nao apaga os originais: se
+		# alguem ainda chamar a nossa funcao, ela so repassa (sem _link, nada vai para o CAF-DJ).
+		ours = {"feed": _feed, "stop": _stop, "idle": _idle}
 		for name, func in _originals.items():
-			setattr(nvwave.WavePlayer, name, func)
-		_originals.clear()
+			if getattr(nvwave.WavePlayer, name, None) is ours[name]:
+				setattr(nvwave.WavePlayer, name, func)
 		if _link is not None:
 			_link.close()
 			_link = None

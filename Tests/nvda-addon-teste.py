@@ -73,3 +73,12 @@ ok(all(c[1]==b'\x0a'*100 for c in calls[-10:]), 'continua no computador (sem vai
 plugin.terminate()
 ok(WP.feed.__name__=='feed' and WP.feed is not m._feed, 'complemento desligado: NVDA original')
 os.remove(fifo)
+# Outro complemento (MallMuzik Headphone Cue) se instalou por cima e guardou a nossa funcao.
+# Ao sair do NVDA, este desliga primeiro: nao pode desfazer o do outro nem dar erro quando chamado.
+plugin2=m.GlobalPlugin(); ours=WP.feed
+def otherFeed(self,data,size=None,onDone=None): return ours(self,data,size,onDone)
+WP.feed=otherFeed
+plugin2.terminate()
+ok(WP.feed is otherFeed, 'por baixo de outro complemento: nao desfaz o dele')
+n=len(calls); p.feed(b'\x0b'*100)
+ok(len(calls)==n+1 and calls[-1][1]==b'\x0b'*100, 'desligado, chamado pelo outro: repassa a fala sem erro')
