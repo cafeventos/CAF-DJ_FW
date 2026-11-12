@@ -1748,6 +1748,16 @@ void MainComponent::setupController()
             e.setPosition (e.getPosition() + delta * 0.01);          // parado: so anda pela faixa
     };
 
+    a.scratch = [eng] (int d, int delta, double secondsPerTick)
+    {
+        auto& e = eng (d);
+
+        if (e.isLoaded())
+            e.scratchMove (delta * secondsPerTick);
+    };
+
+    a.scratchTouch = [eng] (int d, bool down) { eng (d).scratchTouch (down); };
+
     a.setTrim  = [deck] (int d, double v)               { return deck (d).setTrimFromController (v); };
     a.hotCue   = [deck] (int d, int pad, bool erase)     { deck (d).hotCue (pad, erase); };
     a.beatJump = [deck] (int d, double seconds)          { deck (d).jump (seconds); };

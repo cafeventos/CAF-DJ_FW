@@ -748,6 +748,52 @@ public:
                 engine.setKeyLock (false);
             }
 
+            beginTest ("Scratch com o deck tocando: segura o disco, arrasta e, ao soltar, segue dali");
+            {
+                deck.loadFromLibrary (writeTone ("scratch.wav", 30.0));
+                deck.togglePlay();
+                pull (engine, 1.0);
+                const double before = engine.getPosition();
+
+                engine.scratchTouch (true);                  // mao em cima do jog
+                expect (engine.isScrubbing() && engine.isPlaying(), "segurando: arrasta, mas a faixa conta como tocando");
+                pull (engine, 0.3);
+                expect (std::abs (engine.getPosition() - before) < 0.05, "disco segurado nao anda: " + juce::String (engine.getPosition() - before, 3));
+
+                for (int i = 0; i < 10; ++i)                 // gira para frente: 0,5 s de musica
+                {
+                    engine.scratchMove (0.05);
+                    pull (engine, 0.03);
+                }
+
+                pull (engine, 0.3);
+                const double moved = engine.getPosition();
+                expect (moved - before > 0.4, "o scratch levou a musica para frente: " + juce::String (moved - before, 3));
+
+                engine.scratchTouch (false);                 // soltou
+                expect (! engine.isScrubbing() && engine.isPlaying(), "soltou: a musica segue tocando");
+                pull (engine, 0.5);
+                expect (engine.getPosition() > moved + 0.3, "seguiu de onde a mao deixou");
+
+                // Sem sensor de toque (RMX, Numark): o disco solta sozinho meio segundo depois do jog parar.
+                engine.scratchMove (-0.1);
+                expect (engine.isScrubbing(), "girou tocando: scratch");
+                const double t0 = juce::Time::getMillisecondCounterHiRes();
+                pull (engine, 0.2);
+                engine.updateScrub();
+                expect (engine.isScrubbing(), "ainda dentro do meio segundo (" + juce::String (juce::Time::getMillisecondCounterHiRes() - t0, 0) + " ms)");
+                juce::Thread::sleep (600);
+                engine.updateScrub();
+                expect (! engine.isScrubbing() && engine.isPlaying(), "jog parado: a musica seguiu");
+
+                // Parar no meio do scratch: nao volta a tocar sozinho.
+                engine.scratchTouch (true);
+                deck.togglePlay();
+                juce::Thread::sleep (600);
+                engine.updateScrub();
+                expect (! engine.isPlaying(), "pausou segurando o disco: fica parado");
+            }
+
             beginTest ("Barra de espaco segurada: nao vira milhares de BPM nem bip do metronomo");
             {
                 deck.loadFromLibrary (writeKick ("tap.wav", 120.0, 0.1, 30.0));

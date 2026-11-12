@@ -53,6 +53,9 @@ namespace cafdj
 
         // BPM
         std::function<void (int deck)> tap, sync, metronome, cueRelease;
+        /** Jog com a mao em cima (vinyl mode): scratch. Toque: segura o disco; soltar: a musica segue. */
+        std::function<void (int deck, int delta, double secondsPerTick)> scratch;
+        std::function<void (int deck, bool down)> scratchTouch;
         std::function<void()> smartFader;
         /** Tempo de volta ao original (0%), por exemplo depois do Sync. */
         std::function<void (int deck)> resetTempo;

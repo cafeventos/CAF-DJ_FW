@@ -615,6 +615,14 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
             return;
         }
 
+        // Sensor de toque em cima do jog: segura e solta o disco (vinyl mode).
+        if (data1 == 0x36)
+        {
+            if (! quietTime && act.scratchTouch && Settings::vinylMode())
+                act.scratchTouch (deck, pressed);
+            return;
+        }
+
         // Soltou o CUE: como no CDJ, a musica volta ao cue e pausa (se nao apertou Play junto).
         if (data1 == 0x0C && ! pressed && ! quietTime)
         {
@@ -734,9 +742,15 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
                 // SHIFT + jog: busca rapida pela faixa (tocando ou parada).
                 if (act.search) act.search (deck, delta);
             }
+            else if (data1 == 0x22 && act.scratch && Settings::vinylMode())
+            {
+                // Mao em cima do jog (sensor de toque): scratch, tocando ou parado.
+                act.scratch (deck, delta, flx4SecondsPerTick);
+            }
             else if (act.jog)
             {
                 // A FLX4 manda 720 dentes por volta (como no Mixxx): cada dente = 1,8 s / 720.
+                // Pela borda (0x21): empurra ou segura a musica de leve, como sempre.
                 act.jog (deck, delta, flx4SecondsPerTick);
             }
 
@@ -1642,7 +1656,9 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
         switch (e.act)
         {
             case Act::jog:
-                if (act.jog) act.jog (d, delta, st.jogSecondsPerTick);
+                // Com o Scratch (vinyl mode) ligado, o jog faz scratch tambem com a faixa tocando.
+                if (Settings::vinylMode() && act.scratch)  act.scratch (d, delta, st.jogSecondsPerTick);
+                else if (act.jog)                          act.jog (d, delta, st.jogSecondsPerTick);
                 if (act.isPlaying && ! act.isPlaying (d) && act.positionText && Settings::speakJogPosition())
                     sayAlways ("jog" + L, act.positionText (d));
                 break;

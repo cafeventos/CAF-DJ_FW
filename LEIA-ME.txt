@@ -627,6 +627,14 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 O QUE TESTAR E CONTAR
 
 Versão de teste 0.73-teste11:
+- Scratch com a música tocando (vinyl mode ligado), como no Serato, rekordbox
+  e VirtualDJ:
+  * DDJ-FLX4: pôr a mão em cima do jog segura o disco; girar faz o som de
+    vinil; ao soltar, a música segue de onde a mão deixou. Girar pela borda
+    continua só empurrando a música de leve.
+  * Numark (botão Scratch ligado) e RMX: girar o jog com a faixa tocando faz
+    scratch; meio segundo depois do jog parar, a música segue.
+  * Vinyl mode desligado: nada muda.
 - Loop Out (Ctrl/Alt+7): no fim, depois que o deck parava, escapava uma
   sobrinha da música (o que estava guardado no leitor, no Key Lock e no eco
   voltava em volume cheio quando o efeito desligava). Agora o fim é silêncio.

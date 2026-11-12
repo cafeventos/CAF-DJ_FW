@@ -39,6 +39,7 @@ bool DeckEngine::load (const juce::File& file)
     transport.stop();
     transport.setSource (nullptr);
     readAhead.reset();
+    scratchHold = scratchTouchDown = scratchResume = false;
     tempoStage.setSemitones (0);        // faixa nova no tom original (a trava de tom continua como estava)
     tempoStage.flush();
     loop.setFile (file);
@@ -184,6 +185,9 @@ void DeckEngine::stop()
     // Com trava de tom, o som ouvido vem uns milissegundos atras do leitor. Ao pausar, o deck fica
     // exatamente no ponto que se ouviu (antes, parado, a posicao descontava esse atraso de novo:
     // cada passo do jog andava para tras e o Cue marcava antes do ponto escolhido).
+    // Parar no meio de um scratch: o disco nao "solta" depois.
+    scratchHold = scratchTouchDown = scratchResume = false;
+
     const bool wasPlaying = transport.isPlaying();
     const double heard = wasPlaying ? getPosition() : 0.0;
     const bool behind = wasPlaying && tempoStage.latencySeconds() > 0.0005 && ! loop.isActive();
@@ -237,8 +241,72 @@ void DeckEngine::endScrub (bool atTarget)
     transport.setPosition (juce::jlimit (0.0, juce::jmax (0.0, getLength()), at));
 }
 
+void DeckEngine::scratchTouch (bool down)
+{
+    if (! isLoaded())
+        return;
+
+    if (down)
+    {
+        scratchTouchDown = true;
+
+        // Mao em cima do disco tocando: ele para na hora, como um vinil segurado.
+        if (! scratchHold)
+        {
+            scratchHold = true;
+            scratchResume = transport.isPlaying() && ! scrubbing;
+            scrubBy (0.0);
+        }
+
+        lastScratchMs = juce::Time::getMillisecondCounterHiRes();
+        return;
+    }
+
+    scratchTouchDown = false;
+    releaseScratch();
+}
+
+void DeckEngine::scratchMove (double deltaSeconds)
+{
+    if (! isLoaded())
+        return;
+
+    if (! scratchHold)
+    {
+        scratchHold = true;
+        scratchResume = transport.isPlaying() && ! scrubbing;
+    }
+
+    scrubBy (deltaSeconds);
+    lastScratchMs = juce::Time::getMillisecondCounterHiRes();     // depois: parar o leitor pode demorar um pouco
+}
+
+void DeckEngine::releaseScratch()
+{
+    if (! scratchHold)
+        return;
+
+    scratchHold = false;
+
+    if (scratchResume)
+    {
+        // Soltou o disco: a musica segue do ponto onde a mao deixou.
+        scratchResume = false;
+        endScrub (false);
+        play();
+    }
+}
+
 void DeckEngine::updateScrub()
 {
+    // Sem sensor de toque: o jog parado por meio segundo solta o disco.
+    if (scratchHold && ! scratchTouchDown && juce::Time::getMillisecondCounterHiRes() - lastScratchMs > 500.0)
+        releaseScratch();
+
+    // Segurando o disco tocando: o scratch continua ate soltar (nao para no alvo).
+    if (scratchResume)
+        return;
+
     // Chegou no alvo e o jog parou: o deck fica parado exatamente ali.
     if (scrubbing && scrubber.readyToStop())
         endScrub (true);

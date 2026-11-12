@@ -38,7 +38,15 @@ namespace cafdj
         void play();
         void stop();
         /** Tocando de verdade (o "vinil empurrado" com a faixa parada nao conta). */
-        bool isPlaying() const                      { return transport.isPlaying() && ! scrubbing; }
+        /** Segurando o disco num scratch (vinyl mode), a faixa conta como tocando: ao soltar, segue. */
+        bool isPlaying() const                      { return (transport.isPlaying() && ! scrubbing) || scratchResume; }
+
+        /** Scratch com o deck tocando (vinyl mode): a mao em cima do jog segura o disco, girar arrasta o
+            som como num vinil; ao soltar, a musica segue dali. Sem sensor de toque (RMX, Numark), o
+            disco "solta" sozinho meio segundo depois do jog parar. */
+        void scratchTouch (bool down);
+        void scratchMove (double deltaSeconds);
+        bool isScratchHolding() const               { return scratchHold; }
 
         /** Vinyl mode com a faixa parada: cada pulso do jog leva a agulha 'deltaSeconds', e o som
             "arrasta" ate la (para a frente ou para tras), como num CDJ. Para sozinho no ponto. */
@@ -192,6 +200,9 @@ namespace cafdj
         TrackTags tags;
         juce::String detectedKey;
         bool scrubbing = false;
+        bool scratchHold = false, scratchTouchDown = false, scratchResume = false;
+        double lastScratchMs = 0.0;
+        void releaseScratch();
         /** Termina o arraste do jog. atTarget: o jog parou no ponto; senao, outro comando interrompeu
             e a agulha fica onde o som esta (o mesmo ponto que o Cue marca). */
         void endScrub (bool atTarget = false);
