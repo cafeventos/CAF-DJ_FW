@@ -5087,10 +5087,16 @@ struct BundledSamplesTests : public juce::UnitTest
         bundled.createDirectory();
         bundled.getChildFile ("01 Sirene.wav").replaceWithText ("a");
         bundled.getChildFile ("02 Laser.wav").replaceWithText ("b");
+        bundled.getChildFile ("03 Loop Baixo 125 BPM.wav").replaceWithText ("c");
         bundled.getChildFile ("leia.txt").replaceWithText ("nao e som");
 
         auto target = root.getChildFile ("Musicas").getChildFile ("Samples");
-        expectEquals (Sampler::installBundled (bundled, target), 2, "primeira vez: copia os dois sons");
+        expectEquals (Sampler::installBundled (bundled, target), 3, "primeira vez: copia os tres sons");
+        expect (Sampler::loopOf (target.getChildFile ("03 Loop Baixo 125 BPM.wav")) && Sampler::syncOf (target.getChildFile ("03 Loop Baixo 125 BPM.wav")),
+                "o loop de demonstracao vem com Loop e Sync");
+        expect (! Sampler::loopOf (target.getChildFile ("02 Laser.wav")), "o laser toca uma vez");
+        Sampler::setLoop (target.getChildFile ("03 Loop Baixo 125 BPM.wav"), false);
+        Sampler::setSync (target.getChildFile ("03 Loop Baixo 125 BPM.wav"), false);
         expect (target.getChildFile ("01 Sirene.wav").existsAsFile() && ! target.getChildFile ("leia.txt").exists());
 
         target.getChildFile ("01 Sirene.wav").replaceWithText ("o DJ trocou");
@@ -5101,17 +5107,20 @@ struct BundledSamplesTests : public juce::UnitTest
 
         expectEquals (Sampler::installBundled (root.getChildFile ("nao existe"), root.getChildFile ("outra")), 0);
 
-        // Os sons de verdade do repositorio: 8, todos abrem como WAV de 44,1 kHz.
+        // Os sons de verdade do repositorio: 12, todos abrem como WAV de 44,1 kHz; os loops tem 125 BPM exatos.
         auto real = juce::File (__FILE__).getParentDirectory().getParentDirectory().getChildFile ("samples").getChildFile ("Samples CAF-DJ");
         juce::AudioFormatManager fm;
         fm.registerBasicFormats();
         const auto wavs = real.findChildFiles (juce::File::findFiles, false, "*.wav");
-        expectEquals (wavs.size(), 8, "8 samples no repositorio");
+        expectEquals (wavs.size(), 12, "12 samples no repositorio");
 
         for (auto& w : wavs)
         {
             std::unique_ptr<juce::AudioFormatReader> r (fm.createReaderFor (w));
             expect (r != nullptr && r->sampleRate == 44100.0 && r->numChannels == 2 && r->lengthInSamples > 10000, w.getFileName());
+
+            if (r != nullptr && w.getFileName().contains ("Loop"))
+                expectEquals ((int) r->lengthInSamples, 169344, w.getFileName() + ": 8 batidas a 125 BPM");
         }
 
         root.deleteRecursively();

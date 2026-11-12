@@ -632,6 +632,9 @@ Versão de teste 0.73-teste11:
   explosão, subida (riser) e descida. Vêm na pasta "Samples CAF-DJ" e, na
   primeira vez, vão para a pasta Samples (dentro da pasta das músicas), se ela
   estiver vazia. Quem já tem sons próprios não perde nada.
+- E 4 loops de demonstração do Loop e do Sync do sampler, 2 compassos a 125
+  BPM, em Lá menor (combinam entre si): House (bateria), Baixo, Piano e Sax.
+  Ficam na página 2 dos pads e já vêm com Loop e Sync ligados.
 - Scratch com a música tocando (vinyl mode ligado), como no Serato, rekordbox
   e VirtualDJ:
   * DDJ-FLX4: pôr a mão em cima do jog segura o disco; girar faz o som de

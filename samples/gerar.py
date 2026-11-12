@@ -209,6 +209,203 @@ def descida():
     return stereo(fade(l + tone, 0.002, 0.2), fade(r + tone, 0.002, 0.2))
 
 
+
+# ---------------------------------------------------------------------------------------------
+# Loops de demonstracao do Loop e do Sync do sampler: 2 compassos 4/4 a 125 BPM, em La menor.
+# Cada um tem exatamente 3,84 s (8 batidas): o sampler le 125 BPM pelo tamanho e o loop fecha certinho.
+# Harmonia dos dois compassos: Am7 (4 tempos), Fmaj7 (2 tempos), G6 (2 tempos).
+BPM = 125.0
+BEAT = 60.0 / BPM
+LOOP_N = int(round(8 * BEAT * SR))          # 169344 amostras
+
+
+def midi_hz(m):
+    return 440.0 * 2 ** ((m - 69) / 12)
+
+
+def place(loop, sound, beat):
+    """Soma um som no loop, a partir da batida 'beat'; o que passar do fim volta ao comeco (loop sem emenda)."""
+    start = int(round(beat * BEAT * SR)) % LOOP_N
+    n = len(sound)
+    idx = (start + np.arange(n)) % LOOP_N
+    np.add.at(loop, idx, sound)
+
+
+def room(x, seconds=1.2, mix=0.18, seed=7):
+    """Ambiencia: convolucao circular com uma cauda de ruido (a cauda tambem da a volta no loop)."""
+    r = np.random.default_rng(seed)
+    n = int(seconds * SR)
+    ir = r.standard_normal(n) * np.exp(-np.arange(n) / SR * 5.0)
+    ir = lowpass(ir, 6000)
+    ir /= np.sqrt(np.sum(ir ** 2))
+    pad = np.zeros(LOOP_N)
+    pad[:min(n, LOOP_N)] = ir[:LOOP_N]
+    wet = np.real(np.fft.ifft(np.fft.fft(x) * np.fft.fft(pad)))
+    return x + mix * wet
+
+
+def kick():
+    t = t_of(0.45)
+    f = 48 + 110 * np.exp(-t * 28)
+    body = np.sin(phase_of(f)) * np.exp(-t * 7)
+    click = highpass(rng.standard_normal(len(t)), 2000) * np.exp(-t * 300) * 0.3
+    return fade(np.tanh(1.6 * (body + click)), 0.0, 0.04)
+
+
+def clap():
+    t = t_of(0.35)
+    n = rng.standard_normal(len(t))
+    env = np.zeros(len(t))
+    for d in (0.0, 0.011, 0.022):                      # tres maos quase juntas
+        k = int(d * SR)
+        env[k:] += np.exp(-(t[: len(t) - k]) * 60)
+    env += 0.6 * np.exp(-t * 14)                       # o "rabo" da palma
+    b, a = signal.butter(2, [900 / (SR / 2), 2600 / (SR / 2)], "band")
+    return signal.lfilter(b, a, n) * env
+
+
+def hat(open_=False):
+    t = t_of(0.28 if open_ else 0.06)
+    n = highpass(rng.standard_normal(len(t)), 7000, 3)
+    return n * np.exp(-t * (14 if open_ else 70))
+
+
+def loop_house():
+    L = np.zeros(LOOP_N)
+    R = np.zeros(LOOP_N)
+    for b in range(8):
+        k = kick()
+        place(L, k, b); place(R, k, b)
+        if b % 2 == 1:
+            c = clap() * 0.55
+            place(L, c, b); place(R, c, b)
+        oh = hat(True) * 0.22
+        place(L, oh * 0.8, b + 0.5); place(R, oh, b + 0.5)
+        for s16 in (0.25, 0.75):
+            ch = hat() * (0.12 if s16 == 0.25 else 0.09)
+            place(L, ch, b + s16); place(R, ch * 0.8, b + s16)
+    # shaker leve, um pouco "atrasado" para dar balanco
+    for i in range(32):
+        sh = highpass(rng.standard_normal(int(0.05 * SR)), 5000) * np.exp(-np.arange(int(0.05 * SR)) / SR * 50) * 0.05
+        place(L if i % 2 else R, sh, i * 0.25 + 0.02)
+    return np.stack([L, R], axis=1)
+
+
+CHORDS = [  # (batida, duracao em batidas, notas MIDI)
+    (0, 4, [57, 60, 64, 67]),      # Am7: La Do Mi Sol
+    (4, 2, [53, 57, 60, 64]),      # Fmaj7: Fa La Do Mi
+    (6, 2, [55, 59, 62, 64]),      # G6: Sol Si Re Mi
+]
+ROOTS = [(0, 4, 45), (4, 2, 41), (6, 2, 43)]   # La1, Fa1, Sol1
+
+
+def root_at(beat):
+    for b, d, m in ROOTS:
+        if b <= beat < b + d:
+            return m
+    return 45
+
+
+def chord_at(beat):
+    for b, d, notes in CHORDS:
+        if b <= beat < b + d:
+            return notes
+    return CHORDS[0][2]
+
+
+def loop_baixo():
+    out = np.zeros(LOOP_N)
+    # Baixo de house: no contratempo, com um "pulo" de oitava no fim de cada compasso.
+    hits = [(b + 0.5, 0) for b in range(8)] + [(3.75, 12), (7.75, 12)]
+    for beat, octave in hits:
+        m = root_at(beat) + octave
+        dur = 0.22 if octave == 0 else 0.2
+        t = t_of(dur * BEAT * 2.2)
+        f = midi_hz(m)
+        sw = saw(phase_of(np.full(len(t), f)))
+        sine = np.sin(phase_of(np.full(len(t), f)))
+        # "Tchum" do baixo: uma camada brilhante que some rapido + o corpo grave que fica.
+        y = lowpass(sw, 2200) * np.exp(-t * 22) * 0.6 + lowpass(sw, 420) * 0.6 + 0.5 * sine
+        env = np.minimum(1, t / 0.004) * np.exp(-t * 5)
+        place(out, fade(np.tanh(1.4 * y * env), 0.0, 0.03), beat)
+    return stereo(out)
+
+
+def piano_note(m, seconds, vel=1.0):
+    """Piano por sintese aditiva: parciais levemente desafinadas (inarmonia de corda), cada uma
+    sumindo no seu tempo, mais o "toque" do martelo."""
+    t = t_of(seconds)
+    f0 = midi_hz(m)
+    B = 0.0004
+    x = np.zeros(len(t))
+    for k in range(1, 14):
+        fk = f0 * k * np.sqrt(1 + B * k * k)
+        if fk > SR * 0.45:
+            break
+        amp = (1.0 / k ** 1.1) * (1.0 if k < 6 else 0.6)
+        decay = 1.2 + 0.9 * k
+        x += amp * np.sin(2 * np.pi * fk * t + rng.random() * 6.28) * np.exp(-t * decay)
+    hammer = highpass(rng.standard_normal(len(t)), 1500) * np.exp(-t * 120) * 0.08
+    x = (x + hammer) * np.minimum(1, t / 0.002) * vel
+    return fade(x, 0.0, 0.05)
+
+
+def loop_piano():
+    L = np.zeros(LOOP_N)
+    R = np.zeros(LOOP_N)
+    # Ritmo classico de piano house (sincopado), em semicolcheias de cada compasso.
+    rhythm = [0, 3, 6, 10, 12, 14]
+    for bar in range(2):
+        for s16 in rhythm:
+            beat = bar * 4 + s16 / 4
+            notes = chord_at(beat)
+            vel = 1.0 if s16 in (0, 6, 12) else 0.75
+            for j, m in enumerate(notes):
+                n = piano_note(m, 0.9, vel)
+                pan = -0.25 + 0.5 * j / (len(notes) - 1)        # graves a esquerda, agudos a direita
+                place(L, n * (1 - pan), beat)
+                place(R, n * (1 + pan), beat)
+    return np.stack([room(L, mix=0.22, seed=3), room(R, mix=0.22, seed=4)], axis=1)
+
+
+def sax_note(m, seconds, bend=True):
+    """Sax por sintese: dente de serra filtrado por ressonancias de "corpo" (formantes), sopro,
+    vibrato que entra depois e uma pequena subida de afinacao no ataque."""
+    t = t_of(seconds)
+    f0 = midi_hz(m)
+    scoop = (1 - 0.06 * np.exp(-t * 25)) if bend else 1.0
+    vib = 1 + 0.008 * np.sin(2 * np.pi * 5.2 * t) * np.clip((t - 0.15) / 0.2, 0, 1)
+    f = f0 * scoop * vib
+    src = saw(phase_of(f)) + 0.3 * square(phase_of(f), 0.42)
+    body = np.zeros(len(t))
+    for fc, q, g in ((650, 5, 1.0), (1300, 6, 0.6), (2600, 7, 0.35)):
+        b, a = signal.iirpeak(fc / (SR / 2), q)
+        body += g * signal.lfilter(b, a, src)
+    breath = highpass(rng.standard_normal(len(t)), 2500) * 0.05
+    env = np.minimum(1, t / 0.03) * np.where(t > seconds - 0.06, np.clip((seconds - t) / 0.06, 0, 1), 1)
+    swell = 0.8 + 0.2 * np.clip(t / 0.3, 0, 1)
+    return np.tanh(1.5 * (body + breath) * env * swell)
+
+
+def loop_sax():
+    out = np.zeros(LOOP_N)
+    # Frase em La menor (pentatonica), 2 compassos, termina pedindo a volta.
+    melody = [(0.0, 76, 0.75), (0.75, 79, 0.25), (1.0, 81, 1.25), (2.5, 79, 0.5), (3.0, 76, 1.0),
+              (4.0, 74, 0.5), (4.5, 76, 0.5), (5.0, 72, 1.0), (6.5, 69, 0.5), (7.0, 72, 0.25), (7.25, 74, 0.5)]
+    for beat, m, dur in melody:
+        n = sax_note(m, dur * BEAT * 0.95, bend=dur >= 0.5)
+        place(out, n, beat)
+    return np.stack([room(out, mix=0.25, seed=5), room(out, mix=0.25, seed=6)], axis=1)
+
+
+LOOPS = [
+    ("09 Loop House 125 BPM.wav", loop_house),
+    ("10 Loop Baixo 125 BPM.wav", loop_baixo),
+    ("11 Loop Piano 125 BPM.wav", loop_piano),
+    ("12 Loop Sax 125 BPM.wav", loop_sax),
+]
+
+
 SONS = [
     ("01 Sirene dub.wav", sirene_dub, 1.0),
     ("02 Sirene alarme.wav", sirene_alarme, 1.0),
@@ -225,3 +422,8 @@ if __name__ == "__main__":
         x = f()
         save(nome, x, drive=drive)
         print(f"{nome}: {x.shape[0] / SR:.2f} s")
+    for nome, f in LOOPS:
+        x = f()
+        assert x.shape[0] == LOOP_N, nome
+        save(nome, x, peak_db=-4.0)
+        print(f"{nome}: {x.shape[0]} amostras = {x.shape[0] / SR:.4f} s = {8 * 60 * SR / x.shape[0]:.2f} BPM em 8 batidas")

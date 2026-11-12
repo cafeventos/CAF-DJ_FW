@@ -277,7 +277,16 @@ int Sampler::installBundled (const juce::File& bundled, const juce::File& target
         const auto dest = target.getChildFile (f.getFileName());
 
         if (! dest.exists() && f.copyFileTo (dest))
+        {
             ++copied;
+
+            // Os loops de demonstracao (125 BPM) ja vem com Loop e Sync ligados.
+            if (f.getFileName().containsIgnoreCase ("Loop"))
+            {
+                setLoop (dest, true);
+                setSync (dest, true);
+            }
+        }
     }
 
     return copied;
