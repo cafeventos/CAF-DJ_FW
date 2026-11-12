@@ -448,11 +448,11 @@ bool DeckEngine::startCatchUp (double trackSeconds)
     if (std::abs (trackSeconds) < 0.001)
         return true;
 
-    // Ate 10% mais rapido (ou mais lento), por pelo menos 0,6 s: como empurrar o prato de leve.
-    // Sem a trava de tom, o empurrao muda a afinacao: entao vai mais devagar (ate 4%, em ate 6 s),
-    // para nao "desafinar" a musica no meio da pista.
+    // Como empurrar o prato de leve, por pelo menos 0,4 s. Com Key Lock, ate 16% mais rapido (ou
+    // mais lento) em ate 1,5 s. Sem Key Lock o empurrao muda a afinacao: ate 6%, em ate 3 s.
+    // Mais longe que isso, pula direto para a batida certa. (Antes: ate 3 s e 6 s; o DJ achou lento.)
     const bool locked = tempoStage.keyLock();
-    const double maxPercent = locked ? 10.0 : 4.0, minSeconds = 0.6, maxSeconds = locked ? 3.0 : 6.0;
+    const double maxPercent = locked ? 16.0 : 6.0, minSeconds = 0.4, maxSeconds = locked ? 1.5 : 3.0;
     double seconds = std::abs (trackSeconds) / (tempoRatio * maxPercent / 100.0);
 
     if (seconds > maxSeconds)

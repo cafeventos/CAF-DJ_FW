@@ -626,6 +626,11 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 O QUE TESTAR E CONTAR
 
+Versão de teste 0.73-teste11:
+- Sync: fala só "Sync A, On" (sem os BPM de antes e depois). E o encaixe das
+  batidas com o deck tocando ficou mais rápido: até 1,5 s com Key Lock e até
+  3 s sem (antes 3 s e 6 s). Mais longe que isso, pula direto para a batida.
+
 Versão de teste 0.73-teste10:
 - "Trava de tom" passa a se chamar Key Lock (o nome usado no mundo todo),
   nas falas, no Config, nos Mappers e na Ajuda, em todas as línguas.

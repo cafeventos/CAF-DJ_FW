@@ -2583,7 +2583,7 @@ public:
             // O BPM do fader (o "alcancar" acelera so por um instante, por cima disso).
             const double faderBpm = b.getBeats().bpm * (1.0 + deckB.tempoPercent() / 100.0);
             expect (std::abs (faderBpm - a.currentBpm()) < 0.05, "BPM do fader depois do Sync: " + juce::String (faderBpm, 2));
-            pullBoth (a, b, 6.5);       // sem trava de tom, alcanca mais devagar (ate 6 s), sem desafinar
+            pullBoth (a, b, 3.5);       // sem Key Lock, alcanca mais devagar (ate 3 s), sem desafinar
             const double after = deckB.beatPhaseOffset (a);
             expect (std::abs (after) < 0.012, "batidas a " + juce::String (after * 1000.0, 1) + " ms (antes " + juce::String (before * 1000.0, 1) + " ms)");
             expect (std::abs (b.currentBpm() - a.currentBpm()) < 0.05, "BPM nao voltou ao do Sync: " + juce::String (b.currentBpm(), 2));
