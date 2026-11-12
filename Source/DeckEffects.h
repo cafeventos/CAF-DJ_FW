@@ -57,6 +57,10 @@ namespace cafdj
 
         // --- Fade com filtro: o filtro de agudos sobe sozinho em 8 batidas e o som some ---
         void startFilterFade()                  { fadeRequested.store (true); }
+        /** O deck parou depois de um efeito que ja tinha chegado ao silencio (Loop Out, fade com filtro):
+            0,4 s mudo e o eco e o reverb esquecidos, para nao voltar um pedaco da musica. */
+        void silenceAfterStop()                 { fadeCancelSilent.store (true); fadeCancel.store (true); }
+
         // (So liga o "silencioso": o DeckEngine::stop() e o DeckPanel cancelam um depois do outro.)
         void cancelFilterFade()                 { if (fadeDone.load()) fadeCancelSilent.store (true); fadeRequested.store (false);
                                                   fadeActive.store (false); fadeDone.store (false); fadeCancel.store (true); }

@@ -627,6 +627,10 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 O QUE TESTAR E CONTAR
 
 Versão de teste 0.73-teste11:
+- Loop Out (Ctrl/Alt+7): no fim, depois que o deck parava, escapava uma
+  sobrinha da música (o que estava guardado no leitor, no Key Lock e no eco
+  voltava em volume cheio quando o efeito desligava). Agora o fim é silêncio.
+  O fade com filtro ganhou o mesmo reforço.
 - Bip junto com a música: segurar a barra de espaço (tap do BPM) fazia o
   Windows repetir a tecla a cada 30 ms; o CAF-DJ entendia milhares de BPM e o
   metrônomo virava um bip contínuo. Agora toque mais rápido que 200 ms não

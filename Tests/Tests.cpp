@@ -3276,6 +3276,53 @@ public:
                 expect (lastPeak < 0.001f, "o som nao sumiu: " + juce::String (lastPeak, 4) + " (no comeco " + juce::String (firstPeak, 4) + ")");
                 deckA.refresh();
                 expect (! a.isPlaying() && ! loop.isActive() && ! a.getEffects().isOn (DeckEffects::loopOut), "o deck deveria parar e sair do loop");
+
+                // Depois que parou: nada da musica voltando (o volume do efeito sobe de novo ao desligar).
+                float after = 0.0f;
+                double at = 0.0;
+                for (int i = 0; i < 260; ++i)
+                {
+                    block.clear();
+                    juce::AudioSourceChannelInfo info (&block, 0, 512);
+                    a.output().getNextAudioBlock (info);
+                    if (block.getMagnitude (0, 512) > after) { after = block.getMagnitude (0, 512); at = i * 512.0 / 44100.0; }
+                }
+                expectLessThan (after, 0.001f, "sobra da musica depois do Loop Out: " + juce::String (after, 3) + " aos " + juce::String (at, 2) + " s");
+            }
+
+            beginTest ("Loop Out com Eco e Key Lock: depois que para, silencio");
+            {
+                a.setKeyLock (true);
+                a.getEffects().setOn (DeckEffects::echo, true);
+                a.setPosition (8.0);
+                deckA.togglePlay();
+                pull (a, 0.5);
+                deckA.toggleEffect (DeckEffects::loopOut);
+                expect (a.getEffects().isOn (DeckEffects::loopOut), "Loop Out ligou");
+
+                juce::AudioBuffer<float> block (2, 512);
+                for (int i = 0; i < (int) (3.4 * 44100 / 512); ++i)
+                {
+                    juce::AudioSourceChannelInfo info (&block, 0, 512);
+                    a.output().getNextAudioBlock (info);
+                    if (i % 6 == 0) deckA.refresh();
+                }
+                deckA.refresh();
+                expect (! a.isPlaying(), "parou");
+
+                float after = 0.0f;
+                double at = 0.0;
+                for (int i = 0; i < 260; ++i)
+                {
+                    block.clear();
+                    juce::AudioSourceChannelInfo info (&block, 0, 512);
+                    a.output().getNextAudioBlock (info);
+                    if (block.getMagnitude (0, 512) > after) { after = block.getMagnitude (0, 512); at = i * 512.0 / 44100.0; }
+                    if (i % 6 == 0) deckA.refresh();
+                }
+                expectLessThan (after, 0.001f, "sobra com Eco e Key Lock: " + juce::String (after, 3) + " aos " + juce::String (at, 2) + " s");
+                a.getEffects().setOn (DeckEffects::echo, false);
+                a.setKeyLock (false);
             }
 
             beginTest ("Modo Grid no deck: o 1 do compasso anda, batida 1 aqui e a fala do compasso");

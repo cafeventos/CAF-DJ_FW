@@ -1072,6 +1072,9 @@ void DeckPanel::finishLoopOut()
     engine.getLoop().exit();
     userStopped = true;
     engine.stop();
+    // O volume do efeito volta ao normal ao desligar: sem isto, o que sobrou no leitor, no Key Lock e
+    // no eco escapava em volume cheio logo depois (a "sobrinha de musica" no fim do Loop Out).
+    engine.getEffects().silenceAfterStop();
     engine.getEffects().setOn (DeckEffects::loopOut, false);
     updatePlayButton();
     updateEffectButtons();
