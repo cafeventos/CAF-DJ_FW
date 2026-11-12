@@ -631,8 +631,8 @@ HelpRecord = "Grabación. Alt I: inicia. Alt P: detiene y guarda. Alt S: duraci�
 ; original: Microfone
 ModeMic = "Micrófono"
 ; F1 no modo Microfone
-; original: Microfone. Ctrl ou Alt. 1: reverb. 2: eco. 3 e 4: volume menos e mais. 5 e 6: tom abaixo e acima. 9: desliga os efeitos. 0: mudo ou ligado
-HelpMic = "Micrófono. Ctrl o Alt. 1: reverb. 2: eco. 3 y 4: volumen menos y más. 5 y 6: tono abajo y arriba. 9: apaga los efectos. 0: silencio o activado"
+; original: Microfone. Ctrl ou Alt. 1: desliga os efeitos. 2: reverb. 3: eco. 4 e 5: volume menos e mais. 6 e 7: tom abaixo e acima. 0: mudo ou ligado
+HelpMic = "Micrófono. Ctrl o Alt. 1: apaga los efectos. 2: reverb. 3: eco. 4 y 5: volumen menos y más. 6 y 7: tono abajo y arriba. 0: silencio o encendido"
 
 [Principal]
 ; botão das perguntas de Sim ou Não
@@ -2223,8 +2223,8 @@ HelpModosDoTecladoF1112 = "Modo BPM: A = sube el tempo 0,1%, B = baja 0,1%, 0 = 
 ; original: Modo Tom (Shift+K): 1 e 2 = meio tom abaixo e acima, sem mudar a velocidade; 3 = Key Lock (mudar o tempo não muda o tom); 9 = fala o tom; Ctrl+K = tom original no deck que está tocando. Na Numark, o botão KEYLOCK liga e desliga o Key Lock
 HelpModosDoTecladoF1112Tom = "Modo Tono (Shift+K): 1 y 2 = medio tono abajo y arriba, sin cambiar la velocidad; 3 = Key Lock (cambiar el tempo no cambia el tono); 9 = dice el tono; Ctrl+K = tono original en el deck que suena. En la Numark, el botón KEYLOCK activa y desactiva el Key Lock"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: Modo Microfone (Shift+M), para o microfone da controladora (ligue no Config, seção Áudio): Ctrl ou Alt mais 1 = reverb, 2 = eco, 3 e 4 = volume menos e mais, 5 e 6 = tom abaixo e acima, 9 = desliga os efeitos, 0 = mudo ou ligado
-HelpModosDoTecladoF1113Mic = "Modo Micrófono (Shift+M), para el micrófono de la controladora (actívelo en Config, sección Audio): Ctrl o Alt más 1 = reverb, 2 = eco, 3 y 4 = volumen menos y más, 5 y 6 = tono abajo y arriba, 9 = apaga los efectos, 0 = silencio o activado"
+; original: Modo Microfone (Shift+M), para o microfone da controladora (ligue no Config, seção Áudio): Ctrl ou Alt mais 1 = desliga os efeitos, 2 = reverb, 3 = eco, 4 e 5 = volume menos e mais, 6 e 7 = tom abaixo e acima, 0 = mudo ou ligado
+HelpModosDoTecladoF1113Mic = "Modo Micrófono (Shift+M), para el micrófono de la controladora (actívelo en Config, sección Audio): Ctrl o Alt más 1 = apaga los efectos, 2 = reverb, 3 = eco, 4 y 5 = volumen menos y más, 6 y 7 = tono abajo y arriba, 0 = silencio o activado"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: Modo Grid (Shift+G): 1 e 2 = o 1 do compasso uma batida antes e depois, 3 = batida 1 aqui (marca o começo do compasso onde a agulha está; tocando, aperte quando ouvir o 1), 9 = fala o compasso e a batida, 0 = analisa o BPM do deck de novo, M = metrônomo. O ajuste fino fica nas Ctrl+setas e Alt+setas. Na tela, embaixo da forma de onda, o grid aparece com zoom: uma linha por batida e uma linha amarela com o número no 1 de cada compasso
 HelpModosDoTecladoF1113 = "Modo Grid (Shift+G): 1 y 2 = el 1 del compás un tiempo antes y después, 3 = tiempo 1 aquí (marca el inicio del compás donde está la aguja; sonando, pulsa cuando oigas el 1), 9 = dice el compás y el tiempo, 0 = analiza el BPM del deck de nuevo, M = metrónomo. El ajuste fino está en Ctrl+flechas y Alt+flechas. En pantalla, debajo de la forma de onda, el grid aparece ampliado: una línea por tiempo y una línea amarilla con el número en el 1 de cada compás"

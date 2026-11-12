@@ -716,6 +716,36 @@ public:
                 engine.setKeyLock (false);
             }
 
+            beginTest ("Barra de espaco segurada: nao vira milhares de BPM nem bip do metronomo");
+            {
+                deck.loadFromLibrary (writeKick ("tap.wav", 120.0, 0.1, 30.0));
+                const double bpmBefore = engine.getBeats().bpm;
+                engine.setMetronome (false);
+                deck.togglePlay();
+
+                for (int i = 0; i < 20; ++i)     // o Windows repetindo a tecla a cada 30 ms
+                {
+                    deck.tap();
+                    juce::Thread::sleep (30);
+                }
+
+                expect (! engine.isMetronomeOn(), "o metronomo nao ligou");
+                expectWithinAbsoluteError (engine.getBeats().bpm, bpmBefore, 0.01, "o BPM nao mudou");
+
+                // Batidas de verdade (120 BPM) ainda funcionam.
+                juce::Thread::sleep (2100);
+                for (int i = 0; i < 6; ++i)
+                {
+                    deck.tap();
+                    juce::Thread::sleep (500);
+                }
+
+                expect (engine.isMetronomeOn(), "o tap de verdade liga o metronomo");
+                expectWithinAbsoluteError (engine.getBeats().bpm * engine.getPlayRatio(), 120.0, 6.0, "tap de 120 BPM");
+                engine.setMetronome (false);
+                deck.togglePlay();
+            }
+
             beginTest ("Faixa terminou: Play e Cue tocam de novo");
             Settings::setStartAtSound (false);
             for (bool lock : { false, true })
@@ -4578,13 +4608,15 @@ public:
         {
             using C = KeyModes::Command;
             expectEquals (KeyModes::directMode ('M'), (int) KeyModes::mic);
-            expect (KeyModes::resolveKey (KeyModes::mic, '1', true, false, false).kind == C::micReverb);
-            expect (KeyModes::resolveKey (KeyModes::mic, '2', false, true, false).kind == C::micEcho, "Alt tambem");
-            expect (KeyModes::resolveKey (KeyModes::mic, '4', true, false, false) == C { C::micVolume, 0, 0, 1.0 });
-            expect (KeyModes::resolveKey (KeyModes::mic, '5', true, false, false) == C { C::micPitch, 0, 0, -1.0 });
-            expect (KeyModes::resolveKey (KeyModes::mic, '9', true, false, false).kind == C::micEffectsOff);
+            expect (KeyModes::resolveKey (KeyModes::mic, '1', true, false, false).kind == C::micEffectsOff, "1 desliga os efeitos");
+            expect (KeyModes::resolveKey (KeyModes::mic, '2', true, false, false).kind == C::micReverb);
+            expect (KeyModes::resolveKey (KeyModes::mic, '3', false, true, false).kind == C::micEcho, "Alt tambem");
+            expect (KeyModes::resolveKey (KeyModes::mic, '4', true, false, false) == C { C::micVolume, 0, 0, -1.0 });
+            expect (KeyModes::resolveKey (KeyModes::mic, '5', true, false, false) == C { C::micVolume, 0, 0, 1.0 });
+            expect (KeyModes::resolveKey (KeyModes::mic, '6', true, false, false) == C { C::micPitch, 0, 0, -1.0 });
+            expect (KeyModes::resolveKey (KeyModes::mic, '7', true, false, false) == C { C::micPitch, 0, 0, 1.0 });
             expect (KeyModes::resolveKey (KeyModes::mic, '0', true, false, false).kind == C::micMute);
-            expect (KeyModes::resolveKey (KeyModes::mic, '7', true, false, false).kind == C::swallow);
+            expect (KeyModes::resolveKey (KeyModes::mic, '9', true, false, false).kind == C::swallow);
             expect (KeyModes::resolveKey (KeyModes::mic, 'L', true, false, false).kind == C::none, "Ctrl+L continua carregando");
             expect (KeyModes::help (KeyModes::mic).startsWith ("Microfone"));
         }

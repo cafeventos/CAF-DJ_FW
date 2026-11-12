@@ -25,7 +25,7 @@ void Mic::prepare (double sampleRate, int maxBlock)
     reverb.setParameters (p);
     reverb.reset();
 
-    // Eco breve: 250 ms.
+    // Eco breve: 250 ms, discreto (o voluntario da RMX pediu mais sutil: menos repeticoes e mais baixo).
     echo.assign ((size_t) juce::roundToInt (rate * 0.25), 0.0f);
     echoPos = 0;
 
@@ -102,8 +102,8 @@ void Mic::process (const float* const* in, int numIn, float* left, float* right,
         for (int i = 0; i < n; ++i)
         {
             const float delayed = echo[(size_t) echoPos];
-            echo[(size_t) echoPos] = m[i] + delayed * 0.35f;
-            m[i] += delayed * 0.45f;
+            echo[(size_t) echoPos] = m[i] + delayed * 0.22f;
+            m[i] += delayed * 0.28f;
             echoPos = (echoPos + 1) % (int) echo.size();
         }
     }

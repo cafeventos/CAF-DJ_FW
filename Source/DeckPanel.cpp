@@ -731,6 +731,11 @@ void DeckPanel::tap()
     if (! tapTimes.isEmpty() && now - tapTimes.getLast() > 2000.0)
         clearTaps();
 
+    // Barra de espaco segurada (o Windows repete a tecla a cada 30 ms): nao e batida. Mais de 300 BPM
+    // nao existe na pista; antes, segurar o espaco dava milhares de BPM e o metronomo virava um bip.
+    if (! tapTimes.isEmpty() && now - tapTimes.getLast() < 200.0)
+        return;
+
     tapTimes.add (now);
     // Onde a faixa estava quando o DJ ouviu a batida (o som chega no fone um pouco depois de sair do programa).
     tapPositions.add (engine.getPosition() - outputLatencySeconds * engine.getPlayRatio());
@@ -748,6 +753,9 @@ void DeckPanel::tap()
     // BPM que o DJ ouviu, convertido para o BPM original da faixa.
     const double interval = (tapTimes.getLast() - tapTimes.getFirst()) / (tapTimes.size() - 1);
     const double heard = 60000.0 / interval;
+
+    if (heard < 40.0 || heard > 300.0)
+        return;
 
     TrackBeats b = engine.getBeats();
     b.bpm = heard / engine.getPlayRatio();

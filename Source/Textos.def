@@ -225,7 +225,7 @@ TXT (Modos, HelpSeek,               "Avanço. Ctrl Deck A, Alt Deck B. A: avanç
 TXT (Modos, HelpSync,               "Sync. Ctrl S: sync do Deck A. Alt S: sync do Deck B. Ctrl D: desliga o sync do deck que está tocando", "F1 no modo Sync")
 TXT (Modos, HelpRecord,             "Gravação. Alt I: inicia. Alt P: para e salva. Alt S: duração", "F1 no modo Gravação")
 TXT (Modos, ModeMic, "Microfone", "nome do modo")
-TXT (Modos, HelpMic, "Microfone. Ctrl ou Alt. 1: reverb. 2: eco. 3 e 4: volume menos e mais. 5 e 6: tom abaixo e acima. 9: desliga os efeitos. 0: mudo ou ligado", "F1 no modo Microfone")
+TXT (Modos, HelpMic, "Microfone. Ctrl ou Alt. 1: desliga os efeitos. 2: reverb. 3: eco. 4 e 5: volume menos e mais. 6 e 7: tom abaixo e acima. 0: mudo ou ligado", "F1 no modo Microfone")
 
 // ---- Janela principal ----
 TXT (Principal, Yes,                "Sim",                   "botão das perguntas de Sim ou Não")
@@ -779,7 +779,7 @@ TXT (Ajuda, HelpModosDoTecladoF1110, "Modo Efeitos: 1 = Filtro LP, 2 = Filtro HP
 TXT (Ajuda, HelpModosDoTecladoF1111, "Modo Volume: Ctrl+1 e Ctrl+2 = diminuir e aumentar o volume A; Alt+1 e Alt+2 = o mesmo no B; Ctrl+3 e Ctrl+4 = diminuir e aumentar o volume master", "linha da Ajuda completa (F1 duas vezes)")
 TXT (Ajuda, HelpModosDoTecladoF1112, "Modo BPM: A = aumenta o tempo 0,1%, B = baixa 0,1%, 0 = tempo original. 8 e 9 = metade e dobro do BPM detectado (quando a análise errou), M = metrônomo do deck", "linha da Ajuda completa (F1 duas vezes)")
 TXT (Ajuda, HelpModosDoTecladoF1112Tom, "Modo Tom (Shift+K): 1 e 2 = meio tom abaixo e acima, sem mudar a velocidade; 3 = Key Lock (mudar o tempo não muda o tom); 9 = fala o tom; Ctrl+K = tom original no deck que está tocando. Na Numark, o botão KEYLOCK liga e desliga o Key Lock", "linha da Ajuda completa (F1 duas vezes)")
-TXT (Ajuda, HelpModosDoTecladoF1113Mic, "Modo Microfone (Shift+M), para o microfone da controladora (ligue no Config, seção Áudio): Ctrl ou Alt mais 1 = reverb, 2 = eco, 3 e 4 = volume menos e mais, 5 e 6 = tom abaixo e acima, 9 = desliga os efeitos, 0 = mudo ou ligado", "linha da Ajuda completa (F1 duas vezes)")
+TXT (Ajuda, HelpModosDoTecladoF1113Mic, "Modo Microfone (Shift+M), para o microfone da controladora (ligue no Config, seção Áudio): Ctrl ou Alt mais 1 = desliga os efeitos, 2 = reverb, 3 = eco, 4 e 5 = volume menos e mais, 6 e 7 = tom abaixo e acima, 0 = mudo ou ligado", "linha da Ajuda completa (F1 duas vezes)")
 TXT (Ajuda, HelpModosDoTecladoF1113, "Modo Grid (Shift+G): 1 e 2 = o 1 do compasso uma batida antes e depois, 3 = batida 1 aqui (marca o começo do compasso onde a agulha está; tocando, aperte quando ouvir o 1), 9 = fala o compasso e a batida, 0 = analisa o BPM do deck de novo, M = metrônomo. O ajuste fino fica nas Ctrl+setas e Alt+setas. Na tela, embaixo da forma de onda, o grid aparece com zoom: uma linha por batida e uma linha amarela com o número no 1 de cada compasso", "linha da Ajuda completa (F1 duas vezes)")
 TXT (Ajuda, HelpModosDoTecladoF1114, "Modo Avanço: A = avança 5 segundos, V = volta 5 segundos, 0 = início da faixa", "linha da Ajuda completa (F1 duas vezes)")
 TXT (Ajuda, HelpModosDoTecladoF1115, "Modo Gravação (Shift+R), só com Alt: Alt+I inicia a gravação, Alt+P para e salva, Alt+S fala a duração. Com a opção do Config, seção Gravação, marcada, o Alt+I deixa a gravação esperando: ela começa de verdade no Play. Grava em WAV o som do master, sem depender do knob master da controladora (ele fica só para as caixas)", "linha da Ajuda completa (F1 duas vezes)")

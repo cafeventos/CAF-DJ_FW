@@ -179,8 +179,9 @@ namespace cafdj
                 return c;
             };
 
-            // Modo Microfone: Ctrl ou Alt (o microfone nao e de um deck). 1 reverb, 2 eco, 3 e 4 volume,
-            // 5 e 6 tom, 9 desliga os efeitos, 0 mudo. Letras seguem para os atalhos de sempre.
+            // Modo Microfone: Ctrl ou Alt (o microfone nao e de um deck). 1 desliga os efeitos, 2 reverb,
+            // 3 eco, 4 e 5 volume, 6 e 7 tom, 0 mudo (pedido do voluntario da RMX: o "desliga tudo"
+            // primeiro). Letras seguem para os atalhos de sempre.
             if (mode == mic)
             {
                 if (! isDigit)
@@ -191,13 +192,13 @@ namespace cafdj
 
                 switch (digit)
                 {
-                    case 1:  return make (Command::micReverb);
-                    case 2:  return make (Command::micEcho);
-                    case 3:  return make (Command::micVolume, 0, -1.0);
-                    case 4:  return make (Command::micVolume, 0, 1.0);
-                    case 5:  return make (Command::micPitch, 0, -1.0);
-                    case 6:  return make (Command::micPitch, 0, 1.0);
-                    case 9:  return make (Command::micEffectsOff);
+                    case 1:  return make (Command::micEffectsOff);
+                    case 2:  return make (Command::micReverb);
+                    case 3:  return make (Command::micEcho);
+                    case 4:  return make (Command::micVolume, 0, -1.0);
+                    case 5:  return make (Command::micVolume, 0, 1.0);
+                    case 6:  return make (Command::micPitch, 0, -1.0);
+                    case 7:  return make (Command::micPitch, 0, 1.0);
                     case 0:  return make (Command::micMute);
                     default: return make (Command::swallow);
                 }
