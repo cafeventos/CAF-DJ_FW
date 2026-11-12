@@ -80,6 +80,8 @@ if not exist "%SAIDA%" mkdir "%SAIDA%"
 copy /y "build\CAFDJ_artefacts\Release\CAF-DJ.exe" "%SAIDA%\CAF-DJ.exe" >> "%LOG%" 2>&1
 if errorlevel 1 goto falha_compilar
 copy /y "LEIA-ME.txt" "%SAIDA%\LEIA-ME.txt" >nul 2>nul
+rem Samples do CAF-DJ (sons proprios): vao para a pasta Samples do DJ na primeira vez.
+xcopy /y /i /q "samples\Samples CAF-DJ" "%SAIDA%\Samples CAF-DJ" >nul 2>nul
 rem Complemento do NVDA (voz no fone): o .nvda-addon e um zip com o manifest.ini na raiz.
 powershell -NoProfile -Command "Compress-Archive -Force 'nvda-addon/*' 'CAF-DJ-fone.zip'; Move-Item -Force 'CAF-DJ-fone.zip' '%SAIDA%\CAF-DJ-fone.nvda-addon'" >> "%LOG%" 2>&1
 echo Programa compilado.

@@ -5072,3 +5072,50 @@ struct AutoCafSaveTests : public juce::UnitTest
 };
 
 static AutoCafSaveTests autoCafSaveTests;
+
+// Samples do CAF-DJ: vao para a pasta Samples so na primeira vez (pasta vazia), sem mexer nos do DJ.
+struct BundledSamplesTests : public juce::UnitTest
+{
+    BundledSamplesTests() : juce::UnitTest ("Samples que vem com o CAF-DJ", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        beginTest ("Pasta vazia recebe os sons; pasta com sons do DJ fica como esta");
+        auto root = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("cafdj-samples-teste");
+        root.deleteRecursively();
+        auto bundled = root.getChildFile ("Samples CAF-DJ");
+        bundled.createDirectory();
+        bundled.getChildFile ("01 Sirene.wav").replaceWithText ("a");
+        bundled.getChildFile ("02 Laser.wav").replaceWithText ("b");
+        bundled.getChildFile ("leia.txt").replaceWithText ("nao e som");
+
+        auto target = root.getChildFile ("Musicas").getChildFile ("Samples");
+        expectEquals (Sampler::installBundled (bundled, target), 2, "primeira vez: copia os dois sons");
+        expect (target.getChildFile ("01 Sirene.wav").existsAsFile() && ! target.getChildFile ("leia.txt").exists());
+
+        target.getChildFile ("01 Sirene.wav").replaceWithText ("o DJ trocou");
+        target.getChildFile ("02 Laser.wav").deleteFile();
+        expectEquals (Sampler::installBundled (bundled, target), 0, "o DJ ja tem sons: nada e copiado");
+        expectEquals (target.getChildFile ("01 Sirene.wav").loadFileAsString(), juce::String ("o DJ trocou"));
+        expect (! target.getChildFile ("02 Laser.wav").exists(), "o que o DJ apagou nao volta");
+
+        expectEquals (Sampler::installBundled (root.getChildFile ("nao existe"), root.getChildFile ("outra")), 0);
+
+        // Os sons de verdade do repositorio: 8, todos abrem como WAV de 44,1 kHz.
+        auto real = juce::File (__FILE__).getParentDirectory().getParentDirectory().getChildFile ("samples").getChildFile ("Samples CAF-DJ");
+        juce::AudioFormatManager fm;
+        fm.registerBasicFormats();
+        const auto wavs = real.findChildFiles (juce::File::findFiles, false, "*.wav");
+        expectEquals (wavs.size(), 8, "8 samples no repositorio");
+
+        for (auto& w : wavs)
+        {
+            std::unique_ptr<juce::AudioFormatReader> r (fm.createReaderFor (w));
+            expect (r != nullptr && r->sampleRate == 44100.0 && r->numChannels == 2 && r->lengthInSamples > 10000, w.getFileName());
+        }
+
+        root.deleteRecursively();
+    }
+};
+
+static BundledSamplesTests bundledSamplesTests;

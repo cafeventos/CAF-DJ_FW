@@ -627,6 +627,11 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 O QUE TESTAR E CONTAR
 
 Versão de teste 0.73-teste11:
+- Samples do CAF-DJ: 8 sons próprios, criados por síntese (sem direito autoral
+  de ninguém): sirene dub, sirene alarme, buzina, laser, rajada de laser,
+  explosão, subida (riser) e descida. Vêm na pasta "Samples CAF-DJ" e, na
+  primeira vez, vão para a pasta Samples (dentro da pasta das músicas), se ela
+  estiver vazia. Quem já tem sons próprios não perde nada.
 - Scratch com a música tocando (vinyl mode ligado), como no Serato, rekordbox
   e VirtualDJ:
   * DDJ-FLX4: pôr a mão em cima do jog segura o disco; girar faz o som de

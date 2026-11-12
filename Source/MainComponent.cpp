@@ -221,6 +221,11 @@ MainComponent::MainComponent()
     setSize (1180, 680);     // 680: cabe o grid com zoom (notebook de 768 de altura ainda cabe)
 
     // Sons do sampler (pasta Samples dentro da pasta das musicas).
+    // Primeira vez: os sons que vem com o CAF-DJ (sirenes, buzina, lasers, explosao, subida e descida)
+    // vao para a pasta Samples, se ela estiver vazia.
+    Sampler::installBundled (juce::File::getSpecialLocation (juce::File::currentExecutableFile)
+                                 .getParentDirectory().getChildFile ("Samples CAF-DJ"),
+                             sampler.folder());
     sampler.reload();
     sampler.secondsToNextBeat = [this] { return secondsToNextBeat(); };
 

@@ -83,6 +83,9 @@ jobs:
           Copy-Item 'LEIA-ME.txt', 'LICENCA.txt' $out
           if (-not (Test-Path 'lang')) { throw 'Pasta lang nao foi gerada pelos testes' }
           Copy-Item -Recurse 'lang' $out
+          # Samples do CAF-DJ (sons proprios, gerados por samples/gerar.py): vao para a pasta Samples
+          # do DJ na primeira vez, se ela estiver vazia.
+          Copy-Item -Recurse 'samples/Samples CAF-DJ' "$out/Samples CAF-DJ"
           # Complemento do NVDA (voz no fone): um .nvda-addon e um zip com o manifest.ini na raiz.
           Compress-Archive -Force 'nvda-addon/*' 'CAF-DJ-fone.zip'
           Move-Item -Force 'CAF-DJ-fone.zip' "$out/CAF-DJ-fone.nvda-addon"

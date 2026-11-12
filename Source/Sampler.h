@@ -39,6 +39,11 @@ namespace cafdj
         void releaseFiles();
         juce::File folder() const;
 
+        /** Primeira vez (pasta Samples vazia ou sem existir): copia os sons que vem com o CAF-DJ
+            (pasta "Samples CAF-DJ" ao lado do programa). Nunca apaga nem troca sons do DJ.
+            Devolve quantos copiou. */
+        static int installBundled (const juce::File& bundled, const juce::File& target);
+
         /** Onde cada arquivo da pasta fica: indice 0 a 31 (vazio = sem som). */
         std::array<juce::File, slots> layout() const;
         /** Os arquivos de audio da pasta, em ordem alfabetica. */

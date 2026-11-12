@@ -255,6 +255,34 @@ juce::File Sampler::folder() const
     return Settings::musicFolder().getChildFile ("Samples");
 }
 
+int Sampler::installBundled (const juce::File& bundled, const juce::File& target)
+{
+    if (! bundled.isDirectory())
+        return 0;
+
+    const juce::String audio = "*.wav;*.mp3;*.flac;*.ogg;*.aif;*.aiff;*.m4a;*.aac;*.mp4;*.wma";
+
+    // O DJ ja tem sons seus: nao mexe em nada.
+    if (target.isDirectory()
+        && ! target.findChildFiles (juce::File::findFiles | juce::File::ignoreHiddenFiles, false, audio).isEmpty())
+        return 0;
+
+    if (! target.createDirectory())
+        return 0;
+
+    int copied = 0;
+
+    for (auto& f : bundled.findChildFiles (juce::File::findFiles | juce::File::ignoreHiddenFiles, false, audio))
+    {
+        const auto dest = target.getChildFile (f.getFileName());
+
+        if (! dest.exists() && f.copyFileTo (dest))
+            ++copied;
+    }
+
+    return copied;
+}
+
 //==============================================================================
 juce::Array<juce::File> Sampler::folderFiles() const
 {
