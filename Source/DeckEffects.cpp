@@ -215,7 +215,8 @@ void DeckEffects::processFilterFade (juce::AudioBuffer<float>& buffer, int start
         // E o que estava guardado no eco e no reverb (a musica de antes do fade) tambem nao volta.
         if (fadeCancelSilent.exchange (false))
         {
-            fadeMuteBlocks = 3;
+            // Com Key Lock, o SoundTouch ainda guarda uns 100 a 200 ms da musica: mudo por 0,4 s.
+            fadeMuteBlocks = juce::jmax (3, (int) (0.4 * sampleRate / juce::jmax (1, n)));
             resetState();
         }
 
@@ -238,10 +239,12 @@ void DeckEffects::processFilterFade (juce::AudioBuffer<float>& buffer, int start
 
     if (fadeMuteBlocks > 0 && ! fadeActive.load())
     {
-        --fadeMuteBlocks;
-
         for (int ch = 0; ch < channels; ++ch)
             buffer.clear (ch, start, n);
+
+        // No fim do silencio, esquece o que o eco e o reverb guardaram nesse meio tempo.
+        if (--fadeMuteBlocks == 0)
+            resetState();
 
         return;
     }

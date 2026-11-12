@@ -686,6 +686,38 @@ public:
                 expectLessThan (after, 0.001f, "som depois da caida do fade com filtro");
             }
 
+            beginTest ("Fade com filtro com Eco e Key Lock: depois da caida, segundos de silencio");
+            for (bool lock : { false, true })
+            {
+                deck.loadFromLibrary (writeKick (lock ? "fade2.wav" : "fade1.wav", 120.0, 0.1, 20.0));
+                engine.setKeyLock (lock);
+                engine.getEffects().setOn (DeckEffects::echo, true);
+                deck.togglePlay();
+                pull (engine, 1.0);
+                expect (engine.isPlaying(), "tocando antes do fade");
+                engine.getEffects().setBeatSeconds (0.25);
+                deck.filterFade();
+                pull (engine, 2.3);
+                expect (engine.getEffects().filterFadeFinished(), "o fade chegou ao fim");
+                deck.refresh (false);
+                expect (! engine.isPlaying(), "o deck parou");
+
+                float after = 0.0f;
+                double at = 0.0;
+                juce::AudioBuffer<float> out (2, 512);
+                for (int i = 0; i < 260; ++i)        // uns 3 segundos
+                {
+                    out.clear();
+                    juce::AudioSourceChannelInfo info (&out, 0, 512);
+                    engine.output().getNextAudioBlock (info);
+                    if (out.getMagnitude (0, 512) > after) { after = out.getMagnitude (0, 512); at = i * 512.0 / 44100.0; }
+                    if (i % 6 == 0) deck.refresh (false);
+                }
+                expectLessThan (after, 0.001f, juce::String ("Key Lock ") + (lock ? "ligado" : "desligado") + ": som " + juce::String (after, 3) + " aos " + juce::String (at, 2) + " s");
+                engine.getEffects().setOn (DeckEffects::echo, false);
+                engine.setKeyLock (false);
+            }
+
             beginTest ("Trava de tom: pausar, andar com o jog e marcar o Cue no ponto escolhido");
             {
                 deck.loadFromLibrary (writeTone ("jog.wav", 30.0));

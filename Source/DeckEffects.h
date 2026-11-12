@@ -57,7 +57,8 @@ namespace cafdj
 
         // --- Fade com filtro: o filtro de agudos sobe sozinho em 8 batidas e o som some ---
         void startFilterFade()                  { fadeRequested.store (true); }
-        void cancelFilterFade()                 { fadeCancelSilent.store (fadeDone.load()); fadeRequested.store (false);
+        // (So liga o "silencioso": o DeckEngine::stop() e o DeckPanel cancelam um depois do outro.)
+        void cancelFilterFade()                 { if (fadeDone.load()) fadeCancelSilent.store (true); fadeRequested.store (false);
                                                   fadeActive.store (false); fadeDone.store (false); fadeCancel.store (true); }
         bool isFilterFading() const             { return fadeActive.load() || fadeRequested.load(); }
         bool filterFadeFinished() const         { return fadeDone.load(); }
