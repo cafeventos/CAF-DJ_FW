@@ -138,7 +138,7 @@ TXT (Grid, GridBack,                "Grid @1, de volta ao ponto inicial", "ajust
 TXT (Grid, GridEarlier,             "Grid @1, @2 milissegundos mais cedo", "ajuste fino do grid; @1 = A ou B, @2 = número")
 TXT (Grid, GridLater,               "Grid @1, @2 milissegundos mais tarde", "ajuste fino do grid; @1 = A ou B, @2 = número")
 TXT (Sync, OtherNoBpm,              "Deck @1 sem BPM. Nada a acompanhar", "@1 = A ou B")
-TXT (Sync, SyncResult,              "Sync @1: @2 para @3",   "@1 = A ou B, @2 e @3 = como 126 BPM")
+TXT (Sync, SyncResult,              "Sync @1, On",           "@1 = A ou B; o deck passou a acompanhar o outro (sem falar os BPM)")
 TXT (Sync, SyncAtLimit,             ". Atenção: passou da faixa de 8% do tempo, ficou no limite", "continua o aviso do Sync")
 TXT (Sync, SyncAlreadyOriginal,     "Sync @1 já está no tempo original", "@1 = A ou B")
 TXT (Sync, SyncOff,                 "Sync @1 Off",           "@1 = A ou B")

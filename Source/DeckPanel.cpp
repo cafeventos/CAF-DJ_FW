@@ -938,7 +938,9 @@ void DeckPanel::syncTo (const DeckEngine& other, const juce::String& otherLetter
     syncArmedWith = engine.isPlaying() ? nullptr : &other;
     syncArmedScale = scale;
 
-    juce::String s = tr (Txt::SyncResult, letter, Beats::bpmText (before), Beats::bpmText (engine.currentBpm()));
+    // So "Sync A, On": o DJ pediu para nao falar de que BPM foi para qual (o F2 ou o modo BPM dizem).
+    juce::ignoreUnused (before);
+    juce::String s = tr (Txt::SyncResult, letter);
 
     if (std::abs (pct) > 8.0)
         s << tr (Txt::SyncAtLimit);

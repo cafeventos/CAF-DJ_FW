@@ -381,9 +381,9 @@ GridLater = "Grid @1, @2 milliseconds later"
 ; @1 = A ou B
 ; original: Deck @1 sem BPM. Nada a acompanhar
 OtherNoBpm = "Deck @1 has no BPM. Nothing to follow"
-; @1 = A ou B, @2 e @3 = como 126 BPM
-; original: Sync @1: @2 para @3
-SyncResult = "Sync @1: @2 to @3"
+; @1 = A ou B; o deck passou a acompanhar o outro (sem falar os BPM)
+; original: Sync @1, On
+SyncResult = "Sync @1, On"
 ; continua o aviso do Sync
 ; original: . Atenção: passou da faixa de 8% do tempo, ficou no limite
 SyncAtLimit = ". Warning: beyond the 8% tempo range, it stayed at the limit"
