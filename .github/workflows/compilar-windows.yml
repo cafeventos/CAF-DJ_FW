@@ -122,7 +122,7 @@ jobs:
           name: CAF-DJ-simbolos
           path: simbolos/
           if-no-files-found: ignore
-          retention-days: 21      # ocupa espaco da cota do GitHub: so os das ultimas semanas
+          retention-days: 7       # 28 MB cada, da cota do GitHub: so os da ultima semana (o da versao nova chega antes)
 
       - name: Publicar versao (quando houver tag v*)
         if: startsWith(github.ref, 'refs/tags/v')
