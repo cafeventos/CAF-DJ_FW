@@ -1,5 +1,7 @@
 #pragma once
 
+#include <deque>
+
 #include "TempoSource.h"
 #include <JuceHeader.h>
 #include "DeckEffects.h"
@@ -47,6 +49,8 @@ namespace cafdj
         void scratchTouch (bool down);
         void scratchMove (double deltaSeconds);
         bool isScratchHolding() const               { return scratchHold; }
+        /** Soltou o jog girando para tras: o disco ainda esta voltando sozinho (backspin). */
+        bool isSpinningBack() const                 { return spinning; }
 
         /** Vinyl mode com a faixa parada: cada pulso do jog leva a agulha 'deltaSeconds', e o som
             "arrasta" ate la (para a frente ou para tras), como num CDJ. Para sozinho no ponto. */
@@ -110,6 +114,8 @@ namespace cafdj
             sem pular. trackSeconds > 0 = adiantar. Devolve false se precisaria de mais de 3 s
             (quem chamou pula direto). */
         bool startCatchUp (double trackSeconds);
+        /** O publico ouve este deck (volume e crossfader abertos)? Fora do ar, o Sync encaixa na hora. */
+        bool isOnAir() const                { return volume * crossfadeGain > 0.05f; }
         /** Chamado pela tela, 16 vezes por segundo: termina o "alcancar" na hora certa. */
         void updateCatchUp();
         bool isCatchingUp() const                   { return catchUp != 0.0; }
@@ -202,6 +208,11 @@ namespace cafdj
         bool scrubbing = false;
         bool scratchHold = false, scratchTouchDown = false, scratchResume = false;
         double lastScratchMs = 0.0;
+        bool spinning = false, hasTouchSensor = false;     // backspin: o disco solto girando para tras
+        std::deque<std::pair<double, double>> scratchPulses;    // (hora em ms, segundos da faixa) dos ultimos pulsos
+        /** Velocidade da mao nos ultimos instantes, em segundos da faixa por segundo (negativo = para tras). */
+        double recentScratchSpeed (double windowMs) const;
+        void startBackspinSpin (double speed);
         void releaseScratch();
         /** Termina o arraste do jog. atTarget: o jog parou no ponto; senao, outro comando interrompeu
             e a agulha fica onde o som esta (o mesmo ponto que o Cue marca). */

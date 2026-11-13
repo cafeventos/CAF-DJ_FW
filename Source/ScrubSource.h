@@ -28,6 +28,19 @@ namespace cafdj
             esta agora (outro comando interrompeu). */
         double finish (bool atTarget = true);
 
+        /** Soltou o disco girando para tras (backspin): ele continua girando sozinho, perdendo
+            velocidade como um vinil com o motor ligado, ate voltar para a frente na velocidade
+            'resumeSpeed' (1 = normal). 'speed' em segundos da faixa por segundo (negativo = para tras);
+            'accel' quantas "velocidades normais" o motor recupera por segundo. */
+        void startSpin (double speed, double resumeSpeed, double accel);
+        /** A mao pegou o disco de novo: para de girar sozinho, fica onde esta. */
+        void catchSpin();
+        bool isSpinning() const                 { return spinning.load(); }
+        /** O giro voltou a velocidade normal para a frente: o deck ja pode tocar dali. */
+        bool spinFinished() const               { return spinDone.load(); }
+        /** Mantem o trecho da faixa na memoria em volta da agulha (chamado pela janela durante o giro). */
+        void keepWindow()                       { ensureWindow (position.load()); }
+
         bool isActive() const                   { return active.load(); }
         double positionSeconds() const          { return position.load() / fileRate; }
         double targetSeconds() const            { return target.load() / fileRate; }
@@ -56,6 +69,9 @@ namespace cafdj
         std::atomic<bool> active { false };
         std::atomic<double> target { 0.0 }, position { 0.0 };
         double velocity = 0.0;                  // quadros da faixa por amostra de saida
+        std::atomic<bool> spinning { false }, spinDone { false };
+        std::atomic<double> spinStart { 0.0 }, spinEnd { 0.0 }, spinAccel { 0.0 };   // em segundos da faixa por segundo
+        bool spinStarted = false;               // so a thread de audio
         double lastPulseMs = 0.0;
     };
 }

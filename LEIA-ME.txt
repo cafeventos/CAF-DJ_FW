@@ -626,6 +626,33 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 O QUE TESTAR E CONTAR
 
+Versão de teste 0.73-teste12:
+- Backspin no jog (vinyl mode, com a música tocando): puxar o jog para trás
+  com força e soltar faz o disco continuar voltando sozinho, perdendo
+  velocidade, até o "motor" trazer de volta e a música seguir (pouco mais de
+  1 segundo). Pôr a mão no jog no meio do giro segura o disco ali.
+  * DDJ-FLX4: vale ao tirar a mão de cima do jog girando para trás.
+  * Numark e RMX: depois de um empurrão forte para trás, o disco solta em
+    0,12 s (e não mais meio segundo); mexer no jog de novo pega o disco.
+  * Soltar devagar ou parado continua como antes: a música segue na hora.
+- Play mais rápido com o Sync: o Sync feito com o deck parado pulava a
+  agulha no instante do Play para encaixar as batidas, e o bumbo do cue saía
+  cortado ou atrasado. Agora o Play sai na hora, do cue, e as batidas encaixam
+  logo depois, aos poucos.
+- Sync tocando: faixa só no fone (volume ou crossfader fechado) encaixa na
+  hora, sem acelerar. No ar, com Key Lock, o empurrão foi de até 16% para até
+  8% (era a "acelerada grande" na FLX4).
+- Sampler da FLX4 com "16 pads": o Deck A toca uma página e o Deck B a
+  seguinte (1 e 2, 3 e 4). No Deck B, o aviso falava a página do Deck A (8
+  sons) e os pads tocavam a outra (4 loops); e o SAMPLER de novo levava o B
+  para a página 3. Agora cada deck fala a página dos seus pads, e o SAMPLER
+  anda de duas em duas.
+- Barra de espaço segurada: a repetição do Windows não conta mais como
+  batida (ainda dava para ligar o metrônomo segurando bastante).
+- W e O segurados (Cue): a repetição do Windows mandava o NVDA calar 30
+  vezes por segundo, e ele ficava mudo enquanto a tecla estivesse apertada.
+  Agora só o primeiro toque cala a fala.
+
 Versão de teste 0.73-teste11:
 - NVDA parava de navegar no CAF-DJ (só via a janela, e as teclas não
   chegavam): às vezes nenhum controle ficava com o foco. Agora o CAF-DJ

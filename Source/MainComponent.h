@@ -1,5 +1,6 @@
 #pragma once
 
+#include <map>
 #include "KeyModes.h"
 #include "Recorder.h"
 
@@ -158,6 +159,9 @@ namespace cafdj
         int smartFrom = 0;              // deck que estava no ar quando a passagem comecou
         double smartFromBpm = 0.0, smartToBpm = 0.0, smartScale = 1.0;
         int tapDeck = -1;
+        /** A tecla ja estava apertada (repeticao automatica do Windows)? Barra de espaco, W e O. */
+        bool isKeyRepeat (int keyCode);
+        std::map<int, double> heldKeys;     // tecla -> ultima vez que chegou, enquanto segurada
         double lastTapMs = 0.0;
         double lastTimerMs = 0.0;
         double lastF1Ms = 0.0;

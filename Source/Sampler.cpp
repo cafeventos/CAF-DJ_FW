@@ -775,13 +775,14 @@ int Sampler::soundsOnPage (int p) const
     return n;
 }
 
-juce::String Sampler::changePage (int direction)
+juce::String Sampler::changePage (int direction, int viewOffset)
 {
-    const int p = (page() + direction + pages) % pages;
+    const int p = ((page() + direction) % pages + pages) % pages;
     currentPage.store (p);
 
-    const int n = soundsOnPage (p);
-    return tr (Txt::SamplerPage, p + 1, n == 0 ? tr (Txt::PageEmpty) : (n == 1 ? tr (Txt::OneSound) : tr (Txt::ManySounds, n)));
+    const int q = (p + viewOffset) % pages;
+    const int n = soundsOnPage (q);
+    return tr (Txt::SamplerPage, q + 1, n == 0 ? tr (Txt::PageEmpty) : (n == 1 ? tr (Txt::OneSound) : tr (Txt::ManySounds, n)));
 }
 
 juce::String Sampler::pitchText() const

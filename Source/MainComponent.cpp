@@ -1062,6 +1062,11 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     // Barra de espaco: tap no deck que esta tocando (bata no ritmo, 4 vezes ou mais).
     if (code == juce::KeyPress::spaceKey && ! mods.isAnyModifierKeyDown())
     {
+        // Barra de espaco segurada: o Windows repete a tecla sozinho. So conta quando ela e solta e
+        // apertada de novo (antes, a repeticao a cada 200 ms parecia batidas de 300 BPM).
+        if (isKeyRepeat (juce::KeyPress::spaceKey))
+            return true;
+
         const double now = juce::Time::getMillisecondCounterHiRes();
 
         // Durante uma sequencia de batidas, o deck nao muda.
@@ -1119,7 +1124,9 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     {
         // Deck A
         case 'q': deckA.togglePlay();                     return true;
-        case 'w': silenceSpeech(); deckA.cue();           return true;
+        // Cue segurado: a repeticao do Windows nao manda calar o NVDA de novo (30 vezes por
+        // segundo, ele ficava mudo enquanto o W ou o O estivesse apertado).
+        case 'w': if (! isKeyRepeat ('W')) { silenceSpeech(); deckA.cue(); } return true;
         case 'd': deckA.announceStatus();                 return true;
         case 's': deckA.speakRemaining();                 return true;     // tempo restante (como o F1 do MallMuzik)
         // Os numeros sozinhos nao fazem nada (pedido do DJ: um dedo escapando nao liga efeito).
@@ -1127,7 +1134,7 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
 
         // Deck B
         case 'p': deckB.togglePlay();                     return true;
-        case 'o': silenceSpeech(); deckB.cue();           return true;
+        case 'o': if (! isKeyRepeat ('O')) { silenceSpeech(); deckB.cue(); } return true;
         case 'j': deckB.announceStatus();                 return true;
         case 'k': deckB.speakRemaining();                 return true;     // tempo restante (como o F2 do MallMuzik)
 
@@ -1749,8 +1756,22 @@ int MainComponent::playingDeck()
     return engineB.getMasterGain() > engineA.getMasterGain() ? 1 : 0;
 }
 
+bool MainComponent::isKeyRepeat (int keyCode)
+{
+    // Se a soltura se perdeu (a janela trocou com a tecla apertada), 1,1 s sem repeticao libera.
+    const double now = juce::Time::getMillisecondCounterHiRes();
+    const auto it = heldKeys.find (keyCode);
+    const bool repeat = it != heldKeys.end() && now - it->second < 1100.0;
+    heldKeys[keyCode] = now;
+    return repeat;
+}
+
 bool MainComponent::keyStateChanged (bool)
 {
+    // Teclas soltas deixam de ser "seguradas" (a proxima vez que forem apertadas conta de novo).
+    for (auto it = heldKeys.begin(); it != heldKeys.end();)
+        it = juce::KeyPress::isKeyCurrentlyDown (it->first) ? std::next (it) : heldKeys.erase (it);
+
     // Cue seguro: ao soltar W (Deck A) ou O (Deck B), a musica volta ao ponto de cue e pausa.
     if (deckA.isCuePreviewing() && ! juce::KeyPress::isKeyCurrentlyDown ('W'))
         deckA.cueReleased();
@@ -1862,6 +1883,8 @@ void MainComponent::setupController()
         switch (what)
         {
             case 0:  return sampler.changePage (dir);
+            case 4:  return sampler.changePage (dir);       // pads da FLX4 no Deck A
+            case 5:  return sampler.changePage (dir, 1);    // pads do Deck B com "16 pads": a pagina seguinte
             case 1:  return sampler.nudgePitch (dir);
             case 2:  return sampler.nudgeVolume (dir);
             default: return sampler.resetPitch();

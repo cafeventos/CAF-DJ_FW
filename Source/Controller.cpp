@@ -845,9 +845,16 @@ void ControllerHub::handlePadMode (int deck, int note)
         case 0x22:
         {
             // SAMPLER de novo, ja no modo sampler: proxima pagina (4 paginas de 8 sons).
+            // Com "16 pads", o Deck A toca uma pagina e o Deck B a seguinte (1 e 2, 3 e 4): o SAMPLER
+            // anda de duas em duas, e o aviso fala a pagina dos pads daquele deck. Antes, no Deck B,
+            // falava a pagina do Deck A (8 sons) e os pads tocavam a outra (4 loops); e o SAMPLER de
+            // novo levava os pads do B para a pagina 3.
+            const bool sixteen = Settings::samplerSixteenPads();
+            const int view = deck == 1 && sixteen ? 5 : 4;
+
             if (padMode[deck] == 0x22 && act.samplerControl)
             {
-                announce (act.samplerControl (0, 1));
+                announce (act.samplerControl (view, sixteen ? 2 : 1));
                 break;
             }
 
@@ -857,7 +864,7 @@ void ControllerHub::handlePadMode (int deck, int note)
             if (n == 0)
                 announce (tr (Txt::SamplerNoSounds, L));
             else if (act.samplerControl)
-                announce (act.samplerControl (0, 0));
+                announce (act.samplerControl (view, 0));
             break;
         }
 

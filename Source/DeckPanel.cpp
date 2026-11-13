@@ -982,8 +982,9 @@ void DeckPanel::alignBeatsWith (const DeckEngine& other, double scale)
 
     const double offset = beatPhaseOffset (other, scale);
 
-    // Parado: ja fica no ponto certo. Tocando: alcanca aos poucos (ou pula, se estiver longe demais).
-    if (! engine.isPlaying() || ! engine.startCatchUp (offset))
+    // Parado, ou tocando so no fone (volume ou crossfader fechado): ja vai para o ponto certo, na hora
+    // (ninguem na pista ouve o pulo). No ar: alcanca aos poucos (ou pula, se estiver longe demais).
+    if (! engine.isPlaying() || ! engine.isOnAir() || ! engine.startCatchUp (offset))
     {
         double target = engine.getPosition() + offset;
 
@@ -1236,12 +1237,21 @@ void DeckPanel::togglePlay()
     {
         userStopped = false;
 
-        // Sync feito com o deck parado: encaixa as batidas no instante do Play.
+        // A musica sai na hora, do ponto onde o DJ deixou (o cue): antes, o Sync feito com o deck
+        // parado pulava a agulha no instante do Play para encaixar as batidas, e o DJ sentia o Play
+        // atrasado (o bumbo do cue cortado ou empurrado). Agora o encaixe vem logo depois, aos poucos,
+        // como o DJ faria empurrando o prato; so pula se estiver longe demais.
+        engine.play();     // o som ja diz que tocou
+
         if (syncArmedWith != nullptr && syncArmedWith->isPlaying() && engine.getBeats().known())
-            alignBeatsWith (*syncArmedWith, syncArmedScale);
+        {
+            const double offset = beatPhaseOffset (*syncArmedWith, syncArmedScale);
+
+            if (! engine.startCatchUp (offset))
+                alignBeatsWith (*syncArmedWith, syncArmedScale);
+        }
 
         syncArmedWith = nullptr;
-        engine.play();     // o som ja diz que tocou
     }
 
     updatePlayButton();

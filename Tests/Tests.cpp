@@ -794,6 +794,55 @@ public:
                 expect (! engine.isPlaying(), "pausou segurando o disco: fica parado");
             }
 
+            beginTest ("Backspin: soltou o jog girando para tras, o disco volta sozinho e depois a musica segue");
+            {
+                deck.togglePlay();
+                pull (engine, 0.5);
+                engine.scratchTouch (true);
+
+                for (int i = 0; i < 6; ++i)                  // puxa o jog para tras, rapido
+                {
+                    engine.scratchMove (-0.1);
+                    pull (engine, 0.02);
+                }
+
+                const double released = engine.getPosition();
+                engine.scratchTouch (false);                 // soltou com o disco girando para tras
+                expect (engine.isSpinningBack() && engine.isPlaying(), "soltou girando para tras: o disco segue voltando sozinho");
+                pull (engine, 0.3);
+                expect (engine.getPosition() < released - 0.1, "continuou voltando: " + juce::String (engine.getPosition() - released, 3) + " s");
+                pull (engine, 2.6);
+                expect (! engine.isSpinningBack() && ! engine.isScrubbing() && engine.isPlaying(), "o motor trouxe o disco de volta: a musica segue");
+                const double p1 = engine.getPosition();
+                pull (engine, 0.3);
+                expect (engine.getPosition() > p1 + 0.2, "tocando para a frente de novo");
+
+                // A mao pega o disco no meio do backspin: para ali e o scratch continua.
+                engine.scratchTouch (true);
+
+                for (int i = 0; i < 6; ++i)
+                {
+                    engine.scratchMove (-0.1);
+                    pull (engine, 0.02);
+                }
+
+                engine.scratchTouch (false);
+                expect (engine.isSpinningBack(), "segundo backspin");
+                pull (engine, 0.2);
+                engine.scratchTouch (true);
+                expect (! engine.isSpinningBack() && engine.isScrubbing(), "pegou o disco: parou de girar sozinho");
+                engine.scratchTouch (false);                 // soltou parado: a musica segue na hora
+                expect (! engine.isSpinningBack() && ! engine.isScrubbing() && engine.isPlaying(), "soltou parado: segue tocando");
+
+                // Soltar devagar (o scratch normal, para a frente ou parado) nao vira backspin.
+                engine.scratchTouch (true);
+                engine.scratchMove (-0.02);
+                pull (engine, 0.2);
+                engine.scratchTouch (false);
+                expect (! engine.isSpinningBack() && engine.isPlaying(), "soltou devagar: sem backspin");
+                deck.togglePlay();
+            }
+
             beginTest ("Barra de espaco segurada: nao vira milhares de BPM nem bip do metronomo");
             {
                 deck.loadFromLibrary (writeKick ("tap.wav", 120.0, 0.1, 30.0));
@@ -1997,6 +2046,18 @@ public:
             return peak > 0.05f;
         };
 
+        beginTest ("16 pads na FLX4: o aviso fala a pagina dos pads de cada deck");
+        {
+            const auto deckA = sampler.changePage (0, 0), deckB = sampler.changePage (0, 1);
+            expect (deckA.contains ("1") && ! deckA.contains ("2:"), "Deck A: " + deckA);
+            expect (deckB.contains ("2"), "Deck B: " + deckB);
+            const auto next = sampler.changePage (2, 1);     // SAMPLER de novo: as duas paginas seguintes
+            expectEquals (sampler.page(), 2);
+            expect (next.contains ("4"), "Deck B depois: " + next);
+            sampler.changePage (2, 0);                       // volta ao comeco (4 paginas)
+            expectEquals (sampler.page(), 0);
+        }
+
         beginTest ("Liga e desliga: o pad toca e o mesmo pad para; Shift + pad nao faz nada");
         sampler.press (0, false);
         expect (sampler.isPlaying (0), "nao tocou");
@@ -2696,6 +2757,16 @@ public:
             expect (std::abs (after) < 0.012, "batidas a " + juce::String (after * 1000.0, 1) + " ms (antes " + juce::String (before * 1000.0, 1) + " ms)");
             expect (std::abs (b.currentBpm() - a.currentBpm()) < 0.05, "BPM nao voltou ao do Sync: " + juce::String (b.currentBpm(), 2));
 
+            beginTest ("Deck tocando so no fone (volume fechado): encaixa na hora, sem acelerar");
+            b.setPosition (5.13);
+            pullBoth (a, b, 0.2);
+            b.setVolume (0.0f);
+            deckB.syncTo (a, "A");
+            expect (! b.isCatchingUp(), "fora do ar nao precisa acelerar");
+            const double headphone = deckB.beatPhaseOffset (a);
+            expect (std::abs (headphone) < 0.012, "no fone, batidas a " + juce::String (headphone * 1000.0, 1) + " ms");
+            b.setVolume (0.8f);
+
             beginTest ("Deck parado: ja fica no ponto certo, pronto para entrar");
             deckB.togglePlay();         // pausa
             b.setPosition (7.81);
@@ -2703,12 +2774,15 @@ public:
             const double paused = deckB.beatPhaseOffset (a);
             expect (std::abs (paused) < 0.012, "parado, batidas a " + juce::String (paused * 1000.0, 1) + " ms");
 
-            beginTest ("Sync com o deck parado: no Play, as batidas encaixam de novo (o outro deck andou)");
+            beginTest ("Sync com o deck parado: o Play sai na hora, do cue, e as batidas encaixam logo depois");
             pullBoth (a, b, 1.3);         // o A continua tocando enquanto o B espera (as batidas se afastam)
             expect (std::abs (deckB.beatPhaseOffset (a)) > 0.02, "o A andou: o encaixe de antes nao vale mais");
+            const double cueSpot = b.getPosition();
             deckB.togglePlay();
+            expect (std::abs (b.getPosition() - cueSpot) < 0.001, "o Play pulou a agulha (o DJ sente o Play atrasado)");
+            pullBoth (a, b, 3.5);
             const double atPlay = deckB.beatPhaseOffset (a);
-            expect (std::abs (atPlay) < 0.012, "no Play, batidas a " + juce::String (atPlay * 1000.0, 1) + " ms");
+            expect (std::abs (atPlay) < 0.012, "depois do Play, batidas a " + juce::String (atPlay * 1000.0, 1) + " ms");
 
             beginTest ("Modo Tom no deck: meio tom, tom original ao carregar, trava de tom");
             deckB.shiftKey (2);
@@ -2726,6 +2800,40 @@ public:
             expectEquals (b.keySemitones(), 0, "faixa nova no tom original");
             expect (b.keyLock() != lockBefore, "a trava continua como estava");
             deckB.toggleKeyLock();
+
+            beginTest ("Play dispara na hora, com e sem Key Lock (o bumbo sai no primeiro bloco)");
+            for (bool lock : { false, true })
+            {
+                b.stop();
+
+                if (b.keyLock() != lock)
+                    deckB.toggleKeyLock();
+
+                const double kick = 0.25 + 8.0 * 60.0 / 124.0;     // em cima de um bumbo
+                b.setPosition (kick);
+                juce::Thread::sleep (150);                          // o leitor de disco ja buscou o trecho
+                b.play();
+
+                juce::AudioBuffer<float> buf (2, 512);
+                int first = -1;
+
+                for (int blk = 0; blk < 20 && first < 0; ++blk)
+                {
+                    buf.clear();
+                    juce::AudioSourceChannelInfo info (&buf, 0, 512);
+                    b.output().getNextAudioBlock (info);
+
+                    for (int i = 0; i < 512 && first < 0; ++i)
+                        if (std::abs (buf.getSample (0, i)) > 0.15f)
+                            first = blk * 512 + i;
+                }
+
+                const double ms = first < 0 ? 999.0 : first * 1000.0 / 44100.0;
+                expect (ms < 8.0, juce::String (lock ? "com" : "sem") + " Key Lock, o bumbo saiu depois de " + juce::String (ms, 1) + " ms");
+            }
+
+            if (b.keyLock() != lockBefore)
+                deckB.toggleKeyLock();
 
             a.stop();
             b.stop();

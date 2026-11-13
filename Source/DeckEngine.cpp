@@ -39,7 +39,8 @@ bool DeckEngine::load (const juce::File& file)
     transport.stop();
     transport.setSource (nullptr);
     readAhead.reset();
-    scratchHold = scratchTouchDown = scratchResume = false;
+    scratchHold = scratchTouchDown = scratchResume = spinning = false;
+    scratchPulses.clear();
     tempoStage.setSemitones (0);        // faixa nova no tom original (a trava de tom continua como estava)
     tempoStage.flush();
     loop.setFile (file);
@@ -186,7 +187,8 @@ void DeckEngine::stop()
     // exatamente no ponto que se ouviu (antes, parado, a posicao descontava esse atraso de novo:
     // cada passo do jog andava para tras e o Cue marcava antes do ponto escolhido).
     // Parar no meio de um scratch: o disco nao "solta" depois.
-    scratchHold = scratchTouchDown = scratchResume = false;
+    scratchHold = scratchTouchDown = scratchResume = spinning = false;
+    scratchPulses.clear();
 
     const bool wasPlaying = transport.isPlaying();
     const double heard = wasPlaying ? getPosition() : 0.0;
@@ -239,6 +241,43 @@ void DeckEngine::endScrub (bool atTarget)
     const double at = scrubber.finish (atTarget);
     scrubbing = false;
     transport.setPosition (juce::jlimit (0.0, juce::jmax (0.0, getLength()), at));
+
+    // Outro comando no meio de um backspin solto: o giro acaba ali.
+    if (spinning)
+    {
+        spinning = false;
+        scratchResume = false;
+    }
+}
+
+double DeckEngine::recentScratchSpeed (double windowMs) const
+{
+    if (scratchPulses.empty())
+        return 0.0;
+
+    const double now = juce::Time::getMillisecondCounterHiRes();
+    double sum = 0.0, first = now;
+
+    for (const auto& p : scratchPulses)
+        if (now - p.first <= windowMs)
+        {
+            sum += p.second;
+            first = juce::jmin (first, p.first);
+        }
+
+    // Pelo menos 30 ms de conta (um pulso so nao vira uma velocidade absurda).
+    return sum / (juce::jmax (30.0, now - first) / 1000.0);
+}
+
+void DeckEngine::startBackspinSpin (double speed)
+{
+    // Como o vinil com o motor ligado: a mao jogou o disco para tras e soltou. Ele continua voltando,
+    // perde velocidade, e o motor o traz de novo para a frente (cerca de 3 velocidades por segundo:
+    // de 3 vezes para tras ate tocar normal leva pouco mais de 1 segundo).
+    spinning = true;
+    scratchHold = false;
+    scratchPulses.clear();
+    scrubber.startSpin (juce::jmax (-ScrubSource::maxSpeed, speed), tempoRatio, 3.0);
 }
 
 void DeckEngine::scratchTouch (bool down)
@@ -246,9 +285,21 @@ void DeckEngine::scratchTouch (bool down)
     if (! isLoaded())
         return;
 
+    hasTouchSensor = true;
+
     if (down)
     {
         scratchTouchDown = true;
+
+        // A mao pegou o disco que voltava sozinho: ele para ali, e o scratch continua.
+        if (spinning)
+        {
+            spinning = false;
+            scrubber.catchSpin();
+            scratchHold = true;
+            lastScratchMs = juce::Time::getMillisecondCounterHiRes();
+            return;
+        }
 
         // Mao em cima do disco tocando: ele para na hora, como um vinil segurado.
         if (! scratchHold)
@@ -271,6 +322,18 @@ void DeckEngine::scratchMove (double deltaSeconds)
     if (! isLoaded())
         return;
 
+    if (spinning)
+    {
+        // FLX4: o jog solto continua girando e mandando pulsos; quem manda agora e o "motor".
+        if (hasTouchSensor && ! scratchTouchDown)
+            return;
+
+        // Sem sensor de toque (Numark, RMX): mexer no jog e a mao pegando o disco de novo.
+        spinning = false;
+        scrubber.catchSpin();
+        scratchHold = true;
+    }
+
     if (! scratchHold)
     {
         scratchHold = true;
@@ -279,6 +342,11 @@ void DeckEngine::scratchMove (double deltaSeconds)
 
     scrubBy (deltaSeconds);
     lastScratchMs = juce::Time::getMillisecondCounterHiRes();     // depois: parar o leitor pode demorar um pouco
+
+    scratchPulses.emplace_back (lastScratchMs, deltaSeconds);
+
+    while (! scratchPulses.empty() && lastScratchMs - scratchPulses.front().first > 250.0)
+        scratchPulses.pop_front();
 }
 
 void DeckEngine::releaseScratch()
@@ -286,7 +354,21 @@ void DeckEngine::releaseScratch()
     if (! scratchHold)
         return;
 
+    // Soltou girando para tras mais rapido que a musica (o gesto do backspin): o disco segue voltando
+    // sozinho e so depois a musica segue. Antes, a musica voltava na hora e o backspin nao soava.
+    if (scratchResume && scrubbing)
+    {
+        const double speed = recentScratchSpeed (hasTouchSensor ? 80.0 : 150.0);
+
+        if (speed < -1.0)
+        {
+            startBackspinSpin (speed);
+            return;
+        }
+    }
+
     scratchHold = false;
+    scratchPulses.clear();
 
     if (scratchResume)
     {
@@ -299,9 +381,33 @@ void DeckEngine::releaseScratch()
 
 void DeckEngine::updateScrub()
 {
-    // Sem sensor de toque: o jog parado por meio segundo solta o disco.
-    if (scratchHold && ! scratchTouchDown && juce::Time::getMillisecondCounterHiRes() - lastScratchMs > 500.0)
-        releaseScratch();
+    // Backspin: o disco solto voltando. Quando o motor o traz de volta a velocidade normal, a musica
+    // segue dali (sem degrau: o giro ja esta tocando na velocidade normal nessa hora).
+    if (spinning)
+    {
+        scrubber.keepWindow();
+
+        if (scrubber.spinFinished())
+        {
+            spinning = false;
+            scratchResume = false;
+            endScrub (false);
+            play();
+        }
+
+        return;
+    }
+
+    // Sem sensor de toque: o jog parado por meio segundo solta o disco. Se o ultimo movimento foi um
+    // empurrao forte para tras (backspin), solta logo (0,12 s): o disco segue voltando sozinho.
+    if (scratchHold && ! scratchTouchDown)
+    {
+        const double idle = juce::Time::getMillisecondCounterHiRes() - lastScratchMs;
+        const bool flungBack = ! hasTouchSensor && scratchResume && recentScratchSpeed (150.0 + idle) < -1.0;
+
+        if (idle > 500.0 || (flungBack && idle > 120.0))
+            releaseScratch();
+    }
 
     // Segurando o disco tocando: o scratch continua ate soltar (nao para no alvo).
     if (scratchResume)
@@ -448,10 +554,20 @@ double DeckEngine::findAudioStart (juce::AudioFormatManager& formats, const juce
 
 void DeckEngine::setPosition (double seconds)
 {
+    // Pulo (hot cue, por exemplo) no meio de um backspin solto: o motor esta ligado, a musica segue de la.
+    const bool resumeAfterSpin = spinning;
+    spinning = false;
+
     if (scrubbing)
     {
         scrubber.finish (false);
         scrubbing = false;
+    }
+
+    if (resumeAfterSpin)
+    {
+        scratchResume = false;
+        transport.start();
     }
 
     // Mudar a posicao da faixa sai do loop (ele fica guardado para o RELOOP).
@@ -489,6 +605,10 @@ void DeckEngine::updateGain()
 
 void DeckEngine::nudge (double percent)
 {
+    // Backspin solto: o jog girando sozinho nao empurra nada (quem manda e o "motor").
+    if (spinning)
+        return;
+
     // Jog da controladora: acelera ou freia um pouquinho, como empurrar o prato do vinil.
     pitchBend = juce::jlimit (-10.0, 10.0, pitchBend + percent);
     applyRatio();
@@ -516,11 +636,12 @@ bool DeckEngine::startCatchUp (double trackSeconds)
     if (std::abs (trackSeconds) < 0.001)
         return true;
 
-    // Como empurrar o prato de leve, por pelo menos 0,4 s. Com Key Lock, ate 16% mais rapido (ou
-    // mais lento) em ate 1,5 s. Sem Key Lock o empurrao muda a afinacao: ate 6%, em ate 3 s.
-    // Mais longe que isso, pula direto para a batida certa. (Antes: ate 3 s e 6 s; o DJ achou lento.)
+    // Como empurrar o prato de leve, por pelo menos 0,4 s. Com Key Lock, ate 8% mais rapido (ou
+    // mais lento) em ate 2 s. Sem Key Lock o empurrao muda a afinacao: ate 6%, em ate 3 s.
+    // Mais longe que isso, pula direto para a batida certa. (Na teste11 o Key Lock ia ate 16%: o DJ
+    // ouvia a faixa no ar dar uma acelerada grande antes de encaixar.)
     const bool locked = tempoStage.keyLock();
-    const double maxPercent = locked ? 16.0 : 6.0, minSeconds = 0.4, maxSeconds = locked ? 1.5 : 3.0;
+    const double maxPercent = locked ? 8.0 : 6.0, minSeconds = 0.4, maxSeconds = locked ? 2.0 : 3.0;
     double seconds = std::abs (trackSeconds) / (tempoRatio * maxPercent / 100.0);
 
     if (seconds > maxSeconds)

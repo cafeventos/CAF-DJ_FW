@@ -126,7 +126,9 @@ namespace cafdj
         /** pad 0 a 7: pagina atual; 8 a 15: pagina seguinte (pads do Deck B da FLX4, com 16 pads). */
         int slotForPad (int pad) const      { return (page() * pageSize + pad) % slots; }
         /** Proxima (+1) ou anterior (-1); devolve o texto falado. */
-        juce::String changePage (int direction);
+        /** Troca de pagina e diz a pagina que os pads tocam. viewOffset: com "16 pads", os pads do
+            Deck B tocam a pagina seguinte (1); o aviso fala a pagina deles. */
+        juce::String changePage (int direction, int viewOffset = 0);
 
         // Tom e volume do sampler (todos os sons). Devolvem o texto falado.
         juce::String nudgePitch (int direction);

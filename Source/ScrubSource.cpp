@@ -74,6 +74,23 @@ void ScrubSource::moveTarget (double deltaSeconds)
     ensureWindow (position.load());
 }
 
+void ScrubSource::startSpin (double speed, double resumeSpeed, double accel)
+{
+    spinStart.store (speed);
+    spinEnd.store (resumeSpeed);
+    spinAccel.store (juce::jmax (0.1, accel));
+    spinDone.store (false);
+    spinning.store (true);
+}
+
+void ScrubSource::catchSpin()
+{
+    spinning.store (false);
+    spinDone.store (false);
+    target.store (position.load());
+    lastPulseMs = juce::Time::getMillisecondCounterHiRes();
+}
+
 bool ScrubSource::readyToStop() const
 {
     return active.load() && std::abs (target.load() - position.load()) < 2.0
@@ -83,6 +100,8 @@ bool ScrubSource::readyToStop() const
 double ScrubSource::finish (bool atTarget)
 {
     active.store (false);
+    spinning.store (false);
+    spinDone.store (false);
     return (atTarget ? target.load() : position.load()) / fileRate;
 }
 
@@ -107,9 +126,54 @@ void ScrubSource::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
     if (! sl.isLocked() || window.getNumSamples() < 2 || n <= 0)
         return;
 
-    const double t = target.load();
     double p = position.load();
     const double baseStep = fileRate / deviceRate;
+
+    // Disco solto girando (backspin): a velocidade muda sozinha, amostra por amostra, ate a normal.
+    if (spinning.load())
+    {
+        if (! spinStarted)
+        {
+            velocity = spinStart.load() * baseStep;
+            spinStarted = true;
+        }
+
+        const double end = spinEnd.load() * baseStep;
+        const double accel = spinAccel.load() * baseStep / deviceRate;    // por amostra de saida
+        const int len = window.getNumSamples();
+        const int channels = juce::jmin (2, info.buffer->getNumChannels());
+        const double last = (double) juce::jmax ((juce::int64) 0, lengthFrames - 1);
+
+        for (int i = 0; i < n; ++i)
+        {
+            const double idx = p - (double) windowStart;
+
+            if (idx >= 0.0 && idx < len - 1)
+            {
+                const int i0 = (int) idx;
+                const float frac = (float) (idx - i0);
+
+                for (int ch = 0; ch < channels; ++ch)
+                {
+                    const float a = window.getSample (ch, i0), b = window.getSample (ch, i0 + 1);
+                    info.buffer->setSample (ch, info.startSample + i, a + (b - a) * frac);
+                }
+            }
+
+            p = juce::jlimit (0.0, last, p + velocity);
+            velocity = juce::jmin (end, velocity + accel);
+        }
+
+        if (velocity >= end)
+            spinDone.store (true);
+
+        position.store (p);
+        target.store (p);
+        return;
+    }
+
+    spinStarted = false;
+    const double t = target.load();
 
     // A velocidade vai atras do alvo como o disco sob a mao: a distancia que falta e percorrida em
     // cerca de 60 ms (e nao num bloco so, que soava em "pedacinhos"). Ate 6 vezes a velocidade normal.
