@@ -307,8 +307,13 @@ void MainComponent::activateWindowAndFocus (bool firstTime)
 
             juce::String welcome = tr (Txt::Welcome);
 
+            // "Versao de teste 13" (o numero do teste, para o voluntario saber qual tem instalada).
             if (isTestBuild())
-                welcome << tr (Txt::TestBuildNote);
+            {
+                const auto label = appVersion();
+                const auto number = label.fromLastOccurrenceOf ("teste", false, true).trim();
+                welcome << tr (Txt::TestBuildNote, number.isNotEmpty() ? number : label);
+            }
 
             // Controladora ja ligada ao abrir: o aviso vem junto com a saudacao.
             if (safe->controller != nullptr && safe->controller->connectedName().isNotEmpty())

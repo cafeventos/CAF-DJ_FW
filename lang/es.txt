@@ -659,9 +659,9 @@ ConfigButtonHint = "Configuración: Biblioteca, Auto-CAF, Sampler, Efectos, Cont
 ; saudação falada ao abrir o CAF-DJ
 ; original: Pista aberta!
 Welcome = "¡Bienvenido DJ!"
-; continua a saudação, só na versão de teste
-; original:  Versão de teste da Biblioteca.
-TestBuildNote = " Versión de prueba de la Biblioteca."
+; continua a saudação, só na versão de teste; @1 = o número do teste, como 13
+; original:  Versão de teste @1.
+TestBuildNote = " Versión de prueba @1."
 ; continua a saudação; @1 = nome da controladora
 ; original:  @1 conectada.
 WelcomeController = " @1 conectada."

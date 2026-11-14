@@ -644,6 +644,8 @@ Versão de teste 0.73-teste13:
   pela posição do tempo atual. Um esbarrão não desfaz mais o Sync. Ao mexer no
   fader solto, o CAF-DJ avisa uma vez: "Fader de tempo B solto: passe por
   126 BPM para ele voltar a valer".
+- A saudação fala o número do teste ("Versão de teste 13"), e não mais
+  "Versão de teste da Biblioteca".
 
 Versão de teste 0.73-teste12:
 - Backspin no jog (vinyl mode, com a música tocando): puxar o jog para trás

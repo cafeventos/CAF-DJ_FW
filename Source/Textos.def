@@ -236,7 +236,7 @@ TXT (Principal, HelpButtonHint,     "Atalho: F1",            "dica do botão Aju
 TXT (Principal, ConfigButton,       "Config",                "botão embaixo da janela principal")
 TXT (Principal, ConfigButtonHint,   "Configurações: Biblioteca, Auto-CAF, Sampler, Efeitos, Controladora, Mappers, Aparência, Gravação, Áudio, Idiomas, Avançado e Sobre. Atalho: F3", "dica do botão Config")
 TXT (Principal, Welcome,            "Pista aberta!",         "saudação falada ao abrir o CAF-DJ")
-TXT (Principal, TestBuildNote,      " Versão de teste da Biblioteca.", "continua a saudação, só na versão de teste")
+TXT (Principal, TestBuildNote,      " Versão de teste @1.", "continua a saudação, só na versão de teste; @1 = o número do teste, como 13")
 TXT (Principal, WelcomeController,  " @1 conectada.",        "continua a saudação; @1 = nome da controladora")
 TXT (Principal, WelcomeNoNvda,      " Aviso: ligação direta com o NVDA não encontrada.", "continua a saudação")
 TXT (Principal, WelcomePhonesSamePair, " Atenção: fones desligados, estão no mesmo par do master. Ajuste no Config, seção Áudio.", "continua a saudação")
