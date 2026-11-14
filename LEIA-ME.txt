@@ -626,6 +626,15 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 O QUE TESTAR E CONTAR
 
+Versão de teste 0.73-teste13:
+- Grid (BPM fino) correto mesmo com o BPM arredondado na tag do arquivo.
+  As tags quase sempre vêm sem as casas decimais ("123" numa faixa de
+  123,35): o CAF-DJ usava a tag como estava, e em 2 minutos o grid já ficava
+  mais de meia batida fora: o Sync desencontrava no meio da mixagem. Agora a
+  tag só diz a faixa de andamento, e as casas decimais vêm da própria música.
+  Todas as faixas são analisadas de novo uma vez (o que o DJ acertou com tap,
+  dobro ou metade continua como está).
+
 Versão de teste 0.73-teste12:
 - Backspin no jog (vinyl mode, com a música tocando): puxar o jog para trás
   com força e soltar faz o disco continuar voltando sozinho, perdendo

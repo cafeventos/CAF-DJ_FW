@@ -1087,8 +1087,16 @@ public:
             expect (std::abs (b.bpm - bpm) < 0.6, "esperado " + juce::String (bpm) + ", detectou " + juce::String (b.bpm, 2));
         }
 
-        beginTest ("BPM da tag do arquivo tem prioridade");
-        expect (std::abs (Beats::analyseNow (writeKick ("tag.wav", 128.0, 0.1, 20.0), 127.0).bpm - 127.0) < 0.01);
+        beginTest ("BPM da tag: ponto de partida (a tag vem arredondada; as casas decimais vem da musica)");
+        {
+            const auto kick = writeKick ("tag.wav", 123.35, 0.1, 60.0);
+            const auto b = Beats::analyseNow (kick, 123.0);    // a tag diz 123
+            expect (std::abs (b.bpm - 123.35) < 0.03, "tag 123 numa faixa de 123,35: achou " + juce::String (b.bpm, 3));
+
+            // A tag decide o dobro ou a metade: uma tag de 61,7 fica na metade, so com as casas certas.
+            const auto half = Beats::analyseNow (kick, 61.7);
+            expect (std::abs (half.bpm - 61.675) < 0.03, "tag na metade: achou " + juce::String (half.bpm, 3));
+        }
         expectEquals (Beats::bpmText (128.0), juce::String ("128 BPM"));
         expectEquals (Beats::bpmText (127.5), juce::String ("127,5 BPM"));
 
@@ -4521,7 +4529,9 @@ public:
         for (auto& f : juce::File (folder).findChildFiles (juce::File::findFiles, false, "*.wav;*.mp3"))
         {
             const auto t0 = juce::Time::getMillisecondCounterHiRes();
-            const auto b = Beats::analyseNow (f);
+            const double tag = Tags::read (f).bpm;
+            const auto b = Beats::analyseNow (f, tag);
+            logMessage ("Tag " + juce::String (tag, 2));
             logMessage (juce::String (juce::roundToInt (juce::Time::getMillisecondCounterHiRes() - t0)) + " ms, " + f.getFileName() + " (" + juce::String (f.getSize() / 176400) + " s)");
             logMessage ("BPM " + f.getFileName() + ": " + juce::String (b.bpm, 2) + " ancora " + juce::String (b.anchor, 3));
         }

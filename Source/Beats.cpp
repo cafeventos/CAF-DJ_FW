@@ -302,7 +302,11 @@ TrackBeats analyseNow (const juce::File& track, double knownBpm)
         while (bpm > 180.0) bpm *= 0.5;
     }
 
-    const double phase = fitGrid (onsets, bpm, knownBpm > 0.0);
+    // O BPM da tag e so o ponto de partida: as tags quase sempre vem arredondadas ("123" numa faixa
+    // de 123,35). Parece nada, mas em 2 minutos o grid ja fica 300 ms fora (mais de meia batida) e o
+    // Sync desencontra no meio da mixagem. Entao o BPM fino (ate 0,6% para cada lado) vem da propria
+    // musica; a tag so decide a "oitava" (o dobro ou a metade). Medido em faixas reais editadas.
+    const double phase = fitGrid (onsets, bpm, false);
     result.bpm = bpm;
     result.anchor = anchorSeconds (onsets, phase, bpm, offsetSeconds);
     return result;
@@ -324,7 +328,8 @@ bool load (const juce::File& track, TrackBeats& out)
 
     // Analise do detector antigo (versoes ate a 0.72): analisa de novo, uma vez, com o novo.
     // O que o DJ acertou (tap, dobro, metade) fica como esta.
-    if (! out.fromTap && (parts.size() < 3 || parts[2] != "auto2"))
+    // auto3 (0.73-teste13): o BPM da tag deixou de ser usado como esta (as tags vem arredondadas).
+    if (! out.fromTap && (parts.size() < 3 || parts[2] != "auto3"))
         return false;
 
     out.bpm = parts[0].getDoubleValue();
@@ -337,7 +342,7 @@ void save (const juce::File& track, const TrackBeats& b)
     if (! b.known())
         return;
 
-    file().setValue (keyFor (track), juce::String (b.bpm, 3) + ";" + juce::String (b.anchor, 4) + ";" + (b.fromTap ? "tap" : "auto2"));
+    file().setValue (keyFor (track), juce::String (b.bpm, 3) + ";" + juce::String (b.anchor, 4) + ";" + (b.fromTap ? "tap" : "auto3"));
 }
 
 void shutdown()
