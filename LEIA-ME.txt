@@ -634,6 +634,16 @@ Versão de teste 0.73-teste13:
   tag só diz a faixa de andamento, e as casas decimais vêm da própria música.
   Todas as faixas são analisadas de novo uma vez (o que o DJ acertou com tap,
   dobro ou metade continua como está).
+- Trava do Sync: depois do Sync, o deck fica travado no outro. Se as batidas
+  escorregam um pouquinho (até 40 ms), ele corrige sozinho, devagar (no máximo
+  0,5% de velocidade, ninguém ouve). Se o outro deck muda de tempo, este
+  acompanha. A trava solta quando o DJ mexe no tempo deste deck, no jog ou no
+  scratch, troca uma das faixas ou faz Sync Off.
+- Fader de tempo da controladora (soft takeover): depois do Sync (ou do tempo
+  mudado pelo teclado), o fader fica "solto" e só volta a valer quando passa
+  pela posição do tempo atual. Um esbarrão não desfaz mais o Sync. Ao mexer no
+  fader solto, o CAF-DJ avisa uma vez: "Fader de tempo B solto: passe por
+  126 BPM para ele voltar a valer".
 
 Versão de teste 0.73-teste12:
 - Backspin no jog (vinyl mode, com a música tocando): puxar o jog para trás

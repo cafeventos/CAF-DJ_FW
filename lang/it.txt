@@ -396,6 +396,9 @@ SyncOff = "Sync @1 Off"
 ; @1 = A ou B
 ; original: Tempo @1 no original
 TempoBackToOriginal = "Tempo @1 all'originale"
+; o Sync (ou o teclado) mudou o tempo; o fader da controladora so volta a valer ao passar pela posicao certa. @1 = A ou B, @2 = BPM ou porcentagem
+; original: Fader de tempo @1 solto: passe por @2 para ele voltar a valer
+TempoFaderPickup = "Fader del tempo @1 sganciato: passalo per @2 per riprenderlo"
 ; Modo Tom; @1 = A ou B, @2 = semitons, como +2 ou -1
 ; original: Tom @1, @2
 KeyShifted = "Tonalità @1, @2"

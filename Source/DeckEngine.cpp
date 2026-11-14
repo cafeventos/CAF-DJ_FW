@@ -340,6 +340,7 @@ void DeckEngine::scratchMove (double deltaSeconds)
         scratchResume = transport.isPlaying() && ! scrubbing;
     }
 
+    ++handMoveCount;
     scrubBy (deltaSeconds);
     lastScratchMs = juce::Time::getMillisecondCounterHiRes();     // depois: parar o leitor pode demorar um pouco
 
@@ -610,6 +611,9 @@ void DeckEngine::nudge (double percent)
         return;
 
     // Jog da controladora: acelera ou freia um pouquinho, como empurrar o prato do vinil.
+    if (percent != 0.0)
+        ++handMoveCount;
+
     pitchBend = juce::jlimit (-10.0, 10.0, pitchBend + percent);
     applyRatio();
 }
@@ -641,7 +645,14 @@ bool DeckEngine::startCatchUp (double trackSeconds)
     // Mais longe que isso, pula direto para a batida certa. (Na teste11 o Key Lock ia ate 16%: o DJ
     // ouvia a faixa no ar dar uma acelerada grande antes de encaixar.)
     const bool locked = tempoStage.keyLock();
-    const double maxPercent = locked ? 8.0 : 6.0, minSeconds = 0.4, maxSeconds = locked ? 2.0 : 3.0;
+    return startGentleCatchUp (trackSeconds, locked ? 8.0 : 6.0, 0.4, locked ? 2.0 : 3.0);
+}
+
+bool DeckEngine::startGentleCatchUp (double trackSeconds, double maxPercent, double minSeconds, double maxSeconds)
+{
+    if (std::abs (trackSeconds) < 0.001)
+        return true;
+
     double seconds = std::abs (trackSeconds) / (tempoRatio * maxPercent / 100.0);
 
     if (seconds > maxSeconds)

@@ -946,6 +946,13 @@ void DeckPanel::syncTo (const DeckEngine& other, const juce::String& otherLetter
     syncArmedWith = engine.isPlaying() ? nullptr : &other;
     syncArmedScale = scale;
 
+    // E fica travado: segue o tempo do outro e mantem as batidas juntas (as faixas nao se desencontram
+    // com o tempo, mesmo com um grid um pouquinho diferente da musica).
+    if (std::abs (pct) <= 8.0)
+        startSyncLock (other, scale);
+    else
+        lockWith = nullptr;
+
     // So "Sync A, On": o DJ pediu para nao falar de que BPM foi para qual (o F2 ou o modo BPM dizem).
     juce::ignoreUnused (before);
     juce::String s = tr (Txt::SyncResult, letter);
@@ -1484,9 +1491,117 @@ void DeckPanel::updateEffectButtons()
 
 juce::String DeckPanel::setTempoFromController (double percent)
 {
+    const double current = tempoSlider.getValue();
+
+    // O tempo mudou por outro caminho (Sync, trava do Sync, teclado) desde o ultimo valor do fader:
+    // o fader fica "solto" ate passar pela posicao do tempo atual.
+    if (! std::isnan (faderApplied) && std::abs (current - faderApplied) > 0.02)
+        faderDetached = true;
+
+    // Primeira vez que o fader mexe, com o tempo ja mudado (Sync antes de tocar no fader): solto tambem.
+    if (std::isnan (faderApplied) && std::isnan (faderLast) && std::abs (current) > 0.005)
+        faderDetached = true;
+
+    faderApplied = std::numeric_limits<double>::quiet_NaN();
+
+    if (faderDetached)
+    {
+        const bool crossed = ! std::isnan (faderLast) && (faderLast - current) * (percent - current) <= 0.0;
+        faderLast = percent;
+
+        if (! crossed && std::abs (percent - current) > 0.15)
+        {
+            faderApplied = current;
+
+            if (faderHintSpoken)
+                return {};
+
+            faderHintSpoken = true;
+            const auto b = engine.getBeats();
+            const auto where = b.known() ? Beats::bpmText (b.bpm * (1.0 + current / 100.0))
+                                         : tempoSlider.getTextFromValue (current);
+            return tr (Txt::TempoFaderPickup, letter, where);
+        }
+
+        faderDetached = faderHintSpoken = false;
+    }
+
+    faderLast = percent;
     glideStartMs = -1.0;
     setSliderQuietly (tempoSlider, percent);
+    faderApplied = tempoSlider.getValue();
     return tempoSpeech();
+}
+
+void DeckPanel::setTempoDirect (double percent)
+{
+    glideStartMs = -1.0;
+    setSliderQuietly (tempoSlider, percent);
+}
+
+void DeckPanel::startSyncLock (const DeckEngine& other, double scale)
+{
+    lockWith = &other;
+    lockScale = scale;
+    lockMyPct = tempoSlider.getValue();
+    lockTheirRatio = other.getTempoRatio();
+    lockMyFile = engine.getFile();
+    lockTheirFile = other.getFile();
+    lockMyHand = engine.handMoves();
+    lastLockCheckMs = juce::Time::getMillisecondCounterHiRes();
+}
+
+void DeckPanel::updateSyncLock()
+{
+    if (lockWith == nullptr)
+        return;
+
+    const auto& other = *lockWith;
+
+    // Solta: o DJ mexeu no tempo deste deck, no jog ou no scratch; uma das faixas mudou.
+    if (std::abs (tempoSlider.getValue() - lockMyPct) > 0.02 || engine.handMoves() != lockMyHand
+        || engine.getFile() != lockMyFile || other.getFile() != lockTheirFile
+        || ! engine.getBeats().known() || ! other.getBeats().known())
+    {
+        lockWith = nullptr;
+        return;
+    }
+
+    // O outro deck mudou de tempo: este acompanha (como o Sync dos programas de DJ).
+    if (std::abs (other.getTempoRatio() - lockTheirRatio) > 1.0e-6)
+    {
+        const double pct = (other.getBeats().bpm * other.getTempoRatio() * lockScale / engine.getBeats().bpm - 1.0) * 100.0;
+
+        if (std::abs (pct) > 8.0)
+        {
+            lockWith = nullptr;     // fora da faixa do fader: nao da para acompanhar
+            return;
+        }
+
+        setSliderQuietly (tempoSlider, pct);
+        lockMyPct = tempoSlider.getValue();
+        lockTheirRatio = other.getTempoRatio();
+    }
+
+    // As batidas, a cada meio segundo, com os dois tocando.
+    const double now = juce::Time::getMillisecondCounterHiRes();
+
+    if (now - lastLockCheckMs < 500.0 || ! engine.isPlaying() || ! other.isPlaying()
+        || engine.isCatchingUp() || engine.isScrubbing())
+        return;
+
+    lastLockCheckMs = now;
+    const double offset = beatPhaseOffset (other, lockScale);
+
+    // Ate 6 ms ninguem ouve. Ate 40 ms: corrige com no maximo 0,5% de velocidade (a afinacao nao muda
+    // de forma perceptivel). Mais que isso: no fone, encaixa na hora; no ar, deixa (foi um pulo do DJ).
+    if (std::abs (offset) < 0.006)
+        return;
+
+    if (std::abs (offset) <= 0.040)
+        engine.startGentleCatchUp (offset, 0.5, 1.0, 10.0);
+    else if (! engine.isOnAir())
+        alignBeatsWith (other, lockScale);
 }
 
 juce::String DeckPanel::tempoSpeech()
@@ -1640,6 +1755,8 @@ void DeckPanel::cuePlay()
 
 void DeckPanel::syncOff()
 {
+    lockWith = nullptr;
+
     // "Desliga o sync": o tempo volta ao original devagar (sem tranco na musica que esta no ar).
     if (! engine.isLoaded())
     {
@@ -1653,6 +1770,7 @@ void DeckPanel::syncOff()
         return;
     }
 
+    lockWith = nullptr;
     glideFrom = tempoSlider.getValue();
     glideStartMs = juce::Time::getMillisecondCounterHiRes();
     announce (tr (Txt::SyncOff, letter));
@@ -1775,6 +1893,7 @@ void DeckPanel::refresh (bool updateText)
         return;
 
     updateTempoGlide();
+    updateSyncLock();
 
     // O eco no ritmo: a duracao da batida acompanha o BPM e o andamento.
     {

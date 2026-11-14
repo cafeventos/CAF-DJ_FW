@@ -114,11 +114,18 @@ namespace cafdj
             sem pular. trackSeconds > 0 = adiantar. Devolve false se precisaria de mais de 3 s
             (quem chamou pula direto). */
         bool startCatchUp (double trackSeconds);
+        /** Correcao bem leve (trava do Sync): no maximo 'maxPercent' mais rapido ou mais lento, por
+            pelo menos 'minSeconds'. Falso se precisaria de mais de 'maxSeconds'. */
+        bool startGentleCatchUp (double trackSeconds, double maxPercent, double minSeconds, double maxSeconds);
         /** O publico ouve este deck (volume e crossfader abertos)? Fora do ar, o Sync encaixa na hora. */
         bool isOnAir() const                { return volume * crossfadeGain > 0.05f; }
         /** Chamado pela tela, 16 vezes por segundo: termina o "alcancar" na hora certa. */
         void updateCatchUp();
         bool isCatchingUp() const                   { return catchUp != 0.0; }
+        /** Andamento do deck (1 = original), sem o empurrao do jog nem o alcance do Sync. */
+        double getTempoRatio() const                { return tempoRatio; }
+        /** Conta as vezes que a mao do DJ mexeu no "prato" (jog, scratch): a trava do Sync solta. */
+        juce::uint32 handMoves() const              { return handMoveCount; }
 
         /** Backspin: o deck para e o que acabou de tocar volta girando ao contrario. */
         void backspin();
@@ -198,6 +205,7 @@ namespace cafdj
         std::atomic<float> masterGain { 0.8f };
         std::atomic<bool> headphoneCue { false };
         double pitchBend = 0.0;
+        juce::uint32 handMoveCount = 0;
         double catchUp = 0.0, catchUpEndMs = 0.0;        // Sync tocando: % a mais (ou a menos) por um instante
         double tempoRatio = 1.0;
         std::atomic<double> playRatio { 1.0 };

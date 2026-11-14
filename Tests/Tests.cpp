@@ -2792,6 +2792,56 @@ public:
             const double atPlay = deckB.beatPhaseOffset (a);
             expect (std::abs (atPlay) < 0.012, "depois do Play, batidas a " + juce::String (atPlay * 1000.0, 1) + " ms");
 
+            auto pullLocked = [&] (double seconds)
+            {
+                for (double t = 0.0; t < seconds; t += 0.25)
+                {
+                    pullBoth (a, b, 0.25);
+                    deckA.refresh (false);
+                    deckB.refresh (false);
+                }
+            };
+
+            beginTest ("Trava do Sync: um desvio pequeno (grid um pouco diferente da musica) volta sozinho");
+            expect (deckB.isSyncLocked(), "o Sync deixou a trava ligada");
+            b.setPosition (b.getPosition() + 0.02);     // 20 ms fora, como um grid que escorrega
+            pullLocked (0.3);
+            expect (std::abs (deckB.beatPhaseOffset (a)) > 0.012, "o desvio existe");
+            const double pitchDuring = b.currentBpm();
+            pullLocked (5.0);
+            const double locked = deckB.beatPhaseOffset (a);
+            expect (std::abs (locked) < 0.008, "a trava trouxe de volta: " + juce::String (locked * 1000.0, 1) + " ms");
+            expect (deckB.isSyncLocked(), "continua travado");
+            expect (std::abs (pitchDuring / a.currentBpm() - 1.0) < 0.006, "corrigiu sem mudar a afinacao de forma perceptivel");
+
+            beginTest ("Trava do Sync: o outro deck muda o tempo e este acompanha");
+            deckA.setTempoDirect (2.0);
+            pullLocked (0.5);
+            const double followBpm = b.getBeats().bpm * (1.0 + deckB.tempoPercent() / 100.0);
+            expect (std::abs (followBpm - 128.0 * 1.02) < 0.05, "acompanhou: " + juce::String (followBpm, 2));
+
+            beginTest ("Trava do Sync: a mao no jog solta a trava (o DJ assume)");
+            b.nudge (0.5);
+            pullLocked (0.3);
+            expect (! deckB.isSyncLocked(), "o jog soltou a trava");
+            b.nudge (-0.5);
+
+            beginTest ("Fader de tempo da controladora: depois do Sync, so vale ao passar pela posicao do tempo");
+            {
+                const double synced = deckB.tempoPercent();
+                const auto hint = deckB.setTempoFromController (0.0);          // esbarrao com o fader la embaixo
+                expect (hint.isNotEmpty(), "avisa onde passar o fader");
+                expect (std::abs (deckB.tempoPercent() - synced) < 0.01, "o esbarrao nao desfez o Sync");
+                expect (deckB.setTempoFromController (0.5).isEmpty(), "avisa uma vez so");
+                expect (std::abs (deckB.tempoPercent() - synced) < 0.01, "ainda solto");
+                deckB.setTempoFromController (synced + 0.6);                   // passou pela posicao
+                expect (std::abs (deckB.tempoPercent() - (synced + 0.6)) < 0.02, "passou pela posicao: voltou a valer");
+                deckB.setTempoFromController (synced + 1.0);
+                expect (std::abs (deckB.tempoPercent() - (synced + 1.0)) < 0.02, "e segue o fader");
+            }
+
+            deckA.setTempoDirect (0.0);
+
             beginTest ("Modo Tom no deck: meio tom, tom original ao carregar, trava de tom");
             deckB.shiftKey (2);
             expectEquals (b.keySemitones(), 2);
@@ -3534,6 +3584,8 @@ public:
                 grid.bpm = 120.0;
                 grid.anchor = 0.1;
                 a.setBeats (grid);
+                deckA.setTempoDirect (0.0);
+                deckA.setTempoFromController (0.0);     // o fader passa pelo tempo atual: vale dali em diante
                 expectEquals (deckA.setTempoFromController (5.0), juce::String ("126 BPM"));
                 expectEquals (deckA.setTempoFromController (-2.5), juce::String ("117 BPM"));
                 spoken().clear();

@@ -143,6 +143,7 @@ TXT (Sync, SyncAtLimit,             ". Atenção: passou da faixa de 8% do tempo
 TXT (Sync, SyncAlreadyOriginal,     "Sync @1 já está no tempo original", "@1 = A ou B")
 TXT (Sync, SyncOff,                 "Sync @1 Off",           "@1 = A ou B")
 TXT (Sync, TempoBackToOriginal,     "Tempo @1 no original",  "@1 = A ou B")
+TXT (Sync, TempoFaderPickup,        "Fader de tempo @1 solto: passe por @2 para ele voltar a valer", "o Sync (ou o teclado) mudou o tempo; o fader da controladora so volta a valer ao passar pela posicao certa. @1 = A ou B, @2 = BPM ou porcentagem")
 TXT (Sync, KeyShifted, "Tom @1, @2", "Modo Tom; @1 = A ou B, @2 = semitons, como +2 ou -1")
 TXT (Sync, KeyOriginal, "Tom @1, original", "Modo Tom; @1 = A ou B")
 TXT (Sync, KeyAtLimit, ", no limite", "continua a fala do tom: chegou a 12 semitons")

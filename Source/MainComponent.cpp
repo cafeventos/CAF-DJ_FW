@@ -1254,8 +1254,8 @@ bool MainComponent::handleModeKey (int key, const juce::ModifierKeys& mods)
         case C::seekBy:      deck.seek (cmd.amount * seekStep); break;
         case C::toStart:     deck.jumpToStart();            break;
         case C::syncDeck:
-            if (cmd.deck == 0) deckA.syncTo (engineB, "B");
-            else               deckB.syncTo (engineA, "A");
+            if (cmd.deck == 0) { deckB.releaseSyncLockWith (engineA); deckA.syncTo (engineB, "B"); }
+            else               { deckA.releaseSyncLockWith (engineB); deckB.syncTo (engineA, "A"); }
             break;
         case C::downbeatShift: deck.shiftDownbeat ((int) cmd.amount); break;
         case C::downbeatHere:  deck.downbeatHere();       break;
@@ -1933,7 +1933,11 @@ void MainComponent::setupController()
         const int tenths = (int) (p * 10.0);
         return juce::String (tenths / 600) + ":" + juce::String ((tenths / 10) % 60).paddedLeft ('0', 2) + "," + juce::String (tenths % 10);
     };
-    a.sync      = [this, deck] (int d)                 { deck (d).syncTo (d == 0 ? engineB : engineA, d == 0 ? "B" : "A"); };
+    a.sync      = [this, deck] (int d)
+    {
+        deck (1 - d).releaseSyncLockWith (d == 0 ? engineA : engineB);   // nao seguem um ao outro em roda
+        deck (d).syncTo (d == 0 ? engineB : engineA, d == 0 ? "B" : "A");
+    };
     a.metronome = [this, deck] (int d)                 { deck (d).toggleMetronome (hasPhonesOutput()); };
     a.smartFader = [this]                              { toggleSmartFader(); };
     a.controllerConnected = [this]                     { checkPreferredCard(); };
@@ -2107,8 +2111,8 @@ void MainComponent::smartFaderFollow (double t)
         SmartFader::tempos (smartFromBpm, smartToBpm, smartScale, smartFrom == 0 ? t : 1.0 - t,
                             from.getBeats().bpm, to.getBeats().bpm, fromPct, toPct);
 
-        fromPanel.setTempoFromController (fromPct);
-        toPanel.setTempoFromController (toPct);
+        fromPanel.setTempoDirect (fromPct);
+        toPanel.setTempoDirect (toPct);
     }
 
     // Numa ponta: a passagem acabou (ou nem comecou). Guarda o ponto de partida da proxima.

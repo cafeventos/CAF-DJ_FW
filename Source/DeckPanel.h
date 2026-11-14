@@ -60,6 +60,10 @@ namespace cafdj
 
         // Usados pela controladora: mudam sem falar e devolvem o texto para falar depois.
         juce::String setTempoFromController (double percent);
+        /** O tempo, direto (Smart Fader): sem a espera do fader da controladora. */
+        void setTempoDirect (double percent);
+        /** Trava do Sync ligada (este deck acompanha o outro)? */
+        bool isSyncLocked() const           { return lockWith != nullptr; }
         /** O que falar ao mudar o tempo: "126 BPM" (ou "Tempo A +0,4%" sem BPM). */
         juce::String tempoSpeech();
         juce::String setEqFromController (DeckEffects::Band band, double value01);
@@ -197,6 +201,24 @@ namespace cafdj
         // Sync com o deck parado: no Play, as batidas sao encaixadas de novo (o outro deck andou nesse meio tempo).
         const DeckEngine* syncArmedWith = nullptr;
         double syncArmedScale = 1.0;
+
+        // Trava do Sync: enquanto ligada, este deck segue o tempo do outro e as batidas sao mantidas
+        // juntas com correcoes que ninguem ouve. Solta quando o DJ mexe no tempo, no jog ou troca a faixa.
+        const DeckEngine* lockWith = nullptr;
+        double lockScale = 1.0, lockMyPct = 0.0, lockTheirRatio = 1.0, lastLockCheckMs = 0.0;
+        juce::File lockMyFile, lockTheirFile;
+        juce::uint32 lockMyHand = 0;
+        void startSyncLock (const DeckEngine& other, double scale);
+        void updateSyncLock();
+    public:
+        /** O outro deck fez Sync com este: a trava deste (com aquele) solta, para nao um seguir o outro em roda. */
+        void releaseSyncLockWith (const DeckEngine& other)  { if (lockWith == &other) lockWith = nullptr; }
+        void releaseSyncLock()                              { lockWith = nullptr; }
+    private:
+        // Fader de tempo da controladora (soft takeover): depois que o Sync ou o teclado mudam o tempo,
+        // o fader so volta a valer quando passa pela posicao do tempo atual (um esbarrao nao desfaz o Sync).
+        double faderApplied = std::numeric_limits<double>::quiet_NaN(), faderLast = std::numeric_limits<double>::quiet_NaN();
+        bool faderDetached = false, faderHintSpoken = false;
         bool cuePreviewing = false, playDuringPreview = false;
     public:
         /** Atraso da placa de som (o MainComponent atualiza), para o tap cair na batida certa. */
