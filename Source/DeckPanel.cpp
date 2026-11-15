@@ -266,12 +266,12 @@ void DeckPanel::hotCue (int index, bool erase, bool keyboard)
     }
     else
     {
-        // Pula para o ponto. Na controladora, parado continua parado.
-        // Pelo teclado (como no MallMuzik), o hot cue ja toca a partir do ponto.
+        // Pula para o ponto. Na controladora, parado continua parado (a nao ser com a opcao "Hot cue
+        // toca na hora" no Config). Pelo teclado (como no MallMuzik), o hot cue ja toca a partir do ponto.
         engine.setPosition (engine.getHotCue (index));
         warnedThirtySeconds = engine.getRemaining() <= 30.0;
 
-        if (keyboard && ! engine.isPlaying())
+        if ((keyboard || Settings::hotCueStartsPlay()) && ! engine.isPlaying())
         {
             userStopped = false;
             engine.play();

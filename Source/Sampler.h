@@ -79,6 +79,9 @@ namespace cafdj
         static Choke groupChoke (int group);
         static void setGroupChoke (int group, Choke);
         static bool chokeOf (const juce::File&);
+        /** Copia do som na mesma pasta ("Sirene (2).wav"), com as mesmas opcoes: o mesmo som em outro
+            lugar (outro banco). Devolve a copia (ou nada, se nao deu). */
+        static juce::File duplicate (const juce::File&);
         static void setChoke (const juce::File&, bool);
         float groupVolume (int group) const         { return groupVolumes[(size_t) juce::jlimit (0, groups - 1, group)].load(); }
         void setGroupVolume (int group, float volume);
@@ -123,8 +126,12 @@ namespace cafdj
 
         // Paginas: os pads e o Ctrl+1 a Ctrl+8 tocam a pagina atual.
         int page() const                    { return currentPage.load(); }
-        /** pad 0 a 7: pagina atual; 8 a 15: pagina seguinte (pads do Deck B da FLX4, com 16 pads). */
-        int slotForPad (int pad) const      { return (page() * pageSize + pad) % slots; }
+        /** pad 0 a 7: pagina atual (teclado e Deck A). 8 a 15: pads do Deck B da FLX4 e da DDJ-400:
+            com "16 pads", a pagina seguinte; sem, a pagina propria do Deck B (cada deck troca a sua). */
+        int slotForPad (int pad) const;
+        int deckBPage() const               { return deckBPageIndex.load(); }
+        /** Sem "16 pads": troca so a pagina dos pads do Deck B; devolve o texto falado. */
+        juce::String changeDeckBPage (int direction);
         /** Proxima (+1) ou anterior (-1); devolve o texto falado. */
         /** Troca de pagina e diz a pagina que os pads tocam. viewOffset: com "16 pads", os pads do
             Deck B tocam a pagina seguinte (1); o aviso fala a pagina deles. */
@@ -197,6 +204,8 @@ namespace cafdj
         std::vector<float> interleaved;
 
         std::atomic<int> currentPage { 0 };
+
+        std::atomic<int> deckBPageIndex { 0 };     // pagina dos pads do Deck B sem "16 pads"
         std::atomic<int> generation { 0 };      // muda a cada reload (o Sync esticado de antes nao vale mais)
         juce::ThreadPool syncPool { juce::ThreadPoolOptions{}.withThreadName ("CAF-DJ sampler sync").withNumberOfThreads (1) };
         std::array<juce::int64, slots> streamDelay {};      // Quantize dos sons longos (-1 = nada pendente)

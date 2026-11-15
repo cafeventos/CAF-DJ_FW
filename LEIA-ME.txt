@@ -646,6 +646,27 @@ Versão de teste 0.73-teste13:
   126 BPM para ele voltar a valer".
 - A saudação fala o número do teste ("Versão de teste 13"), e não mais
   "Versão de teste da Biblioteca".
+- DDJ-400 (voluntário):
+  * Chave CH SELECT do Beat FX: a DDJ-400 manda as três posições de um jeito
+    diferente da FLX4; o CH2 não era reconhecido e o efeito ficava no Deck A.
+    Agora CH1 = Deck A, CH2 = Deck B, MASTER = os dois.
+  * Mão parada em cima do jog: o tremor da mão tocava pedacinhos da música
+    (o "ruído" com o disco segurado). Agora o disco fica em silêncio.
+- Backspin ao soltar o jog mais curto: o disco perde velocidade mais rápido e
+  a música volta sem aquele "vinil ligando". Nova opção no Config, seção
+  Controladora: "Backspin ao soltar o jog girando para trás". Desmarcada, a
+  música segue na hora ao soltar o jog.
+- Hercules RMX 2: o jog sente a mão (como no Mixxx). Com a mão em cima, scratch;
+  sem a mão, o jog empurra a música de leve para acertar a batida.
+- Nova opção: "Hot cue da controladora toca na hora, mesmo com o deck parado".
+- Nova opção: "Eco no backspin e na freada": Normal, Leve ou Sem eco (puros).
+- Sampler:
+  * Corte (só os sons marcados): a marca não valia ao abrir o CAF-DJ, só
+    depois de desmarcar e marcar de novo. Corrigido.
+  * Sem "16 pads", cada deck tem a sua página: o SAMPLER do Deck B troca só
+    a dele (antes mudava o Deck A junto).
+  * Botão Duplicar na seção Sampler: cópia do som, com as mesmas opções, para
+    pôr o mesmo som em outro lugar (outro banco).
 
 Versão de teste 0.73-teste12:
 - Backspin no jog (vinyl mode, com a música tocando): puxar o jog para trás

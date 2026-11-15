@@ -168,6 +168,30 @@ juce::String Sampler::groupName (int g)
 
 bool Sampler::chokeOf (const juce::File& f)   { return nameSet (Settings::samplerChokes()).count (f.getFileName().toLowerCase()) > 0; }
 
+juce::File Sampler::duplicate (const juce::File& f)
+{
+    if (! f.existsAsFile())
+        return {};
+
+    juce::File copy;
+
+    for (int n = 2; n < 100 && copy == juce::File(); ++n)
+    {
+        const auto candidate = f.getSiblingFile (f.getFileNameWithoutExtension() + " (" + juce::String (n) + ")" + f.getFileExtension());
+
+        if (! candidate.exists())
+            copy = candidate;
+    }
+
+    if (copy == juce::File() || ! f.copyFileTo (copy))
+        return {};
+
+    setLoop (copy, loopOf (f));
+    setSync (copy, syncOf (f));
+    setChoke (copy, chokeOf (f));
+    return copy;
+}
+
 void Sampler::setChoke (const juce::File& f, bool on)
 {
     auto names = nameSet (Settings::samplerChokes());
@@ -398,6 +422,7 @@ int Sampler::reload()
         s.rate = reader->sampleRate;
         s.loop = loopOf (places[(size_t) i]);
         s.sync = syncOf (places[(size_t) i]);
+        s.choke = chokeOf (places[(size_t) i]);     // antes faltava: o Corte so valia depois de desmarcar e marcar de novo
 
         // BPM do som: o da tag (como nos loops comprados), ou pela duracao.
         s.bpm = Tags::read (places[(size_t) i]).bpm;
@@ -773,6 +798,23 @@ int Sampler::soundsOnPage (int p) const
             ++n;
 
     return n;
+}
+
+int Sampler::slotForPad (int pad) const
+{
+    if (pad < pageSize)
+        return (page() * pageSize + pad) % slots;
+
+    const int p = Settings::samplerSixteenPads() ? page() + 1 : deckBPage();
+    return (p * pageSize + pad - pageSize) % slots;
+}
+
+juce::String Sampler::changeDeckBPage (int direction)
+{
+    const int p = ((deckBPage() + direction) % pages + pages) % pages;
+    deckBPageIndex.store (p);
+    const int n = soundsOnPage (p);
+    return tr (Txt::SamplerPage, p + 1, n == 0 ? tr (Txt::PageEmpty) : (n == 1 ? tr (Txt::OneSound) : tr (Txt::ManySounds, n)));
 }
 
 juce::String Sampler::changePage (int direction, int viewOffset)

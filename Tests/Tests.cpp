@@ -336,6 +336,28 @@ public:
             rec.calls.clear();
         }
 
+        beginTest ("Hercules RMX 2: jog sensivel ao toque (mao em cima = scratch; sem a mao = empurra)");
+        {
+            const bool before = Settings::vinylMode();
+            Settings::setVinylMode (true);
+            auto acts = rec.actions();
+            auto* r = &rec;
+            acts.scratch = [r] (int d, int delta, double) { r->add ("scratch " + juce::String (d) + " " + juce::String (delta)); };
+            acts.scratchTouch = [r] (int d, bool down)    { r->add ("toque " + juce::String (d) + (down ? " sim" : " nao")); };
+            ControllerHub touchHub (acts, true);
+            rec.calls.clear();
+            touchHub.simulateMessage (rmx, note (0xB0, 0x30, 1));       // antes de saber do toque: scratch (como a Numark)
+            touchHub.simulateMessage (rmx, note (0x90, 0x2f));          // mao em cima do jog A
+            touchHub.simulateMessage (rmx, note (0xB0, 0x30, 127));
+            touchHub.simulateMessage (rmx, note (0x90, 0x2f, 0));       // tirou a mao
+            touchHub.simulateMessage (rmx, note (0xB0, 0x30, 1));       // girou sem a mao: empurra de leve
+            touchHub.simulateMessage (rmx, note (0x90, 0x40));          // jog B
+            expect (rec.calls == juce::StringArray ({ "scratch 0 1", "toque 0 sim", "scratch 0 -1", "toque 0 nao", "jog 0 1", "toque 1 sim" }),
+                    "RMX 2 fez: " + rec.text());
+            Settings::setVinylMode (before);
+            rec.calls.clear();
+        }
+
         beginTest ("Hercules RMX 2: Play dos dois decks");
         rec.calls.clear();
         hub.simulateMessage (rmx, note (0x90, 0x21));
@@ -380,6 +402,23 @@ public:
                         && rec.calls[1].getTrailingIntValue() < 0,
                     "horario adianta, anti-horario atrasa: " + rec.text());
 
+            // Chave CH SELECT do Beat FX: na DDJ-400 as tres posicoes vem no 0x94 (0x10, 0x11, 0x14).
+            spoken().clear();
+            hub.simulateMessage ("DDJ-400", note (0x94, 0x10, 0));
+            hub.simulateMessage ("DDJ-400", note (0x94, 0x11));
+            hub.flushSpeechForTests();
+            expect (spoken().contains ("Beat FX B"), "CH2: " + spokenText());
+            spoken().clear();
+            hub.simulateMessage ("DDJ-400", note (0x94, 0x11, 0));
+            hub.simulateMessage ("DDJ-400", note (0x94, 0x14));
+            hub.flushSpeechForTests();
+            expect (spoken().contains ("Beat FX A e B"), "MASTER: " + spokenText());
+            spoken().clear();
+            hub.simulateMessage ("DDJ-400", note (0x94, 0x14, 0));
+            hub.simulateMessage ("DDJ-400", note (0x94, 0x10));
+            hub.flushSpeechForTests();
+            expect (spoken().contains ("Beat FX A"), "CH1: " + spokenText());
+
             hub.simulateMessage (flx, note (0x90, 0x0B, 0));        // volta a FLX4 para os testes seguintes
             rec.calls.clear();
         }
@@ -401,7 +440,8 @@ public:
         Settings::setSamplerSixteenPads (false);
         rec.calls.clear();
         hub.simulateMessage (flx, note (0x99, 0x32));
-        expect (rec.calls == juce::StringArray ({ "sampler 2" }), "8 pads: " + rec.text());
+        // Sem 16 pads, os pads do Deck B tambem chegam como 9 a 16: o Sampler toca a pagina propria do Deck B.
+        expect (rec.calls == juce::StringArray ({ "sampler 10" }), "8 pads: " + rec.text());
         Settings::setSamplerSixteenPads (true);
 
         beginTest ("DDJ-FLX4: Shift + BEAT SYNC volta o tempo ao original; Shift + CUE vai ao inicio");
@@ -834,12 +874,36 @@ public:
                 engine.scratchTouch (false);                 // soltou parado: a musica segue na hora
                 expect (! engine.isSpinningBack() && ! engine.isScrubbing() && engine.isPlaying(), "soltou parado: segue tocando");
 
+                // Mao parada em cima do jog: o tremor (um dente para la e para ca) nao toca a musica.
+                engine.scratchTouch (true);
+                const double held = engine.getPosition();
+                engine.scratchMove (0.0025);
+                engine.scratchMove (-0.0025);
+                engine.scratchMove (0.0025);
+                pull (engine, 0.1);
+                expect (std::abs (engine.getPosition() - held) < 0.001, "tremor da mao nao mexe o disco");
+                engine.scratchTouch (false);
+
                 // Soltar devagar (o scratch normal, para a frente ou parado) nao vira backspin.
                 engine.scratchTouch (true);
                 engine.scratchMove (-0.02);
                 pull (engine, 0.2);
                 engine.scratchTouch (false);
                 expect (! engine.isSpinningBack() && engine.isPlaying(), "soltou devagar: sem backspin");
+
+                // Opcao do backspin desligada (o voluntario da RMX): soltou girando para tras, segue na hora.
+                Settings::setJogBackspin (false);
+                engine.scratchTouch (true);
+
+                for (int i = 0; i < 6; ++i)
+                {
+                    engine.scratchMove (-0.1);
+                    pull (engine, 0.02);
+                }
+
+                engine.scratchTouch (false);
+                expect (! engine.isSpinningBack() && ! engine.isScrubbing() && engine.isPlaying(), "sem backspin: a musica segue na hora");
+                Settings::setJogBackspin (true);
                 deck.togglePlay();
             }
 
@@ -2054,6 +2118,21 @@ public:
             return peak > 0.05f;
         };
 
+        beginTest ("Sem 16 pads: cada deck troca a sua pagina (o Deck B nao muda o A)");
+        {
+            const bool before = Settings::samplerSixteenPads();
+            Settings::setSamplerSixteenPads (false);
+            expectEquals (sampler.slotForPad (8), sampler.slotForPad (0), "comecam na mesma pagina");
+            sampler.changeDeckBPage (1);
+            expectEquals (sampler.page(), 0, "a pagina do Deck A nao mudou");
+            expectEquals (sampler.slotForPad (8), 8, "o Deck B foi para a pagina 2");
+            expectEquals (sampler.slotForPad (0), 0);
+            sampler.changeDeckBPage (-1);
+            Settings::setSamplerSixteenPads (true);
+            expectEquals (sampler.slotForPad (8), 8, "com 16 pads, o Deck B toca a pagina seguinte");
+            Settings::setSamplerSixteenPads (before);
+        }
+
         beginTest ("16 pads na FLX4: o aviso fala a pagina dos pads de cada deck");
         {
             const auto deckA = sampler.changePage (0, 0), deckB = sampler.changePage (0, 1);
@@ -2215,6 +2294,24 @@ public:
             expect (! sampler.isPlaying (1), "os dois marcados deveriam se cortar");
             sampler.stop (0);
             sampler.stop (1);
+
+            // Abrir o CAF-DJ de novo (os sons relidos): a marca do Corte vale sem desmarcar e marcar.
+            sampler.reload();
+            sampler.press (1, false);
+            render (0.05);
+            sampler.press (0, false);
+            render (0.05);
+            expect (! sampler.isPlaying (1), "depois de reabrir, o Corte marcado deveria continuar valendo");
+            sampler.stop (0);
+            sampler.stop (1);
+
+            // Duplicar: o mesmo som em outro lugar, com as mesmas opcoes.
+            const auto copy = Sampler::duplicate (shortFile);
+            expect (copy.existsAsFile() && copy.getFileName().contains ("(2)"), "copia: " + copy.getFileName());
+            expect (Sampler::chokeOf (copy), "a copia leva a marca do Corte");
+            Sampler::setChoke (copy, false);
+            copy.deleteFile();
+
             Sampler::setChoke (shortFile, false);
             Sampler::setChoke (loopFile, false);
             Sampler::setGroupChoke (0, Sampler::Choke::none);
@@ -3432,6 +3529,14 @@ public:
                 a.setPosition (20.0);
                 deckA.hotCue (9, false);
                 expect (! a.isPlaying(), "na controladora, o hot cue nao da Play");
+
+                // Com a opcao "Hot cue toca na hora": a controladora tambem toca dali.
+                Settings::setHotCueStartsPlay (true);
+                a.setPosition (20.0);
+                deckA.hotCue (9, false);
+                expect (a.isPlaying() && std::abs (a.getPosition() - 12.0) < 0.1, "com a opcao, o hot cue toca na hora");
+                a.stop();
+                Settings::setHotCueStartsPlay (false);
                 deckA.hotCue (9, true);
             }
 
@@ -5005,6 +5110,19 @@ public:
             const auto t = firstEcho (fx, src);
             expect (std::abs (t - 0.375) < 0.01, "ecoou: " + juce::String (t, 3));
             fx.endTail();
+            fx.releaseResources();
+        }
+
+        beginTest ("Rastro: com a opcao Sem eco, a freada e o backspin ficam puros");
+        {
+            Click src;
+            DeckEffects fx (src);
+            fx.prepareToPlay (512, 44100.0);
+            fx.setBeatSeconds (0.5);
+            Settings::setStopEffectEcho (2);
+            fx.startTail();
+            expect (! fx.tailActive(), "sem eco: o rastro nem comeca");
+            Settings::setStopEffectEcho (0);
             fx.releaseResources();
         }
     }

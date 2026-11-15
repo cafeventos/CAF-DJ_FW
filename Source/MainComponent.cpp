@@ -1889,7 +1889,8 @@ void MainComponent::setupController()
         {
             case 0:  return sampler.changePage (dir);
             case 4:  return sampler.changePage (dir);       // pads da FLX4 no Deck A
-            case 5:  return sampler.changePage (dir, 1);    // pads do Deck B com "16 pads": a pagina seguinte
+            case 5:  return Settings::samplerSixteenPads() ? sampler.changePage (dir, 1)   // Deck B com "16 pads": a pagina seguinte
+                                                            : sampler.changeDeckBPage (dir); // sem: a pagina propria do Deck B
             case 1:  return sampler.nudgePitch (dir);
             case 2:  return sampler.nudgeVolume (dir);
             default: return sampler.resetPitch();

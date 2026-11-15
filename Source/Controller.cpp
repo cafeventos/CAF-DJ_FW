@@ -39,7 +39,8 @@ namespace
     constexpr int hotCueFirst = 0x00, beatJumpFirst = 0x20, samplerFirst = 0x30, beatLoopFirst = 0x60;
 
     /** Pad do sampler: com "16 pads", os do Deck B tocam a pagina seguinte (pads 9 a 16). */
-    int samplerPad (int deck, int i)    { return deck == 1 && Settings::samplerSixteenPads() ? i + 8 : i; }
+    // Pads do Deck B: 8 a 15 (o Sampler decide a pagina: a seguinte com "16 pads", ou a propria do Deck B).
+    int samplerPad (int deck, int i)    { return deck == 1 ? i + 8 : i; }
 
     // Beat Jump em segundos (o CAF-DJ ainda nao detecta BPM): pads impares voltam, pares avancam.
     constexpr double jumpSeconds[8] = { -1.0, 1.0, -2.0, 2.0, -4.0, 4.0, -8.0, 8.0 };
@@ -849,8 +850,9 @@ void ControllerHub::handlePadMode (int deck, int note)
             // anda de duas em duas, e o aviso fala a pagina dos pads daquele deck. Antes, no Deck B,
             // falava a pagina do Deck A (8 sons) e os pads tocavam a outra (4 loops); e o SAMPLER de
             // novo levava os pads do B para a pagina 3.
+            // Sem "16 pads", cada deck tem a sua pagina: o SAMPLER do Deck B troca so a dele.
             const bool sixteen = Settings::samplerSixteenPads();
-            const int view = deck == 1 && sixteen ? 5 : 4;
+            const int view = deck == 1 ? 5 : 4;
 
             if (padMode[deck] == 0x22 && act.samplerControl)
             {
@@ -929,7 +931,29 @@ juce::String ControllerHub::beatFxTarget() const
 void ControllerHub::handleBeatFx (int status, int note, int value)
 {
     // A chave CH SELECT manda a posicao tambem ao conectar: guarda sempre, mesmo no silencio inicial.
-    if (status == 0x94 && note == 0x10) { fxCh1 = value == 0x7F; say ("fxch", tr (Txt::BeatFxChannel, beatFxTarget())); return; }
+    // FLX4: CH1 em 0x94/0x10 e CH2 em 0x95/0x11, cada um liga ou desliga (os dois desligados = Master).
+    // DDJ-400: as tres posicoes no 0x94: 0x10 CH1, 0x11 CH2, 0x14 MASTER (so a posicao nova chega ligada).
+    // Antes o CH2 da DDJ-400 nao era reconhecido: o efeito continuava no Deck A.
+    if (status == 0x94 && (note == 0x11 || note == 0x14))
+    {
+        if (value != 0x7F)
+            return;
+
+        fxCh1 = false;
+        fxCh2 = note == 0x11;
+        say ("fxch", tr (Txt::BeatFxChannel, beatFxTarget()));
+        return;
+    }
+
+    if (status == 0x94 && note == 0x10)
+    {
+        // Na DDJ-400 sair do CH1 manda 0x10 desligado e logo a posicao nova: so a ligada importa.
+        if (value == 0x7F) { fxCh1 = true; fxCh2 = false; }
+        else               fxCh1 = false;
+        say ("fxch", tr (Txt::BeatFxChannel, beatFxTarget()));
+        return;
+    }
+
     if (status == 0x95 && note == 0x11) { fxCh2 = value == 0x7F; say ("fxch", tr (Txt::BeatFxChannel, beatFxTarget())); return; }
 
     if (value == 0 || nowMs() < quietUntil)
@@ -1517,6 +1541,21 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             return;
         }
 
+        // Sensor de toque do jog (RMX 2): pega e solta o disco, como na FLX4.
+        if (e.act == Act::jogTouch)
+        {
+            if (! quiet)
+            {
+                st.jogTouchSeen[d] = true;
+                st.jogTouched[d] = value > 0;
+
+                if (Settings::vinylMode() && act.scratchTouch)
+                    act.scratchTouch (d, value > 0);
+            }
+
+            return;
+        }
+
         if (value == 0 && e.act == Act::sample && ! quiet && act.samplerRelease)
         {
             act.samplerRelease (e.param);
@@ -1663,8 +1702,10 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
         switch (e.act)
         {
             case Act::jog:
-                // Com o Scratch (vinyl mode) ligado, o jog faz scratch tambem com a faixa tocando.
-                if (Settings::vinylMode() && act.scratch)  act.scratch (d, delta, st.jogSecondsPerTick);
+                // Com o Scratch (vinyl mode) ligado, o jog faz scratch tambem com a faixa tocando. Jog que sente
+                // a mao (RMX 2): so com a mao em cima; sem a mao, empurra a musica de leve (acertar a batida).
+                if (Settings::vinylMode() && act.scratch && (! st.jogTouchSeen[d] || st.jogTouched[d]))
+                    act.scratch (d, delta, st.jogSecondsPerTick);
                 else if (act.jog)                          act.jog (d, delta, st.jogSecondsPerTick);
                 if (act.isPlaying && ! act.isPlaying (d) && act.positionText && Settings::speakJogPosition())
                     sayAlways ("jog" + L, act.positionText (d));

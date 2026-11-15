@@ -216,6 +216,12 @@ int crossfaderCurve()                       { return juce::jlimit (0, 2, file()-
 void setCrossfaderCurve (int c)             { file()->setValue ("crossfaderCurve", c); file()->saveIfNeeded(); }
 bool vinylMode()                            { return file()->getBoolValue ("vinylMode", true); }
 void setVinylMode (bool on)                 { file()->setValue ("vinylMode", on); file()->saveIfNeeded(); }
+bool jogBackspin()                          { return file()->getBoolValue ("jogBackspin", true); }
+void setJogBackspin (bool on)               { file()->setValue ("jogBackspin", on); file()->saveIfNeeded(); }
+bool hotCueStartsPlay()                     { return file()->getBoolValue ("hotCueStartsPlay", false); }
+void setHotCueStartsPlay (bool on)          { file()->setValue ("hotCueStartsPlay", on); file()->saveIfNeeded(); }
+int stopEffectEcho()                        { return juce::jlimit (0, 2, file()->getIntValue ("stopEffectEcho", 0)); }
+void setStopEffectEcho (int v)              { file()->setValue ("stopEffectEcho", juce::jlimit (0, 2, v)); file()->saveIfNeeded(); }
 bool speakJogPosition()                     { return file()->getBoolValue ("speakJogPosition", true); }
 void setSpeakJogPosition (bool on)          { file()->setValue ("speakJogPosition", on); file()->saveIfNeeded(); }
 bool autoGain()                             { return file()->getBoolValue ("autoGain", true); }

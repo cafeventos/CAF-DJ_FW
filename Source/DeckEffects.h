@@ -50,7 +50,8 @@ namespace cafdj
         void setBeatSeconds (double s)          { beatSeconds.store (s > 0.2 && s < 2.0 ? s : 0.0); }
 
         // --- Rastro de eco (backspin e freada): o eco pega o som do giro e continua depois dele ---
-        void startTail()                        { tailSend.store (true); }
+        /** Eco que acompanha a freada e o backspin (Config: Eco no backspin e na freada). Normal, leve ou nenhum. */
+        void startTail();
         /** O rastro do eco da freada/backspin ainda soando (so na thread do audio). */
         bool tailActive() const                 { return tailSend.load() || tailBoostLeft > 0; }
         void endTail()                          { tailSend.store (false); tailBoostRequested.store (true); }
@@ -122,6 +123,7 @@ namespace cafdj
         static const double echoBeats[numEchoBeats];
         std::atomic<bool> tailSend { false }, tailBoostRequested { false };
         int tailBoostLeft = 0;                          // amostras com realimentacao maior (rastro longo)
+        std::atomic<float> tailFeedback { 0.62f };      // realimentacao do rastro (leve: menor, some mais cedo)
         std::atomic<bool> fadeRequested { false }, fadeCancel { false }, fadeActive { false }, fadeDone { false };
         double fadeProgress = 0.0;
         float fadeGain = 1.0f;

@@ -278,9 +278,9 @@ namespace cafdj
         private:
             void timerCallback() override;
             juce::Label statusLabel, infoLabel;
-            CafCheckBox speechBox, tempoBpmBox, invertTempoBox, keyLockBox, durationBox, keyBox, folderBox, faderStartBox, quantizeLoopBox, trackEndBox, thirtyBox, bpmBox, loopBox, vinylBox, jogPosBox;
-            juce::Label curveLabel;
-            CafSelector curveBox;
+            CafCheckBox speechBox, tempoBpmBox, invertTempoBox, keyLockBox, durationBox, keyBox, folderBox, faderStartBox, quantizeLoopBox, trackEndBox, thirtyBox, bpmBox, loopBox, vinylBox, jogPosBox, backspinBox, hotCuePlayBox;
+            juce::Label curveLabel, tailLabel;
+            CafSelector curveBox, tailBox;   // tailBox: eco no backspin e na freada
         };
 
         /** Lista que fala a linha atual e chama acoes no Enter e no Delete. */
@@ -325,6 +325,7 @@ namespace cafdj
             void startRename();
             void finishRename (bool apply);
             void removeSelected();
+            void duplicateSelected();
             juce::String rowText (int row) const;
 
             void slotChosen();
@@ -337,7 +338,7 @@ namespace cafdj
             SpeakingList list;
             CafSelector slotBox, modeBox, groupBox, chokeModeBox, groupVolumeBox;   // modo, corte e volume: do grupo escolhido
             CafCheckBox loopBox, syncBox, chokeBox, quantizeBox, sixteenBox;      // Loop, Sync e Corte: do som escolhido
-            CafButton loadButton, renameButton, removeButton;
+            CafButton loadButton, renameButton, duplicateButton, removeButton;
             juce::TextEditor nameEditor;
             juce::Array<juce::File> files;      // na ordem dos lugares
             juce::Array<int> fileSlots;         // lugar de cada um (-1 = sem lugar)

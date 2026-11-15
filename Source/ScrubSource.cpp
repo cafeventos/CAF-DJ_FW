@@ -161,7 +161,9 @@ void ScrubSource::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
             }
 
             p = juce::jlimit (0.0, last, p + velocity);
-            velocity = juce::jmin (end, velocity + accel);
+            // Para tras, o disco perde velocidade aos poucos; depois de parar, o motor o traz rapido a
+            // velocidade normal (4 vezes mais rapido: sem aquele "vinil ligando" antes da musica).
+            velocity = juce::jmin (end, velocity + (velocity < 0.0 ? accel : 4.0 * accel));
         }
 
         if (velocity >= end)

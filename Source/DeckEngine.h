@@ -216,6 +216,7 @@ namespace cafdj
         bool scrubbing = false;
         bool scratchHold = false, scratchTouchDown = false, scratchResume = false;
         double lastScratchMs = 0.0;
+        double tremor = 0.0, lastTremorMs = 0.0;              // mao parada em cima do jog: tremor nao e movimento
         bool spinning = false, hasTouchSensor = false;     // backspin: o disco solto girando para tras
         std::deque<std::pair<double, double>> scratchPulses;    // (hora em ms, segundos da faixa) dos ultimos pulsos
         /** Velocidade da mao nos ultimos instantes, em segundos da faixa por segundo (negativo = para tras). */

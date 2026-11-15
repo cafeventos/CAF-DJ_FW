@@ -272,12 +272,13 @@ double DeckEngine::recentScratchSpeed (double windowMs) const
 void DeckEngine::startBackspinSpin (double speed)
 {
     // Como o vinil com o motor ligado: a mao jogou o disco para tras e soltou. Ele continua voltando,
-    // perde velocidade, e o motor o traz de novo para a frente (cerca de 3 velocidades por segundo:
-    // de 3 vezes para tras ate tocar normal leva pouco mais de 1 segundo).
+    // perde velocidade (6 velocidades por segundo: de 3 vezes para tras, meio segundo) e o motor o traz
+    // de novo para a frente bem rapido. (Na teste12 eram 3 por segundo, e a volta ate a velocidade normal
+    // tambem devagar: os voluntarios acharam longo, com um "vinil ligando" antes da musica.)
     spinning = true;
     scratchHold = false;
     scratchPulses.clear();
-    scrubber.startSpin (juce::jmax (-ScrubSource::maxSpeed, speed), tempoRatio, 3.0);
+    scrubber.startSpin (juce::jmax (-ScrubSource::maxSpeed, speed), tempoRatio, 6.0);
 }
 
 void DeckEngine::scratchTouch (bool down)
@@ -340,6 +341,29 @@ void DeckEngine::scratchMove (double deltaSeconds)
         scratchResume = transport.isPlaying() && ! scrubbing;
     }
 
+    // Mao parada em cima do jog (FLX4, DDJ-400): o tremor da mao manda um ou dois dentes de vez em
+    // quando, e cada um tocava um pedacinho da musica (o "ruido" com o disco segurado). Movimentos
+    // menores que 8 ms da musica em 150 ms sao tremor: somados, so andam quando passam disso.
+    if (scratchTouchDown)
+    {
+        const double now = juce::Time::getMillisecondCounterHiRes();
+
+        if (now - lastTremorMs > 150.0)
+            tremor = 0.0;
+
+        lastTremorMs = now;
+        tremor += deltaSeconds;
+
+        if (std::abs (tremor) < 0.008)
+        {
+            lastScratchMs = now;
+            return;
+        }
+
+        deltaSeconds = tremor;
+        tremor = 0.0;
+    }
+
     ++handMoveCount;
     scrubBy (deltaSeconds);
     lastScratchMs = juce::Time::getMillisecondCounterHiRes();     // depois: parar o leitor pode demorar um pouco
@@ -361,7 +385,7 @@ void DeckEngine::releaseScratch()
     {
         const double speed = recentScratchSpeed (hasTouchSensor ? 80.0 : 150.0);
 
-        if (speed < -1.0)
+        if (speed < -1.0 && Settings::jogBackspin())
         {
             startBackspinSpin (speed);
             return;
@@ -404,7 +428,8 @@ void DeckEngine::updateScrub()
     if (scratchHold && ! scratchTouchDown)
     {
         const double idle = juce::Time::getMillisecondCounterHiRes() - lastScratchMs;
-        const bool flungBack = ! hasTouchSensor && scratchResume && recentScratchSpeed (150.0 + idle) < -1.0;
+        const bool flungBack = ! hasTouchSensor && scratchResume && Settings::jogBackspin()
+                               && recentScratchSpeed (150.0 + idle) < -1.0;
 
         if (idle > 500.0 || (flungBack && idle > 120.0))
             releaseScratch();

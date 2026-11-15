@@ -100,6 +100,13 @@ namespace cafdj
         bool vinylMode();               void setVinylMode (bool);
         /** Falar a posicao ao girar o jog com a faixa parada. Padrao: sim. */
         bool speakJogPosition();        void setSpeakJogPosition (bool);
+        /** Soltar o jog girando para tras (vinyl mode) faz o backspin: o disco ainda volta um pouco antes
+            da musica seguir. Desligado: a musica segue na hora. Padrao: sim. */
+        bool jogBackspin();             void setJogBackspin (bool);
+        /** Hot cue na controladora com o deck parado: toca dali (como pelo teclado). Padrao: nao (fica parado no ponto). */
+        bool hotCueStartsPlay();        void setHotCueStartsPlay (bool);
+        /** Eco que acompanha o backspin e a freada: 0 = normal, 1 = leve, 2 = sem eco. Padrao: normal. */
+        int stopEffectEcho();           void setStopEffectEcho (int);
         /** Ao carregar, por a agulha onde o som comeca. Padrao: sim. */
         bool autoGain();                void setAutoGain (bool);        // ganho automatico por faixa (-14 LUFS)
         int masterLevelDb();            void setMasterLevelDb (int);    // nivel do master: 0, -3, -6, -9 ou -12 dB

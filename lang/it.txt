@@ -1584,6 +1584,18 @@ MudaNomeSomEscolhidoLista = "Rinomina il suono scelto nella lista. Suggerimento:
 ; original: Tira o som do sampler sem apagar: o arquivo vai para a pasta del_sample, dentro da pasta Samples. Atalho na lista: Delete
 TiraSomSamplerSemApagar = "Toglie il suono dal sampler senza cancellarlo: il file va nella cartella del_sample, dentro la cartella Samples. Scorciatoia nella lista: Canc"
 ; Config (F3), texto da tela ou falado
+; original: Duplicar
+DuplicarSom = "Duplica"
+; Config (F3), texto da tela ou falado
+; original: Faz uma cópia do som escolhido, com as mesmas opções, para pôr o mesmo som em outro lugar (outro banco)
+DuplicarSomAjuda = "Crea una copia del suono scelto, con le stesse opzioni, per mettere lo stesso suono in un altro posto (un altro banco)"
+; @1 = a cópia na lista
+; original: Cópia criada: @1. Escolha a posição dela em Posição do Sample
+SomDuplicado = "Copia creata: @1. Scegli la sua posizione in Posizione del sample"
+; Config (F3), texto da tela ou falado
+; original: Não consegui duplicar o arquivo
+NaoConseguiDuplicar = "Non sono riuscito a duplicare il file"
+; Config (F3), texto da tela ou falado
 ; original: Escolha um som na lista primeiro.
 EscolhaSomListaPrimeiro = "Scegli prima un suono nella lista."
 ; Config (F3), texto da tela ou falado
@@ -1989,6 +2001,24 @@ KeyLockOnStartBox = "Key Lock attivo all'apertura di CAF-DJ: cambiare il tempo n
 ; janelas do Config, Áudio e Ajuda; texto da tela ou falado
 ; original: Falar a posição ao girar o jog com a faixa parada
 FalarPosicaoAoGirarJog = "Pronuncia la posizione quando giri il jog a traccia ferma"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Backspin ao soltar o jog girando para trás (desmarcado: a música segue na hora)
+BackspinAoSoltarJog = "Backspin rilasciando il jog che gira all'indietro (non selezionato: la musica riprende subito)"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Hot cue da controladora toca na hora, mesmo com o deck parado
+HotCueTocaNaHora = "L'hot cue del controller suona subito, anche con il deck fermo"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Eco no backspin e na freada
+EcoBackspinFreada = "Eco su backspin e frenata"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Normal: o eco acompanha e continua depois
+EcoNormal = "Normale: l'eco accompagna e continua dopo"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Leve: um eco curto
+EcoLeve = "Leggero: un'eco breve"
+; janelas do Config, Áudio e Ajuda; texto da tela ou falado
+; original: Sem eco: o backspin e a freada puros
+SemEcoPuro = "Senza eco: backspin e frenata puri"
 ; janelas do Config, Áudio e Ajuda; texto da tela ou falado
 ; original: Curva do crossfader
 CurvaCrossfader = "Curva del crossfader"

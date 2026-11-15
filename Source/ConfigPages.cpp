@@ -228,11 +228,15 @@ ConfigPanel::SamplerPage::SamplerPage()
     renameButton.setHelpText (tr (Txt::MudaNomeSomEscolhidoLista));
     renameButton.onClick = [this] { startRename(); };
 
+    duplicateButton.setButtonText (tr (Txt::DuplicarSom));
+    duplicateButton.setHelpText (tr (Txt::DuplicarSomAjuda));
+    duplicateButton.onClick = [this] { duplicateSelected(); };
+
     removeButton.setButtonText (tr (Txt::RemoveButton));
     removeButton.setHelpText (tr (Txt::TiraSomSamplerSemApagar));
     removeButton.onClick = [this] { removeSelected(); };
 
-    for (auto* b : { &loadButton, &renameButton, &removeButton })
+    for (auto* b : { &loadButton, &renameButton, &duplicateButton, &removeButton })
     {
         styleButton (*b);
         addChildComponent (b);
@@ -253,7 +257,7 @@ ConfigPanel::SamplerPage::SamplerPage()
     int order = 1;
 
     for (juce::Component* c : std::initializer_list<juce::Component*> { &list, &slotBox, &loopBox, &syncBox, &chokeBox,
-                                                                        &loadButton, &renameButton, &removeButton,
+                                                                        &loadButton, &renameButton, &duplicateButton, &removeButton,
                                                                         &groupBox, &modeBox, &chokeModeBox, &groupVolumeBox,
                                                                         &quantizeBox, &sixteenBox, &nameEditor })
         c->setExplicitFocusOrder (order++);
@@ -434,6 +438,7 @@ void ConfigPanel::SamplerPage::refresh (int selectRow)
 
     // Lugar, Renomear e Remover so aparecem quando ha pelo menos um som.
     renameButton.setVisible (! files.isEmpty());
+    duplicateButton.setVisible (! files.isEmpty());
     removeButton.setVisible (! files.isEmpty());
     slotBox.setVisible (! files.isEmpty());
     slotLabel.setVisible (! files.isEmpty());
@@ -594,6 +599,32 @@ void ConfigPanel::SamplerPage::finishRename (bool apply)
         announce (tr (Txt::NaoConseguiRenomearArquivo));
 }
 
+void ConfigPanel::SamplerPage::duplicateSelected()
+{
+    // O mesmo som em dois lugares (dois bancos): uma copia do arquivo, com as mesmas opcoes (Loop, Sync,
+    // Corte). Um arquivo so ocupa um lugar; a copia ganha o seu, escolhido no "Lugar" logo em seguida.
+    const int row = list.getSelectedRow();
+    auto* sampler = Sampler::current();
+
+    if (sampler == nullptr || ! juce::isPositiveAndBelow (row, files.size()))
+        return;
+
+    const auto source = files[row];
+    const auto copy = Sampler::duplicate (source);
+
+    if (copy == juce::File())
+    {
+        announce (tr (Txt::NaoConseguiDuplicar));
+        return;
+    }
+
+    sampler->reload();
+    refresh();
+    refresh (files.indexOf (copy));
+    list.grabKeyboardFocus();
+    announce (tr (Txt::SomDuplicado, rowText (files.indexOf (copy))));
+}
+
 void ConfigPanel::SamplerPage::removeSelected()
 {
     const int row = list.getSelectedRow();
@@ -683,9 +714,10 @@ void ConfigPanel::SamplerPage::resized()
     r.removeFromBottom (8);
 
     auto buttons = r.removeFromBottom (40);
-    const int w = buttons.getWidth() / 3;
+    const int w = buttons.getWidth() / 4;
     loadButton.setBounds (buttons.removeFromLeft (w).reduced (4, 0));
     renameButton.setBounds (buttons.removeFromLeft (w).reduced (4, 0));
+    duplicateButton.setBounds (buttons.removeFromLeft (w).reduced (4, 0));
     removeButton.setBounds (buttons.reduced (4, 0));
     r.removeFromBottom (8);
 

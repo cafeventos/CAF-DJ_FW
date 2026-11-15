@@ -1387,6 +1387,8 @@ ConfigPanel::ControllerPage::ControllerPage()
     option (keyLockBox,  tr (Txt::KeyLockOnStartBox), Settings::keyLockOnStart(), [] (bool v) { Settings::setKeyLockOnStart (v); });
     option (vinylBox,    tr (Txt::VinylModeFaixaParadaJog), Settings::vinylMode(), [] (bool v) { Settings::setVinylMode (v); });
     option (jogPosBox,   tr (Txt::FalarPosicaoAoGirarJog), Settings::speakJogPosition(), [] (bool v) { Settings::setSpeakJogPosition (v); });
+    option (backspinBox, tr (Txt::BackspinAoSoltarJog), Settings::jogBackspin(), [] (bool v) { Settings::setJogBackspin (v); });
+    option (hotCuePlayBox, tr (Txt::HotCueTocaNaHora), Settings::hotCueStartsPlay(), [] (bool v) { Settings::setHotCueStartsPlay (v); });
 
     curveLabel.setText (tr (Txt::CurvaCrossfader), juce::dontSendNotification);
     curveLabel.setColour (juce::Label::textColourId, Brasil::azul);
@@ -1406,9 +1408,21 @@ ConfigPanel::ControllerPage::ControllerPage()
     };
     addAndMakeVisible (curveBox);
 
+    tailLabel.setText (tr (Txt::EcoBackspinFreada), juce::dontSendNotification);
+    tailLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    addAndMakeVisible (tailLabel);
+    tailBox.setTitle (tr (Txt::EcoBackspinFreada));
+    tailBox.setOptions ({ tr (Txt::EcoNormal), tr (Txt::EcoLeve), tr (Txt::SemEcoPuro) }, Settings::stopEffectEcho());
+    tailBox.onChange = [this]
+    {
+        Settings::setStopEffectEcho (tailBox.getSelectedIndex());
+        announce (tailBox.describe());
+    };
+    addAndMakeVisible (tailBox);
+
     int order = 1;
 
-    for (juce::Component* c : std::initializer_list<juce::Component*> { &curveBox, &speechBox, &tempoBpmBox, &invertTempoBox, &keyLockBox, &vinylBox, &jogPosBox,
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &curveBox, &tailBox, &speechBox, &tempoBpmBox, &invertTempoBox, &keyLockBox, &vinylBox, &jogPosBox, &backspinBox, &hotCuePlayBox,
                                                                         &durationBox, &bpmBox, &keyBox, &folderBox, &faderStartBox, &quantizeLoopBox, &trackEndBox, &thirtyBox, &loopBox })
         c->setExplicitFocusOrder (order++);
 
@@ -1448,9 +1462,13 @@ void ConfigPanel::ControllerPage::resized()
     auto curveRow = r.removeFromTop (34);
     curveLabel.setBounds (curveRow.removeFromLeft (190));
     curveBox.setBounds (curveRow);
+    r.removeFromTop (4);
+    auto tailRow = r.removeFromTop (34);
+    tailLabel.setBounds (tailRow.removeFromLeft (190));
+    tailBox.setBounds (tailRow);
     r.removeFromTop (6);
 
-    for (auto* box : { &speechBox, &tempoBpmBox, &invertTempoBox, &keyLockBox, &vinylBox, &jogPosBox, &durationBox, &bpmBox, &keyBox, &folderBox, &faderStartBox, &quantizeLoopBox, &trackEndBox, &thirtyBox, &loopBox })
+    for (auto* box : { &speechBox, &tempoBpmBox, &invertTempoBox, &keyLockBox, &vinylBox, &jogPosBox, &backspinBox, &hotCuePlayBox, &durationBox, &bpmBox, &keyBox, &folderBox, &faderStartBox, &quantizeLoopBox, &trackEndBox, &thirtyBox, &loopBox })
     {
         box->setBounds (r.removeFromTop (29));
         r.removeFromTop (1);

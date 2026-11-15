@@ -197,6 +197,8 @@ namespace
             m.push_back (e (N, c.end, Act::notAvailable, d, 2));
             m.push_back (e (N, c.bendDown, Act::bendDown, d));
             m.push_back (e (N, c.bendUp, Act::bendUp, d));
+            // Jog sensivel ao toque (como no Mixxx): mao em cima = scratch (vinyl mode); sem a mao, empurra.
+            m.push_back (e (N, d == 0 ? 0x2f : 0x40, Act::jogTouch, d));
             m.push_back (e (C, c.wheelA, Act::jog, d, 0, Style::relative));
             m.push_back (e (C, c.wheelB, Act::jog, d, 0, Style::relative));
             m.push_back (e (C, c.rate, Act::tempo, d, 0, Style::msb14));

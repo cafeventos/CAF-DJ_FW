@@ -159,6 +159,8 @@ namespace cafdj
             double pendingLoadAt[2] = { -1.0, -1.0 };  // toque simples esperando para ver se vem o segundo
             double lastVolume[2] = { -1.0, -1.0 };     // fader start: onde o fader de volume estava (-1 = ainda nao sabe)
             double jogSecondsPerTick = 0.01;           // quanto da faixa cada dente do jog anda (vinyl mode)
+            bool jogTouchSeen[2] = { false, false };   // o jog desta controladora sente a mao (RMX 2)
+            bool jogTouched[2] = { false, false };     // mao em cima do jog agora
 
             // Knobs sem fim (Eco, nivel do efeito, Gain): um "tremido" de um passo para frente e outro para tras,
             // sem ninguem mexer, nao conta. So vale o giro de verdade (2 passos no mesmo sentido).

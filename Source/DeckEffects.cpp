@@ -1,4 +1,5 @@
 #include "DeckEffects.h"
+#include "Settings.h"
 #include "Lang.h"
 #include "Speech.h"
 
@@ -195,6 +196,18 @@ juce::String DeckEffects::setFilterKnob (double value)
 }
 
 //==============================================================================
+void DeckEffects::startTail()
+{
+    // Config: 0 = normal (como no VirtualDJ), 1 = leve, 2 = sem eco (o backspin e a freada puros).
+    const int level = Settings::stopEffectEcho();
+
+    if (level >= 2)
+        return;
+
+    tailFeedback.store (level == 1 ? 0.40f : 0.62f);
+    tailSend.store (true);
+}
+
 double DeckEffects::startBackspin (double tempoRatio)
 {
     backspinRequested.store (true);
@@ -771,7 +784,7 @@ void DeckEffects::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
                 auto* out = buffer.getWritePointer (ch, start);
                 auto* line = delayBuffer.getWritePointer (ch);
                 const float delayed = line[w];
-                line[w] = out[i] * send + delayed * (tailSend.load (std::memory_order_relaxed) || tailBoostLeft > 0 ? 0.62f : echoFeedback);
+                line[w] = out[i] * send + delayed * (tailSend.load (std::memory_order_relaxed) || tailBoostLeft > 0 ? tailFeedback.load (std::memory_order_relaxed) : echoFeedback);
                 out[i] += delayed * echoLevel * depth[echo].load (std::memory_order_relaxed);
             }
 
