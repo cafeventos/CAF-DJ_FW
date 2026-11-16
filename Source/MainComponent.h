@@ -13,11 +13,13 @@
 #include "NvdaVoice.h"
 #include "Mic.h"
 #include "Library.h"
+#include "ShowMeWindow.h"
 
 namespace cafdj
 {
     /** A janela principal: Deck A (verde), Mixer (azul e branco), Deck B (amarelo). */
     class MainComponent : public juce::AudioAppComponent,
+                          public ShowMeHost,
                           private juce::Timer,
                           private juce::ChangeListener,
                           private juce::FocusChangeListener
@@ -62,6 +64,14 @@ namespace cafdj
         void reanalyseAll();
         void showAutoCaf();
         void showLibrary();
+        /** F6: a janela do Show Me (as fotos da festa no telao). */
+        void showShowMe();
+
+        // O Show Me pede o deck emprestado para a musica da exibicao; quem toca continua sendo o deck.
+        void showMeLoad (int deck, const juce::File& music) override;
+        void showMePlay (int deck) override;
+        bool showMeIsPlaying (int deck) override;
+        bool showMeKey (const juce::KeyPress& key) override;
         /** Ctrl+L / Alt+L: abre o Explorer depois que o DJ solta o Ctrl ou o Alt (no maximo 1,5 s). */
         void chooseFileWhenKeysReleased (DeckPanel& deck, int triesLeft = 50);
         void loadFromLibrary (int deck);

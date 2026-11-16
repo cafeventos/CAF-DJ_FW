@@ -742,6 +742,16 @@ bool DeckEngine::startGentleCatchUp (double trackSeconds, double maxPercent, dou
     return true;
 }
 
+void DeckEngine::stopCatchUp()
+{
+    if (catchUp == 0.0)
+        return;
+
+    catchUp = 0.0;
+    catchUpEndMs = 0.0;
+    applyRatio();
+}
+
 void DeckEngine::updateCatchUp()
 {
     if (catchUp != 0.0 && juce::Time::getMillisecondCounterHiRes() >= catchUpEndMs)

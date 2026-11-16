@@ -121,6 +121,8 @@ namespace cafdj
         bool isOnAir() const                { return volume * crossfadeGain > 0.05f; }
         /** Chamado pela tela, 16 vezes por segundo: termina o "alcancar" na hora certa. */
         void updateCatchUp();
+        /** Para o "alcancar" agora (o alvo mudou: o DJ ajustou a fase no jog). */
+        void stopCatchUp();
         bool isCatchingUp() const                   { return catchUp != 0.0; }
         /** Andamento do deck (1 = original), sem o empurrao do jog nem o alcance do Sync. */
         double getTempoRatio() const                { return tempoRatio; }

@@ -64,6 +64,8 @@ namespace cafdj
         void setTempoDirect (double percent);
         /** Trava do Sync ligada (este deck acompanha o outro)? */
         bool isSyncLocked() const           { return lockWith != nullptr; }
+        /** A fase que o DJ escolheu no jog e que a trava esta guardando (segundos; 0 = em cima da batida). */
+        double syncLockOffset() const       { return lockWith != nullptr ? lockOffset : 0.0; }
         /** O que falar ao mudar o tempo: "126 BPM" (ou "Tempo A +0,4%" sem BPM). */
         juce::String tempoSpeech();
         juce::String setEqFromController (DeckEffects::Band band, double value01);
@@ -126,7 +128,9 @@ namespace cafdj
             cairem junto com as do outro deck. scale = 2: esta faixa tem o dobro do BPM da outra. */
         double beatPhaseOffset (const DeckEngine& other, double scale = 1.0) const;
         /** Alinha as batidas com as do outro deck (o BPM ja deve estar igual). */
-        void alignBeatsWith (const DeckEngine& other, double scale = 1.0);
+        /** Encaixa as batidas deste deck nas do outro. wantedOffset diferente de zero guarda a fase
+            que o DJ escolheu no jog, em vez de botar as batidas exatamente em cima das do outro. */
+        void alignBeatsWith (const DeckEngine& other, double scale = 1.0, double wantedOffset = 0.0);
 
         /** Ajusta o tempo para o BPM deste deck ficar igual ao do outro. */
         void syncTo (const DeckEngine& other, const juce::String& otherLetter);
@@ -207,6 +211,9 @@ namespace cafdj
         const DeckEngine* lockWith = nullptr;
         double lockScale = 1.0, lockMyPct = 0.0, lockTheirRatio = 1.0, lastLockCheckMs = 0.0;
         double lockJumpPos = -1.0;          // onde a agulha estava na ultima conferida (para ver um pulo do DJ)
+        double lockOffset = 0.0;            // a fase que o DJ escolheu no jog (segundos desta faixa)
+        double lockJogAtMs = 0.0;           // quando a mao mexeu no jog por ultimo
+        bool lockTakeOffset = false;        // assim que a mao sair do jog, a trava adota a fase nova
         juce::File lockMyFile, lockTheirFile;
         juce::uint32 lockMyHand = 0;
         void startSyncLock (const DeckEngine& other, double scale);

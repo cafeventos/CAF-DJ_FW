@@ -2484,6 +2484,9 @@ HelpGeral11 = "Ctrl+F4: Play and Stop of the Auto-CAF list, without opening the 
 ; original: Pausar ou dar cue no deck que está tocando desliga o Auto-CAF: o DJ assumiu. Em Config, seção Auto-CAF, dá para bloquear o Cue durante a mixagem
 HelpGeral12 = "Pausing or cueing the playing deck turns Auto-CAF off: the DJ took over. In Settings, Auto-CAF section, you can lock the Cue during the mix"
 ; linha da Ajuda completa (F1 duas vezes)
+; original: F6: Show Me, as fotos da festa no telão. Na página Fotos escolha a pasta (Delete tira uma foto da exibição, sem apagar o arquivo); na página Exibição, a tela, o tempo por foto e a transição; na página Música, as músicas e o deck que vai tocá-las. Durante a exibição: espaço pausa, setas trocam de foto, B tela preta, F diz em que foto você está e quanto falta, Esc termina
+HelpGeral13 = "F6: Show Me, the party photos on the big screen. On the Photos page choose the folder (Delete takes a photo out of the show, without deleting the file); on the Display page, the screen, the time per photo and the transition; on the Music page, the music and the deck that will play it. During the show: space pauses, arrows change photo, B black screen, F says which photo you are on and how much is left, Esc ends"
+; linha da Ajuda completa (F1 duas vezes)
 ; original: AUTO-CAF
 HelpAutoCaf01 = "AUTO-CAF"
 ; linha da Ajuda completa (F1 duas vezes)
@@ -2583,6 +2586,9 @@ DiagLockedB = ", deck B locked to A by Sync"
 ; diagnóstico do Shift+F2
 ; original: , nenhum deck travado pelo Sync
 DiagNoLock = ", no deck locked by Sync"
+; @1 = número; a fase que o DJ escolheu no jog e a trava mantém
+; original: , guardando o ajuste de @1 milissegundos que você fez no jog
+DiagLockOffset = ", keeping the @1 millisecond adjustment you made on the jog"
 ; @1 = como a placa foi escolhida
 ; original:  Escolha da placa: @1.
 DiagCardChoice = " Sound card choice: @1."
@@ -2789,3 +2795,126 @@ ShowMeNotImage = "not an image"
 ; @1 = os números que faltam
 ; original: Faltam os números @1 na sequência
 ShowMeMissingNumbers = "Numbers @1 are missing from the sequence"
+; @1 = número da foto, @2 = total, @3 = o tempo que falta
+; original: Foto @1 de @2, faltam @3
+ShowMeWhereAmI = "Photo @1 of @2, @3 left"
+; @1 = minutos, @2 = segundos; o tempo que falta para o fim das fotos
+; original: @1 min @2 s
+ShowMeLeftBoth = "@1 min @2 s"
+; @1 = minutos; o tempo que falta para o fim das fotos
+; original: @1 min
+ShowMeLeftMinutes = "@1 min"
+; @1 = segundos; o tempo que falta para o fim das fotos
+; original: @1 s
+ShowMeLeftSeconds = "@1 s"
+; @1 = nome da tela, @2 = largura, @3 = altura, em pixels
+; original: @1, @2 por @3
+ShowMeScreenRow = "@1, @2 by @3"
+; @1 = o número da tela (a 1 é a do computador, a 2 costuma ser a TV)
+; original: Tela @1
+ShowMeScreenName = "Screen @1"
+; a tela onde o CAF-DJ está aberto (não é a TV da festa)
+; original: tela principal
+ShowMeMainScreen = "main screen"
+; título da janela Show Me
+; original: Show Me: as fotos da festa no telão
+ShowMeTitle = "Show Me: the party photos on the big screen"
+; janela Show Me: escolhe entre Fotos, Exibição e Música
+; original: Página
+ShowMePage = "Page"
+; janela Show Me: nome da página
+; original: Fotos
+ShowMePagePhotos = "Photos"
+; janela Show Me: nome da página
+; original: Exibição
+ShowMePageShow = "Display"
+; janela Show Me: nome da página
+; original: Música
+ShowMePageMusic = "Music"
+; botão da janela Show Me
+; original: Escolher a pasta das fotos
+ShowMeFolderButton = "Choose the photo folder"
+; janela Show Me, página Fotos
+; original: Nenhuma pasta escolhida ainda
+ShowMeFolderNone = "No folder chosen yet"
+; @1 = nome da pasta, @2 = quantas fotos
+; original: Pasta @1, @2 fotos na exibição
+ShowMeFolderChosen = "Folder @1, @2 photos in the show"
+; janela Show Me: a lista; Delete tira a foto da exibição
+; original: Lista das fotos
+ShowMePhotoList = "Photo list"
+; janela Show Me: a lista; Delete tira a música
+; original: Músicas da exibição
+ShowMeMusicList = "Music for the show"
+; @1 = nome do arquivo
+; original: @1 fora da exibição (o arquivo não foi apagado)
+ShowMeOutOfShow = "@1 out of the show (the file was not deleted)"
+; @1 = nome do arquivo de música
+; original: @1 fora da lista
+ShowMeMusicOut = "@1 out of the list"
+; janela Show Me, página Exibição
+; original: Tela do telão
+ShowMeScreenBox = "Big screen"
+; janela Show Me, página Exibição
+; original: Tempo por foto
+ShowMeTimeBox = "Time per photo"
+; janela Show Me, página Exibição
+; original: Tempo da transição
+ShowMeFadeBox = "Transition time"
+; @1 = número de segundos
+; original: @1 segundos
+ShowMeSecondsOption = "@1 seconds"
+; janela Show Me, página Música
+; original: Deck que toca a música
+ShowMeDeckBox = "Deck that plays the music"
+; @1 = A ou B
+; original: Deck @1
+ShowMeDeckOption = "Deck @1"
+; janela Show Me, página Exibição
+; original: Falar o nome de cada foto durante a exibição
+ShowMeSpeakNames = "Say the name of each photo during the show"
+; botão da janela Show Me
+; original: Adicionar músicas
+ShowMeAddMusic = "Add music"
+; botão da janela Show Me
+; original: Abrir projeto
+ShowMeOpenProject = "Open project"
+; botão da janela Show Me
+; original: Salvar projeto
+ShowMeSaveProject = "Save project"
+; botão da janela Show Me
+; original: Começar a exibição
+ShowMeStartButton = "Start the show"
+; botão da janela Show Me
+; original: Fechar
+ShowMeCloseButton = "Close"
+; janela Show Me: aviso falado
+; original: Escolha primeiro a pasta das fotos
+ShowMeNoPhotos = "Choose the photo folder first"
+; janela Show Me: falado ao começar
+; original: Exibição no ar. Espaço pausa, setas trocam de foto, B tela preta, F diz onde você está, Esc termina
+ShowMeKeysHelp = "Show running. Space pauses, arrows change photo, B black screen, F says where you are, Esc ends"
+; exibição do Show Me
+; original: Pausado
+ShowMePaused = "Paused"
+; exibição do Show Me
+; original: Continuando
+ShowMeResumed = "Carrying on"
+; exibição do Show Me
+; original: Tela preta
+ShowMeBlackOn = "Black screen"
+; exibição do Show Me
+; original: Fotos de volta
+ShowMeBlackOff = "Photos back"
+; exibição do Show Me
+; original: Fim das fotos
+ShowMeEnded = "End of the photos"
+; janela Show Me
+; original: Projeto salvo
+ShowMeSaved = "Project saved"
+; janela Show Me
+; original: Não consegui salvar o projeto
+ShowMeSaveFailed = "I could not save the project"
+; @1 = quantas fotos
+; original: Projeto aberto: @1 fotos
+ShowMeOpened = "Project open: @1 photos"

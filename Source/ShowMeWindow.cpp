@@ -1,0 +1,626 @@
+#include "ShowMeWindow.h"
+#include "Settings.h"
+#include "Speech.h"
+#include "Tema.h"
+#include "Theme.h"
+
+namespace cafdj
+{
+namespace
+{
+    /** Os tempos por foto e de transicao que o DJ escolhe nas setas (nada de digitar numero). */
+    const juce::Array<double> temposPorFoto { 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 15.0 };
+    const juce::Array<double> temposDaTransicao { 0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0 };
+
+    int maisPerto (const juce::Array<double>& lista, double valor)
+    {
+        int melhor = 0;
+
+        for (int i = 1; i < lista.size(); ++i)
+            if (std::abs (lista[i] - valor) < std::abs (lista[melhor] - valor))
+                melhor = i;
+
+        return melhor;
+    }
+
+    juce::StringArray segundosTexto (const juce::Array<double>& lista)
+    {
+        juce::StringArray s;
+
+        for (auto v : lista)
+            s.add (tr (Txt::ShowMeSecondsOption, juce::String (v, v == (double) (int) v ? 0 : 1)));
+
+        return s;
+    }
+
+    juce::File pastaDosProjetos()
+    {
+        auto f = Settings::dataFolder().getChildFile ("Show Me");
+        f.createDirectory();
+        return f;
+    }
+}
+
+//==============================================================================
+// A exibicao
+//==============================================================================
+
+ShowMeScreen::ShowMeScreen (const ShowMe::Project& project, const juce::Array<Photo>& photos, ShowMeHost* host)
+    : proj (project), dono (host), fotos (photos), tela (relogio, carregador)
+{
+    setOpaque (true);
+    setWantsKeyboardFocus (true);
+    setTitle (tr (Txt::ShowMeTitle));
+    addAndMakeVisible (tela);
+}
+
+ShowMeScreen::~ShowMeScreen()
+{
+    stopTimer();
+    carregador.stop();
+}
+
+void ShowMeScreen::begin()
+{
+    if (fotos.isEmpty())
+        return;
+
+    const auto lista = ShowMe::screens();
+    const int qual = ShowMe::chooseScreen (lista, proj.screenName);
+    const auto area = qual >= 0 ? lista.getReference (qual).area : juce::Rectangle<int> (0, 0, 1280, 720);
+
+    setBounds (area);
+    carregador.start (fotos, area.withZeroOrigin());
+    carregador.wantIndex (0);
+
+    // A musica vai para o deck escolhido e toca: a mixagem continua na mao do DJ.
+    if (dono != nullptr && ! proj.music.isEmpty())
+    {
+        dono->showMeLoad (proj.deck, proj.music.getReference (0));
+
+        if (! dono->showMeIsPlaying (proj.deck))
+            dono->showMePlay (proj.deck);
+    }
+
+    relogio.begin (fotos, proj.secondsPerPhoto, proj.transitionSeconds,
+                   juce::Time::getMillisecondCounterHiRes() / 1000.0);
+    startTimerHz (30);
+    announce (tr (Txt::ShowMeKeysHelp), false);
+    speakPhoto();
+}
+
+void ShowMeScreen::resized()
+{
+    tela.setBounds (getLocalBounds());
+}
+
+void ShowMeScreen::timerCallback()
+{
+    const int antes = relogio.index();
+    relogio.update (juce::Time::getMillisecondCounterHiRes() / 1000.0);
+
+    if (relogio.index() != antes)
+    {
+        carregador.wantIndex (relogio.index());
+        speakPhoto();
+    }
+
+    tela.repaint();
+}
+
+void ShowMeScreen::speakPhoto()
+{
+    if (! proj.speakNames || relogio.index() == lastSpoken)
+        return;
+
+    lastSpoken = relogio.index();
+    announce (ShowMe::rowText (fotos, relogio.index()), false);
+}
+
+void ShowMeScreen::speakWhere()
+{
+    announce (relogio.positionText(), false);
+}
+
+bool ShowMeScreen::keyPressed (const juce::KeyPress& key)
+{
+    const double agora = juce::Time::getMillisecondCounterHiRes() / 1000.0;
+    const int code = key.getKeyCode();
+
+    if (code == juce::KeyPress::escapeKey)
+    {
+        if (onFinish != nullptr)
+            onFinish();
+
+        return true;
+    }
+
+    if (code == juce::KeyPress::spaceKey)
+    {
+        if (relogio.isPaused())
+        {
+            relogio.resume (agora);
+            announce (tr (Txt::ShowMeResumed), false);
+        }
+        else
+        {
+            relogio.pause (agora);
+            announce (tr (Txt::ShowMePaused), false);
+        }
+
+        return true;
+    }
+
+    if (code == juce::KeyPress::rightKey || code == juce::KeyPress::downKey)
+    {
+        relogio.next (agora);
+        carregador.wantIndex (relogio.index());
+        speakWhere();
+        return true;
+    }
+
+    if (code == juce::KeyPress::leftKey || code == juce::KeyPress::upKey)
+    {
+        relogio.previous (agora);
+        carregador.wantIndex (relogio.index());
+        speakWhere();
+        return true;
+    }
+
+    if (key.getTextCharacter() == 'b' || key.getTextCharacter() == 'B')
+    {
+        tela.setBlack (! tela.isBlack());
+        announce (tr (tela.isBlack() ? Txt::ShowMeBlackOn : Txt::ShowMeBlackOff), false);
+        return true;
+    }
+
+    if (key.getTextCharacter() == 'f' || key.getTextCharacter() == 'F')
+    {
+        speakWhere();
+        return true;
+    }
+
+    // O resto das teclas vale no CAF-DJ como sempre: com as fotos no ar o DJ continua mixando
+    // de teclado (Q, W, P, O, os modos...), sem precisar sair da exibicao.
+    return dono != nullptr && dono->showMeKey (key);
+}
+
+//==============================================================================
+// A janela do Show Me
+//==============================================================================
+
+ShowMeWindow::ShowMeWindow (ShowMeHost* host)
+    : dono (host),
+      pageBox (tr (Txt::ShowMePage)), screenBox (tr (Txt::ShowMeScreenBox)),
+      timeBox (tr (Txt::ShowMeTimeBox)), fadeBox (tr (Txt::ShowMeFadeBox)),
+      deckBox (tr (Txt::ShowMeDeckBox)),
+      namesBox (tr (Txt::ShowMeSpeakNames)),
+      folderButton (tr (Txt::ShowMeFolderButton)), addButton (tr (Txt::ShowMeAddMusic)),
+      openButton (tr (Txt::ShowMeOpenProject)), saveButton (tr (Txt::ShowMeSaveProject)),
+      startButton (tr (Txt::ShowMeStartButton)), closeButton (tr (Txt::ShowMeCloseButton))
+{
+    setTitle (tr (Txt::ShowMeTitle));
+    setFocusContainerType (FocusContainerType::keyboardFocusContainer);
+    setSize (760, 560);
+
+    pageBox.setOptions ({ tr (Txt::ShowMePagePhotos), tr (Txt::ShowMePageShow), tr (Txt::ShowMePageMusic) }, 0);
+    pageBox.onChange = [this] { showPage ((Page) pageBox.getSelectedIndex(), true); };
+    addAndMakeVisible (pageBox);
+
+    telas = ShowMe::screens();
+    juce::StringArray nomesDasTelas;
+
+    for (int i = 0; i < telas.size(); ++i)
+        nomesDasTelas.add (ShowMe::screenText (telas, i));
+
+    screenBox.setOptions (nomesDasTelas, juce::jmax (0, ShowMe::chooseScreen (telas, proj.screenName)));
+    screenBox.onChange = [this] { applyFromControls(); };
+    addChildComponent (screenBox);
+
+    timeBox.setOptions (segundosTexto (temposPorFoto), maisPerto (temposPorFoto, proj.secondsPerPhoto));
+    timeBox.onChange = [this] { applyFromControls(); };
+    addChildComponent (timeBox);
+
+    fadeBox.setOptions (segundosTexto (temposDaTransicao), maisPerto (temposDaTransicao, proj.transitionSeconds));
+    fadeBox.onChange = [this] { applyFromControls(); };
+    addChildComponent (fadeBox);
+
+    deckBox.setOptions ({ tr (Txt::ShowMeDeckOption, "A"), tr (Txt::ShowMeDeckOption, "B") }, proj.deck);
+    deckBox.onChange = [this] { applyFromControls(); };
+    addChildComponent (deckBox);
+
+    namesBox.setTitle (tr (Txt::ShowMeSpeakNames));
+    namesBox.onClick = [this] { applyFromControls(); };
+    addChildComponent (namesBox);
+
+    folderLabel.setText (tr (Txt::ShowMeFolderNone), juce::dontSendNotification);
+    folderLabel.setColour (juce::Label::textColourId, Tema::gelo);
+    folderLabel.setFont (juce::FontOptions (17.0f, juce::Font::bold));
+    addChildComponent (folderLabel);
+
+    warningLabel.setColour (juce::Label::textColourId, Tema::amarelo);
+    warningLabel.setFont (juce::FontOptions (16.0f));
+    addChildComponent (warningLabel);
+
+    list.setTitle (tr (Txt::ShowMePhotoList));
+    list.setRowHeight (26);
+    list.setColour (juce::ListBox::backgroundColourId, Tema::fundoCtrl);
+    list.setColour (juce::ListBox::outlineColourId, Tema::linha);
+    list.setOutlineThickness (1);
+    addAndMakeVisible (list);
+
+    folderButton.onClick = [this] { chooseFolder(); };
+    addChildComponent (folderButton);
+    addButton.onClick = [this] { addMusic(); };
+    addChildComponent (addButton);
+    openButton.onClick = [this] { loadProject(); };
+    addAndMakeVisible (openButton);
+    saveButton.onClick = [this] { saveProject(); };
+    addAndMakeVisible (saveButton);
+    startButton.onClick = [this] { startShow(); };
+    addAndMakeVisible (startButton);
+    closeButton.onClick = [this]
+    {
+        if (auto* w = findParentComponentOfClass<juce::DialogWindow>())
+            w->exitModalState (0);
+    };
+    addAndMakeVisible (closeButton);
+
+    // Tab: pagina, controles da pagina, lista, e por fim os botoes de baixo. O que nao esta na
+    // pagina do momento fica invisivel, e o Tab passa por cima.
+    int ordem = 1;
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &pageBox, &folderButton, &screenBox, &timeBox,
+                                                                        &fadeBox, &namesBox, &addButton, &deckBox, &list,
+                                                                        &openButton, &saveButton, &startButton, &closeButton })
+        c->setExplicitFocusOrder (ordem++);
+
+    showPage (Page::fotos, false);
+}
+
+ShowMeWindow::~ShowMeWindow() = default;
+
+void ShowMeWindow::open (juce::Component* near, ShowMeHost* host)
+{
+    auto* janela = new ShowMeWindow (host);
+    juce::Component::SafePointer<ShowMeWindow> safe (janela);
+
+    juce::DialogWindow::LaunchOptions options;
+    options.content.setOwned (janela);
+    options.dialogTitle = tr (Txt::ShowMeTitle);
+    options.componentToCentreAround = near;
+    options.escapeKeyTriggersCloseButton = true;
+    options.useNativeTitleBar = true;
+    options.resizable = true;
+    options.launchAsync();
+
+    juce::Timer::callAfterDelay (300, [safe]
+    {
+        if (safe == nullptr)
+            return;
+
+        if (auto* w = safe->getTopLevelComponent())
+            w->toFront (true);
+
+        safe->focusFirst();
+        announce (tr (Txt::ShowMeTitle) + ". " + safe->summary(), false);
+    });
+}
+
+void ShowMeWindow::focusFirst()
+{
+    pageBox.grabKeyboardFocus();
+}
+
+juce::String ShowMeWindow::summary() const
+{
+    return proj.folder.isDirectory()
+             ? tr (Txt::ShowMeFolderChosen, proj.folder.getFileName(), juce::String (fotos.size()))
+             : tr (Txt::ShowMeFolderNone);
+}
+
+void ShowMeWindow::paint (juce::Graphics& g)
+{
+    g.fillAll (Tema::palco);
+}
+
+void ShowMeWindow::resized()
+{
+    auto area = getLocalBounds().reduced (Tema::gap2);
+    pageBox.setBounds (area.removeFromTop (34));
+    area.removeFromTop (Tema::gap2);
+
+    auto rodape = area.removeFromBottom (40);
+    area.removeFromBottom (Tema::gap1);
+    const int largura = (rodape.getWidth() - 3 * Tema::gap1) / 4;
+    openButton.setBounds (rodape.removeFromLeft (largura));
+    rodape.removeFromLeft (Tema::gap1);
+    saveButton.setBounds (rodape.removeFromLeft (largura));
+    rodape.removeFromLeft (Tema::gap1);
+    startButton.setBounds (rodape.removeFromLeft (largura));
+    rodape.removeFromLeft (Tema::gap1);
+    closeButton.setBounds (rodape);
+
+    if (page == Page::fotos)
+    {
+        folderButton.setBounds (area.removeFromTop (36));
+        area.removeFromTop (Tema::gap1);
+        folderLabel.setBounds (area.removeFromTop (24));
+        warningLabel.setBounds (area.removeFromBottom (24));
+        area.removeFromBottom (Tema::gap1);
+        list.setBounds (area);
+    }
+    else if (page == Page::exibicao)
+    {
+        for (auto* c : { &screenBox, &timeBox, &fadeBox })
+        {
+            c->setBounds (area.removeFromTop (34));
+            area.removeFromTop (Tema::gap2);
+        }
+
+        namesBox.setBounds (area.removeFromTop (30));
+    }
+    else
+    {
+        addButton.setBounds (area.removeFromTop (36));
+        area.removeFromTop (Tema::gap1);
+        deckBox.setBounds (area.removeFromTop (34));
+        area.removeFromTop (Tema::gap2);
+        list.setBounds (area);
+    }
+}
+
+void ShowMeWindow::showPage (Page p, bool speak)
+{
+    page = p;
+    const bool fotosPage = p == Page::fotos;
+    const bool showPg = p == Page::exibicao;
+    const bool musicPg = p == Page::musica;
+
+    folderButton.setVisible (fotosPage);
+    folderLabel.setVisible (fotosPage);
+    warningLabel.setVisible (fotosPage);
+    screenBox.setVisible (showPg);
+    timeBox.setVisible (showPg);
+    fadeBox.setVisible (showPg);
+    namesBox.setVisible (showPg);
+    addButton.setVisible (musicPg);
+    deckBox.setVisible (musicPg);
+    list.setVisible (! showPg);
+    list.setTitle (tr (musicPg ? Txt::ShowMeMusicList : Txt::ShowMePhotoList));
+    list.updateContent();
+    resized();
+
+    if (speak)
+        announce (pageBox.getText() + ". " + summary(), false);
+}
+
+//==============================================================================
+void ShowMeWindow::chooseFolder()
+{
+    chooser = std::make_unique<juce::FileChooser> (tr (Txt::ShowMeFolderButton),
+                                                   proj.folder.isDirectory() ? proj.folder : Settings::musicFolder());
+
+    chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories,
+                          [this] (const juce::FileChooser& fc)
+    {
+        auto pasta = fc.getResult();
+
+        if (! pasta.isDirectory())
+            return;
+
+        proj.folder = pasta;
+        proj.removed.clear();
+        rescanFolder();
+        list.grabKeyboardFocus();
+        announce (summary(), false);
+    });
+}
+
+void ShowMeWindow::rescanFolder()
+{
+    todas = ShowMe::scan (proj.folder);
+    rescan();
+}
+
+void ShowMeWindow::rescan()
+{
+    fotos.clearQuick();
+
+    for (auto& p : todas)
+        if (! proj.removed.contains (p.file.getFileName()))
+            fotos.add (p);
+
+    folderLabel.setText (summary(), juce::dontSendNotification);
+    warningLabel.setText (ShowMe::sequenceWarning (fotos), juce::dontSendNotification);
+    list.updateContent();
+    list.repaint();
+}
+
+void ShowMeWindow::removeChosen()
+{
+    const int linha = list.getSelectedRow();
+
+    if (! juce::isPositiveAndBelow (linha, fotos.size()))
+        return;
+
+    const auto nome = fotos.getReference (linha).file.getFileName();
+    proj.removed.addIfNotAlreadyThere (nome);
+    rescan();
+    list.selectRow (juce::jmin (linha, fotos.size() - 1));
+    announce (tr (Txt::ShowMeOutOfShow, nome), false);
+}
+
+void ShowMeWindow::addMusic()
+{
+    chooser = std::make_unique<juce::FileChooser> (tr (Txt::ShowMeAddMusic), Settings::musicFolder(),
+                                                   "*.mp3;*.wav;*.flac;*.ogg;*.m4a;*.aac;*.wma");
+
+    chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectMultipleItems,
+                          [this] (const juce::FileChooser& fc)
+    {
+        for (auto& f : fc.getResults())
+            if (f.existsAsFile())
+                proj.music.addIfNotAlreadyThere (f);
+
+        list.updateContent();
+        list.grabKeyboardFocus();
+        announce (summary(), false);
+    });
+}
+
+void ShowMeWindow::removeMusic()
+{
+    const int linha = list.getSelectedRow();
+
+    if (! juce::isPositiveAndBelow (linha, proj.music.size()))
+        return;
+
+    const auto nome = proj.music.getReference (linha).getFileName();
+    proj.music.remove (linha);
+    list.updateContent();
+    list.selectRow (juce::jmin (linha, proj.music.size() - 1));
+    announce (tr (Txt::ShowMeMusicOut, nome), false);
+}
+
+void ShowMeWindow::applyFromControls()
+{
+    const int tela = screenBox.getSelectedIndex();
+    proj.screenName = juce::isPositiveAndBelow (tela, telas.size()) ? telas.getReference (tela).name : juce::String();
+    proj.secondsPerPhoto = temposPorFoto[juce::jmax (0, timeBox.getSelectedIndex())];
+    proj.transitionSeconds = temposDaTransicao[juce::jmax (0, fadeBox.getSelectedIndex())];
+    proj.deck = juce::jmax (0, deckBox.getSelectedIndex());
+    proj.speakNames = namesBox.getToggleState();
+}
+
+void ShowMeWindow::saveProject()
+{
+    chooser = std::make_unique<juce::FileChooser> (tr (Txt::ShowMeSaveProject),
+                                                   pastaDosProjetos().getChildFile ("festa.showme"), "*.showme");
+
+    chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting,
+                          [this] (const juce::FileChooser& fc)
+    {
+        auto f = fc.getResult();
+
+        if (f == juce::File())
+            return;
+
+        if (! f.hasFileExtension ("showme"))
+            f = f.withFileExtension ("showme");
+
+        applyFromControls();
+        projectFile = f;
+        announce (tr (proj.save (f) ? Txt::ShowMeSaved : Txt::ShowMeSaveFailed), false);
+    });
+}
+
+void ShowMeWindow::loadProject()
+{
+    chooser = std::make_unique<juce::FileChooser> (tr (Txt::ShowMeOpenProject), pastaDosProjetos(), "*.showme");
+
+    chooser->launchAsync (juce::FileBrowserComponent::openMode, [this] (const juce::FileChooser& fc)
+    {
+        const auto f = fc.getResult();
+
+        if (! f.existsAsFile())
+            return;
+
+        projectFile = f;
+        proj = ShowMe::Project::load (f);
+        const juce::StringArray nomesDasTelas (screenBox.getItems()), decks (deckBox.getItems());
+        screenBox.setOptions (nomesDasTelas, juce::jmax (0, ShowMe::chooseScreen (telas, proj.screenName)));
+        timeBox.setOptions (segundosTexto (temposPorFoto), maisPerto (temposPorFoto, proj.secondsPerPhoto));
+        fadeBox.setOptions (segundosTexto (temposDaTransicao), maisPerto (temposDaTransicao, proj.transitionSeconds));
+        deckBox.setOptions (decks, proj.deck);
+        namesBox.setToggleState (proj.speakNames, juce::dontSendNotification);
+        rescanFolder();
+        announce (tr (Txt::ShowMeOpened, juce::String (fotos.size())), false);
+    });
+}
+
+void ShowMeWindow::startShow()
+{
+    applyFromControls();
+
+    if (todas.isEmpty() && proj.folder.isDirectory())
+        rescanFolder();
+
+    if (fotos.isEmpty())
+    {
+        announce (tr (Txt::ShowMeNoPhotos), false);
+        return;
+    }
+
+    exibicao = std::make_unique<ShowMeScreen> (proj, fotos, dono);
+    exibicao->begin();
+    exibicao->addToDesktop (juce::ComponentPeer::windowIsTemporary);
+    exibicao->setAlwaysOnTop (true);
+    exibicao->setVisible (true);
+    exibicao->toFront (true);
+    exibicao->grabKeyboardFocus();
+
+    // Fechar a exibicao de dentro dela mesma seria apagar o chao: fica para o proximo instante.
+    juce::Component::SafePointer<ShowMeWindow> safe (this);
+    exibicao->onFinish = [safe]
+    {
+        juce::MessageManager::callAsync ([safe]
+        {
+            if (safe == nullptr)
+                return;
+
+            safe->exibicao.reset();
+            announce (tr (Txt::ShowMeEnded), false);
+            safe->startButton.grabKeyboardFocus();
+        });
+    };
+}
+
+//==============================================================================
+int ShowMeWindow::getNumRows()
+{
+    return page == Page::musica ? proj.music.size() : fotos.size();
+}
+
+juce::String ShowMeWindow::getNameForRow (int row)
+{
+    if (page == Page::musica)
+        return juce::isPositiveAndBelow (row, proj.music.size()) ? proj.music.getReference (row).getFileName() : juce::String();
+
+    return ShowMe::rowText (fotos, row);
+}
+
+void ShowMeWindow::paintListBoxItem (int row, juce::Graphics& g, int width, int height, bool selected)
+{
+    const auto texto = getNameForRow (row);
+
+    if (texto.isEmpty())
+        return;
+
+    if (selected)
+        g.fillAll (Tema::selecao);
+
+    g.setColour (Tema::gelo);
+    g.setFont (juce::FontOptions (16.0f));
+    g.drawText (texto, 8, 0, width - 16, height, juce::Justification::centredLeft, true);
+}
+
+void ShowMeWindow::listBoxItemDoubleClicked (int row, const juce::MouseEvent&)
+{
+    list.selectRow (row);
+    announce (getNameForRow (row), false);
+}
+
+void ShowMeWindow::deleteKeyPressed (int)
+{
+    if (page == Page::musica)
+        removeMusic();
+    else
+        removeChosen();
+}
+
+void ShowMeWindow::selectedRowsChanged (int row)
+{
+    if (row >= 0)
+        announce (getNameForRow (row), false);
+}
+}

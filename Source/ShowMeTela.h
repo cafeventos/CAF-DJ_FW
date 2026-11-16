@@ -1,0 +1,130 @@
+#pragma once
+
+#include <JuceHeader.h>
+#include "ShowMe.h"
+
+namespace cafdj
+{
+    /** O telao do Show Me: o relogio da exibicao, a thread que prepara as fotos com antecedencia
+        e a tela cheia que mostra uma foto dissolvendo na outra.
+
+        Nada aqui toca na thread de audio: as fotos sao abertas e reduzidas numa thread propria,
+        e a tela so desenha imagens que ja estao prontas na memoria. */
+    namespace ShowMe
+    {
+        /** O relogio da exibicao: que foto esta no ar, quanto da proxima ja apareceu, quanto falta
+            para o fim. So conta, nao desenha nada - assim da para conferir nos testes. */
+        class Show
+        {
+        public:
+            void begin (const juce::Array<Photo>& photos, double secondsPerPhoto,
+                        double transitionSeconds, double now);
+
+            /** Chamado de tempo em tempo com o relogio em segundos; passa de foto quando chega a hora. */
+            void update (double now);
+
+            void pause (double now);
+            void resume (double now);
+            void next (double now);
+            void previous (double now);
+
+            bool isPaused() const           { return paused; }
+            bool isRunning() const          { return total > 0; }
+            bool finished() const           { return total > 0 && at >= total - 1 && elapsedIn >= perPhoto; }
+            int index() const               { return at; }
+            int leaving() const             { return from; }     // a foto que esta saindo (-1 = nenhuma)
+            int count() const               { return total; }
+
+            /** Quanto da foto nova ja apareceu, de 0 a 1. Em 1 a foto antiga nao aparece mais. */
+            double fade() const;
+
+            /** Quantos segundos faltam para o fim da ultima foto. */
+            double remainingSeconds() const;
+
+            /** "Foto 34 de 80, faltam 4 minutos e 10 segundos" - a tecla que diz onde o DJ esta. */
+            juce::String positionText() const;
+
+        private:
+            void goTo (int newIndex, double now, bool withTransition);
+
+            int total = 0, at = 0, from = -1;
+            double perPhoto = 6.0, transition = 1.0;
+            double elapsedIn = 0.0;      // segundos dentro da foto atual
+            double sinceChange = 0.0;    // segundos desde a troca (para a dissolvida)
+            double lastNow = 0.0;
+            bool paused = false;
+        };
+
+        /** Prepara as fotos de antemao: abre o arquivo, corrige a orientacao EXIF e reduz ao
+            tamanho do telao, numa thread separada. A tela cheia so pede a imagem pronta. */
+        class PhotoLoader : private juce::Thread
+        {
+        public:
+            PhotoLoader();
+            ~PhotoLoader() override;
+
+            /** As fotos e o tamanho da tela de saida. Comeca a preparar as primeiras na hora. */
+            void start (const juce::Array<Photo>& photos, juce::Rectangle<int> screen);
+            void stop();
+
+            /** Diz qual foto esta no ar: a thread prepara essa, a seguinte e a anterior. */
+            void wantIndex (int index);
+
+            /** A foto pronta, ja do tamanho do telao; invalida se ainda nao ficou pronta. */
+            juce::Image imageFor (int index);
+            bool ready (int index);
+
+            /** Abre, gira e reduz uma foto - sem thread nenhuma, para os testes conferirem. */
+            static juce::Image prepare (const Photo& photo, juce::Rectangle<int> screen);
+
+            /** Quantas fotos a thread guarda prontas ao mesmo tempo (a atual, as proximas e a anterior). */
+            static constexpr int keptAtOnce = 4;
+
+        private:
+            void run() override;
+            int nextToPrepare() const;
+
+            juce::CriticalSection lock;
+            juce::Array<Photo> list;
+            juce::Rectangle<int> size;
+            std::map<int, juce::Image> done;
+            int wanted = 0;
+        };
+
+        /** Uma tela do computador (o monitor do DJ, a TV do HDMI...). */
+        struct Screen
+        {
+            juce::String name;
+            juce::Rectangle<int> area;
+            bool isMain = false;
+        };
+
+        /** As telas que o Windows conhece agora, na ordem em que ele conta. */
+        juce::Array<Screen> screens();
+
+        /** Qual tela usar para o telao: a que o DJ escolheu pelo nome; se ela nao estiver mais
+            ligada, a primeira que nao for a tela principal (a TV, normalmente); se so tem uma tela,
+            ela mesma. Devolve o indice na lista, ou -1 se a lista esta vazia. */
+        int chooseScreen (const juce::Array<Screen>& list, const juce::String& wanted);
+
+        /** O nome da tela do jeito que o DJ ouve: "Tela 2, 1920 por 1080" (a principal vem dita). */
+        juce::String screenText (const juce::Array<Screen>& list, int index);
+
+        /** A tela cheia no telao: fundo preto, a foto no meio e a dissolvida de uma para a outra. */
+        class ShowView : public juce::Component
+        {
+        public:
+            ShowView (Show& showClock, PhotoLoader& photoLoader);
+            void paint (juce::Graphics& g) override;
+
+            /** Tela preta de emergencia: a exibicao continua andando por baixo. */
+            void setBlack (bool shouldBeBlack);
+            bool isBlack() const            { return black; }
+
+        private:
+            Show& show;
+            PhotoLoader& loader;
+            bool black = false;
+        };
+    }
+}

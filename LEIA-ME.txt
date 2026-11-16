@@ -626,6 +626,43 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 O QUE TESTAR E CONTAR
 
+Show Me: as fotos da festa no telão (F6) - primeira versão (16/11/2026)
+- F6 abre a janela do Show Me, com três páginas (as setas trocam de página):
+  - Fotos: escolhe a pasta. A lista fala "Foto 12 de 80, foto12, retrato,
+    pequena (pode sair borrada no telão)". Delete tira a foto da exibição sem
+    apagar o arquivo. Embaixo aparece o aviso da sequência ("Faltam os números
+    13 e 14").
+  - Exibição: a tela do telão (o CAF-DJ já sugere a TV, e não a sua tela), o
+    tempo por foto (2 a 15 segundos), o tempo da transição (0 a 3 segundos) e a
+    opção de falar o nome de cada foto durante a exibição.
+  - Música: as músicas e o deck que vai tocá-las.
+- As fotos entram na ordem da família: pelo nome, com ordem numérica (foto2
+  antes de foto10). Foto girada na máquina entra em pé no telão (orientação
+  EXIF), e nenhuma foto é cortada: o que sobra fica preto.
+- "Começar a exibição" põe a música no deck escolhido e dá Play. A mixagem
+  continua na sua mão, como sempre.
+- Durante a exibição: espaço pausa e continua, setas trocam de foto, B liga e
+  desliga a tela preta de emergência, F diz "Foto 34 de 80, faltam 4 min 10 s"
+  e Esc termina.
+- O projeto salva e abre: monta em casa, na festa é só abrir e tocar.
+- Nesta primeira versão a transição é dissolver (ou corte, com o tempo em zero).
+  As outras transições, o zoom lento e os cartões de texto vêm depois.
+
+O jog com a trava do Sync ligada (16/11/2026)
+- Mexer no jog não desliga mais a trava do Sync. No mundo real o Sync não salva
+  o DJ que erra a hora de soltar a faixa: entre saber que é a hora e a mão
+  apertar o Play passa um tempinho, e é no jog que o DJ acerta isso. Agora,
+  quando a mão sai do jog, a trava passa a guardar a fase que você escolheu, em
+  vez de desfazer o seu ajuste.
+- Em resumo: o Sync põe as batidas em cima umas das outras; o jog é o seu
+  ajuste fino, e ele fica de pé. Se quiser voltar ao encaixe do programa, é só
+  pressionar o Sync de novo.
+- A trava ficou mais apertada: ela corrige a partir de 3 milissegundos de
+  desvio (antes era 6), sempre com no máximo 0,5% de velocidade, que não muda a
+  afinação de forma perceptível.
+- O Shift+F2 agora diz quando a trava está guardando um ajuste seu do jog, para
+  o número das batidas não parecer errado.
+
 Visual novo (16/11/2026)
 - A tela ficou escura, para o salão escuro e para horas de baile: fundo azul
   bem escuro, painéis um pouco mais claros e texto quase branco.

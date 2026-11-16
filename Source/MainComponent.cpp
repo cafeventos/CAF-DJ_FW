@@ -528,8 +528,15 @@ juce::String MainComponent::audioDiagnosis (bool reset)
 
     // A que distancia estao as batidas (o Sync acertou?) e se a trava esta segurando. A trava aparece
     // mesmo com um deck parado: assim o diagnostico diz se houve Sync, e nao so se as batidas batem.
-    const auto lock = deckA.isSyncLocked() ? tr (Txt::DiagLockedA)
-                    : (deckB.isSyncLocked() ? tr (Txt::DiagLockedB) : tr (Txt::DiagNoLock));
+    auto lock = deckA.isSyncLocked() ? tr (Txt::DiagLockedA)
+              : (deckB.isSyncLocked() ? tr (Txt::DiagLockedB) : tr (Txt::DiagNoLock));
+
+    // O DJ pode ter ajustado a fase no jog: nesse caso as batidas nao ficam em cima umas das outras
+    // de proposito, e o que interessa saber e se a trava esta guardando o ajuste dele.
+    const double wanted = deckA.isSyncLocked() ? deckA.syncLockOffset() : deckB.syncLockOffset();
+
+    if (std::abs (wanted) > 0.003)
+        lock << tr (Txt::DiagLockOffset, juce::String (wanted * 1000.0, 1));
 
     if (engineA.isPlaying() && engineB.isPlaying() && engineA.getBeats().known() && engineB.getBeats().known())
         s << tr (Txt::DiagBeatsApart, juce::String (deckB.beatPhaseOffset (engineA) * 1000.0, 1), lock);
@@ -943,6 +950,7 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     }
     if (key.getKeyCode() == juce::KeyPress::F3Key)  { showConfig();        return true; }
     if (key.getKeyCode() == juce::KeyPress::F5Key)  { showLibrary();       return true; }
+    if (key.getKeyCode() == juce::KeyPress::F6Key)  { showShowMe();        return true; }
     if (key.getKeyCode() == juce::KeyPress::F4Key)
     {
         if (mods.isShiftDown())
@@ -2035,6 +2043,38 @@ void MainComponent::loadFromLibrary (int d)
         panel.chooseFile();
     else
         panel.loadInBackground (track);
+}
+
+void MainComponent::showShowMe()
+{
+    // F6: as fotos da festa no telao. A janela e so o preparo; quem toca a musica continua sendo o deck.
+    SlowLog::lastAction() = "abriu o Show Me";
+    ShowMeWindow::open (this, this);
+}
+
+void MainComponent::showMeLoad (int deck, const juce::File& music)
+{
+    (deck == 1 ? deckB : deckA).loadInBackground (music);
+}
+
+void MainComponent::showMePlay (int deck)
+{
+    auto& panel = deck == 1 ? deckB : deckA;
+
+    if (! (deck == 1 ? engineB : engineA).isPlaying())
+        panel.togglePlay();
+}
+
+bool MainComponent::showMeIsPlaying (int deck)
+{
+    return (deck == 1 ? engineB : engineA).isPlaying();
+}
+
+bool MainComponent::showMeKey (const juce::KeyPress& key)
+{
+    // Com as fotos no ar, as teclas que o exibidor nao usa continuam valendo no CAF-DJ: o DJ
+    // segue mixando de teclado sem sair da exibicao.
+    return keyPressed (key);
 }
 
 void MainComponent::showLibrary()

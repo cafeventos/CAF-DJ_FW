@@ -1,0 +1,113 @@
+#pragma once
+
+#include "ShowMeTela.h"
+#include "Widgets.h"
+
+namespace cafdj
+{
+    /** O que o Show Me precisa do resto do programa: por a musica num deck e dar o Play nele.
+        O exibidor nao mexe no audio por conta propria - quem toca e o deck, como sempre. */
+    struct ShowMeHost
+    {
+        virtual ~ShowMeHost() = default;
+        virtual void showMeLoad (int deck, const juce::File& music) = 0;
+        virtual void showMePlay (int deck) = 0;
+        virtual bool showMeIsPlaying (int deck) = 0;
+        /** Tecla que o exibidor nao usa: vale no CAF-DJ do mesmo jeito (o DJ continua mixando). */
+        virtual bool showMeKey (const juce::KeyPress& key) = 0;
+    };
+
+    /** A exibicao em si: a janela sem bordas na TV, as fotos passando e as teclas do DJ.
+        Fica por cima de tudo na tela escolhida; o CAF-DJ continua atras, funcionando. */
+    class ShowMeScreen : public juce::Component,
+                         private juce::Timer
+    {
+    public:
+        ShowMeScreen (const ShowMe::Project& project, const juce::Array<Photo>& photos, ShowMeHost* host);
+        ~ShowMeScreen() override;
+
+        /** Abre na tela escolhida e comeca (com a musica no deck, se houver). */
+        void begin();
+        void resized() override;
+        bool keyPressed (const juce::KeyPress& key) override;
+
+        /** Fecha a exibicao (Esc, ou o fim das fotos se o DJ pediu). */
+        std::function<void()> onFinish;
+
+    private:
+        void timerCallback() override;
+        void speakWhere();
+        void speakPhoto();
+
+        ShowMe::Project proj;
+        ShowMeHost* dono;
+        juce::Array<Photo> fotos;
+        ShowMe::Show relogio;
+        ShowMe::PhotoLoader carregador;
+        ShowMe::ShowView tela;
+        int lastSpoken = -1;
+
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ShowMeScreen)
+    };
+
+    /** A janela do Show Me: tres paginas (Fotos, Exibicao e Musica), o projeto salvo e o botao
+        que comeca a exibicao. Tudo pelo teclado, com o NVDA dizendo cada linha. */
+    class ShowMeWindow : public juce::Component,
+                         private juce::ListBoxModel
+    {
+    public:
+        explicit ShowMeWindow (ShowMeHost* host);
+        ~ShowMeWindow() override;
+
+        static void open (juce::Component* near, ShowMeHost* host);
+
+        void focusFirst();
+        void resized() override;
+        void paint (juce::Graphics&) override;
+
+    private:
+        // A pagina que esta na tela.
+        enum class Page { fotos, exibicao, musica };
+
+        void showPage (Page p, bool speak);
+        void chooseFolder();
+        /** Le a pasta de novo (so quando ela muda: ler 500 fotos leva tempo). */
+        void rescanFolder();
+        /** Refaz a lista do que vai para o telao, sem ler a pasta de novo. */
+        void rescan();
+        void removeChosen();
+        void addMusic();
+        void removeMusic();
+        void saveProject();
+        void loadProject();
+        void startShow();
+        void applyFromControls();
+        juce::String summary() const;
+
+        // Lista: na pagina Fotos mostra as fotos; na pagina Musica, as musicas.
+        int getNumRows() override;
+        void paintListBoxItem (int row, juce::Graphics&, int w, int h, bool selected) override;
+        juce::String getNameForRow (int row) override;
+        void listBoxItemDoubleClicked (int row, const juce::MouseEvent&) override;
+        void deleteKeyPressed (int row) override;
+        void selectedRowsChanged (int row) override;
+
+        ShowMeHost* dono;
+        ShowMe::Project proj;
+        juce::Array<Photo> todas;       // tudo o que a pasta tem
+        juce::Array<Photo> fotos;       // o que vai para o telao (sem as que o DJ tirou)
+        juce::Array<ShowMe::Screen> telas;
+        juce::File projectFile;
+        Page page = Page::fotos;
+
+        CafSelector pageBox { {} }, screenBox { {} }, timeBox { {} }, fadeBox { {} }, deckBox { {} };
+        CafCheckBox namesBox;
+        juce::Label folderLabel, warningLabel;
+        juce::ListBox list { {}, this };
+        CafButton folderButton, addButton, openButton, saveButton, startButton, closeButton;
+        std::unique_ptr<juce::FileChooser> chooser;
+        std::unique_ptr<ShowMeScreen> exibicao;      // a exibicao no telao, enquanto estiver no ar
+
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ShowMeWindow)
+    };
+}

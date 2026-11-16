@@ -29,6 +29,7 @@
 #include "Library.h"
 #include "Sampler.h"
 #include "ShowMe.h"
+#include "ShowMeTela.h"
 #include "Tema.h"
 #include "KeyModes.h"
 #include "Recorder.h"
@@ -2871,6 +2872,7 @@ public:
                 buf.clear();
                 juce::AudioSourceChannelInfo info (&buf, 0, 512);
                 e->output().getNextAudioBlock (info);
+                e->decayNudge();        // como o relogio da tela faz: o empurrao do jog volta sozinho
                 e->updateCatchUp();
             }
 
@@ -2991,11 +2993,40 @@ public:
             const double afterCuePlay = deckB.beatPhaseOffset (a);
             expect (std::abs (afterCuePlay) < 0.012, "depois do Cue e Play, batidas a " + juce::String (afterCuePlay * 1000.0, 1) + " ms");
 
-            beginTest ("Trava do Sync: a mao no jog solta a trava (o DJ assume)");
-            b.nudge (0.5);
-            pullLocked (0.3);
-            expect (! deckB.isSyncLocked(), "o jog soltou a trava");
-            b.nudge (-0.5);
+            beginTest ("Trava do Sync: o jog e o ajuste fino do DJ, e a trava passa a guardar a fase dele");
+            // No mundo real o Sync nao salva o DJ que erra a hora do disparo: entre saber que e a hora
+            // e a mao apertar o Play passa um tempinho, e e no jog que ele acerta isso. Logo a mexida
+            // no jog nao pode soltar a trava nem ser desfeita por ela.
+            a.setPosition (5.0);                            // as duas faixas tem 40 s: volta para o comeco
+            b.setPosition (5.0);                            // para caber a prova toda sem a faixa acabar
+            pullLocked (5.0);                               // a trava encaixa de novo depois do pulo
+            expect (std::abs (deckB.beatPhaseOffset (a)) < 0.012, "encaixou de novo depois de voltar a agulha: "
+                        + juce::String (deckB.beatPhaseOffset (a) * 1000.0, 1) + " ms");
+            const double beforeJog = deckB.beatPhaseOffset (a);
+            b.nudge (0.5);                                  // a mao no jog
+            b.setPosition (b.getPosition() + 0.025);        // o tanto que o empurrao andou com a faixa
+            const double justAfterJog = deckB.beatPhaseOffset (a);
+            expect (std::abs (justAfterJog - beforeJog) > 0.015, "o empurrao mudou a fase");
+            pullLocked (1.5);
+            expect (deckB.isSyncLocked(), "o jog nao solta a trava");
+            pullLocked (5.0);
+            const double chosen = deckB.beatPhaseOffset (a);
+            expect (std::abs (chosen - justAfterJog) < 0.012,
+                    "a trava guardou a fase do DJ: " + juce::String (chosen * 1000.0, 1) + " ms (ele escolheu "
+                        + juce::String (justAfterJog * 1000.0, 1) + " ms)");
+
+            beginTest ("Trava do Sync: depois do jog, o desvio volta para a fase do DJ (e nao para o grid)");
+            b.setPosition (b.getPosition() + 0.02);         // o grid escorregando de novo
+            pullLocked (10.0);                              // 20 ms a 0,5% levam uns 4 segundos
+            const double back = deckB.beatPhaseOffset (a);
+            expect (std::abs (back - chosen) < 0.010, "voltou para a fase do DJ: " + juce::String (back * 1000.0, 1) + " ms");
+            expect (std::abs (back) > 0.012, "e nao foi parar em cima da batida do outro deck");
+            expect (deckB.isSyncLocked(), "e segue travado");
+
+            a.setPosition (5.0);
+            b.setPosition (5.0);
+            deckB.syncTo (a, "A");                          // volta ao encaixe de fabrica para os testes seguintes
+            pullLocked (1.0);
 
             beginTest ("Fader de tempo da controladora: depois do Sync, so vale ao passar pela posicao do tempo");
             {
@@ -4038,6 +4069,18 @@ public:
                     auto problem = TranslationEditor::checkPlaceholders (Lang::portuguese ((Txt) i), it->second.text);
                     expect (problem.isEmpty(), juce::String (code) + " " + e.key + ": " + problem);
                     ++checked;
+                }
+
+                // Com CAFDJ_REGRAVA_LANG=1, grava os arquivos do jeito que o editor grava. E assim que
+                // frases novas entram na secao certa, sem ninguem ter que mexer nos arquivos na mao.
+                if (std::getenv ("CAFDJ_REGRAVA_LANG") != nullptr && Lang::write (f) != text)
+                {
+                    juce::MemoryOutputStream mo;
+                    mo.write ("\xef\xbb\xbf", 3);           // marca de UTF-8, como o editor grava
+                    mo << Lang::write (f);
+                    file.replaceWithData (mo.getData(), mo.getDataSize());
+                    logMessage ("regravado: " + file.getFileName());
+                    continue;
                 }
 
                 // Gravar de novo da o mesmo arquivo: o editor nao bagunca nada ao salvar.
@@ -5747,6 +5790,245 @@ public:
 };
 
 static ShowMeTests showMeTests;
+
+/** Show Me no telao: o relogio da exibicao (que foto esta no ar, quanto falta) e a preparacao das
+    fotos (orientacao EXIF corrigida, foto inteira dentro do telao, o resto preto). */
+class ShowMeScreenTests : public juce::UnitTest
+{
+public:
+    ShowMeScreenTests() : juce::UnitTest ("Show Me no telao", "CAF-DJ") {}
+
+    /** Uma foto de duas cores: metade da esquerda laranja, metade da direita azul. Com duas cores
+        da para saber se a foto girou do jeito certo, e nao so se ficou do tamanho certo. */
+    static void writePhoto (const juce::File& f, int w, int h)
+    {
+        juce::Image img (juce::Image::RGB, w, h, true);
+        {
+            juce::Graphics g (img);
+            g.setColour (juce::Colours::orange);
+            g.fillRect (0, 0, w / 2, h);
+            g.setColour (juce::Colours::blue);
+            g.fillRect (w / 2, 0, w - w / 2, h);
+        }
+
+        juce::FileOutputStream out (f);
+        juce::PNGImageFormat fmt;
+        fmt.writeImageToStream (img, out);
+    }
+
+    static bool parecida (juce::Colour a, juce::Colour b, int folga = 40)
+    {
+        return std::abs ((int) a.getRed()   - (int) b.getRed())   <= folga
+            && std::abs ((int) a.getGreen() - (int) b.getGreen()) <= folga
+            && std::abs ((int) a.getBlue()  - (int) b.getBlue())  <= folga;
+    }
+
+    void runTest() override
+    {
+        using namespace cafdj;
+
+        beginTest ("O relogio passa de foto na hora marcada");
+        juce::Array<Photo> fotos;
+
+        for (int i = 0; i < 10; ++i)
+            fotos.add ({});
+
+        ShowMe::Show show;
+        show.begin (fotos, 6.0, 1.0, 0.0);
+        expectEquals (show.index(), 0);
+        expectEquals (show.count(), 10);
+        expect (show.isRunning());
+
+        show.update (5.9);
+        expectEquals (show.index(), 0, "antes dos 6 segundos ainda e a primeira foto");
+        show.update (6.1);
+        expectEquals (show.index(), 1, "passou para a segunda");
+        expectEquals (show.leaving(), 0, "a primeira esta saindo (para dissolver)");
+
+        beginTest ("A dissolvida vai de 0 a 1 na duracao escolhida");
+        expect (show.fade() > 0.0 && show.fade() < 0.5, juce::String (show.fade()));
+        show.update (6.6);
+        expect (std::abs (show.fade() - 0.6) < 0.05, "a troca foi aos 6 s: " + juce::String (show.fade()));
+        show.update (7.2);
+        expectEquals (show.fade(), 1.0, "passado 1 segundo, a foto nova esta inteira no telao");
+
+        beginTest ("Pausa segura a foto, e continua de onde parou");
+        show.pause (8.0);
+        expect (show.isPaused());
+        show.update (60.0);
+        expectEquals (show.index(), 1, "parado e parado: nao passa de foto nem depois de um minuto");
+        show.resume (60.0);
+        expect (! show.isPaused());
+        show.update (64.0);
+        expectEquals (show.index(), 2, "voltou a andar: faltavam pouco mais de 3 segundos");
+
+        beginTest ("Setas: foto anterior e proxima na mao do DJ");
+        show.next (65.0);
+        expectEquals (show.index(), 3);
+        show.previous (66.0);
+        expectEquals (show.index(), 2);
+        show.update (66.5);
+        expect (show.fade() < 1.0, "voltar tambem dissolve, nao e um corte seco");
+
+        beginTest ("Nao passa da ultima foto, e a ultima fica no telao");
+        ShowMe::Show fim;
+        fim.begin (fotos, 2.0, 0.5, 0.0);
+        fim.update (1000.0);
+        expectEquals (fim.index(), 9, "parou na ultima");
+        expect (fim.finished(), "a exibicao acabou");
+        expectEquals (fim.remainingSeconds(), 0.0);
+        fim.next (1001.0);
+        expectEquals (fim.index(), 9, "a seta tambem nao passa da ultima");
+
+        beginTest ("Onde estou: foto, total e o tempo que falta");
+        ShowMe::Show onde;
+        onde.begin (fotos, 10.0, 1.0, 0.0);
+        onde.update (25.0);
+        expectEquals (onde.index(), 2, "25 segundos a 10 por foto: terceira foto");
+        expectEquals (onde.remainingSeconds(), 75.0, "faltam 5 na foto e 7 fotos de 10");
+        const auto texto = onde.positionText();
+        expect (texto.contains ("3") && texto.contains ("10"), texto);
+        expect (texto.contains ("1") && texto.contains ("15"), "1 min 15 s: " + texto);
+
+        beginTest ("Foto paisagem: preenche o telao sem esticar nem cortar");
+        auto pasta = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("cafdj-telao");
+        pasta.deleteRecursively();
+        pasta.createDirectory();
+        const auto deitada = pasta.getChildFile ("paisagem.png");
+        writePhoto (deitada, 1600, 900);
+
+        Photo p1;
+        p1.file = deitada;
+        p1.width = 1600;
+        p1.height = 900;
+        p1.isImage = true;
+        auto telao = ShowMe::PhotoLoader::prepare (p1, { 0, 0, 1920, 1080 });
+        expectEquals (telao.getWidth(), 1920);
+        expectEquals (telao.getHeight(), 1080);
+        expect (parecida (telao.getPixelAt (400, 540), juce::Colours::orange), "metade da esquerda laranja");
+        expect (parecida (telao.getPixelAt (1500, 540), juce::Colours::blue), "metade da direita azul");
+        expect (parecida (telao.getPixelAt (5, 5), juce::Colours::orange), "16 por 9 em 16 por 9: sem tarja");
+
+        beginTest ("Foto em pe: inteira no telao, com o resto preto (sem cortar a cabeca de ninguem)");
+        const auto empe = pasta.getChildFile ("retrato.png");
+        writePhoto (empe, 600, 800);
+
+        Photo p2;
+        p2.file = empe;
+        p2.width = 600;
+        p2.height = 800;
+        p2.isImage = true;
+        telao = ShowMe::PhotoLoader::prepare (p2, { 0, 0, 1920, 1080 });
+        expect (parecida (telao.getPixelAt (20, 540), juce::Colours::black), "tarja preta na esquerda");
+        expect (parecida (telao.getPixelAt (1900, 540), juce::Colours::black), "tarja preta na direita");
+        expect (parecida (telao.getPixelAt (860, 540), juce::Colours::orange), "a foto no meio");
+        expect (parecida (telao.getPixelAt (1060, 540), juce::Colours::blue));
+
+        beginTest ("Foto girada na maquina: o telao desvira pela orientacao EXIF");
+        Photo p3;
+        p3.file = deitada;      // guardada deitada (1600 por 900)...
+        p3.width = 1600;
+        p3.height = 900;
+        p3.orientation = 6;     // ...mas a maquina anotou: para ver direito, gira 90 graus
+        p3.isImage = true;
+        expectEquals (p3.shownWidth(), 900, "no telao ela e uma foto em pe");
+        telao = ShowMe::PhotoLoader::prepare (p3, { 0, 0, 1000, 1000 });
+
+        // Girando 90 graus, a metade da esquerda da foto vai para cima.
+        expect (parecida (telao.getPixelAt (500, 150), juce::Colours::orange), "a esquerda virou o alto");
+        expect (parecida (telao.getPixelAt (500, 850), juce::Colours::blue), "a direita virou o pe");
+        expect (parecida (telao.getPixelAt (20, 500), juce::Colours::black), "em pe, sobra preto dos lados");
+
+        beginTest ("Arquivo que nao abre: telao preto e a exibicao segue");
+        Photo ruim;
+        ruim.file = pasta.getChildFile ("isso-nao-e-foto.png");
+        ruim.file.replaceWithText ("nada aqui");
+        ruim.isImage = true;
+        telao = ShowMe::PhotoLoader::prepare (ruim, { 0, 0, 320, 240 });
+        expect (telao.isValid(), "ainda devolve uma imagem, para a tela nao ficar sem nada");
+        expect (parecida (telao.getPixelAt (160, 120), juce::Colours::black));
+
+        beginTest ("A tela de saida: a TV do HDMI, e nao a tela onde o CAF-DJ esta aberto");
+        juce::Array<ShowMe::Screen> telas;
+        telas.add ({ "Tela 1", { 0, 0, 1366, 768 }, true });
+        telas.add ({ "Tela 2", { 1366, 0, 1920, 1080 }, false });
+        expectEquals (ShowMe::chooseScreen (telas, {}), 1, "sem escolha, vai para a TV");
+        expectEquals (ShowMe::chooseScreen (telas, "Tela 1"), 0, "o DJ pode escolher a do computador");
+        expectEquals (ShowMe::chooseScreen (telas, "Tela 7"), 1, "a tela escolhida sumiu: volta para a TV");
+        expect (ShowMe::screenText (telas, 1).contains ("1920"), ShowMe::screenText (telas, 1));
+        expect (ShowMe::screenText (telas, 0).length() > ShowMe::screenText (telas, 1).length(),
+                "a principal vem dita, para o DJ nao mandar as fotos para a propria tela sem querer");
+
+        juce::Array<ShowMe::Screen> so_uma;
+        so_uma.add ({ "Tela 1", { 0, 0, 1366, 768 }, true });
+        expectEquals (ShowMe::chooseScreen (so_uma, {}), 0, "so tem uma tela: as fotos vao nela");
+        expectEquals (ShowMe::chooseScreen ({}, {}), -1, "nenhuma tela");
+        expect (ShowMe::screenText (telas, 9).isEmpty(), "tela que nao existe nao tem linha");
+
+        beginTest ("A thread prepara as fotos com antecedencia, sem a tela esperar");
+        juce::Array<Photo> tres;
+        tres.add (p1);
+        tres.add (p2);
+        tres.add (p1);
+
+        ShowMe::PhotoLoader loader;
+        loader.start (tres, { 0, 0, 640, 360 });
+        loader.wantIndex (0);
+
+        const auto limite = juce::Time::getMillisecondCounter() + 10000;
+        while (! (loader.ready (0) && loader.ready (1)) && juce::Time::getMillisecondCounter() < limite)
+            juce::Thread::sleep (20);
+
+        expect (loader.ready (0), "a foto no ar ficou pronta");
+        expect (loader.ready (1), "e a seguinte tambem, antes de entrar");
+        expectEquals (loader.imageFor (0).getWidth(), 640, "ja do tamanho do telao");
+        expect (! loader.imageFor (7).isValid(), "foto que nao existe nao devolve imagem");
+
+        beginTest ("A tela cheia dissolve uma foto na outra");
+        ShowMe::Show relogio;
+        relogio.begin (tres, 6.0, 1.0, 0.0);
+        ShowMe::ShowView tela (relogio, loader);
+        tela.setSize (640, 360);
+
+        juce::Image desenho (juce::Image::ARGB, 640, 360, true);
+        {
+            juce::Graphics g (desenho);
+            tela.paint (g);
+        }
+        expect (parecida (desenho.getPixelAt (160, 180), juce::Colours::orange), "a primeira foto no telao");
+
+        relogio.next (3.0);         // o DJ adiantou a foto na mao, no meio do tempo da primeira
+        relogio.update (3.5);
+        expect (std::abs (relogio.fade() - 0.5) < 0.05, juce::String (relogio.fade()));
+        desenho.clear (desenho.getBounds());
+        {
+            juce::Graphics g (desenho);
+            tela.paint (g);
+        }
+
+        // No meio da dissolvida: a tarja da foto em pe ainda nao e preta, porque a paisagem
+        // laranja aparece por baixo dela.
+        const auto meio = desenho.getPixelAt (20, 180);
+        expect (! parecida (meio, juce::Colours::black, 20) && ! parecida (meio, juce::Colours::orange, 20),
+                "mistura das duas: " + meio.toDisplayString (false));
+
+        beginTest ("Tela preta de emergencia");
+        tela.setBlack (true);
+        expect (tela.isBlack());
+        desenho.clear (desenho.getBounds());
+        {
+            juce::Graphics g (desenho);
+            tela.paint (g);
+        }
+        expect (parecida (desenho.getPixelAt (320, 180), juce::Colours::black), "o telao apagou");
+        tela.setBlack (false);
+
+        loader.stop();
+        pasta.deleteRecursively();
+    }
+};
+
+static ShowMeScreenTests showMeScreenTests;
 
 /** Investigacao: desenha a tela principal num arquivo PNG (CAFDJ_DESENHO=caminho.png), para conferir
     as cores, os tamanhos e o contraste do visual novo sem precisar do Windows. */
