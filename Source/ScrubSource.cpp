@@ -80,6 +80,8 @@ void ScrubSource::startSpin (double speed, double resumeSpeed, double accel)
     spinEnd.store (resumeSpeed);
     spinAccel.store (juce::jmax (0.1, accel));
     spinDone.store (false);
+    handoffFrame.store (-1.0);
+    handed.store (false);
     spinning.store (true);
 }
 
@@ -102,6 +104,7 @@ double ScrubSource::finish (bool atTarget)
     active.store (false);
     spinning.store (false);
     spinDone.store (false);
+    handoffFrame.store (-1.0);
     return (atTarget ? target.load() : position.load()) / fileRate;
 }
 
@@ -143,9 +146,23 @@ void ScrubSource::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
         const int len = window.getNumSamples();
         const int channels = juce::jmin (2, info.buffer->getNumChannels());
         const double last = (double) juce::jmax ((juce::int64) 0, lengthFrames - 1);
+        const double handoff = handoffFrame.load();
 
         for (int i = 0; i < n; ++i)
         {
+            // Chegou no ponto onde a faixa espera (ja tocando na velocidade normal): dali em diante o som
+            // vem dela, no mesmo bloco, sem silencio no meio.
+            if (handoff >= 0.0 && velocity >= end && p >= handoff)
+            {
+                position.store (p);
+                target.store (p);
+                spinning.store (false);
+                active.store (false);
+                handed.store (true);
+                source.getNextAudioBlock (juce::AudioSourceChannelInfo (info.buffer, info.startSample + i, n - i));
+                return;
+            }
+
             const double idx = p - (double) windowStart;
 
             if (idx >= 0.0 && idx < len - 1)

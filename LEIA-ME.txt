@@ -656,8 +656,18 @@ Versão de teste 0.73-teste13:
   a música volta sem aquele "vinil ligando". Nova opção no Config, seção
   Controladora: "Backspin ao soltar o jog girando para trás". Desmarcada, a
   música segue na hora ao soltar o jog.
-- Hercules RMX 2: o jog sente a mão (como no Mixxx). Com a mão em cima, scratch;
-  sem a mão, o jog empurra a música de leve para acertar a batida.
+- Hercules RMX 2 e Numark Mixtrack Pro: o jog sente a mão (como no Mixxx). Com
+  a mão em cima, scratch; sem a mão, o jog empurra a música de leve para
+  acertar a batida. Ao tirar a mão, a música segue (como na FLX4 e na DDJ-400).
+- Volta do scratch sem buraco de silêncio (todas as controladoras): ao soltar
+  o jog, o disco ainda tocava do ponto novo enquanto o disco rígido lia o
+  trecho, e às vezes ficava um silêncio curto. Agora a faixa é posta um pouco
+  adiante antes, e assume o som na amostra certa.
+- Samples: os sons que o DJ carrega ficam em Músicas\Samples\User; os que vêm
+  com o CAF-DJ, em Músicas\Samples\CAF-DJ. Um banco novo do programa, no
+  futuro, nunca cai em cima dos sons do DJ. Os sons soltos das versões
+  anteriores mudam de pasta sozinhos (lugar, Loop, Sync e Corte continuam).
+  Cada som do programa só é copiado uma vez: o que o DJ tirou não volta.
 - Nova opção: "Hot cue da controladora toca na hora, mesmo com o deck parado".
 - Nova opção: "Eco no backspin e na freada": Normal, Leve ou Sem eco (puros).
 - Sampler:

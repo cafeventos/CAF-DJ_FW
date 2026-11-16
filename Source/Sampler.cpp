@@ -281,24 +281,38 @@ juce::File Sampler::folder() const
 
 int Sampler::installBundled (const juce::File& bundled, const juce::File& target)
 {
+    const juce::String audio = "*.wav;*.mp3;*.flac;*.ogg;*.aif;*.aiff;*.m4a;*.aac;*.mp4;*.wma";
+    const auto user = target.getChildFile ("User"), kit = target.getChildFile ("CAF-DJ");
+
+    if (! target.createDirectory() || ! user.createDirectory() || ! kit.createDirectory())
+        return 0;
+
+    // Versoes antigas guardavam tudo solto em Samples: os sons do programa vao para CAF-DJ, os do DJ
+    // para User. So mudam de pasta: o nome (e com ele o lugar escolhido, Loop, Sync e Corte) fica igual.
+    for (auto& f : target.findChildFiles (juce::File::findFiles | juce::File::ignoreHiddenFiles, false, audio))
+    {
+        const bool ours = bundled.getChildFile (f.getFileName()).existsAsFile();
+        const auto dest = (ours ? kit : user).getChildFile (f.getFileName());
+
+        if (! dest.exists())
+            f.moveFileTo (dest);
+    }
+
     if (! bundled.isDirectory())
         return 0;
 
-    const juce::String audio = "*.wav;*.mp3;*.flac;*.ogg;*.aif;*.aiff;*.m4a;*.aac;*.mp4;*.wma";
-
-    // O DJ ja tem sons seus: nao mexe em nada.
-    if (target.isDirectory()
-        && ! target.findChildFiles (juce::File::findFiles | juce::File::ignoreHiddenFiles, false, audio).isEmpty())
-        return 0;
-
-    if (! target.createDirectory())
-        return 0;
-
+    auto installed = nameSet (Settings::samplerBundledInstalled());
     int copied = 0;
 
     for (auto& f : bundled.findChildFiles (juce::File::findFiles | juce::File::ignoreHiddenFiles, false, audio))
     {
-        const auto dest = target.getChildFile (f.getFileName());
+        const auto key = f.getFileName().toLowerCase();
+
+        if (installed.count (key) > 0)
+            continue;       // ja veio uma vez: se nao esta mais la, o DJ tirou
+
+        installed.insert (key);
+        const auto dest = kit.getChildFile (f.getFileName());
 
         if (! dest.exists() && f.copyFileTo (dest))
         {
@@ -313,16 +327,26 @@ int Sampler::installBundled (const juce::File& bundled, const juce::File& target
         }
     }
 
+    Settings::setSamplerBundledInstalled (joinNames (installed));
     return copied;
 }
 
 //==============================================================================
 juce::Array<juce::File> Sampler::folderFiles() const
 {
-    auto files = folder().findChildFiles (juce::File::findFiles | juce::File::ignoreHiddenFiles, false,
-                                          "*.wav;*.mp3;*.flac;*.ogg;*.aif;*.aiff;*.m4a;*.aac;*.mp4;*.wma");
-    std::sort (files.begin(), files.end(), [] (const juce::File& x, const juce::File& y)
-               { return x.getFileName().compareNatural (y.getFileName()) < 0; });
+    // Primeiro os sons do DJ (User), depois os do programa (CAF-DJ): nos lugares automaticos, os do DJ
+    // vem antes (um banco novo do programa nao empurra os sons dele para outra pagina). Sons soltos em
+    // Samples (se nao deu para mudar de pasta) entram junto com os do DJ.
+    const juce::String audio = "*.wav;*.mp3;*.flac;*.ogg;*.aif;*.aiff;*.m4a;*.aac;*.mp4;*.wma";
+    auto byName = [] (const juce::File& x, const juce::File& y) { return x.getFileName().compareNatural (y.getFileName()) < 0; };
+
+    auto files = userFolder().findChildFiles (juce::File::findFiles | juce::File::ignoreHiddenFiles, false, audio);
+    files.addArray (folder().findChildFiles (juce::File::findFiles | juce::File::ignoreHiddenFiles, false, audio));
+    std::sort (files.begin(), files.end(), byName);
+
+    auto kit = kitFolder().findChildFiles (juce::File::findFiles | juce::File::ignoreHiddenFiles, false, audio);
+    std::sort (kit.begin(), kit.end(), byName);
+    files.addArray (kit);
     return files;
 }
 

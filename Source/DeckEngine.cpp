@@ -39,7 +39,7 @@ bool DeckEngine::load (const juce::File& file)
     transport.stop();
     transport.setSource (nullptr);
     readAhead.reset();
-    scratchHold = scratchTouchDown = scratchResume = spinning = false;
+    scratchHold = scratchTouchDown = scratchResume = spinning = motorOnly = handoffArmed = false;
     scratchPulses.clear();
     tempoStage.setSemitones (0);        // faixa nova no tom original (a trava de tom continua como estava)
     tempoStage.flush();
@@ -187,7 +187,7 @@ void DeckEngine::stop()
     // exatamente no ponto que se ouviu (antes, parado, a posicao descontava esse atraso de novo:
     // cada passo do jog andava para tras e o Cue marcava antes do ponto escolhido).
     // Parar no meio de um scratch: o disco nao "solta" depois.
-    scratchHold = scratchTouchDown = scratchResume = spinning = false;
+    scratchHold = scratchTouchDown = scratchResume = spinning = motorOnly = handoffArmed = false;
     scratchPulses.clear();
 
     const bool wasPlaying = transport.isPlaying();
@@ -246,6 +246,7 @@ void DeckEngine::endScrub (bool atTarget)
     if (spinning)
     {
         spinning = false;
+        motorOnly = handoffArmed = false;
         scratchResume = false;
     }
 }
@@ -275,10 +276,19 @@ void DeckEngine::startBackspinSpin (double speed)
     // perde velocidade (6 velocidades por segundo: de 3 vezes para tras, meio segundo) e o motor o traz
     // de novo para a frente bem rapido. (Na teste12 eram 3 por segundo, e a volta ate a velocidade normal
     // tambem devagar: os voluntarios acharam longo, com um "vinil ligando" antes da musica.)
+    startMotor (juce::jmax (-ScrubSource::maxSpeed, speed), 6.0, true);
+}
+
+void DeckEngine::startMotor (double speed, double accel, bool backspinGesture)
+{
+    // O disco solto e o "motor" que o leva a velocidade normal; quando chega, a faixa assume o som
+    // (pre-posicionada um pouco adiante, para o disco ja ter lido o trecho: sem silencio na volta).
     spinning = true;
+    motorOnly = ! backspinGesture;
+    handoffArmed = false;
     scratchHold = false;
     scratchPulses.clear();
-    scrubber.startSpin (juce::jmax (-ScrubSource::maxSpeed, speed), tempoRatio, 6.0);
+    scrubber.startSpin (speed, tempoRatio, accel);
 }
 
 void DeckEngine::scratchTouch (bool down)
@@ -296,6 +306,7 @@ void DeckEngine::scratchTouch (bool down)
         if (spinning)
         {
             spinning = false;
+            motorOnly = handoffArmed = false;
             scrubber.catchSpin();
             scratchHold = true;
             lastScratchMs = juce::Time::getMillisecondCounterHiRes();
@@ -331,6 +342,7 @@ void DeckEngine::scratchMove (double deltaSeconds)
 
         // Sem sensor de toque (Numark, RMX): mexer no jog e a mao pegando o disco de novo.
         spinning = false;
+        motorOnly = handoffArmed = false;
         scrubber.catchSpin();
         scratchHold = true;
     }
@@ -392,12 +404,20 @@ void DeckEngine::releaseScratch()
         }
     }
 
+    if (scratchResume && scrubbing)
+    {
+        // Soltou o disco: a musica segue do ponto onde a mao deixou. O motor leva da velocidade da mao
+        // ate a normal num instante (12 ms) e a faixa assume em seguida, sem o buraco de silencio que
+        // havia enquanto o disco lia o trecho novo.
+        startMotor (juce::jlimit (0.0, ScrubSource::maxSpeed, recentScratchSpeed (80.0)), 20.0, false);   // para tras: segue na hora
+        return;
+    }
+
     scratchHold = false;
     scratchPulses.clear();
 
     if (scratchResume)
     {
-        // Soltou o disco: a musica segue do ponto onde a mao deixou.
         scratchResume = false;
         endScrub (false);
         play();
@@ -412,9 +432,40 @@ void DeckEngine::updateScrub()
     {
         scrubber.keepWindow();
 
+        // A faixa ja assumiu o som (no meio de um bloco, na amostra certa): acabou o giro.
+        if (scrubber.handedOff())
+        {
+            spinning = motorOnly = handoffArmed = false;
+            scratchResume = false;
+            scrubbing = false;
+            return;
+        }
+
         if (scrubber.spinFinished())
         {
-            spinning = false;
+            const double now = juce::Time::getMillisecondCounterHiRes();
+
+            if (! handoffArmed)
+            {
+                // A faixa espera 0,3 s adiante: o disco tem esse tempo para ler o trecho.
+                const double at = scrubber.positionSeconds() + 0.3;
+
+                if (at < getLength() - 0.5)
+                {
+                    transport.setPosition (at);
+                    tempoStage.flush();
+                    transport.start();
+                    scrubber.handOffAt (at);
+                    handoffArmed = true;
+                    handoffArmedMs = now;
+                    return;
+                }
+            }
+            else if (now - handoffArmedMs < 1500.0)
+                return;
+
+            // Perto do fim da faixa (ou a passagem nao veio): do jeito antigo.
+            spinning = motorOnly = handoffArmed = false;
             scratchResume = false;
             endScrub (false);
             play();
@@ -583,6 +634,7 @@ void DeckEngine::setPosition (double seconds)
     // Pulo (hot cue, por exemplo) no meio de um backspin solto: o motor esta ligado, a musica segue de la.
     const bool resumeAfterSpin = spinning;
     spinning = false;
+    motorOnly = handoffArmed = false;
 
     if (scrubbing)
     {

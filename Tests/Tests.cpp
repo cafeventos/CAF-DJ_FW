@@ -336,7 +336,7 @@ public:
             rec.calls.clear();
         }
 
-        beginTest ("Hercules RMX 2: jog sensivel ao toque (mao em cima = scratch; sem a mao = empurra)");
+        beginTest ("RMX 2 e Numark: jog sensivel ao toque (mao em cima = scratch; sem a mao = empurra)");
         {
             const bool before = Settings::vinylMode();
             Settings::setVinylMode (true);
@@ -354,6 +354,16 @@ public:
             touchHub.simulateMessage (rmx, note (0x90, 0x40));          // jog B
             expect (rec.calls == juce::StringArray ({ "scratch 0 1", "toque 0 sim", "scratch 0 -1", "toque 0 nao", "jog 0 1", "toque 1 sim" }),
                     "RMX 2 fez: " + rec.text());
+
+            // Numark Mixtrack Pro: o mesmo (toque nas notas 0x4E e 0x4D, como no Mixxx).
+            rec.calls.clear();
+            touchHub.simulateMessage (numark, note (0x90, 0x4e));
+            touchHub.simulateMessage (numark, note (0xB0, 0x19, 127));
+            touchHub.simulateMessage (numark, note (0x90, 0x4e, 0));
+            touchHub.simulateMessage (numark, note (0xB0, 0x19, 1));
+            touchHub.simulateMessage (numark, note (0x90, 0x4d));
+            expect (rec.calls == juce::StringArray ({ "toque 0 sim", "scratch 0 -1", "toque 0 nao", "jog 0 1", "toque 1 sim" }),
+                    "Numark fez: " + rec.text());
             Settings::setVinylMode (before);
             rec.calls.clear();
         }
@@ -811,7 +821,31 @@ public:
                 expect (moved - before > 0.4, "o scratch levou a musica para frente: " + juce::String (moved - before, 3));
 
                 engine.scratchTouch (false);                 // soltou
-                expect (! engine.isScrubbing() && engine.isPlaying(), "soltou: a musica segue tocando");
+                expect (engine.isPlaying() && ! engine.isSpinningBack(), "soltou: a musica segue (sem backspin)");
+
+                // A volta e sem buraco de silencio: o "motor" leva a velocidade normal e a faixa assume
+                // o som na amostra certa (antes, ao pular, o disco ainda nao tinha lido o trecho).
+                {
+                    juce::AudioBuffer<float> buf (2, 512);
+                    int quietBlocks = 0;
+
+                    for (int blk = 0; blk < 70; ++blk)
+                    {
+                        buf.clear();
+                        juce::AudioSourceChannelInfo info (&buf, 0, 512);
+                        engine.output().getNextAudioBlock (info);
+                        engine.updateScrub();
+
+                        if (blk > 1 && buf.getRMSLevel (0, 0, 512) < 0.01f)
+                            ++quietBlocks;
+
+                        juce::Thread::sleep (11);
+                    }
+
+                    expect (quietBlocks == 0, "blocos em silencio na volta: " + juce::String (quietBlocks));
+                }
+
+                expect (! engine.isScrubbing() && engine.isPlaying(), "soltou: a faixa assumiu e segue tocando");
                 pull (engine, 0.5);
                 expect (engine.getPosition() > moved + 0.3, "seguiu de onde a mao deixou");
 
@@ -824,6 +858,7 @@ public:
                 expect (engine.isScrubbing(), "ainda dentro do meio segundo (" + juce::String (juce::Time::getMillisecondCounterHiRes() - t0, 0) + " ms)");
                 juce::Thread::sleep (600);
                 engine.updateScrub();
+                pull (engine, 0.6);
                 expect (! engine.isScrubbing() && engine.isPlaying(), "jog parado: a musica seguiu");
 
                 // Parar no meio do scratch: nao volta a tocar sozinho.
@@ -872,7 +907,9 @@ public:
                 engine.scratchTouch (true);
                 expect (! engine.isSpinningBack() && engine.isScrubbing(), "pegou o disco: parou de girar sozinho");
                 engine.scratchTouch (false);                 // soltou parado: a musica segue na hora
-                expect (! engine.isSpinningBack() && ! engine.isScrubbing() && engine.isPlaying(), "soltou parado: segue tocando");
+                expect (! engine.isSpinningBack() && engine.isPlaying(), "soltou parado: sem backspin");
+                pull (engine, 0.6);
+                expect (! engine.isScrubbing() && engine.isPlaying(), "soltou parado: segue tocando");
 
                 // Mao parada em cima do jog: o tremor (um dente para la e para ca) nao toca a musica.
                 engine.scratchTouch (true);
@@ -902,7 +939,9 @@ public:
                 }
 
                 engine.scratchTouch (false);
-                expect (! engine.isSpinningBack() && ! engine.isScrubbing() && engine.isPlaying(), "sem backspin: a musica segue na hora");
+                expect (! engine.isSpinningBack() && engine.isPlaying(), "sem backspin: a musica segue na hora");
+                pull (engine, 0.6);
+                expect (! engine.isScrubbing() && engine.isPlaying(), "sem backspin: a faixa assumiu");
                 Settings::setJogBackspin (true);
                 deck.togglePlay();
             }
@@ -5368,7 +5407,7 @@ struct BundledSamplesTests : public juce::UnitTest
 
     void runTest() override
     {
-        beginTest ("Pasta vazia recebe os sons; pasta com sons do DJ fica como esta");
+        beginTest ("Sons do programa em Samples\\CAF-DJ, sons do DJ em Samples\\User (um nunca cai em cima do outro)");
         auto root = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("cafdj-samples-teste");
         root.deleteRecursively();
         auto bundled = root.getChildFile ("Samples CAF-DJ");
@@ -5377,23 +5416,41 @@ struct BundledSamplesTests : public juce::UnitTest
         bundled.getChildFile ("02 Laser.wav").replaceWithText ("b");
         bundled.getChildFile ("03 Loop Baixo 125 BPM.wav").replaceWithText ("c");
         bundled.getChildFile ("leia.txt").replaceWithText ("nao e som");
+        Settings::setSamplerBundledInstalled ({});
 
+        // Como numa versao antiga: tudo solto em Samples (um som do programa e um do DJ).
         auto target = root.getChildFile ("Musicas").getChildFile ("Samples");
-        expectEquals (Sampler::installBundled (bundled, target), 3, "primeira vez: copia os tres sons");
-        expect (Sampler::loopOf (target.getChildFile ("03 Loop Baixo 125 BPM.wav")) && Sampler::syncOf (target.getChildFile ("03 Loop Baixo 125 BPM.wav")),
-                "o loop de demonstracao vem com Loop e Sync");
-        expect (! Sampler::loopOf (target.getChildFile ("02 Laser.wav")), "o laser toca uma vez");
-        Sampler::setLoop (target.getChildFile ("03 Loop Baixo 125 BPM.wav"), false);
-        Sampler::setSync (target.getChildFile ("03 Loop Baixo 125 BPM.wav"), false);
-        expect (target.getChildFile ("01 Sirene.wav").existsAsFile() && ! target.getChildFile ("leia.txt").exists());
+        target.createDirectory();
+        target.getChildFile ("01 Sirene.wav").replaceWithText ("a");
+        target.getChildFile ("Meu grito.wav").replaceWithText ("do DJ");
 
-        target.getChildFile ("01 Sirene.wav").replaceWithText ("o DJ trocou");
-        target.getChildFile ("02 Laser.wav").deleteFile();
-        expectEquals (Sampler::installBundled (bundled, target), 0, "o DJ ja tem sons: nada e copiado");
-        expectEquals (target.getChildFile ("01 Sirene.wav").loadFileAsString(), juce::String ("o DJ trocou"));
-        expect (! target.getChildFile ("02 Laser.wav").exists(), "o que o DJ apagou nao volta");
+        expectEquals (Sampler::installBundled (bundled, target), 2, "copia so os dois que faltavam");
+        const auto kit = target.getChildFile ("CAF-DJ"), user = target.getChildFile ("User");
+        expect (user.getChildFile ("Meu grito.wav").existsAsFile() && ! target.getChildFile ("Meu grito.wav").exists(),
+                "o som do DJ foi para User");
+        expect (kit.getChildFile ("01 Sirene.wav").existsAsFile() && kit.getChildFile ("02 Laser.wav").existsAsFile(),
+                "os do programa estao em CAF-DJ");
+        expect (! kit.getChildFile ("leia.txt").exists());
+        expect (Sampler::loopOf (kit.getChildFile ("03 Loop Baixo 125 BPM.wav")) && Sampler::syncOf (kit.getChildFile ("03 Loop Baixo 125 BPM.wav")),
+                "o loop de demonstracao vem com Loop e Sync");
+        expect (! Sampler::loopOf (kit.getChildFile ("02 Laser.wav")), "o laser toca uma vez");
+        Sampler::setLoop (kit.getChildFile ("03 Loop Baixo 125 BPM.wav"), false);
+        Sampler::setSync (kit.getChildFile ("03 Loop Baixo 125 BPM.wav"), false);
+
+        // O DJ tirou um som do programa e mudou outro: abrir de novo nao traz de volta nem troca.
+        kit.getChildFile ("02 Laser.wav").deleteFile();
+        kit.getChildFile ("01 Sirene.wav").replaceWithText ("o DJ trocou");
+        expectEquals (Sampler::installBundled (bundled, target), 0, "nada novo");
+        expect (! kit.getChildFile ("02 Laser.wav").exists(), "o que o DJ tirou nao volta");
+        expectEquals (kit.getChildFile ("01 Sirene.wav").loadFileAsString(), juce::String ("o DJ trocou"));
+
+        // Um banco novo numa versao futura: so ele chega, em CAF-DJ.
+        bundled.getChildFile ("04 Buzina nova.wav").replaceWithText ("d");
+        expectEquals (Sampler::installBundled (bundled, target), 1, "o som novo do programa chega");
+        expect (kit.getChildFile ("04 Buzina nova.wav").existsAsFile() && user.getChildFile ("Meu grito.wav").existsAsFile());
 
         expectEquals (Sampler::installBundled (root.getChildFile ("nao existe"), root.getChildFile ("outra")), 0);
+        Settings::setSamplerBundledInstalled ({});
 
         // Os sons de verdade do repositorio: 12, todos abrem como WAV de 44,1 kHz; os loops tem 125 BPM exatos.
         auto real = juce::File (__FILE__).getParentDirectory().getParentDirectory().getChildFile ("samples").getChildFile ("Samples CAF-DJ");

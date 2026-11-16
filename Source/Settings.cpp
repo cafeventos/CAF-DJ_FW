@@ -242,6 +242,8 @@ juce::String samplerLoops()                 { return file()->getValue ("samplerL
 void setSamplerLoops (const juce::String& v){ file()->setValue ("samplerLoops", v); file()->saveIfNeeded(); }
 juce::String samplerSyncs()                 { return file()->getValue ("samplerSyncs"); }
 void setSamplerSyncs (const juce::String& v){ file()->setValue ("samplerSyncs", v); file()->saveIfNeeded(); }
+juce::String samplerBundledInstalled()      { return file()->getValue ("samplerBundledInstalled"); }
+void setSamplerBundledInstalled (const juce::String& v) { file()->setValue ("samplerBundledInstalled", v); file()->saveIfNeeded(); }
 int samplerMode()                           { return juce::jlimit (0, 3, file()->getIntValue ("samplerMode", 0)); }
 int samplerGroupMode (int g)                { return juce::jlimit (0, 3, file()->getIntValue ("samplerGroupMode" + juce::String (g), samplerMode())); }
 void setSamplerGroupMode (int g, int m)     { file()->setValue ("samplerGroupMode" + juce::String (g), m); file()->saveIfNeeded(); }

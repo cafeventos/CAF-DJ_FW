@@ -38,6 +38,11 @@ namespace cafdj
         bool isSpinning() const                 { return spinning.load(); }
         /** O giro voltou a velocidade normal para a frente: o deck ja pode tocar dali. */
         bool spinFinished() const               { return spinDone.load(); }
+        /** Passagem para a faixa sem buraco: quando o giro (ja na velocidade normal) chega em 'seconds',
+            o som passa a vir da faixa, que foi posta ali antes (com tempo para o disco ler o trecho). */
+        void handOffAt (double seconds)         { handoffFrame.store (seconds * fileRate); }
+        /** A passagem aconteceu: o som ja vem da faixa (este giro terminou). */
+        bool handedOff() const                  { return handed.load(); }
         /** Mantem o trecho da faixa na memoria em volta da agulha (chamado pela janela durante o giro). */
         void keepWindow()                       { ensureWindow (position.load()); }
 
@@ -72,6 +77,8 @@ namespace cafdj
         std::atomic<bool> spinning { false }, spinDone { false };
         std::atomic<double> spinStart { 0.0 }, spinEnd { 0.0 }, spinAccel { 0.0 };   // em segundos da faixa por segundo
         bool spinStarted = false;               // so a thread de audio
+        std::atomic<double> handoffFrame { -1.0 };
+        std::atomic<bool> handed { false };
         double lastPulseMs = 0.0;
     };
 }

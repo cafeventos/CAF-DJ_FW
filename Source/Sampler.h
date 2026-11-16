@@ -39,8 +39,14 @@ namespace cafdj
         void releaseFiles();
         juce::File folder() const;
 
-        /** Primeira vez (pasta Samples vazia ou sem existir): copia os sons que vem com o CAF-DJ
-            (pasta "Samples CAF-DJ" ao lado do programa). Nunca apaga nem troca sons do DJ.
+        /** Pastas dentro de Samples: "User" (os sons que o DJ carrega) e "CAF-DJ" (os que vem com o programa).
+            Assim, um banco novo de sons distribuido no futuro nunca cai em cima dos sons do DJ. */
+        juce::File userFolder() const       { return folder().getChildFile ("User"); }
+        juce::File kitFolder() const        { return folder().getChildFile ("CAF-DJ"); }
+
+        /** Ao abrir: os sons que vem com o CAF-DJ (pasta "Samples CAF-DJ" ao lado do programa) vao para
+            Samples\CAF-DJ; cada um so e copiado uma vez (o que o DJ apagou nao volta) e nunca por cima de
+            nada. Sons soltos em Samples (versoes antigas) vao para User (ou CAF-DJ, se forem do programa).
             Devolve quantos copiou. */
         static int installBundled (const juce::File& bundled, const juce::File& target);
 

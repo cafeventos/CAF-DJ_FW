@@ -479,8 +479,9 @@ void ConfigPanel::SamplerPage::loadFiles()
         if (chosen.isEmpty())
             return;
 
+        // Os sons do DJ ficam em Samples\User (os do programa, em Samples\CAF-DJ).
         auto* s = Sampler::current();
-        const auto folder = s->folder();
+        const auto folder = s->userFolder();
         folder.createDirectory();
 
         juce::MouseCursor::showWaitCursor();

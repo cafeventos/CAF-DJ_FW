@@ -50,7 +50,7 @@ namespace cafdj
         void scratchMove (double deltaSeconds);
         bool isScratchHolding() const               { return scratchHold; }
         /** Soltou o jog girando para tras: o disco ainda esta voltando sozinho (backspin). */
-        bool isSpinningBack() const                 { return spinning; }
+        bool isSpinningBack() const                 { return spinning && ! motorOnly; }
 
         /** Vinyl mode com a faixa parada: cada pulso do jog leva a agulha 'deltaSeconds', e o som
             "arrasta" ate la (para a frente ou para tras), como num CDJ. Para sozinho no ponto. */
@@ -217,7 +217,11 @@ namespace cafdj
         bool scratchHold = false, scratchTouchDown = false, scratchResume = false;
         double lastScratchMs = 0.0;
         double tremor = 0.0, lastTremorMs = 0.0;              // mao parada em cima do jog: tremor nao e movimento
-        bool spinning = false, hasTouchSensor = false;     // backspin: o disco solto girando para tras
+        bool spinning = false, hasTouchSensor = false;
+        bool motorOnly = false;                 // o "giro" e so o motor levando de volta a velocidade normal (soltou sem backspin)
+        bool handoffArmed = false;              // a faixa ja foi posta mais adiante, esperando o giro chegar
+        double handoffArmedMs = 0.0;
+        void startMotor (double speed, double accel, bool backspinGesture);     // backspin: o disco solto girando para tras
         std::deque<std::pair<double, double>> scratchPulses;    // (hora em ms, segundos da faixa) dos ultimos pulsos
         /** Velocidade da mao nos ultimos instantes, em segundos da faixa por segundo (negativo = para tras). */
         double recentScratchSpeed (double windowMs) const;
