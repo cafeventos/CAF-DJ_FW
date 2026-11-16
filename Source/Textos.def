@@ -901,6 +901,7 @@ TXT (Diagnostico, DiagGridByYou, "ajustado por você", "de onde veio o grid: tap
 TXT (Diagnostico, DiagBeatsApart, " Batidas do Deck B a @1 milissegundos das do A@2.", "@1 = número (negativo: o B está atrás), @2 = trava do Sync ou nada")
 TXT (Diagnostico, DiagLockedA, ", Deck A travado no B pelo Sync", "")
 TXT (Diagnostico, DiagLockedB, ", Deck B travado no A pelo Sync", "")
+TXT (Diagnostico, DiagNoLock, ", nenhum deck travado pelo Sync", "diagnóstico do Shift+F2")
 TXT (Diagnostico, DiagCardChoice,     " Escolha da placa: @1.", "@1 = como a placa foi escolhida")
 TXT (Diagnostico, DiagKnobs,          " Knob master da controladora em @1%, knob do fone em @2%.", "")
 TXT (Diagnostico, DiagUserMappings,   " Atenção: @1 controles da controladora estão com mapeamento seu, na seção Mappers do Config.", "@1 = quantos")

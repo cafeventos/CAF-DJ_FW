@@ -637,7 +637,8 @@ Versão de teste 0.73-teste14:
 - Diagnóstico (Shift+F2) fala do grid e do Sync: o BPM de cada deck com duas
   casas, se veio da análise ou de ajuste seu, a porcentagem do tempo, a
   distância entre as batidas dos dois decks em milissegundos e se a trava do
-  Sync está ligada.
+  Sync está ligada. A trava aparece mesmo com um dos decks parado, para o
+  diagnóstico dizer se houve Sync e não só se as batidas batem.
 - Ajuda da Numark e da RMX 2: como andar na Biblioteca sem a tecla Shift (o
   botão de pasta ou arquivo, ao lado do BROWSE, troca entre pastas e faixas).
 

@@ -2580,6 +2580,9 @@ DiagBeatsApart = " Battute del Deck B a @1 millisecondi da quelle dell'A@2."
 DiagLockedA = ", Deck A agganciato al B dal Sync"
 ; original: , Deck B travado no A pelo Sync
 DiagLockedB = ", Deck B agganciato all'A dal Sync"
+; diagnóstico do Shift+F2
+; original: , nenhum deck travado pelo Sync
+DiagNoLock = ", nessun deck agganciato dal Sync"
 ; @1 = como a placa foi escolhida
 ; original:  Escolha da placa: @1.
 DiagCardChoice = " Scelta della scheda: @1."

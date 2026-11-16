@@ -525,10 +525,15 @@ juce::String MainComponent::audioDiagnosis (bool reset)
         s << peakCause (d);
     }
 
-    // Os dois tocando: a que distancia estao as batidas (o Sync acertou? a trava esta segurando?).
+    // A que distancia estao as batidas (o Sync acertou?) e se a trava esta segurando. A trava aparece
+    // mesmo com um deck parado: assim o diagnostico diz se houve Sync, e nao so se as batidas batem.
+    const auto lock = deckA.isSyncLocked() ? tr (Txt::DiagLockedA)
+                    : (deckB.isSyncLocked() ? tr (Txt::DiagLockedB) : tr (Txt::DiagNoLock));
+
     if (engineA.isPlaying() && engineB.isPlaying() && engineA.getBeats().known() && engineB.getBeats().known())
-        s << tr (Txt::DiagBeatsApart, juce::String (deckB.beatPhaseOffset (engineA) * 1000.0, 1),
-                 deckA.isSyncLocked() ? tr (Txt::DiagLockedA) : (deckB.isSyncLocked() ? tr (Txt::DiagLockedB) : juce::String()));
+        s << tr (Txt::DiagBeatsApart, juce::String (deckB.beatPhaseOffset (engineA) * 1000.0, 1), lock);
+    else if (engineA.isLoaded() && engineB.isLoaded())
+        s << " " << lock.trimCharactersAtStart (", ") << ".";
 
     s << tr (Txt::DiagCardChoice, AudioMemory::lastDecision());
 
