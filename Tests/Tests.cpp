@@ -2973,6 +2973,22 @@ public:
             const double followBpm = b.getBeats().bpm * (1.0 + deckB.tempoPercent() / 100.0);
             expect (std::abs (followBpm - 128.0 * 1.02) < 0.05, "acompanhou: " + juce::String (followBpm, 2));
 
+            beginTest ("Trava do Sync: depois de um Cue (a agulha pula), as batidas encaixam de novo no ar");
+            expect (deckB.isSyncLocked(), "travado antes do pulo");
+            b.setPosition (b.getPosition() + 0.137);     // como um Cue caindo fora da batida do outro deck
+            pullLocked (3.0);
+            const double afterJump = deckB.beatPhaseOffset (a);
+            expect (std::abs (afterJump) < 0.012, "depois do Cue, batidas a " + juce::String (afterJump * 1000.0, 1) + " ms");
+            expect (deckB.isSyncLocked(), "a trava continua");
+
+            beginTest ("Trava do Sync: Cue e Play encaixam as batidas (o Sync nao vale uma vez so)");
+            deckB.togglePlay();                          // parou
+            b.setPosition (b.getPosition() + 0.21);      // o DJ pos a agulha no ponto dele
+            deckB.togglePlay();                          // Play: encaixa com o deck que toca
+            pullLocked (2.5);
+            const double afterCuePlay = deckB.beatPhaseOffset (a);
+            expect (std::abs (afterCuePlay) < 0.012, "depois do Cue e Play, batidas a " + juce::String (afterCuePlay * 1000.0, 1) + " ms");
+
             beginTest ("Trava do Sync: a mao no jog solta a trava (o DJ assume)");
             b.nudge (0.5);
             pullLocked (0.3);

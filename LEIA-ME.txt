@@ -639,6 +639,11 @@ Versão de teste 0.73-teste14:
   distância entre as batidas dos dois decks em milissegundos e se a trava do
   Sync está ligada. A trava aparece mesmo com um dos decks parado, para o
   diagnóstico dizer se houve Sync e não só se as batidas batem.
+- Sync: o encaixe das batidas não vale mais uma vez só. Com a trava ligada, um
+  Cue, um hot cue, um loop ou um Play põem as batidas no lugar de novo, mesmo
+  com a faixa no ar. Antes, o Sync acertava o andamento e o encaixe uma vez, e
+  o primeiro Cue depois disso já deixava os bumbos desencontrados (o andamento
+  continuava certo, mas soava fora).
 - Diagnóstico mostra também os últimos comandos que chegaram da controladora
   ("14:22:10 Sync A", "14:22:12 Fader de tempo A 50%"), como já fazia com as
   teclas. Faders e knobs entram no máximo uma vez por segundo.

@@ -206,6 +206,7 @@ namespace cafdj
         // juntas com correcoes que ninguem ouve. Solta quando o DJ mexe no tempo, no jog ou troca a faixa.
         const DeckEngine* lockWith = nullptr;
         double lockScale = 1.0, lockMyPct = 0.0, lockTheirRatio = 1.0, lastLockCheckMs = 0.0;
+        double lockJumpPos = -1.0;          // onde a agulha estava na ultima conferida (para ver um pulo do DJ)
         juce::File lockMyFile, lockTheirFile;
         juce::uint32 lockMyHand = 0;
         void startSyncLock (const DeckEngine& other, double scale);

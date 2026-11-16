@@ -1250,15 +1250,22 @@ void DeckPanel::togglePlay()
         // como o DJ faria empurrando o prato; so pula se estiver longe demais.
         engine.play();     // o som ja diz que tocou
 
-        if (syncArmedWith != nullptr && syncArmedWith->isPlaying() && engine.getBeats().known())
+        // Com o Sync (armado com o deck parado, ou a trava ligada), as batidas encaixam de novo aqui:
+        // o Cue leva a agulha para o ponto do DJ, que raramente cai na batida do outro deck. Antes, o
+        // encaixe era feito uma vez so e um Cue depois disso ja deixava os bumbos desencontrados.
+        const DeckEngine* with = syncArmedWith != nullptr ? syncArmedWith : lockWith;
+        const double scale = syncArmedWith != nullptr ? syncArmedScale : lockScale;
+
+        if (with != nullptr && with->isPlaying() && engine.getBeats().known() && with->getBeats().known())
         {
-            const double offset = beatPhaseOffset (*syncArmedWith, syncArmedScale);
+            const double offset = beatPhaseOffset (*with, scale);
 
             if (! engine.startCatchUp (offset))
-                alignBeatsWith (*syncArmedWith, syncArmedScale);
+                alignBeatsWith (*with, scale);
         }
 
         syncArmedWith = nullptr;
+        lockJumpPos = -1.0;
     }
 
     updatePlayButton();
@@ -1549,6 +1556,7 @@ void DeckPanel::startSyncLock (const DeckEngine& other, double scale)
     lockTheirFile = other.getFile();
     lockMyHand = engine.handMoves();
     lastLockCheckMs = juce::Time::getMillisecondCounterHiRes();
+    lockJumpPos = engine.isPlaying() ? engine.getPosition() : -1.0;
 }
 
 void DeckPanel::updateSyncLock()
@@ -1590,17 +1598,24 @@ void DeckPanel::updateSyncLock()
         || engine.isCatchingUp() || engine.isScrubbing())
         return;
 
+    // A agulha pulou desde a ultima conferida (Cue, hot cue, loop, procurar)? Entao as batidas sairam
+    // do lugar pelo pulo, e nao por erro do grid: encaixa de novo, mesmo no ar (e o que o Sync promete).
+    const double pos = engine.getPosition();
+    const double expected = lockJumpPos + (now - lastLockCheckMs) / 1000.0 * engine.getTempoRatio();
+    const bool jumped = lockJumpPos >= 0.0 && std::abs (pos - expected) > 0.12;
+
     lastLockCheckMs = now;
+    lockJumpPos = pos;
     const double offset = beatPhaseOffset (other, lockScale);
 
     // Ate 6 ms ninguem ouve. Ate 40 ms: corrige com no maximo 0,5% de velocidade (a afinacao nao muda
-    // de forma perceptivel). Mais que isso: no fone, encaixa na hora; no ar, deixa (foi um pulo do DJ).
+    // de forma perceptivel). Mais que isso: encaixa na hora depois de um pulo (ou com o deck so no fone).
     if (std::abs (offset) < 0.006)
         return;
 
     if (std::abs (offset) <= 0.040)
         engine.startGentleCatchUp (offset, 0.5, 1.0, 10.0);
-    else if (! engine.isOnAir())
+    else if (jumped || ! engine.isOnAir())
         alignBeatsWith (other, lockScale);
 }
 
