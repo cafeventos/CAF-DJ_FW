@@ -1505,9 +1505,11 @@ void MainComponent::timerCallback()
         nvdaVoice.setEnabled (Settings::nvdaVoiceInPhones() && hasPhonesOutput() && voiceCardIsController);
     }
 
-    // A tela ficou parada? (o timer deveria chegar 16 vezes por segundo)
+    // A tela ficou parada? (o timer deveria chegar 16 vezes por segundo). O relogio do vigia nao anda
+    // com o computador suspenso: antes, deixar o notebook dormir com o CAF-DJ aberto virava uma "tela
+    // parada" de quase uma hora no lentidao.txt.
     {
-        const double now = juce::Time::getMillisecondCounterHiRes();
+        const double now = (double) Watchdog::now();
 
         if (lastTimerMs > 0.0 && now - lastTimerMs > 1500.0)
         {

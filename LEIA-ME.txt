@@ -668,6 +668,8 @@ Versão de teste 0.73-teste13:
   pasta padrão em D:\Musicas, ficava D:\Musicas\Samples), e trocar a pasta
   padrão com Shift+F fazia os sons "sumirem". Os sons de uma pasta Samples
   antiga são copiados para a nova uma vez, ao abrir.
+- Deixar o notebook dormir com o CAF-DJ aberto virava uma "tela parada" de
+  quase uma hora no lentidao.txt. Agora o tempo dormindo não conta.
 - Diagnóstico (Shift+F2) fala do grid e do Sync: o BPM de cada deck com duas
   casas, se veio da análise ou de ajuste seu, a porcentagem do tempo, a
   distância entre as batidas dos dois decks em milissegundos e se a trava do
