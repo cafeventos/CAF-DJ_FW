@@ -663,6 +663,17 @@ Versão de teste 0.73-teste13:
   o jog, o disco ainda tocava do ponto novo enquanto o disco rígido lia o
   trecho, e às vezes ficava um silêncio curto. Agora a faixa é posta um pouco
   adiante antes, e assume o som na amostra certa.
+- A pasta dos samples agora é sempre Músicas\Samples, a pasta Músicas do
+  Windows. Antes ela era criada dentro da pasta padrão da Biblioteca (com a
+  pasta padrão em D:\Musicas, ficava D:\Musicas\Samples), e trocar a pasta
+  padrão com Shift+F fazia os sons "sumirem". Os sons de uma pasta Samples
+  antiga são copiados para a nova uma vez, ao abrir.
+- Diagnóstico (Shift+F2) fala do grid e do Sync: o BPM de cada deck com duas
+  casas, se veio da análise ou de ajuste seu, a porcentagem do tempo, a
+  distância entre as batidas dos dois decks em milissegundos e se a trava do
+  Sync está ligada.
+- Ajuda da Numark e da RMX 2: como andar na Biblioteca sem a tecla Shift (o
+  botão de pasta ou arquivo, ao lado do BROWSE, troca entre pastas e faixas).
 - Samples: os sons que o DJ carrega ficam em Músicas\Samples\User; os que vêm
   com o CAF-DJ, em Músicas\Samples\CAF-DJ. Um banco novo do programa, no
   futuro, nunca cai em cima dos sons do DJ. Os sons soltos das versões

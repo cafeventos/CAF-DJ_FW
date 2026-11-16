@@ -2346,8 +2346,8 @@ HelpControladoraDdjFlx406 = "TRIM de cada canal: centro 0 dB, izquierda hasta el
 ; original: Pads, modo HOT CUE: pad vazio marca em silêncio, pad marcado pula, Shift+pad apaga (“Pad A3 vazio”). 8 nos pads (10 pelo teclado, no modo Hot Cue), guardados para a próxima vez
 HelpControladoraDdjFlx407 = "Pads, modo HOT CUE: pad vacío marca en silencio, pad marcado salta, Shift+pad borra (“Pad A3 vacío”). 8 en los pads (10 por el teclado, en el modo Hot Cue), guardados para la próxima vez"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: Pads, modo SAMPLER: tocam os sons da pasta Samples (dentro da pasta das músicas; com a Biblioteca em D:\, fica D:\Samples). Playbacks longos também. Com a caixa 16 pads (Config, seção Sampler), os pads do Deck B tocam a página seguinte. O que o pad faz depende do modo do grupo
-HelpControladoraDdjFlx408 = "Pads, modo SAMPLER: tocan los sonidos de la carpeta Samples (dentro de la carpeta de música; con la Biblioteca en D:\, queda D:\Samples). Playbacks largos también. Con la caja 16 pads (Config, sección Sampler), los pads del Deck B tocan la página siguiente. Lo que hace el pad depende del modo del grupo"
+; original: Pads, modo SAMPLER: tocam os sons da pasta Samples (na pasta Músicas do Windows: Músicas\Samples; os seus em User, os do CAF-DJ em CAF-DJ). Playbacks longos também. Com a caixa 16 pads (Config, seção Sampler), os pads do Deck B tocam a página seguinte. O que o pad faz depende do modo do grupo
+HelpControladoraDdjFlx408 = "Pads, modo SAMPLER: tocan los sonidos de la carpeta Samples (en la carpeta Música de Windows: Música\Samples; los tuyos en User, los del CAF-DJ en CAF-DJ). Playbacks largos también. Con la caja 16 pads (Config, sección Sampler), los pads del Deck B tocan la página siguiente. Lo que hace el pad depende del modo del grupo"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: Pads, modo BEAT JUMP: voltam e avançam 1, 2, 4 e 8 segundos; com Shift, 4 vezes mais
 HelpControladoraDdjFlx409 = "Pads, modo BEAT JUMP: retroceden y avanzan 1, 2, 4 y 8 segundos; con Shift, 4 veces más"
@@ -2390,6 +2390,9 @@ HelpNumarkMixtrackProEHercul02 = "Funcionan al conectar el cable: Play, Cue, Syn
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: Numark: Delete e depois o hot cue apaga; Scratch liga e desliga o vinyl mode (luz acesa = ligado); knobs do efeito: nível do Eco, tempo do Eco e Gain
 HelpNumarkMixtrackProEHercul03 = "Numark: Delete y después el hot cue lo borra; Scratch activa y desactiva el vinyl mode (luz encendida = activo); perillas del efecto: nivel del Eco, tiempo del Eco y Gain"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Biblioteca sem a tecla Shift: gire o BROWSE para andar, aperte o BROWSE para abrir a pasta ou escolher a faixa, e o botão de pasta ou arquivo (ao lado do BROWSE) troca entre as pastas e as faixas
+HelpNumarkMixtrackProEHerculBib = "Biblioteca sin la tecla Shift: gira el BROWSE para moverte, pulsa el BROWSE para abrir la carpeta o elegir la pista, y el botón de carpeta o archivo (al lado del BROWSE) cambia entre carpetas y pistas"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: Se o tempo acelerar para o lado errado: Config, seção Controladora, Inverter o fader de tempo
 HelpNumarkMixtrackProEHercul04 = "Si el tempo acelera hacia el lado equivocado: Config, sección Controladora, Invertir el sentido del fader de tempo"
@@ -2561,6 +2564,22 @@ DiagDeckStopped = " Deck @1: detenido, sonido de la pista @2, después del Trim 
 DiagEffects = ", efectos @1"
 ; original: , loop ligado
 DiagLoopOn = ", loop activo"
+; @1 = BPM com duas casas, @2 = de onde veio, @3 = porcentagem do tempo
+; original:  Grid de @1 BPM (@2), tempo em @3%.
+DiagGrid = " Grid de @1 BPM (@2), tempo en @3%."
+; de onde veio o grid
+; original: da análise
+DiagGridAnalysis = "del análisis"
+; de onde veio o grid: tap, dobro, metade
+; original: ajustado por você
+DiagGridByYou = "ajustado por ti"
+; @1 = número (negativo: o B está atrás), @2 = trava do Sync ou nada
+; original:  Batidas do Deck B a @1 milissegundos das do A@2.
+DiagBeatsApart = " Golpes del Deck B a @1 milisegundos de los del A@2."
+; original: , Deck A travado no B pelo Sync
+DiagLockedA = ", Deck A bloqueado en el B por el Sync"
+; original: , Deck B travado no A pelo Sync
+DiagLockedB = ", Deck B bloqueado en el A por el Sync"
 ; @1 = como a placa foi escolhida
 ; original:  Escolha da placa: @1.
 DiagCardChoice = " Elección de la tarjeta: @1."

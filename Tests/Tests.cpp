@@ -2119,6 +2119,7 @@ public:
         writeTone ("../" + juce::String ("tmp_curto.wav"), 0.5).moveFileTo (folder.getChildFile ("01 curto.wav"));
         writeTone ("../" + juce::String ("tmp_loop.wav"), 2.0).moveFileTo (folder.getChildFile ("02 loop.wav"));
         Settings::setMusicFolder (music);
+        Settings::setSamplesFolder (folder);
         Settings::setSamplerLoops ({});
         Settings::setSamplerSyncs ({});
         Settings::setSamplerMode (0);
@@ -2451,6 +2452,7 @@ public:
             writeTone ("tmp_longo.wav", 12.0).moveFileTo (longFolder.getChildFile ("01 batida longa.wav"));
             const auto savedPads = Settings::samplerPads();
             Settings::setMusicFolder (longMusic);
+            Settings::setSamplesFolder (longFolder);
             Sampler::setMode (Sampler::Mode::stutter);     // Stutter: cada toque recomeca
 
             Sampler longSampler;      // por ultimo: o Sampler dos outros testes deixa de ser o "atual"
@@ -2495,6 +2497,7 @@ public:
 
             Sampler::setMode (Sampler::Mode::toggle);
             Settings::setMusicFolder (music);
+            Settings::setSamplesFolder (folder);
             Settings::setSamplerPads (savedPads);
             longFolder.deleteRecursively();
         }
@@ -4736,6 +4739,83 @@ public:
 
 static BpmFilesProbe bpmFilesProbe;
 
+/** Investigacao: Sync com duas faixas de verdade (CAFDJ_SYNC_A e CAFDJ_SYNC_B). Mostra as batidas ao longo do tempo. */
+class RealSyncProbe : public juce::UnitTest
+{
+public:
+    RealSyncProbe() : juce::UnitTest ("Sync com faixas reais (investigacao)", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        beginTest ("Sync de CAFDJ_SYNC_B em CAFDJ_SYNC_A");
+        const juce::File fa (juce::SystemStats::getEnvironmentVariable ("CAFDJ_SYNC_A", {})),
+                         fb (juce::SystemStats::getEnvironmentVariable ("CAFDJ_SYNC_B", {}));
+
+        if (! fa.existsAsFile() || ! fb.existsAsFile())
+            return;
+
+        juce::AudioFormatManager formats;
+        registerAudioFormats (formats);
+        juce::TimeSliceThread thread ("sync-real");
+        thread.startThread();
+        DeckEngine a (formats, thread), b (formats, thread);
+        a.output().prepareToPlay (512, 44100.0);
+        b.output().prepareToPlay (512, 44100.0);
+        const DeckKeys keys { "Q", "W", "Ctrl+L", "modo BPM" };
+        DeckPanel deckA ("A", a, keys, Palette::deckA()), deckB ("B", b, keys, Palette::deckB());
+        deckA.loadFromLibrary (fa);
+        deckB.loadFromLibrary (fb);
+        a.setBeats (Beats::analyseNow (fa, Tags::read (fa).bpm));
+        b.setBeats (Beats::analyseNow (fb, Tags::read (fb).bpm));
+        logMessage ("A " + juce::String (a.getBeats().bpm, 3) + " ancora " + juce::String (a.getBeats().anchor, 3)
+                    + " / B " + juce::String (b.getBeats().bpm, 3) + " ancora " + juce::String (b.getBeats().anchor, 3));
+
+        auto run = [&] (double seconds)
+        {
+            juce::AudioBuffer<float> buf (2, 512);
+            const int blocks = (int) (seconds * 44100.0 / 512.0);
+            const double start = juce::Time::getMillisecondCounterHiRes();
+
+            for (int i = 0; i < blocks; ++i)
+            {
+                for (auto* e : { &a, &b })
+                {
+                    buf.clear();
+                    juce::AudioSourceChannelInfo info (&buf, 0, 512);
+                    e->output().getNextAudioBlock (info);
+                    e->updateCatchUp();
+                }
+
+                if (i % 6 == 0) { deckA.refresh (false); deckB.refresh (false); }
+
+                const double due = start + (i + 1) * 512.0 * 1000.0 / 44100.0;
+                const double now = juce::Time::getMillisecondCounterHiRes();
+                if (due > now) juce::Thread::sleep ((int) (due - now));
+            }
+        };
+
+        a.play();
+        run (8.0);
+        b.setPosition (b.getBeats().anchor);
+        deckB.syncTo (a, "A");
+        logMessage ("Sync: tempo B " + juce::String (deckB.tempoPercent(), 2) + "%, BPM B " + juce::String (b.getBeats().bpm * (1.0 + deckB.tempoPercent() / 100.0), 3)
+                    + " (A " + juce::String (a.currentBpm(), 3) + "), travado " + juce::String ((int) deckB.isSyncLocked()));
+        deckB.togglePlay();
+
+        for (int k = 0; k < 12; ++k)
+        {
+            run (2.5);
+            logMessage (juce::String ((k + 1) * 2.5, 1) + " s: batidas a " + juce::String (deckB.beatPhaseOffset (a) * 1000.0, 1) + " ms, B "
+                        + juce::String (b.currentBpm(), 3) + " / A " + juce::String (a.currentBpm(), 3) + ", travado " + juce::String ((int) deckB.isSyncLocked()));
+        }
+
+        a.stop();
+        b.stop();
+    }
+};
+
+static RealSyncProbe realSyncProbe;
+
 //==============================================================================
 class ConsoleRunner : public juce::UnitTestRunner
 {
@@ -5451,6 +5531,23 @@ struct BundledSamplesTests : public juce::UnitTest
 
         expectEquals (Sampler::installBundled (root.getChildFile ("nao existe"), root.getChildFile ("outra")), 0);
         Settings::setSamplerBundledInstalled ({});
+
+        beginTest ("Pasta Samples antiga (dentro da pasta padrao) vem para Musicas\\Samples, uma vez");
+        {
+            auto old = root.getChildFile ("PastaPadrao").getChildFile ("Samples");
+            old.getChildFile ("User").createDirectory();
+            old.getChildFile ("User").getChildFile ("Grito antigo.wav").replaceWithText ("x");
+            old.getChildFile ("Solto.wav").replaceWithText ("y");
+            auto fresh = root.getChildFile ("Musicas Windows").getChildFile ("Samples");
+            Settings::setSamplesAdopted ({});
+            expectEquals (Sampler::adoptOld (old, fresh), 2);
+            expect (fresh.getChildFile ("User").getChildFile ("Grito antigo.wav").existsAsFile()
+                    && fresh.getChildFile ("User").getChildFile ("Solto.wav").existsAsFile(), "vieram para User");
+            expect (old.getChildFile ("Solto.wav").existsAsFile(), "a pasta antiga fica como estava");
+            fresh.getChildFile ("User").getChildFile ("Solto.wav").deleteFile();
+            expectEquals (Sampler::adoptOld (old, fresh), 0, "so uma vez: o que o DJ tirou nao volta");
+            Settings::setSamplesAdopted ({});
+        }
 
         // Os sons de verdade do repositorio: 12, todos abrem como WAV de 44,1 kHz; os loops tem 125 BPM exatos.
         auto real = juce::File (__FILE__).getParentDirectory().getParentDirectory().getChildFile ("samples").getChildFile ("Samples CAF-DJ");

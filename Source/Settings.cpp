@@ -244,6 +244,15 @@ juce::String samplerSyncs()                 { return file()->getValue ("samplerS
 void setSamplerSyncs (const juce::String& v){ file()->setValue ("samplerSyncs", v); file()->saveIfNeeded(); }
 juce::String samplerBundledInstalled()      { return file()->getValue ("samplerBundledInstalled"); }
 void setSamplerBundledInstalled (const juce::String& v) { file()->setValue ("samplerBundledInstalled", v); file()->saveIfNeeded(); }
+juce::File samplesFolder()
+{
+    const auto path = file()->getValue ("samplesFolder");
+    return path.isNotEmpty() ? juce::File (path)
+                             : juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("Samples");
+}
+void setSamplesFolder (const juce::File& f) { file()->setValue ("samplesFolder", f == juce::File() ? juce::String() : f.getFullPathName()); file()->saveIfNeeded(); }
+juce::String samplesAdopted()               { return file()->getValue ("samplesAdopted"); }
+void setSamplesAdopted (const juce::String& v) { file()->setValue ("samplesAdopted", v); file()->saveIfNeeded(); }
 int samplerMode()                           { return juce::jlimit (0, 3, file()->getIntValue ("samplerMode", 0)); }
 int samplerGroupMode (int g)                { return juce::jlimit (0, 3, file()->getIntValue ("samplerGroupMode" + juce::String (g), samplerMode())); }
 void setSamplerGroupMode (int g, int m)     { file()->setValue ("samplerGroupMode" + juce::String (g), m); file()->saveIfNeeded(); }

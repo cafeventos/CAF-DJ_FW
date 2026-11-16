@@ -125,6 +125,10 @@ namespace cafdj
         juce::String samplerSyncs();   void setSamplerSyncs (const juce::String&);
         /** Nomes dos sons que vieram com o CAF-DJ e ja foram instalados uma vez (o que o DJ apagou nao volta). */
         juce::String samplerBundledInstalled();   void setSamplerBundledInstalled (const juce::String&);
+        /** Pasta dos sons do sampler: Musicas\\Samples do Windows (nao muda com a pasta padrao da Biblioteca). */
+        juce::File samplesFolder();     void setSamplesFolder (const juce::File&);
+        /** Pastas Samples antigas (dentro da pasta padrao) cujos sons ja foram trazidos. */
+        juce::String samplesAdopted();  void setSamplesAdopted (const juce::String&);
         int samplerMode();             void setSamplerMode (int);      // 0 liga e desliga, 1 segurar, 2 stutter, 3 toca a cada toque
         // Grupos do sampler (cada linha de 4 pads): modo, volume (0 a 1) e corte (0 nenhum, 1 todo o grupo, 2 so os marcados).
         int samplerGroupMode (int group);       void setSamplerGroupMode (int group, int mode);

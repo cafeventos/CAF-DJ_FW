@@ -222,6 +222,7 @@ MainComponent::MainComponent()
 
     // Sons do sampler (pasta Samples dentro da pasta das musicas).
     // Os sons que vem com o CAF-DJ vao para Samples\CAF-DJ (cada um uma vez); os do DJ ficam em Samples\User.
+    Sampler::adoptOld (Settings::musicFolder().getChildFile ("Samples"), sampler.folder());
     Sampler::installBundled (juce::File::getSpecialLocation (juce::File::currentExecutableFile)
                                  .getParentDirectory().getChildFile ("Samples CAF-DJ"),
                              sampler.folder());
@@ -514,8 +515,20 @@ juce::String MainComponent::audioDiagnosis (bool reset)
             s << tr (Txt::DiagLoopOn);
 
         s << ".";
+
+        // O grid: BPM com as casas, de onde veio (analise ou ajuste do DJ) e o tempo do fader.
+        if (e.getBeats().known())
+            s << tr (Txt::DiagGrid, juce::String (e.getBeats().bpm, 2),
+                     tr (e.getBeats().fromTap ? Txt::DiagGridByYou : Txt::DiagGridAnalysis),
+                     juce::String ((d == 0 ? deckA : deckB).tempoPercent(), 2));
+
         s << peakCause (d);
     }
+
+    // Os dois tocando: a que distancia estao as batidas (o Sync acertou? a trava esta segurando?).
+    if (engineA.isPlaying() && engineB.isPlaying() && engineA.getBeats().known() && engineB.getBeats().known())
+        s << tr (Txt::DiagBeatsApart, juce::String (deckB.beatPhaseOffset (engineA) * 1000.0, 1),
+                 deckA.isSyncLocked() ? tr (Txt::DiagLockedA) : (deckB.isSyncLocked() ? tr (Txt::DiagLockedB) : juce::String()));
 
     s << tr (Txt::DiagCardChoice, AudioMemory::lastDecision());
 
@@ -1677,6 +1690,7 @@ juce::String MainComponent::helpText()
         + tr (Txt::HelpNumarkMixtrackProEHercul01) + "\n"
         + tr (Txt::HelpNumarkMixtrackProEHercul02) + "\n"
         + tr (Txt::HelpNumarkMixtrackProEHercul03) + "\n"
+        + tr (Txt::HelpNumarkMixtrackProEHerculBib) + "\n"
         + tr (Txt::HelpNumarkMixtrackProEHercul04) + "\n"
         + "\n"
         + tr (Txt::HelpNumarkMixtrackProEHercul05) + "\n"

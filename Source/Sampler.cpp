@@ -276,7 +276,39 @@ Sampler::~Sampler()
 
 juce::File Sampler::folder() const
 {
-    return Settings::musicFolder().getChildFile ("Samples");
+    // Musicas\\Samples do Windows. Antes ficava dentro da pasta padrao da Biblioteca: trocar a pasta
+    // padrao (Shift+F) fazia os sons "sumirem".
+    return Settings::samplesFolder();
+}
+
+int Sampler::adoptOld (const juce::File& old, const juce::File& target)
+{
+    // Os sons da pasta Samples antiga (dentro da pasta padrao da Biblioteca) vem para a nova, uma vez.
+    // Sao copiados (a pasta antiga fica como estava); o nome, e com ele o lugar e as opcoes, e o mesmo.
+    if (! old.isDirectory() || old == target)
+        return 0;
+
+    auto done = nameSet (Settings::samplesAdopted());
+    const auto key = old.getFullPathName().toLowerCase();
+
+    if (done.count (key) > 0)
+        return 0;
+
+    const juce::String audio = "*.wav;*.mp3;*.flac;*.ogg;*.aif;*.aiff;*.m4a;*.aac;*.mp4;*.wma";
+    int copied = 0;
+
+    for (auto& dir : { old, old.getChildFile ("User"), old.getChildFile ("CAF-DJ") })
+        for (auto& f : dir.findChildFiles (juce::File::findFiles | juce::File::ignoreHiddenFiles, false, audio))
+        {
+            const auto dest = target.getChildFile (dir.getFileName() == "CAF-DJ" ? "CAF-DJ" : "User").getChildFile (f.getFileName());
+
+            if (! dest.exists() && dest.getParentDirectory().createDirectory() && f.copyFileTo (dest))
+                ++copied;
+        }
+
+    done.insert (key);
+    Settings::setSamplesAdopted (joinNames (done));
+    return copied;
 }
 
 int Sampler::installBundled (const juce::File& bundled, const juce::File& target)

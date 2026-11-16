@@ -49,6 +49,9 @@ namespace cafdj
             nada. Sons soltos em Samples (versoes antigas) vao para User (ou CAF-DJ, se forem do programa).
             Devolve quantos copiou. */
         static int installBundled (const juce::File& bundled, const juce::File& target);
+        /** Uma vez: copia os sons de uma pasta Samples antiga (a da pasta padrao da Biblioteca, das
+            versoes anteriores) para a nova. Devolve quantos copiou. */
+        static int adoptOld (const juce::File& old, const juce::File& target);
 
         /** Onde cada arquivo da pasta fica: indice 0 a 31 (vazio = sem som). */
         std::array<juce::File, slots> layout() const;
