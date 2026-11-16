@@ -1,3 +1,4 @@
+#include "Tema.h"
 #include "AvatarView.h"
 #include "Settings.h"
 #include "Theme.h"
@@ -264,7 +265,7 @@ void AvatarView::drawAnderson (juce::Graphics& g, int pose)
         hair.closeSubPath();
         g.setColour (cabelo2);
         g.fillPath (hair);
-        g.setColour (Brasil::branco.withAlpha (0.35f));
+        g.setColour (Tema::gelo.withAlpha (0.35f));
         g.strokePath (hair, juce::PathStrokeType (1.2f));
 
         // Sobrancelhas grossas e escuras
@@ -325,19 +326,19 @@ void AvatarView::drawAnderson (juce::Graphics& g, int pose)
     juce::Rectangle<float> desk (14.0f, 124.0f, 172.0f, 34.0f);
     g.setColour (console);
     g.fillRoundedRectangle (desk, 6.0f);
-    g.setColour (Brasil::branco.withAlpha (0.35f));
+    g.setColour (Tema::gelo.withAlpha (0.35f));
     g.drawRoundedRectangle (desk, 6.0f, 1.5f);
 
     for (int i = 0; i < 4; ++i)
     {
         const float x = 30.0f + i * 14.0f;
-        g.setColour (Brasil::branco.withAlpha (0.8f));
+        g.setColour (Tema::gelo.withAlpha (0.8f));
         g.fillEllipse (x, 130.0f, 7.0f, 7.0f);
         g.setColour (i % 2 == 0 ? Brasil::verde : Brasil::amarelo);
         g.fillEllipse (x + 1.0f, 143.0f, 5.0f, 5.0f * (0.4f + bounce * 0.6f) + 1.0f);
     }
 
-    g.setColour (Brasil::branco.withAlpha (0.8f));
+    g.setColour (Tema::gelo.withAlpha (0.8f));
     g.fillRect (112.0f, 141.0f, 50.0f, 3.0f);
     g.setColour (camisa.brighter (0.4f));
     g.fillRect (130.0f + std::sin (phase * 0.5f) * 10.0f * energy, 136.0f, 8.0f, 13.0f);
@@ -386,7 +387,7 @@ void AvatarView::drawDj (juce::Graphics& g)
         // Cabelo black power, com contorno claro para destacar no fundo azul
         g.setColour (cabelo);
         g.fillEllipse (66.0f, 16.0f, 68.0f, 52.0f);
-        g.setColour (Brasil::branco.withAlpha (0.45f));
+        g.setColour (Tema::gelo.withAlpha (0.45f));
         g.drawEllipse (66.0f, 16.0f, 68.0f, 52.0f, 1.5f);
 
         // Rosto
@@ -415,7 +416,7 @@ void AvatarView::drawDj (juce::Graphics& g)
         g.drawLine (121.0f, 54.0f, 125.0f, 52.0f, 3.0f);
 
         // Brilho nas lentes
-        g.setColour (Brasil::branco.withAlpha (0.7f));
+        g.setColour (Tema::gelo.withAlpha (0.7f));
         g.fillEllipse (82.0f, 52.0f, 4.0f, 3.0f);
         g.fillEllipse (105.0f, 52.0f, 4.0f, 3.0f);
 
@@ -432,20 +433,20 @@ void AvatarView::drawDj (juce::Graphics& g)
     juce::Rectangle<float> desk (14.0f, 124.0f, 172.0f, 34.0f);
     g.setColour (console);
     g.fillRoundedRectangle (desk, 6.0f);
-    g.setColour (Brasil::branco.withAlpha (0.35f));
+    g.setColour (Tema::gelo.withAlpha (0.35f));
     g.drawRoundedRectangle (desk, 6.0f, 1.5f);
 
     // Botoes giratorios e faders do mixer de brinquedo, com luzes que pulsam
     for (int i = 0; i < 4; ++i)
     {
         const float x = 30.0f + i * 14.0f;
-        g.setColour (Brasil::branco.withAlpha (0.8f));
+        g.setColour (Tema::gelo.withAlpha (0.8f));
         g.fillEllipse (x, 130.0f, 7.0f, 7.0f);
         g.setColour (i % 2 == 0 ? Brasil::verde : Brasil::amarelo);
         g.fillEllipse (x + 1.0f, 143.0f, 5.0f, 5.0f * (0.4f + bounce * 0.6f) + 1.0f);
     }
 
-    g.setColour (Brasil::branco.withAlpha (0.8f));
+    g.setColour (Tema::gelo.withAlpha (0.8f));
     g.fillRect (112.0f, 141.0f, 50.0f, 3.0f);
     g.setColour (rosa);
     g.fillRect (130.0f + std::sin (phase * 0.5f) * 10.0f * energy, 136.0f, 8.0f, 13.0f);

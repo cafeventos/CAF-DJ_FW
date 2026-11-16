@@ -36,22 +36,23 @@ namespace
 
 DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, const DeckKeys& keys, const Palette& p)
     : letter (deckLetter), name (tr (Txt::DeckName, deckLetter)), engine (deckEngine), palette (p),
-      waveform (deckEngine, { p.button, p.text, p.thumb,
-                             deckLetter == "A" ? Brasil::azul : juce::Colour (0xffc8102e) }),
+      // A onda e a grade na cor do deck (verde = A, azul = B), a agulha em amarelo: a mesma regra
+      // de cor da tela inteira.
+      waveform (deckEngine, { Tema::fundoCtrl, p.accent, Tema::amarelo, Tema::gelo }),
       gridView (deckEngine, waveform.getThumbnail(),
-                { p.button, p.text, p.text.withAlpha (0.55f), Brasil::amarelo, deckLetter == "A" ? Brasil::azul : juce::Colour (0xffc8102e) })
+                { Tema::fundoCtrl, p.accent.withAlpha (0.45f), Tema::linha.brighter (0.2f), p.accent, Tema::amarelo })
 {
     // O painel inteiro e um grupo: o NVDA anuncia "Deck A, agrupamento" ao entrar nele.
     setTitle (name);
     setFocusContainerType (FocusContainerType::focusContainer);
 
     titleLabel.setText (name.toUpperCase(), juce::dontSendNotification);
-    titleLabel.setFont (juce::FontOptions (26.0f, juce::Font::bold));
+    titleLabel.setFont (juce::FontOptions (28.0f, juce::Font::bold));
     titleLabel.setJustificationType (juce::Justification::centred);
     addAndMakeVisible (titleLabel);
 
     trackLabel.setText (tr (Txt::NoTrackLoaded), juce::dontSendNotification);
-    trackLabel.setFont (juce::FontOptions (18.0f));
+    trackLabel.setFont (juce::FontOptions (20.0f, juce::Font::bold));
     trackLabel.setJustificationType (juce::Justification::centred);
     addAndMakeVisible (trackLabel);
 
@@ -147,6 +148,11 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
     tempoSlider.setExplicitFocusOrder (4);
 
     applyPalette (*this, palette);
+
+    // Depois da paleta: o nome do deck fica na cor do deck (e a primeira coisa que quem enxerga
+    // procura na tela) e o tempo decorrido fica mais discreto que o nome da faixa.
+    titleLabel.setColour (juce::Label::textColourId, palette.accent);
+    timeLabel.setColour (juce::Label::textColourId, Tema::nevoa);
 
     engine.onPlayStateChanged = [this] { playStateChanged(); };
 }
@@ -1984,11 +1990,15 @@ juce::String DeckPanel::tempoText()    { return tempoSlider.getTextFromValue (te
 
 void DeckPanel::paint (juce::Graphics& g)
 {
+    // O painel e uma superficie calma; quem diz qual deck e a faixa de cor na lateral e a letra.
     auto r = getLocalBounds().toFloat().reduced (6.0f);
     g.setColour (palette.background);
     g.fillRoundedRectangle (r, 14.0f);
-    g.setColour (palette.text.withAlpha (0.25f));
-    g.drawRoundedRectangle (r, 14.0f, 2.0f);
+
+    juce::Path spine;
+    spine.addRoundedRectangle (r.getX(), r.getY(), 6.0f, r.getHeight(), 3.0f, 3.0f, true, false, true, false);
+    g.setColour (palette.accent);
+    g.fillPath (spine);
 }
 
 void DeckPanel::resized()

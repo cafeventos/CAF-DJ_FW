@@ -16,9 +16,44 @@ namespace cafdj
         const juce::Colour branco       { 0xffffffff };
     }
 
+    /** As cores da interface (2026): as da bandeira, escurecidas para a tela de um baile.
+        Regras, uma so para o programa inteiro:
+          - a cor diz QUAL DECK e (verde = A, azul = B);
+          - preenchido diz que esta LIGADO;
+          - amarelo e so ATENCAO e FOCO do teclado, nunca enfeite.
+        Fundo escuro de proposito: o CAF-DJ fica aceso num salao escuro, horas seguidas. */
+    namespace Tema
+    {
+        const juce::Colour palco        { 0xff0e1826 };   // fundo da janela
+        const juce::Colour painel       { 0xff16263a };   // paineis (deck, mixer, biblioteca)
+        const juce::Colour fundoCtrl    { 0xff0c1521 };   // trilhos, ondas, grades e listas
+        const juce::Colour botao        { 0xff1d3150 };   // botao normal
+        const juce::Colour linha        { 0xff2a3f5c };   // a unica borda de tudo
+        const juce::Colour selecao      { 0xff27476d };   // linha escolhida numa lista
+        const juce::Colour gelo         { 0xfff2f6fa };   // texto principal
+        const juce::Colour nevoa        { 0xffa7b8cc };   // texto secundario
+        const juce::Colour micro        { 0xff8ea2ba };   // rotulos miudos
+        const juce::Colour apagado      { 0xff7c8ea5 };   // controle desligado
+        const juce::Colour verde        { 0xff27bd64 };   // Deck A
+        const juce::Colour azul         { 0xff5a97ff };   // Deck B
+        const juce::Colour amarelo      { 0xffffd23f };   // atencao e foco
+        const juce::Colour sobreVerde   { 0xff06240f };   // texto em cima do verde cheio
+        const juce::Colour sobreAzul    { 0xff04132c };   // texto em cima do azul cheio
+
+        constexpr float raio = 10.0f;        // um unico raio de canto para tudo que e botao
+        constexpr float borda = 1.0f;        // uma unica espessura de borda
+        constexpr int   gap1 = 8, gap2 = 14; // um unico par de espacamentos
+
+        inline juce::Font fonte (float altura, bool forte = false)
+        {
+            return juce::Font (juce::FontOptions ("Segoe UI", altura, forte ? juce::Font::bold : juce::Font::plain));
+        }
+    }
+
     /** Conjunto de cores de um painel (deck ou mixer). */
     struct Palette
     {
+        juce::Colour accent;         // a cor que diz qual deck e (verde = A, azul = B)
         juce::Colour background;     // fundo do painel
         juce::Colour text;           // textos e rotulos
         juce::Colour button;         // fundo dos botoes
@@ -30,20 +65,20 @@ namespace cafdj
 
         static Palette deckA()
         {
-            return { Brasil::verde, Brasil::branco, Brasil::verdeEscuro, Brasil::branco,
-                     Brasil::amarelo, Brasil::azul, Brasil::branco, Brasil::amarelo };
+            return { Tema::verde, Tema::painel, Tema::gelo, Tema::botao, Tema::gelo,
+                     Tema::verde, Tema::sobreVerde, Tema::fundoCtrl, Tema::gelo };
         }
 
         static Palette deckB()
         {
-            return { Brasil::amarelo, Brasil::azul, Brasil::amareloEscuro, Brasil::azul,
-                     Brasil::azul, Brasil::branco, Brasil::azul, Brasil::verde };
+            return { Tema::azul, Tema::painel, Tema::gelo, Tema::botao, Tema::gelo,
+                     Tema::azul, Tema::sobreAzul, Tema::fundoCtrl, Tema::gelo };
         }
 
         static Palette mixer()
         {
-            return { Brasil::azul, Brasil::branco, Brasil::azulClaro, Brasil::branco,
-                     Brasil::branco, Brasil::azul, Brasil::azulClaro, Brasil::branco };
+            return { Tema::nevoa, Tema::painel, Tema::gelo, Tema::botao, Tema::gelo,
+                     Tema::selecao, Tema::gelo, Tema::fundoCtrl, Tema::gelo };
         }
     };
 

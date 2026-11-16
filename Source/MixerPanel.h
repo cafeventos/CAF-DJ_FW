@@ -2,6 +2,7 @@
 
 #include "DeckEngine.h"
 #include "Theme.h"
+#include "Tema.h"
 #include "AvatarView.h"
 
 namespace cafdj
@@ -20,9 +21,9 @@ namespace cafdj
 
         void paint (juce::Graphics& g) override
         {
-            g.setColour (juce::Colours::black.withAlpha (0.25f));
-            g.fillRoundedRectangle (getLocalBounds().toFloat(), 8.0f);
-            g.setColour (Brasil::amarelo);
+            g.setColour (Tema::fundoCtrl);
+            g.fillRoundedRectangle (getLocalBounds().toFloat(), Tema::raio);
+            g.setColour (Tema::gelo);     // amarelo e so atencao: a hora nao e um aviso
             g.setFont (juce::FontOptions ((float) juce::jmin (34, getHeight() - 4), juce::Font::bold));
             g.drawText (shown, getLocalBounds(), juce::Justification::centred, false);
         }

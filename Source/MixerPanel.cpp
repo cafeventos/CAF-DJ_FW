@@ -1,3 +1,4 @@
+#include "Tema.h"
 #include "MixerPanel.h"
 #include "Widgets.h"
 #include "Settings.h"
@@ -168,8 +169,8 @@ void MixerPanel::paint (juce::Graphics& g)
     g.setColour (palette.background);
     g.fillRoundedRectangle (r, 14.0f);
 
-    // Faixa branca separando volumes e crossfader.
-    g.setColour (Brasil::branco.withAlpha (0.35f));
+    // Risco separando volumes e crossfader.
+    g.setColour (Tema::linha);
     g.fillRect (juce::Rectangle<float> (r.getX() + 20.0f, (float) crossfaderLabel.getY() - 10.0f, r.getWidth() - 40.0f, 2.0f));
 }
 

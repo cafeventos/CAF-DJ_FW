@@ -29,6 +29,7 @@
 #include "Library.h"
 #include "Sampler.h"
 #include "ShowMe.h"
+#include "Tema.h"
 #include "KeyModes.h"
 #include "Recorder.h"
 #include "GridView.h"
@@ -5746,3 +5747,60 @@ public:
 };
 
 static ShowMeTests showMeTests;
+
+/** Investigacao: desenha a tela principal num arquivo PNG (CAFDJ_DESENHO=caminho.png), para conferir
+    as cores, os tamanhos e o contraste do visual novo sem precisar do Windows. */
+class DesenhoProbe : public juce::UnitTest
+{
+public:
+    DesenhoProbe() : juce::UnitTest ("Desenho da tela (investigacao)", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        beginTest ("Desenha os dois decks e o mixer");
+        const juce::File out (juce::SystemStats::getEnvironmentVariable ("CAFDJ_DESENHO", {}));
+
+        if (out == juce::File())
+            return;
+
+        TemaLookAndFeel tema;
+        juce::LookAndFeel::setDefaultLookAndFeel (&tema);
+
+        juce::AudioFormatManager formats;
+        registerAudioFormats (formats);
+        juce::TimeSliceThread thread ("desenho");
+        thread.startThread();
+        DeckEngine a (formats, thread), b (formats, thread);
+        const DeckKeys keys { "Q", "W", "Ctrl+L", "modo BPM" };
+        DeckPanel deckA ("A", a, keys, Palette::deckA()), deckB ("B", b, keys, Palette::deckB());
+        AudioMeter meter;
+        MixerPanel mixer (a, b, meter);
+
+        juce::Component raiz;
+        raiz.setSize (1366, 706);
+        for (auto* c : { (juce::Component*) &deckA, (juce::Component*) &mixer, (juce::Component*) &deckB })
+            raiz.addAndMakeVisible (c);
+
+        auto area = raiz.getLocalBounds().reduced (10);
+        const int larguraMixer = juce::jlimit (240, 320, area.getWidth() / 4);
+        const int larguraDeck = (area.getWidth() - larguraMixer) / 2;
+        deckA.setBounds (area.removeFromLeft (larguraDeck));
+        deckB.setBounds (area.removeFromRight (larguraDeck));
+        mixer.setBounds (area);
+
+        juce::Image img (juce::Image::ARGB, raiz.getWidth(), raiz.getHeight(), true);
+        {
+            juce::Graphics g (img);
+            g.fillAll (Tema::palco);
+            raiz.paintEntireComponent (g, true);
+        }
+
+        juce::PNGImageFormat png;
+        out.deleteFile();
+        juce::FileOutputStream stream (out);
+        expect (png.writeImageToStream (img, stream), "gravou " + out.getFullPathName());
+        juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
+    }
+};
+
+static DesenhoProbe desenhoProbe;

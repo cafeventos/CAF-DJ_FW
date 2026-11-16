@@ -1,3 +1,4 @@
+#include "Tema.h"
 #include "NvdaInfo.h"
 #include "Watchdog.h"
 #include "Version.h"
@@ -56,7 +57,7 @@ namespace
             message.setText (question, juce::dontSendNotification);
             message.setFont (juce::FontOptions (20.0f, juce::Font::bold));
             message.setJustificationType (juce::Justification::centred);
-            message.setColour (juce::Label::textColourId, Brasil::azul);
+            message.setColour (juce::Label::textColourId, Tema::gelo);
             addAndMakeVisible (message);
 
             yesButton.setButtonText (tr (Txt::Yes));
@@ -66,8 +67,8 @@ namespace
 
             for (auto* b : { &yesButton, &noButton })
             {
-                b->setColour (juce::TextButton::buttonColourId, Brasil::azul);
-                b->setColour (juce::TextButton::textColourOffId, Brasil::branco);
+                b->setColour (juce::TextButton::buttonColourId, Tema::botao);
+                b->setColour (juce::TextButton::textColourOffId, Tema::gelo);
                 addAndMakeVisible (b);
             }
 
@@ -83,7 +84,7 @@ namespace
         }
 
         void focusFirst()                   { noButton.grabKeyboardFocus(); }
-        void paint (juce::Graphics& g) override { g.fillAll (Brasil::branco); }
+        void paint (juce::Graphics& g) override { g.fillAll (Tema::palco); }
 
         void resized() override
         {
@@ -187,8 +188,8 @@ MainComponent::MainComponent()
     for (auto* b : { &helpButton, &configButton })
     {
         b->spaceActivates = false;     // a barra de espaco e o tap
-        b->setColour (juce::TextButton::buttonColourId, Brasil::azul);
-        b->setColour (juce::TextButton::textColourOffId, Brasil::branco);
+        b->setColour (juce::TextButton::buttonColourId, Tema::botao);
+        b->setColour (juce::TextButton::textColourOffId, Tema::gelo);
     }
 
     // Biblioteca dentro da janela (antes era a janela do F5): o Tab chega nela entre a Ajuda e o
@@ -2077,7 +2078,7 @@ juce::File MainComponent::settingsFile()
 
 void MainComponent::paint (juce::Graphics& g)
 {
-    g.fillAll (Brasil::branco);
+    g.fillAll (Tema::palco);
 }
 
 void MainComponent::resized()

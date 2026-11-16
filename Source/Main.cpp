@@ -12,6 +12,7 @@
 #include "Watchdog.h"
 #include "Version.h"
 #include "Library.h"
+#include "Tema.h"
 
 namespace cafdj
 {
@@ -53,6 +54,10 @@ namespace cafdj
 
         void initialise (const juce::String&) override
         {
+            // O visual do CAF-DJ (cores, fontes e o desenho dos controles) vale para a janela
+            // principal e para todas as outras.
+            juce::Desktop::getInstance().setDefaultLookAndFeel (&tema);
+
             // Configuracoes e idioma primeiro: ate o aviso de "ja esta aberto" sai no idioma escolhido.
             Settings::initialise();
             Lang::initialise();
@@ -89,6 +94,7 @@ namespace cafdj
         {
             if (secondCopy)
             {
+                juce::Desktop::getInstance().setDefaultLookAndFeel (nullptr);
                 Settings::shutdown();     // a segunda copia so leu as configuracoes
                 return;
             }
@@ -96,6 +102,7 @@ namespace cafdj
             Watchdog::running.store (nullptr);
             watchdog = nullptr;         // fechar o programa pode demorar: nao e travamento
             mainWindow = nullptr;
+            juce::Desktop::getInstance().setDefaultLookAndFeel (nullptr);
             HotCues::shutdown();
             Beats::shutdown();
             KeyDetect::shutdown();
@@ -139,6 +146,7 @@ namespace cafdj
         }
 
     private:
+        TemaLookAndFeel tema;
         std::unique_ptr<MainWindow> mainWindow;
         std::unique_ptr<Watchdog> watchdog;
         bool askingToQuit = false;

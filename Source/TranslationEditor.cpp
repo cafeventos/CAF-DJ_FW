@@ -1,3 +1,4 @@
+#include "Tema.h"
 #include "TranslationEditor.h"
 #include "Settings.h"
 #include "Speech.h"
@@ -65,7 +66,7 @@ TranslationEditor::TranslationEditor()
     auto label = [this] (juce::Label& l, Txt t, juce::Component& target)
     {
         l.setText (tr (t), juce::dontSendNotification);
-        l.setColour (juce::Label::textColourId, Brasil::azul);
+        l.setColour (juce::Label::textColourId, Tema::gelo);
         l.setFont (juce::FontOptions (16.0f, juce::Font::bold));
         l.attachToComponent (&target, false);
         addAndMakeVisible (l);
@@ -81,7 +82,7 @@ TranslationEditor::TranslationEditor()
     filterBox.onChange = [this] { choose (languageBox.getSelectedIndex(), filterBox.getSelectedIndex()); showPhrase (true); };
     addAndMakeVisible (filterBox);
 
-    progressLabel.setColour (juce::Label::textColourId, Brasil::verdeEscuro);
+    progressLabel.setColour (juce::Label::textColourId, Tema::verde);
     progressLabel.setFont (juce::FontOptions (16.0f, juce::Font::bold));
     addAndMakeVisible (progressLabel);
 
@@ -97,8 +98,8 @@ TranslationEditor::TranslationEditor()
     translation.setMultiLine (false);
     translation.setColour (juce::TextEditor::backgroundColourId, juce::Colours::white);
     translation.setColour (juce::TextEditor::textColourId, juce::Colours::black);
-    translation.setColour (juce::TextEditor::outlineColourId, Brasil::azul);
-    translation.setColour (juce::TextEditor::focusedOutlineColourId, Brasil::verde);
+    translation.setColour (juce::TextEditor::outlineColourId, Tema::linha);
+    translation.setColour (juce::TextEditor::focusedOutlineColourId, Tema::amarelo);
     translation.setColour (juce::CaretComponent::caretColourId, juce::Colours::black);
     translation.setReturnKeyStartsNewLine (false);
     translation.setFont (juce::FontOptions (18.0f));
@@ -112,7 +113,7 @@ TranslationEditor::TranslationEditor()
     {
         e->setColour (juce::TextEditor::backgroundColourId, juce::Colours::white);
         e->setColour (juce::TextEditor::textColourId, juce::Colours::black);
-        e->setColour (juce::TextEditor::outlineColourId, Brasil::azul);
+        e->setColour (juce::TextEditor::outlineColourId, Tema::linha);
         e->setColour (juce::CaretComponent::caretColourId, juce::Colours::black);
         addChildComponent (e);
     }
@@ -140,8 +141,8 @@ TranslationEditor::TranslationEditor()
 
     for (auto* b : { &previousButton, &nextButton, &listenButton, &saveButton, &closeButton, &createButton })
     {
-        b->setColour (juce::TextButton::buttonColourId, Brasil::azul);
-        b->setColour (juce::TextButton::textColourOffId, Brasil::branco);
+        b->setColour (juce::TextButton::buttonColourId, Tema::botao);
+        b->setColour (juce::TextButton::textColourOffId, Tema::gelo);
         if (b != &createButton)
             addAndMakeVisible (b);
     }
@@ -464,7 +465,7 @@ bool TranslationEditor::keyPressed (const juce::KeyPress& key)
 
 void TranslationEditor::paint (juce::Graphics& g)
 {
-    g.fillAll (Brasil::branco);
+    g.fillAll (Tema::palco);
 }
 
 void TranslationEditor::resized()

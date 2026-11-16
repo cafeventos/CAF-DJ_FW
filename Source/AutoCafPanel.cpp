@@ -1,3 +1,4 @@
+#include "Tema.h"
 #include "AutoCafPanel.h"
 #include "Dialogs.h"
 #include "Settings.h"
@@ -14,14 +15,14 @@ AutoCafPanel::AutoCafPanel (AutoCaf& autoCaf, bool openExplorerNow)
     setFocusContainerType (FocusContainerType::keyboardFocusContainer);
 
     statusLabel.setFont (juce::FontOptions (18.0f, juce::Font::bold));
-    statusLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    statusLabel.setColour (juce::Label::textColourId, Tema::gelo);
     statusLabel.setJustificationType (juce::Justification::centredLeft);
     addAndMakeVisible (statusLabel);
 
     list.setTitle (tr (Txt::AutoCafListName));
     list.setRowHeight (30);
-    list.setColour (juce::ListBox::backgroundColourId, Brasil::branco);
-    list.setColour (juce::ListBox::outlineColourId, Brasil::azul);
+    list.setColour (juce::ListBox::backgroundColourId, Tema::fundoCtrl);
+    list.setColour (juce::ListBox::outlineColourId, Tema::linha);
     list.setOutlineThickness (1);
     addAndMakeVisible (list);
 
@@ -55,7 +56,7 @@ AutoCafPanel::AutoCafPanel (AutoCaf& autoCaf, bool openExplorerNow)
     addAndMakeVisible (saveBox);
 
     nameLabel.setText (tr (Txt::ListNameLabel), juce::dontSendNotification);
-    nameLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    nameLabel.setColour (juce::Label::textColourId, Tema::gelo);
     nameLabel.attachToComponent (&nameEditor, true);
     addChildComponent (nameLabel);
     nameEditor.setTitle (tr (Txt::ListNameLabel));
@@ -94,12 +95,12 @@ AutoCafPanel::AutoCafPanel (AutoCaf& autoCaf, bool openExplorerNow)
 
     for (auto* b : { &mainButton, &addButton, &removeButton, &openButton, &clearButton, &closeButton })
     {
-        b->setColour (juce::TextButton::buttonColourId, Brasil::azul);
-        b->setColour (juce::TextButton::textColourOffId, Brasil::branco);
+        b->setColour (juce::TextButton::buttonColourId, Tema::botao);
+        b->setColour (juce::TextButton::textColourOffId, Tema::gelo);
         addAndMakeVisible (b);
     }
 
-    mainButton.setColour (juce::TextButton::buttonColourId, Brasil::verde);
+    mainButton.setColour (juce::TextButton::buttonColourId, Tema::verde);
 
     updateUi();
     setSize (680, 560);
@@ -171,11 +172,11 @@ void AutoCafPanel::paintListBoxItem (int row, juce::Graphics& g, int width, int 
     const bool playing = ac.isRunning() && row == ac.currentTrack();
 
     if (selected)
-        g.fillAll (Brasil::azul);
+        g.fillAll (Tema::selecao);
     else if (playing)
-        g.fillAll (Brasil::amarelo);
+        g.fillAll (Tema::amarelo);
 
-    g.setColour (selected ? Brasil::branco : juce::Colours::black);
+    g.setColour (Tema::gelo);
     g.setFont (juce::FontOptions (18.0f, playing ? juce::Font::bold : juce::Font::plain));
     g.drawText (getNameForRow (row), 10, 0, width - 20, height, juce::Justification::centredLeft, true);
 }
@@ -441,7 +442,7 @@ void AutoCafPanel::clearList()
 //==============================================================================
 void AutoCafPanel::paint (juce::Graphics& g)
 {
-    g.fillAll (Brasil::branco);
+    g.fillAll (Tema::palco);
 }
 
 void AutoCafPanel::resized()

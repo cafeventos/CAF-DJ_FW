@@ -1,3 +1,4 @@
+#include "Tema.h"
 #include "Library.h"
 #include "Lang.h"
 #include "Dialogs.h"
@@ -972,8 +973,8 @@ LibraryPanel::PaneList::PaneList (LibraryPanel& o, LibraryBrowser::Pane p)
 {
     setModel (this);
     setRowHeight (30);
-    setColour (juce::ListBox::backgroundColourId, Brasil::branco);
-    setColour (juce::ListBox::outlineColourId, Brasil::azul);
+    setColour (juce::ListBox::backgroundColourId, Tema::fundoCtrl);
+    setColour (juce::ListBox::outlineColourId, Tema::linha);
     setOutlineThickness (1);
 }
 
@@ -1014,9 +1015,9 @@ void LibraryPanel::PaneList::paintListBoxItem (int row, juce::Graphics& g, int w
         return;
 
     if (selected)
-        g.fillAll (Brasil::azul);
+        g.fillAll (Tema::selecao);
 
-    g.setColour (selected ? Brasil::branco : juce::Colours::black);
+    g.setColour (Tema::gelo);
     int x = 10;
     juce::String text = getNameForRow (row);
 
@@ -1183,13 +1184,13 @@ LibraryPanel::LibraryPanel (LibraryBrowser& b, std::function<void (int, const ju
         forward = nullptr;      // as teclas sobem sozinhas para a janela principal
 
     folderLabel.setFont (juce::FontOptions (18.0f, juce::Font::bold));
-    folderLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    folderLabel.setColour (juce::Label::textColourId, Tema::gelo);
     addAndMakeVisible (folderLabel);
 
     for (auto* l : { &foldersTitle, &tracksTitle, &searchLabel })
     {
         l->setFont (juce::FontOptions (16.0f, juce::Font::bold));
-        l->setColour (juce::Label::textColourId, Brasil::azul);
+        l->setColour (juce::Label::textColourId, Tema::gelo);
         addAndMakeVisible (l);
     }
 
@@ -1205,7 +1206,7 @@ LibraryPanel::LibraryPanel (LibraryBrowser& b, std::function<void (int, const ju
     searchBox.setTitle (tr (Txt::LibSearchLabel));
     searchBox.setColour (juce::TextEditor::backgroundColourId, juce::Colours::white);
     searchBox.setColour (juce::TextEditor::textColourId, juce::Colours::black);
-    searchBox.setColour (juce::TextEditor::outlineColourId, Brasil::azul);
+    searchBox.setColour (juce::TextEditor::outlineColourId, Tema::linha);
     searchBox.setColour (juce::CaretComponent::caretColourId, juce::Colours::black);
     searchBox.setFont (juce::FontOptions (18.0f));
     addChildComponent (searchBox);
@@ -1232,8 +1233,8 @@ LibraryPanel::LibraryPanel (LibraryBrowser& b, std::function<void (int, const ju
 
     for (auto* btn : { &loadAButton, &loadBButton, &searchButton, &closeButton })
     {
-        btn->setColour (juce::TextButton::buttonColourId, Brasil::azul);
-        btn->setColour (juce::TextButton::textColourOffId, Brasil::branco);
+        btn->setColour (juce::TextButton::buttonColourId, Tema::botao);
+        btn->setColour (juce::TextButton::textColourOffId, Tema::gelo);
         btn->setExplicitFocusOrder (order++);
 
         // Na janela principal nao ha botoes: Ctrl+L, Alt+L e Ctrl+F fazem o mesmo.
@@ -1487,7 +1488,7 @@ bool LibraryPanel::keyPressed (const juce::KeyPress& key)
 
 void LibraryPanel::paint (juce::Graphics& g)
 {
-    g.fillAll (Brasil::branco);
+    g.fillAll (Tema::palco);
 }
 
 void LibraryPanel::resized()

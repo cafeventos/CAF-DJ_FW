@@ -1,3 +1,4 @@
+#include "Tema.h"
 #include "NvdaInfo.h"
 #include "NvdaVoice.h"
 #include "Version.h"
@@ -244,8 +245,8 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
 
     for (auto* b : { &testButton, &defaultButton, &nvdaButton, &addonButton, &closeButton })
     {
-        b->setColour (juce::TextButton::buttonColourId, Brasil::azul);
-        b->setColour (juce::TextButton::textColourOffId, Brasil::branco);
+        b->setColour (juce::TextButton::buttonColourId, Tema::botao);
+        b->setColour (juce::TextButton::textColourOffId, Tema::gelo);
     }
 
     refresh();
@@ -584,7 +585,7 @@ HelpViewer::HelpViewer (const juce::String& text)
     list.updateContent();
     list.setTitle (tr (Txt::AtalhosCafDj));
     list.setRowHeight (30);
-    list.setColour (juce::ListBox::backgroundColourId, Brasil::branco);
+    list.setColour (juce::ListBox::backgroundColourId, Tema::fundoCtrl);
     addAndMakeVisible (list);
 
     notepadButton.setButtonText (tr (Txt::AbrirBlocoNotas));
@@ -597,8 +598,8 @@ HelpViewer::HelpViewer (const juce::String& text)
 
     for (auto* b : { &notepadButton, &closeButton })
     {
-        b->setColour (juce::TextButton::buttonColourId, Brasil::azul);
-        b->setColour (juce::TextButton::textColourOffId, Brasil::branco);
+        b->setColour (juce::TextButton::buttonColourId, Tema::botao);
+        b->setColour (juce::TextButton::textColourOffId, Tema::gelo);
     }
 
     list.setExplicitFocusOrder (1);
@@ -662,9 +663,9 @@ void HelpViewer::paintListBoxItem (int row, juce::Graphics& g, int width, int he
     const bool heading = line == line.toUpperCase() && line.containsAnyOf ("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
 
     if (selected)
-        g.fillAll (Brasil::azul);
+        g.fillAll (Tema::selecao);
 
-    g.setColour (selected ? Brasil::branco : (heading ? Brasil::verdeEscuro : juce::Colours::black));
+    g.setColour (heading ? Tema::verde : Tema::gelo);
     g.setFont (juce::FontOptions (18.0f, heading ? juce::Font::bold : juce::Font::plain));
     g.drawText (line, 10, 0, width - 20, height, juce::Justification::centredLeft, true);
 }
@@ -721,11 +722,11 @@ ConfigPanel::LibraryPage::LibraryPage()
 
     browseButton.setButtonText (tr (Txt::Trocar));
     browseButton.onClick = [this] { browse(); };
-    browseButton.setColour (juce::TextButton::buttonColourId, Brasil::azul);
-    browseButton.setColour (juce::TextButton::textColourOffId, Brasil::branco);
+    browseButton.setColour (juce::TextButton::buttonColourId, Tema::botao);
+    browseButton.setColour (juce::TextButton::textColourOffId, Tema::gelo);
     addAndMakeVisible (browseButton);
 
-    folderLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    folderLabel.setColour (juce::Label::textColourId, Tema::gelo);
     infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
     infoLabel.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (infoLabel);
@@ -898,7 +899,7 @@ void ConfigPanel::LibraryPage::browse()
 
 void ConfigPanel::LibraryPage::paint (juce::Graphics& g)
 {
-    g.fillAll (Brasil::branco);
+    g.fillAll (Tema::palco);
 }
 
 void ConfigPanel::LibraryPage::resized()
@@ -920,7 +921,7 @@ ConfigPanel::AppearancePage::AppearancePage()
     setTitle (tr (Txt::Aparencia));
 
     avatarLabel.setText (tr (Txt::DjAvatarMixer), juce::dontSendNotification);
-    avatarLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    avatarLabel.setColour (juce::Label::textColourId, Tema::gelo);
     addAndMakeVisible (avatarLabel);
 
     avatarBox.setTitle (tr (Txt::DjAvatar));
@@ -940,7 +941,7 @@ ConfigPanel::AppearancePage::AppearancePage()
 
 void ConfigPanel::AppearancePage::paint (juce::Graphics& g)
 {
-    g.fillAll (Brasil::branco);
+    g.fillAll (Tema::palco);
 }
 
 void ConfigPanel::AppearancePage::resized()
@@ -963,7 +964,7 @@ ConfigPanel::RecordingPage::RecordingPage()
     waitBox.onClick = [this] { Settings::setRecordWaitForPlay (waitBox.getToggleState()); };
     addAndMakeVisible (waitBox);
 
-    folderLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    folderLabel.setColour (juce::Label::textColourId, Tema::gelo);
     addAndMakeVisible (folderLabel);
 
     changeButton.setButtonText (tr (Txt::TrocarPasta));
@@ -1013,7 +1014,7 @@ void ConfigPanel::RecordingPage::updateInfo()
 
 void ConfigPanel::RecordingPage::paint (juce::Graphics& g)
 {
-    g.fillAll (Brasil::branco);
+    g.fillAll (Tema::palco);
 }
 
 void ConfigPanel::RecordingPage::resized()
@@ -1064,9 +1065,9 @@ ConfigPanel::AboutPage::AboutPage()
     text.setIndents (14, 12);
     text.setColour (juce::TextEditor::backgroundColourId, juce::Colours::white);
     text.setColour (juce::TextEditor::textColourId, juce::Colours::black);
-    text.setColour (juce::TextEditor::outlineColourId, Brasil::azul);
-    text.setColour (juce::TextEditor::focusedOutlineColourId, Brasil::verde);
-    text.setColour (juce::TextEditor::highlightColourId, Brasil::amarelo);
+    text.setColour (juce::TextEditor::outlineColourId, Tema::linha);
+    text.setColour (juce::TextEditor::focusedOutlineColourId, Tema::amarelo);
+    text.setColour (juce::TextEditor::highlightColourId, Tema::amarelo);
     text.setColour (juce::TextEditor::highlightedTextColourId, juce::Colours::black);
     text.setText (aboutText(), false);
     addAndMakeVisible (text);
@@ -1074,7 +1075,7 @@ ConfigPanel::AboutPage::AboutPage()
 
 void ConfigPanel::AboutPage::paint (juce::Graphics& g)
 {
-    g.fillAll (Brasil::branco);
+    g.fillAll (Tema::palco);
 }
 
 void ConfigPanel::AboutPage::resized()
@@ -1134,7 +1135,7 @@ ConfigPanel::LanguagePage::LanguagePage()
 
 void ConfigPanel::LanguagePage::paint (juce::Graphics& g)
 {
-    g.fillAll (Brasil::branco);
+    g.fillAll (Tema::palco);
 }
 
 void ConfigPanel::LanguagePage::resized()
@@ -1214,7 +1215,7 @@ ConfigPanel::AdvancedPage::AdvancedPage()
 
 void ConfigPanel::AdvancedPage::paint (juce::Graphics& g)
 {
-    g.fillAll (Brasil::branco);
+    g.fillAll (Tema::palco);
 }
 
 void ConfigPanel::AdvancedPage::resized()
@@ -1235,7 +1236,7 @@ ConfigPanel::EffectsPage::EffectsPage()
     setTitle (tr (Txt::EffectsLabel));
 
     titleLabel.setText (tr (Txt::AoCarregarFaixa), juce::dontSendNotification);
-    titleLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    titleLabel.setColour (juce::Label::textColourId, Tema::gelo);
     addAndMakeVisible (titleLabel);
 
     resetEffects.setButtonText (tr (Txt::ZerarEfeitosAoCarregarNova));
@@ -1266,7 +1267,7 @@ ConfigPanel::EffectsPage::EffectsPage()
 
 void ConfigPanel::EffectsPage::paint (juce::Graphics& g)
 {
-    g.fillAll (Brasil::branco);
+    g.fillAll (Tema::palco);
 }
 
 void ConfigPanel::EffectsPage::resized()
@@ -1328,8 +1329,8 @@ ConfigPanel::AutoCafPage::AutoCafPage()
 
 void ConfigPanel::AutoCafPage::paint (juce::Graphics& g)
 {
-    g.fillAll (Brasil::branco);
-    g.setColour (Brasil::azul);
+    g.fillAll (Tema::palco);
+    g.setColour (Tema::linha);
     g.setFont (juce::FontOptions (16.0f));
     g.drawText ("Intervalo", 20, 14, 300, 22, juce::Justification::centredLeft);
 }
@@ -1357,7 +1358,7 @@ ConfigPanel::ControllerPage::ControllerPage()
     setTitle (tr (Txt::Controladora));
 
     statusLabel.setFont (juce::FontOptions (18.0f, juce::Font::bold));
-    statusLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    statusLabel.setColour (juce::Label::textColourId, Tema::gelo);
     addAndMakeVisible (statusLabel);
 
     speechBox.setButtonText (tr (Txt::FalarValorFadersKnobsVolume));
@@ -1391,7 +1392,7 @@ ConfigPanel::ControllerPage::ControllerPage()
     option (hotCuePlayBox, tr (Txt::HotCueTocaNaHora), Settings::hotCueStartsPlay(), [] (bool v) { Settings::setHotCueStartsPlay (v); });
 
     curveLabel.setText (tr (Txt::CurvaCrossfader), juce::dontSendNotification);
-    curveLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    curveLabel.setColour (juce::Label::textColourId, Tema::gelo);
     addAndMakeVisible (curveLabel);
     curveBox.setTitle (tr (Txt::CurvaCrossfader));
     curveBox.setOptions ({ tr (Txt::SuaveFaixasMisturamAosPoucos),
@@ -1409,7 +1410,7 @@ ConfigPanel::ControllerPage::ControllerPage()
     addAndMakeVisible (curveBox);
 
     tailLabel.setText (tr (Txt::EcoBackspinFreada), juce::dontSendNotification);
-    tailLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    tailLabel.setColour (juce::Label::textColourId, Tema::gelo);
     addAndMakeVisible (tailLabel);
     tailBox.setTitle (tr (Txt::EcoBackspinFreada));
     tailBox.setOptions ({ tr (Txt::EcoNormal), tr (Txt::EcoLeve), tr (Txt::SemEcoPuro) }, Settings::stopEffectEcho());
@@ -1451,7 +1452,7 @@ void ConfigPanel::ControllerPage::timerCallback()
 
 void ConfigPanel::ControllerPage::paint (juce::Graphics& g)
 {
-    g.fillAll (Brasil::branco);
+    g.fillAll (Tema::palco);
 }
 
 void ConfigPanel::ControllerPage::resized()
@@ -1487,7 +1488,7 @@ ConfigPanel::ConfigPanel (juce::AudioDeviceManager& deviceManager, const juce::F
 
     menu.setTitle (tr (Txt::SecoesConfig));
     menu.setRowHeight (34);     // 13 secoes cabem sem rolar
-    menu.setColour (juce::ListBox::backgroundColourId, Brasil::azul);
+    menu.setColour (juce::ListBox::backgroundColourId, Tema::fundoCtrl);
     menu.setExplicitFocusOrder (1);
     addAndMakeVisible (menu);
 
@@ -1524,8 +1525,8 @@ ConfigPanel::ConfigPanel (juce::AudioDeviceManager& deviceManager, const juce::F
 
     closeButton.setButtonText (tr (Txt::Apply));
     closeButton.onClick = [this] { closeParentDialog (*this); };
-    closeButton.setColour (juce::TextButton::buttonColourId, Brasil::azul);
-    closeButton.setColour (juce::TextButton::textColourOffId, Brasil::branco);
+    closeButton.setColour (juce::TextButton::buttonColourId, Tema::botao);
+    closeButton.setColour (juce::TextButton::textColourOffId, Tema::gelo);
     closeButton.setExplicitFocusOrder (3);
     addAndMakeVisible (closeButton);
 
@@ -1659,8 +1660,8 @@ void ConfigPanel::paintListBoxItem (int row, juce::Graphics& g, int width, int h
     if (! juce::isPositiveAndBelow (row, names.size()))
         return;
 
-    g.fillAll (selected ? Brasil::branco : Brasil::azul);
-    g.setColour (selected ? Brasil::azul : Brasil::branco);
+    g.fillAll (selected ? Tema::selecao : Tema::painel);
+    g.setColour (Tema::gelo);
     g.setFont (juce::FontOptions (19.0f, selected ? juce::Font::bold : juce::Font::plain));
     g.drawText (names[row], 14, 0, width - 20, height, juce::Justification::centredLeft, true);
 }
@@ -1701,7 +1702,7 @@ bool ConfigPanel::keyPressed (const juce::KeyPress& key)
 
 void ConfigPanel::paint (juce::Graphics& g)
 {
-    g.fillAll (Brasil::branco);
+    g.fillAll (Tema::palco);
 }
 
 void ConfigPanel::resized()

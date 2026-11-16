@@ -626,6 +626,20 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 O QUE TESTAR E CONTAR
 
+Visual novo (16/11/2026)
+- A tela ficou escura, para o salão escuro e para horas de baile: fundo azul
+  bem escuro, painéis um pouco mais claros e texto quase branco.
+- A cor agora diz uma coisa só: verde é sempre o Deck A, azul é sempre o
+  Deck B (inclusive na onda, na grade e na faixa colorida na lateral de cada
+  painel), e o amarelo é só atenção e foco do teclado.
+- Um único estilo para tudo: mesmo canto arredondado, mesma borda de 1 pixel,
+  sem sombra e sem degradê em lugar nenhum.
+- Foco do teclado com anel amarelo grosso, por fora do controle, em botões,
+  listas e campos de texto.
+- Nomes dos decks maiores e na cor do deck; nome da faixa em negrito; o tempo
+  decorrido mais discreto.
+- Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
+
 Versão de teste 0.73-teste15:
 - Sync: o encaixe das batidas não vale mais uma vez só. Com a trava ligada, um
   Cue, um hot cue, um loop ou um Play põem as batidas no lugar de novo, mesmo

@@ -1,4 +1,5 @@
 // Secoes Sampler e Mappers da tela Config.
+#include "Tema.h"
 #include "Lang.h"
 #include "AudioFormats.h"
 #include "Dialogs.h"
@@ -15,8 +16,8 @@ namespace
 {
     void styleButton (CafButton& b)
     {
-        b.setColour (juce::TextButton::buttonColourId, Brasil::azul);
-        b.setColour (juce::TextButton::textColourOffId, Brasil::branco);
+        b.setColour (juce::TextButton::buttonColourId, Tema::botao);
+        b.setColour (juce::TextButton::textColourOffId, Tema::gelo);
     }
 
     void styleInfo (juce::Label& l)
@@ -32,8 +33,8 @@ ConfigPanel::SpeakingList::SpeakingList()
 {
     setModel (this);
     setRowHeight (30);
-    setColour (juce::ListBox::backgroundColourId, Brasil::branco);
-    setColour (juce::ListBox::outlineColourId, Brasil::azul);
+    setColour (juce::ListBox::backgroundColourId, Tema::fundoCtrl);
+    setColour (juce::ListBox::outlineColourId, Tema::linha);
     setOutlineThickness (1);
 }
 
@@ -58,9 +59,9 @@ void ConfigPanel::SpeakingList::refreshRows()
 void ConfigPanel::SpeakingList::paintListBoxItem (int row, juce::Graphics& g, int width, int height, bool isSelected)
 {
     if (isSelected)
-        g.fillAll (Brasil::azul);
+        g.fillAll (Tema::selecao);
 
-    g.setColour (isSelected ? Brasil::branco : juce::Colours::black);
+    g.setColour (Tema::gelo);
     g.setFont (juce::FontOptions (17.0f));
     g.drawText (getNameForRow (row), 10, 0, width - 20, height, juce::Justification::centredLeft, true);
 }
@@ -111,7 +112,7 @@ ConfigPanel::SamplerPage::SamplerPage()
     addAndMakeVisible (list);
 
     slotLabel.setText (tr (Txt::PosicaoSample), juce::dontSendNotification);
-    slotLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    slotLabel.setColour (juce::Label::textColourId, Tema::gelo);
     addChildComponent (slotLabel);
 
     {
@@ -144,7 +145,7 @@ ConfigPanel::SamplerPage::SamplerPage()
 
     // Grupos: cada linha de 4 pads (como numa MPC), com modo, corte e volume proprios.
     groupLabel.setText (tr (Txt::Grupo), juce::dontSendNotification);
-    groupLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    groupLabel.setColour (juce::Label::textColourId, Tema::gelo);
     addAndMakeVisible (groupLabel);
     {
         juce::StringArray names;
@@ -159,7 +160,7 @@ ConfigPanel::SamplerPage::SamplerPage()
     }
 
     modeLabel.setText (tr (Txt::ModoGrupo), juce::dontSendNotification);
-    modeLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    modeLabel.setColour (juce::Label::textColourId, Tema::gelo);
     addAndMakeVisible (modeLabel);
     modeBox.setTitle (tr (Txt::ModoGrupo));
     modeBox.setOptions ({ tr (Txt::LigaDesligaPadTocaMesmo),
@@ -174,7 +175,7 @@ ConfigPanel::SamplerPage::SamplerPage()
     addAndMakeVisible (modeBox);
 
     chokeLabel.setText (tr (Txt::Corte), juce::dontSendNotification);
-    chokeLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    chokeLabel.setColour (juce::Label::textColourId, Tema::gelo);
     addAndMakeVisible (chokeLabel);
     chokeModeBox.setTitle (tr (Txt::CorteGrupo));
     chokeModeBox.setOptions ({ tr (Txt::NenhumPadsLinhaTocamJuntos),
@@ -188,7 +189,7 @@ ConfigPanel::SamplerPage::SamplerPage()
     addAndMakeVisible (chokeModeBox);
 
     groupVolumeLabel.setText (tr (Txt::ModeVolume), juce::dontSendNotification);
-    groupVolumeLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    groupVolumeLabel.setColour (juce::Label::textColourId, Tema::gelo);
     addAndMakeVisible (groupVolumeLabel);
     {
         juce::StringArray steps;
@@ -245,7 +246,7 @@ ConfigPanel::SamplerPage::SamplerPage()
     loadButton.setVisible (true);
 
     nameLabel.setText (tr (Txt::NovoNome), juce::dontSendNotification);
-    nameLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    nameLabel.setColour (juce::Label::textColourId, Tema::gelo);
     addChildComponent (nameLabel);
 
     nameEditor.setTitle (tr (Txt::NovoNome));
@@ -671,7 +672,7 @@ bool ConfigPanel::SamplerPage::keyPressed (const juce::KeyPress&)
 
 void ConfigPanel::SamplerPage::paint (juce::Graphics& g)
 {
-    g.fillAll (Brasil::branco);
+    g.fillAll (Tema::palco);
 }
 
 void ConfigPanel::SamplerPage::resized()
@@ -744,7 +745,7 @@ ConfigPanel::MappersPage::MappersPage()
     setTitle (tr (Txt::Mappers));
 
     deviceLabel.setText (tr (Txt::Controladora), juce::dontSendNotification);
-    deviceLabel.setColour (juce::Label::textColourId, Brasil::azul);
+    deviceLabel.setColour (juce::Label::textColourId, Tema::gelo);
     addAndMakeVisible (deviceLabel);
 
     deviceBox.setTitle (tr (Txt::Controladora));
@@ -1056,7 +1057,7 @@ void ConfigPanel::MappersPage::timerCallback()
 
 void ConfigPanel::MappersPage::paint (juce::Graphics& g)
 {
-    g.fillAll (Brasil::branco);
+    g.fillAll (Tema::palco);
 }
 
 void ConfigPanel::MappersPage::resized()
