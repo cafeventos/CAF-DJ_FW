@@ -965,3 +965,14 @@ TXT (Editor, EditorNoQuotes,          "Tire as aspas da tradução: o arquivo n�
 TXT (Editor, EditorMissingValue,      "Falta o @1 na tradução. Ele é um valor que o CAF-DJ coloca na hora", "@1 = o marcador que falta, como @2")
 TXT (Editor, EditorExtraValue,        "O @1 não existe no original: tire da tradução", "@1 = o marcador a mais")
 TXT (Editor, EditorSaveFailed,        "Não consegui salvar o arquivo de idioma", "")
+
+// Show Me: as fotos da festa no telao (janela propria).
+TXT (ShowMe, ShowMePhotoRow, "Foto @1 de @2, @3", "@1 = número da foto, @2 = total, @3 = nome e avisos")
+TXT (ShowMe, ShowMePortrait, "retrato", "janela Show Me (fotos no telão); texto da tela ou falado")
+TXT (ShowMe, ShowMeLandscape, "paisagem", "janela Show Me (fotos no telão); texto da tela ou falado")
+TXT (ShowMe, ShowMeSquare, "quadrada", "janela Show Me (fotos no telão); texto da tela ou falado")
+TXT (ShowMe, ShowMeSmall, "pequena (pode sair borrada no telão)", "janela Show Me (fotos no telão); texto da tela ou falado")
+TXT (ShowMe, ShowMeTurned, "girada (o CAF-DJ corrige)", "janela Show Me (fotos no telão); texto da tela ou falado")
+TXT (ShowMe, ShowMeRepeated, "número repetido", "janela Show Me (fotos no telão); texto da tela ou falado")
+TXT (ShowMe, ShowMeNotImage, "não é imagem", "janela Show Me (fotos no telão); texto da tela ou falado")
+TXT (ShowMe, ShowMeMissingNumbers, "Faltam os números @1 na sequência", "@1 = os números que faltam")

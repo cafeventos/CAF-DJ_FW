@@ -28,6 +28,7 @@
 #include "AutoCafPanel.h"
 #include "Library.h"
 #include "Sampler.h"
+#include "ShowMe.h"
 #include "KeyModes.h"
 #include "Recorder.h"
 #include "GridView.h"
@@ -5600,3 +5601,148 @@ struct BundledSamplesTests : public juce::UnitTest
 };
 
 static BundledSamplesTests bundledSamplesTests;
+
+/** Show Me: a lista das fotos (ordem, medida sem abrir a foto inteira, avisos) e o projeto salvo. */
+class ShowMeTests : public juce::UnitTest
+{
+public:
+    ShowMeTests() : juce::UnitTest ("Show Me (fotos no telao)", "CAF-DJ") {}
+
+    /** Um JPEG de verdade, do tamanho pedido, com a orientacao EXIF escolhida (0 = sem EXIF). */
+    static void writeJpeg (const juce::File& f, int w, int h, int orientation)
+    {
+        juce::Image img (juce::Image::RGB, w, h, true);
+        { juce::Graphics g (img); g.fillAll (juce::Colours::orange); }
+        juce::MemoryOutputStream raw;
+        juce::JPEGImageFormat fmt;
+        fmt.writeImageToStream (img, raw);
+        juce::MemoryBlock data (raw.getData(), raw.getDataSize());
+
+        if (orientation > 0)
+        {
+            // APP1 com um EXIF minimo: cabecalho TIFF "II", um campo (0x0112) com a orientacao.
+            const juce::uint8 app1[] = {
+                0xFF, 0xE1, 0x00, 0x22, 'E', 'x', 'i', 'f', 0, 0,
+                'I', 'I', 42, 0, 8, 0, 0, 0,                      // TIFF, do mais baixo para o mais alto
+                1, 0,                                             // um campo
+                0x12, 0x01, 3, 0, 1, 0, 0, 0, (juce::uint8) orientation, 0, 0, 0,
+                0, 0, 0, 0 };
+            juce::MemoryBlock out;
+            out.append (data.getData(), 2);                       // o inicio do JPEG
+            out.append (app1, sizeof (app1));
+            out.append ((const char*) data.getData() + 2, data.getSize() - 2);
+            data = out;
+        }
+
+        f.replaceWithData (data.getData(), data.getSize());
+    }
+
+    void runTest() override
+    {
+        auto folder = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("cafdj-showme-teste");
+        folder.deleteRecursively();
+        folder.createDirectory();
+
+        beginTest ("O numero no nome do arquivo");
+        expectEquals (ShowMe::numberIn ("foto12.jpg"), 12);
+        expectEquals (ShowMe::numberIn ("IMG_0345.JPG"), 345);
+        expectEquals (ShowMe::numberIn ("20261115_007.png"), 7);
+        expectEquals (ShowMe::numberIn ("vovo e vovo.jpg"), -1);
+
+        beginTest ("Ordem da familia: foto2 antes de foto10, e o que nao e imagem fica no fim");
+        writeJpeg (folder.getChildFile ("foto2.jpg"), 1920, 1080, 0);
+        writeJpeg (folder.getChildFile ("foto10.jpg"), 1600, 1200, 0);
+        writeJpeg (folder.getChildFile ("foto3.jpg"), 800, 600, 0);          // pequena para o telao
+        folder.getChildFile ("convite.txt").replaceWithText ("nao e foto");
+        auto photos = ShowMe::scan (folder);
+        expectEquals (photos.size(), 4);
+        expectEquals (photos[0].file.getFileName(), juce::String ("foto2.jpg"));
+        expectEquals (photos[1].file.getFileName(), juce::String ("foto3.jpg"));
+        expectEquals (photos[2].file.getFileName(), juce::String ("foto10.jpg"));
+        expect (! photos[3].isImage && photos[3].file.getFileName() == "convite.txt", "o arquivo estranho fica no fim");
+
+        beginTest ("Mede a foto pelo cabecalho, sem abrir ela inteira");
+        expectEquals (photos[0].width, 1920);
+        expectEquals (photos[0].height, 1080);
+        expectEquals (photos[2].width, 1600);
+
+        beginTest ("A linha falada diz onde o DJ esta e o que pode dar problema");
+        const auto first = ShowMe::rowText (photos, 0);
+        expect (first.contains ("1") && first.contains ("4") && first.contains ("foto2"), first);
+        expect (first.contains ("paisagem") && ! first.contains ("pequena"), first);
+        const auto small = ShowMe::rowText (photos, 1);
+        expect (small.contains ("pequena"), "a foto de 800 pixels avisa: " + small);
+        expect (ShowMe::rowText (photos, 3).contains ("imagem"), ShowMe::rowText (photos, 3));
+        expect (ShowMe::rowText (photos, 99).isEmpty(), "linha que nao existe");
+
+        beginTest ("Foto em pe e foto girada pelo EXIF (largura e altura trocam no telao)");
+        writeJpeg (folder.getChildFile ("foto4.jpg"), 1080, 1920, 0);        // em pe de verdade
+        writeJpeg (folder.getChildFile ("foto5.jpg"), 1920, 1080, 6);        // deitada, girada pelo EXIF
+        photos = ShowMe::scan (folder);
+        auto rowFor = [&] (const juce::String& name)
+        {
+            for (int i = 0; i < photos.size(); ++i)
+                if (photos[i].file.getFileName() == name)
+                    return ShowMe::rowText (photos, i);
+
+            return juce::String ("sem " + name);
+        };
+        const auto standing = rowFor ("foto4.jpg"), turned = rowFor ("foto5.jpg");
+        expect (standing.contains ("retrato") && ! standing.contains ("girada"), standing);
+        expect (turned.contains ("retrato") && turned.contains ("girada"), "a girada vira retrato: " + turned);
+
+        beginTest ("Avisos da sequencia: numero repetido e numero faltando");
+        writeJpeg (folder.getChildFile ("outra foto 5.jpg"), 1920, 1080, 0); // o numero 5 duas vezes
+        writeJpeg (folder.getChildFile ("foto9.jpg"), 1920, 1080, 0);        // faltam 6, 7 e 8
+        photos = ShowMe::scan (folder);
+        int repeated = 0;
+
+        for (auto& p : photos)
+            if (p.repeatedNumber)
+                ++repeated;
+
+        expectEquals (repeated, 2, "as duas fotos com o numero 5");
+        const auto missing = ShowMe::sequenceWarning (photos);
+        expect (missing.contains ("6") && missing.contains ("7") && missing.contains ("8"), "faltando: " + missing);
+        expect (! missing.contains ("5"), missing);
+
+        beginTest ("Projeto salvo: abre na festa do jeito que ficou em casa");
+        ShowMe::Project p;
+        p.folder = folder;
+        p.secondsPerPhoto = 8.5;
+        p.transitionSeconds = 2.0;
+        p.deck = 1;
+        p.speakNames = true;
+        p.screenName = "TV da sala";
+        p.removed.add ("foto3.jpg");
+        p.music.add (folder.getChildFile ("musica.mp3"));
+        const auto file = folder.getParentDirectory().getChildFile ("cafdj-festa.showme");
+        expect (p.save (file), "salvou");
+
+        const auto back = ShowMe::Project::load (file);
+        expectEquals (back.folder.getFullPathName(), folder.getFullPathName());
+        expectEquals (back.secondsPerPhoto, 8.5);
+        expectEquals (back.transitionSeconds, 2.0);
+        expectEquals (back.deck, 1);
+        expect (back.speakNames);
+        expectEquals (back.screenName, juce::String ("TV da sala"));
+        expectEquals (back.music.size(), 1);
+        expect (back.removed.contains ("foto3.jpg"));
+
+        const auto kept = back.photos();
+        expectEquals (kept.size(), photos.size() - 1, "a foto tirada nao entra na exibicao");
+
+        for (auto& ph : kept)
+            expect (ph.file.getFileName() != "foto3.jpg", "a foto tirada sumiu da lista");
+
+        expect (folder.getChildFile ("foto3.jpg").existsAsFile(), "mas o arquivo da familia fica intacto");
+
+        beginTest ("Pasta que nao existe, ou vazia");
+        expect (ShowMe::scan (folder.getChildFile ("nao existe")).isEmpty());
+        expect (ShowMe::sequenceWarning ({}).isEmpty());
+        folder.deleteRecursively();
+        file.deleteFile();
+    }
+};
+
+static ShowMeTests showMeTests;

@@ -60,6 +60,7 @@ set(CAFDJ_SOURCES
     Source/DeckEngine.cpp
     Source/DeckLoop.cpp
     Source/ReadAhead.cpp
+    Source/ShowMe.cpp
     Source/DeckEffects.cpp
     Source/MixerPanel.cpp
     Source/WaveformView.cpp

@@ -2760,3 +2760,32 @@ EditorMissingValue = "Falta el @1 en la traducción. Es un valor que CAF-DJ pone
 EditorExtraValue = "El @1 no existe en el original: quítalo de la traducción"
 ; original: Não consegui salvar o arquivo de idioma
 EditorSaveFailed = "No pude guardar el archivo de idioma"
+
+[ShowMe]
+; @1 = número da foto, @2 = total, @3 = nome e avisos
+; original: Foto @1 de @2, @3
+ShowMePhotoRow = "Foto @1 de @2, @3"
+; janela Show Me (fotos no telão); texto da tela ou falado
+; original: retrato
+ShowMePortrait = "retrato"
+; janela Show Me (fotos no telão); texto da tela ou falado
+; original: paisagem
+ShowMeLandscape = "paisaje"
+; janela Show Me (fotos no telão); texto da tela ou falado
+; original: quadrada
+ShowMeSquare = "cuadrada"
+; janela Show Me (fotos no telão); texto da tela ou falado
+; original: pequena (pode sair borrada no telão)
+ShowMeSmall = "pequeña (puede salir borrosa en la pantalla grande)"
+; janela Show Me (fotos no telão); texto da tela ou falado
+; original: girada (o CAF-DJ corrige)
+ShowMeTurned = "girada (el CAF-DJ lo corrige)"
+; janela Show Me (fotos no telão); texto da tela ou falado
+; original: número repetido
+ShowMeRepeated = "número repetido"
+; janela Show Me (fotos no telão); texto da tela ou falado
+; original: não é imagem
+ShowMeNotImage = "no es una imagen"
+; @1 = os números que faltam
+; original: Faltam os números @1 na sequência
+ShowMeMissingNumbers = "Faltan los números @1 en la secuencia"
