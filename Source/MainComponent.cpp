@@ -562,6 +562,8 @@ juce::String MainComponent::audioDiagnosis (bool reset)
     log.appendText (juce::Time::getCurrentTime().toString (true, true) + "  CAF-DJ " + appVersion() + "  " + s + "  "
                     + AudioSettingsPanel::describe (deviceManager) + "  "
                     + (controller != nullptr ? controller->midiReport() : juce::String())
+                    + (SlowLog::recentControls().isEmpty() ? juce::String()
+                                                            : T ("  Últimos comandos da controladora: ") + SlowLog::recentControls().joinIntoString (", ") + ".")
                     + T ("  Últimas teclas recebidas: ") + SlowLog::recentKeys().joinIntoString (", ") + ".\r\n");
 
     if (reset)

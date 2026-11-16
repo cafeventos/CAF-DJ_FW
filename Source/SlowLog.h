@@ -34,6 +34,23 @@ namespace cafdj
             return keys;
         }
 
+        /** Os ultimos comandos que chegaram da controladora ("14:22:10 Sync B"), para o diagnostico.
+            Mostram o que o DJ fez na controladora, que nao aparece nas teclas. */
+        inline juce::StringArray& recentControls()
+        {
+            static juce::StringArray items;
+            return items;
+        }
+
+        inline void noteControl (const juce::String& description)
+        {
+            auto& items = recentControls();
+            items.add (juce::Time::getCurrentTime().formatted ("%H:%M:%S") + " " + description);
+
+            while (items.size() > 30)
+                items.remove (0);
+        }
+
         inline void noteKey (const juce::String& description)
         {
             auto& keys = recentKeys();

@@ -1499,6 +1499,27 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
     // Valor de 0 a 1 para faders e knobs.
     double v = value / 127.0;
 
+    // Fica no diagnostico o que o DJ fez na controladora (as teclas sao anotadas em outro lugar).
+    // Botao: todo toque. Fader, knob ou jog: no maximo um por segundo, para nao encher o registro.
+    if (! quiet && e.act != Act::notAvailable && (e.style != Style::button || value > 0))
+    {
+        const int key = (int) e.act * 100 + d * 10 + juce::jlimit (0, 9, e.param);
+        const double now = nowMs();
+        auto& when = st.lastLogged[key];
+
+        if (e.style == Style::button || now - when > 1000.0)
+        {
+            when = now;
+            auto label = ControllerMap::labelFor (e.act, d, e.param);
+
+            if (label.isEmpty())
+                label = "controle " + juce::String ((int) e.act);
+
+            SlowLog::noteControl (e.style == Style::button ? label
+                                                           : label + " " + juce::String (juce::roundToInt (v * 100.0)) + "%");
+        }
+    }
+
     if (e.style == Style::absoluteInvert)
         v = 1.0 - v;
     else if (e.style == Style::msb14)

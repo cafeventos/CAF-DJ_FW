@@ -266,6 +266,23 @@ namespace
     }
 }
 
+juce::String labelFor (Act act, int deck, int param)
+{
+    const ActionInfo* loose = nullptr;
+
+    for (auto& a : actions())
+        if (a.act == act && a.deck == deck)
+        {
+            if (a.param == param)
+                return a.label;
+
+            if (loose == nullptr)
+                loose = &a;
+        }
+
+    return loose != nullptr ? loose->label : juce::String();
+}
+
 const std::vector<ActionInfo>& actions()
 {
     static const std::vector<ActionInfo> list = buildActions();

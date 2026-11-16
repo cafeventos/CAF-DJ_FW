@@ -336,6 +336,20 @@ public:
             rec.calls.clear();
         }
 
+        beginTest ("Diagnostico: o que o DJ fez na controladora fica anotado");
+        {
+            SlowLog::recentControls().clear();
+            hub.simulateMessage (numark, note (0x90, 0x40));        // Sync A
+            hub.simulateMessage (numark, note (0xB0, 0x0d, 64));    // fader de tempo A
+            hub.simulateMessage (numark, note (0xB0, 0x0d, 70));    // logo depois: nao repete
+            const auto done = SlowLog::recentControls().joinIntoString (" / ");
+            expect (done.contains ("Sync A"), "o Sync ficou anotado: " + done);
+            expect (done.contains ("50%"), "o fader anotou a posicao: " + done);
+            expectEquals (SlowLog::recentControls().size(), 2, "o fader nao enche o registro: " + done);
+            SlowLog::recentControls().clear();
+            rec.calls.clear();
+        }
+
         beginTest ("RMX 2 e Numark: jog sensivel ao toque (mao em cima = scratch; sem a mao = empurra)");
         {
             const bool before = Settings::vinylMode();

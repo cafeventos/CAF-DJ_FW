@@ -69,6 +69,8 @@ namespace cafdj
         /** Todas as acoes que podem ser ensinadas, na ordem da lista do Mappers. */
         const std::vector<ActionInfo>& actions();
         const ActionInfo* findAction (const juce::String& id);
+        /** Nome falado de uma acao ("Sync A"), para o diagnostico dizer o que veio da controladora. */
+        juce::String labelFor (Act act, int deck, int param = 0);
 
         /** Mapa pronto para uma controladora conhecida (vazio se nao houver). */
         std::vector<MapEntry> builtIn (const juce::String& deviceName);
