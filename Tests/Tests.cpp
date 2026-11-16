@@ -5797,8 +5797,33 @@ public:
 
         juce::PNGImageFormat png;
         out.deleteFile();
-        juce::FileOutputStream stream (out);
-        expect (png.writeImageToStream (img, stream), "gravou " + out.getFullPathName());
+        {
+            juce::FileOutputStream stream (out);
+            expect (png.writeImageToStream (img, stream), "gravou " + out.getFullPathName());
+        }
+
+        // Os dois avatares, lado a lado, no painel escuro novo.
+        AvatarView rosa (meter), anderson (meter);
+        rosa.setPreview (0, 0);
+        anderson.setPreview (1, 0);
+        juce::Component linha;
+        linha.setSize (640, 240);
+        linha.addAndMakeVisible (rosa);
+        linha.addAndMakeVisible (anderson);
+        rosa.setBounds (20, 20, 280, 200);
+        anderson.setBounds (340, 20, 280, 200);
+
+        juce::Image avatares (juce::Image::ARGB, linha.getWidth(), linha.getHeight(), true);
+        {
+            juce::Graphics g (avatares);
+            g.fillAll (Tema::painel);
+            linha.paintEntireComponent (g, true);
+        }
+
+        const auto outAvatares = out.getSiblingFile ("avatares.png");
+        outAvatares.deleteFile();
+        juce::FileOutputStream stream2 (outAvatares);
+        expect (png.writeImageToStream (avatares, stream2), "gravou " + outAvatares.getFullPathName());
         juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
     }
 };

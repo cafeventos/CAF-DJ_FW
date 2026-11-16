@@ -46,19 +46,22 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
     setTitle (name);
     setFocusContainerType (FocusContainerType::focusContainer);
 
-    titleLabel.setText (name.toUpperCase(), juce::dontSendNotification);
-    titleLabel.setFont (juce::FontOptions (28.0f, juce::Font::bold));
-    titleLabel.setJustificationType (juce::Justification::centred);
+    // A letra do deck, grande, e o que diz a tres metros de distancia qual lado e qual. O NVDA
+    // continua anunciando "Deck A" pelo titulo do grupo e pelo titulo deste rotulo.
+    titleLabel.setText (deckLetter.toUpperCase(), juce::dontSendNotification);
+    titleLabel.setFont (juce::FontOptions (56.0f, juce::Font::bold));
+    titleLabel.setTitle (name);
+    titleLabel.setJustificationType (juce::Justification::centredLeft);
     addAndMakeVisible (titleLabel);
 
     trackLabel.setText (tr (Txt::NoTrackLoaded), juce::dontSendNotification);
     trackLabel.setFont (juce::FontOptions (20.0f, juce::Font::bold));
-    trackLabel.setJustificationType (juce::Justification::centred);
+    trackLabel.setJustificationType (juce::Justification::centredLeft);
     addAndMakeVisible (trackLabel);
 
     timeLabel.setText ("0:00 / 0:00", juce::dontSendNotification);
     timeLabel.setFont (juce::FontOptions (18.0f));
-    timeLabel.setJustificationType (juce::Justification::centred);
+    timeLabel.setJustificationType (juce::Justification::centredLeft);
     addAndMakeVisible (timeLabel);
 
     addAndMakeVisible (waveform);
@@ -75,6 +78,8 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
     addAndMakeVisible (playButton);
 
     cueButton.setButtonText (tr (Txt::CueButton, letter));
+    cueButton.getProperties().set ("icone", "cue");
+    playButton.getProperties().set ("icone", "play");
     cueButton.setHelpText (hint (tr (Txt::CueHint), keys.cue));
     addAndMakeVisible (cueButton);
 
@@ -1984,6 +1989,9 @@ void DeckPanel::playStateChanged()
 void DeckPanel::updatePlayButton()
 {
     playButton.setToggleState (engine.isPlaying(), juce::dontSendNotification);
+    // O desenho ao lado do texto: tocando mostra as duas barrinhas do pause, parado mostra o triangulo.
+    playButton.getProperties().set ("icone", engine.isPlaying() ? "pause" : "play");
+    playButton.repaint();
 }
 
 juce::String DeckPanel::tempoText()    { return tempoSlider.getTextFromValue (tempoSlider.getValue()); }
@@ -2005,9 +2013,12 @@ void DeckPanel::resized()
 {
     auto area = getLocalBounds().reduced (18);
 
-    titleLabel.setBounds (area.removeFromTop (40));
-    trackLabel.setBounds (area.removeFromTop (30));
-    timeLabel.setBounds (area.removeFromTop (30));
+    // Cabecalho: a letra do deck a esquerda; o nome da faixa e o tempo a direita dela.
+    auto cabeca = area.removeFromTop (76);
+    titleLabel.setBounds (cabeca.removeFromLeft (56));
+    cabeca.removeFromLeft (10);
+    trackLabel.setBounds (cabeca.removeFromTop (40).withTrimmedTop (4));
+    timeLabel.setBounds (cabeca.removeFromTop (28));
     area.removeFromTop (6);
     waveform.setBounds (area.removeFromTop (64));
     area.removeFromTop (4);

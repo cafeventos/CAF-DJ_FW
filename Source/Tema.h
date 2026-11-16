@@ -89,8 +89,23 @@ namespace cafdj
             const auto id = b.getToggleState() ? juce::TextButton::textColourOnId : juce::TextButton::textColourOffId;
             g.setColour (b.isEnabled() ? b.findColour (id) : Tema::apagado);
             g.setFont (getTextButtonFont (b, b.getHeight()));
-            g.drawFittedText (b.getButtonText(), b.getLocalBounds().reduced (10, 2),
-                              juce::Justification::centred, 2, 0.9f);
+
+            auto area = b.getLocalBounds().reduced (10, 2);
+            const auto icone = b.getProperties()["icone"].toString();
+
+            // Desenho so onde ele e conhecido do mundo inteiro (tocar, pausar, cue). Efeitos como
+            // Flanger ou Phaser nao tem desenho que alguem reconheca: ali o nome e mais claro.
+            if (icone.isNotEmpty())
+            {
+                const float h = juce::jmin (20.0f, (float) area.getHeight() * 0.5f);
+                const auto largura = juce::GlyphArrangement::getStringWidth (g.getCurrentFont(), b.getButtonText());
+                auto caixa = juce::Rectangle<float> (area.getCentreX() - (largura + h + 9.0f) * 0.5f,
+                                                     area.getCentreY() - h * 0.5f, h, h);
+                desenhaIcone (g, icone, caixa);
+                area = area.withTrimmedLeft ((int) (h + 9.0f));
+            }
+
+            g.drawFittedText (b.getButtonText(), area, juce::Justification::centred, 2, 0.9f);
         }
 
         void drawLinearSlider (juce::Graphics& g, int x, int y, int width, int height,
@@ -137,6 +152,26 @@ namespace cafdj
         }
 
     private:
+        static void desenhaIcone (juce::Graphics& g, const juce::String& nome, juce::Rectangle<float> r)
+        {
+            if (nome == "play")
+            {
+                juce::Path p;
+                p.addTriangle (r.getX(), r.getY(), r.getX(), r.getBottom(), r.getRight(), r.getCentreY());
+                g.fillPath (p);
+            }
+            else if (nome == "pause")
+            {
+                const float w = r.getWidth() * 0.32f;
+                g.fillRoundedRectangle (r.getX(), r.getY(), w, r.getHeight(), 1.5f);
+                g.fillRoundedRectangle (r.getRight() - w, r.getY(), w, r.getHeight(), 1.5f);
+            }
+            else if (nome == "cue")
+            {
+                g.drawEllipse (r.reduced (1.5f), 2.4f);
+            }
+        }
+
         /** O anel amarelo do foco, por fora do controle: quem enxerga pouco precisa achar o teclado. */
         static void desenhaFoco (juce::Graphics& g, juce::Component& c)
         {

@@ -638,6 +638,13 @@ Visual novo (16/11/2026)
   listas e campos de texto.
 - Nomes dos decks maiores e na cor do deck; nome da faixa em negrito; o tempo
   decorrido mais discreto.
+- A letra do deck (A ou B) agora é grande e colorida, à esquerda do nome da
+  faixa. O NVDA continua dizendo "Deck A".
+- Desenho ao lado do texto no Play, no Pause e no Cue. Nos efeitos não: não
+  existe desenho que alguém reconheça para Flanger ou Phaser, e ali o nome é
+  mais claro.
+- A mesinha do avatar ficou com as cores da interface, para o avatar parecer
+  parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
 Versão de teste 0.73-teste15:

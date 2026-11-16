@@ -324,21 +324,21 @@ void AvatarView::drawAnderson (juce::Graphics& g, int pose)
 
     // --- Mixer na frente do DJ (o mesmo do outro avatar) ---
     juce::Rectangle<float> desk (14.0f, 124.0f, 172.0f, 34.0f);
-    g.setColour (console);
-    g.fillRoundedRectangle (desk, 6.0f);
-    g.setColour (Tema::gelo.withAlpha (0.35f));
-    g.drawRoundedRectangle (desk, 6.0f, 1.5f);
+    g.setColour (Tema::fundoCtrl);
+    g.fillRoundedRectangle (desk, Tema::raio);
+    g.setColour (Tema::linha);
+    g.drawRoundedRectangle (desk, Tema::raio, Tema::borda);
 
     for (int i = 0; i < 4; ++i)
     {
         const float x = 30.0f + i * 14.0f;
-        g.setColour (Tema::gelo.withAlpha (0.8f));
+        g.setColour (Tema::nevoa);
         g.fillEllipse (x, 130.0f, 7.0f, 7.0f);
-        g.setColour (i % 2 == 0 ? Brasil::verde : Brasil::amarelo);
+        g.setColour (i % 2 == 0 ? Tema::verde : Tema::azul);
         g.fillEllipse (x + 1.0f, 143.0f, 5.0f, 5.0f * (0.4f + bounce * 0.6f) + 1.0f);
     }
 
-    g.setColour (Tema::gelo.withAlpha (0.8f));
+    g.setColour (Tema::linha.brighter (0.3f));
     g.fillRect (112.0f, 141.0f, 50.0f, 3.0f);
     g.setColour (camisa.brighter (0.4f));
     g.fillRect (130.0f + std::sin (phase * 0.5f) * 10.0f * energy, 136.0f, 8.0f, 13.0f);
@@ -431,22 +431,22 @@ void AvatarView::drawDj (juce::Graphics& g)
 
     // --- Mixer na frente do DJ ---
     juce::Rectangle<float> desk (14.0f, 124.0f, 172.0f, 34.0f);
-    g.setColour (console);
-    g.fillRoundedRectangle (desk, 6.0f);
-    g.setColour (Tema::gelo.withAlpha (0.35f));
-    g.drawRoundedRectangle (desk, 6.0f, 1.5f);
+    g.setColour (Tema::fundoCtrl);
+    g.fillRoundedRectangle (desk, Tema::raio);
+    g.setColour (Tema::linha);
+    g.drawRoundedRectangle (desk, Tema::raio, Tema::borda);
 
     // Botoes giratorios e faders do mixer de brinquedo, com luzes que pulsam
     for (int i = 0; i < 4; ++i)
     {
         const float x = 30.0f + i * 14.0f;
-        g.setColour (Tema::gelo.withAlpha (0.8f));
+        g.setColour (Tema::nevoa);
         g.fillEllipse (x, 130.0f, 7.0f, 7.0f);
-        g.setColour (i % 2 == 0 ? Brasil::verde : Brasil::amarelo);
+        g.setColour (i % 2 == 0 ? Tema::verde : Tema::azul);
         g.fillEllipse (x + 1.0f, 143.0f, 5.0f, 5.0f * (0.4f + bounce * 0.6f) + 1.0f);
     }
 
-    g.setColour (Tema::gelo.withAlpha (0.8f));
+    g.setColour (Tema::linha.brighter (0.3f));
     g.fillRect (112.0f, 141.0f, 50.0f, 3.0f);
     g.setColour (rosa);
     g.fillRect (130.0f + std::sin (phase * 0.5f) * 10.0f * energy, 136.0f, 8.0f, 13.0f);
