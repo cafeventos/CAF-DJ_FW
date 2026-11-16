@@ -1414,6 +1414,7 @@ void MainComponent::globalFocusChanged (juce::Component* focused)
     {
         lastFocus = focused;
         lastFocusName = focused->getTitle().isNotEmpty() ? focused->getTitle() : focused->getName();
+        jaTeveFoco = true;
     }
 }
 
@@ -1449,6 +1450,11 @@ void MainComponent::guardFocus()
         lastFocus->grabKeyboardFocus();
     else
         deckA.focusFirstControl();
+
+    // Na abertura da janela ainda nao houve foco nenhum: poe o foco no Deck A e pronto, sem anotar
+    // no relatorio. So interessa o foco que se perde com o programa ja em uso.
+    if (! jaTeveFoco)
+        return;
 
     SlowLog::write ("foco perdido (o NVDA so via a janela); voltou para "
                         + (backToLast && lastFocusName.isNotEmpty() ? lastFocusName : juce::String ("o Deck A")), 500.0);
