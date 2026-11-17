@@ -125,7 +125,7 @@ namespace cafdj
             auto r = getLocalBounds().toFloat().reduced (1.0f);
             const bool focused = hasKeyboardFocus (false) || (bool) getProperties()["focoDemo"];
 
-            g.setColour (isEnabled() ? Tema::fundoCtrl : Tema::painel.brighter (0.05f));
+            g.setColour (isEnabled() ? Tema::campo : Tema::painel.brighter (0.05f));
             g.fillRoundedRectangle (r, Tema::raio);
             g.setColour (focused ? Tema::amarelo : (isEnabled() ? Tema::linha : Tema::linha.withAlpha (0.6f)));
             g.drawRoundedRectangle (r.reduced (focused ? 1.0f : Tema::borda * 0.5f), Tema::raio,
@@ -296,7 +296,7 @@ namespace cafdj
         {
             auto r = getLocalBounds().toFloat().reduced (1.0f);
             const bool focused = hasKeyboardFocus (false) || (bool) getProperties()["focoDemo"];
-            g.setColour (Tema::fundoCtrl);
+            g.setColour (Tema::campo);
             g.fillRoundedRectangle (r, Tema::raio);
             g.setColour (focused ? Tema::amarelo : Tema::linha);
             g.drawRoundedRectangle (r.reduced (focused ? 1.0f : Tema::borda * 0.5f), Tema::raio,

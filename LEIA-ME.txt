@@ -626,6 +626,27 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 O QUE TESTAR E CONTAR
 
+Mesma cara em todas as janelas (17/11/2026)
+- As janelas do F3 (Config), do F5 (Biblioteca), do Auto-CAF, do editor de
+  tradução e do Show Me passaram a ter o mesmo visual da tela principal. Antes,
+  as caixas de escolha, as caixas de marcar e os campos de texto ainda tinham
+  as cores antigas cravadas por dentro: fundo branco e texto preto. Em painel
+  escuro, texto preto não se lê.
+- As cores agora vêm todas de um lugar só (Source/Theme.h). Janela nova nasce
+  certa sem ninguém ter que lembrar.
+- A caixa de marcar ganhou o anel amarelo de foco, que faltava: quem navega de
+  Tab e enxerga pouco não sabia onde estava.
+- Depois do retorno de uma pessoa que enxerga, três ajustes: o campo das caixas
+  de escolha ficou mais claro que o painel (antes só a borda fina dizia que
+  aquilo era um campo); o "Aplicar" virou o único botão preenchido de cada
+  janela, em branco-gelo, para o olho achar a ação principal de relance (em tom
+  neutro de propósito: verde e azul dizem qual deck, nunca importância); e os
+  textos de explicação clarearam um tom.
+- Na janela do Show Me, cada caixa ganhou o seu rótulo na tela, com o mesmo
+  texto que o NVDA fala. O NVDA sempre leu o título; quem enxergava via uma
+  coluna de caixas sem nome.
+- "1 segundos" virou "1 segundo".
+
 Show Me: encaixar as fotos na trilha e a trilha em sequência (17/11/2026)
 - Novo botão na página Exibição: "Ajustar o tempo das fotos à trilha". Ele faz
   a conta e fala o resultado, sem decidir nada por você: "80 fotos e 4 minutos

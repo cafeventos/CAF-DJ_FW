@@ -36,7 +36,7 @@ namespace
         juce::StringArray s;
 
         for (auto v : lista)
-            s.add (tr (Txt::ShowMeSecondsOption, numeroFalado (v)));
+            s.add (tr (v == 1.0 ? Txt::ShowMeSecondOption : Txt::ShowMeSecondsOption, numeroFalado (v)));
 
         return s;
     }
@@ -344,6 +344,7 @@ ShowMeWindow::ShowMeWindow (ShowMeHost* host)
     addAndMakeVisible (openButton);
     saveButton.onClick = [this] { saveProject(); };
     addAndMakeVisible (saveButton);
+    startButton.getProperties().set ("principal", true);
     startButton.onClick = [this] { startShow(); };
     addAndMakeVisible (startButton);
     closeButton.onClick = [this]
@@ -352,6 +353,17 @@ ShowMeWindow::ShowMeWindow (ShowMeHost* host)
             w->exitModalState (0);
     };
     addAndMakeVisible (closeButton);
+
+    // O NVDA le o titulo de cada caixa, mas quem enxerga via uma coluna de caixas sem nome
+    // nenhum: cada uma ganha o seu rotulo na tela, com o mesmo texto que o NVDA fala.
+    for (auto* caixa : { &pageBox, &screenBox, &timeBox, &fadeBox, &endBox, &outBox, &deckBox })
+    {
+        auto* r = rotulos.add (new juce::Label ({}, caixa->getTitle()));
+        r->setColour (juce::Label::textColourId, Tema::nevoa);
+        r->setFont (Tema::fonte (15.0f));
+        r->setJustificationType (juce::Justification::centredRight);
+        addChildComponent (r);
+    }
 
     // Tab: pagina, controles da pagina, lista, e por fim os botoes de baixo. O que nao esta na
     // pagina do momento fica invisivel, e o Tab passa por cima.
@@ -394,6 +406,12 @@ void ShowMeWindow::open (juce::Component* near, ShowMeHost* host)
     });
 }
 
+void ShowMeWindow::mostrarPagina (int pagina)
+{
+    pageBox.setOptions (pageBox.getItems(), juce::jlimit (0, 2, pagina));
+    showPage ((Page) juce::jlimit (0, 2, pagina), false);
+}
+
 void ShowMeWindow::focusFirst()
 {
     pageBox.grabKeyboardFocus();
@@ -414,7 +432,14 @@ void ShowMeWindow::paint (juce::Graphics& g)
 void ShowMeWindow::resized()
 {
     auto area = getLocalBounds().reduced (Tema::gap2);
-    pageBox.setBounds (area.removeFromTop (34));
+    {
+        auto linha = area.removeFromTop (34);
+
+        if (! rotulos.isEmpty())
+            rotulos[0]->setBounds (linha.removeFromLeft (200).withTrimmedRight (Tema::gap1));
+
+        pageBox.setBounds (linha);
+    }
     area.removeFromTop (Tema::gap2);
 
     auto rodape = area.removeFromBottom (40);
@@ -428,6 +453,15 @@ void ShowMeWindow::resized()
     rodape.removeFromLeft (Tema::gap1);
     closeButton.setBounds (rodape);
 
+    // Cada caixa com o seu rotulo a esquerda (o rotulo 0 e o da propria caixa de paginas).
+    auto comRotulo = [this, &area] (CafSelector& caixa, int qual)
+    {
+        auto linha = area.removeFromTop (34);
+        rotulos[qual]->setBounds (linha.removeFromLeft (200).withTrimmedRight (Tema::gap1));
+        caixa.setBounds (linha);
+        area.removeFromTop (Tema::gap2);
+    };
+
     if (page == Page::fotos)
     {
         folderButton.setBounds (area.removeFromTop (36));
@@ -439,12 +473,11 @@ void ShowMeWindow::resized()
     }
     else if (page == Page::exibicao)
     {
-        for (auto* c : { &screenBox, &timeBox, &fadeBox, &endBox, &outBox })
-        {
-            c->setBounds (area.removeFromTop (34));
-            area.removeFromTop (Tema::gap2);
-        }
-
+        comRotulo (screenBox, 1);
+        comRotulo (timeBox, 2);
+        comRotulo (fadeBox, 3);
+        comRotulo (endBox, 4);
+        comRotulo (outBox, 5);
         namesBox.setBounds (area.removeFromTop (30));
         area.removeFromTop (Tema::gap2);
         fitButton.setBounds (area.removeFromTop (36));
@@ -453,8 +486,7 @@ void ShowMeWindow::resized()
     {
         addButton.setBounds (area.removeFromTop (36));
         area.removeFromTop (Tema::gap1);
-        deckBox.setBounds (area.removeFromTop (34));
-        area.removeFromTop (Tema::gap2);
+        comRotulo (deckBox, 6);
         list.setBounds (area);
     }
 }
@@ -474,6 +506,17 @@ void ShowMeWindow::showPage (Page p, bool speak)
     fadeBox.setVisible (showPg);
     endBox.setVisible (showPg);
     outBox.setVisible (showPg);
+
+    if (rotulos.size() == 7)
+    {
+        rotulos[0]->setVisible (true);
+
+        for (int i = 1; i <= 5; ++i)
+            rotulos[i]->setVisible (showPg);
+
+        rotulos[6]->setVisible (musicPg);
+    }
+
     namesBox.setVisible (showPg);
     fitButton.setVisible (showPg);
     addButton.setVisible (musicPg);

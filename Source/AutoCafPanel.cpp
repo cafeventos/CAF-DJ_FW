@@ -77,6 +77,7 @@ AutoCafPanel::AutoCafPanel (AutoCaf& autoCaf, bool openExplorerNow)
     clearButton.onClick = [this] { clearList(); };
 
     closeButton.setButtonText (tr (Txt::Apply));
+    closeButton.getProperties().set ("principal", true);
     closeButton.onClick = [this] { closeParentDialog (*this); };
 
     // Ordem do Tab: lista, Adicionar, Remover, Abrir lista, Aleatorio, Salvar lista, Nome, Criar (ou Play),

@@ -1551,6 +1551,7 @@ public:
                 out.deleteFile();
                 juce::FileOutputStream os (out);
                 juce::PNGImageFormat().writeImageToStream (img, os);
+                juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
             }
         }
 
@@ -1787,6 +1788,9 @@ public:
 
             if (auto foto = juce::SystemStats::getEnvironmentVariable ("CAFDJ_FOTO", {}); foto.isNotEmpty())
             {
+                // Sem o tema instalado o desenho mentiria: no programa de verdade ele esta sempre la.
+                TemaLookAndFeel tema;
+                juce::LookAndFeel::setDefaultLookAndFeel (&tema);
                 LibraryBrowser shown;
                 LibraryPanel panel (shown, [] (int, const juce::File&) {});
                 panel.setSize (820, 560);
@@ -6287,6 +6291,40 @@ public:
                 arquivo.deleteFile();
                 juce::FileOutputStream s3 (arquivo);
                 expect (png.writeImageToStream (pagina, s3), "gravou " + arquivo.getFullPathName());
+            }
+        }
+
+        // A janela do Show Me, nas tres paginas.
+        {
+            struct SemDono : ShowMeHost
+            {
+                void showMeLoad (int, const juce::File&) override {}
+                void showMePlay (int) override {}
+                bool showMeIsPlaying (int) override { return false; }
+                bool showMeLoaded (int, const juce::File&) override { return false; }
+                bool showMeTrackEnded (int) override { return false; }
+                void showMeFadeOut (int, double) override {}
+                void showMeFadeCancel (int) override {}
+                bool showMeKey (const juce::KeyPress&) override { return false; }
+            } semDono;
+
+            ShowMeWindow janela (&semDono);
+            const char* nomes[] = { "showme-fotos", "showme-exibicao", "showme-musica" };
+
+            for (int pagina = 0; pagina < 3; ++pagina)
+            {
+                janela.mostrarPagina (pagina);
+                juce::Image img3 (juce::Image::ARGB, janela.getWidth(), janela.getHeight(), true);
+                {
+                    juce::Graphics g (img3);
+                    g.fillAll (juce::Colours::magenta);
+                    janela.paintEntireComponent (g, true);
+                }
+
+                const auto arquivo = out.getSiblingFile (juce::String (nomes[pagina]) + ".png");
+                arquivo.deleteFile();
+                juce::FileOutputStream s5 (arquivo);
+                expect (png.writeImageToStream (img3, s5), "gravou " + arquivo.getFullPathName());
             }
         }
 

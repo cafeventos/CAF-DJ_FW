@@ -27,7 +27,7 @@ namespace cafdj
             setColour (juce::ListBox::backgroundColourId,         Tema::fundoCtrl);
             setColour (juce::ListBox::outlineColourId,            Tema::linha);
             setColour (juce::ListBox::textColourId,               Tema::gelo);
-            setColour (juce::TextEditor::backgroundColourId,      Tema::fundoCtrl);
+            setColour (juce::TextEditor::backgroundColourId,      Tema::campo);
             setColour (juce::TextEditor::textColourId,            Tema::gelo);
             setColour (juce::TextEditor::outlineColourId,         Tema::linha);
             setColour (juce::TextEditor::focusedOutlineColourId,  Tema::amarelo);
@@ -67,7 +67,11 @@ namespace cafdj
             const bool on = b.getToggleState();
             const bool pode = b.isEnabled();
 
-            auto fundo = on ? b.findColour (juce::TextButton::buttonOnColourId) : backgroundColour;
+            // "principal": o unico botao preenchido da janela, para o olho achar a acao certa de
+            // relance. Em tom neutro de proposito: verde e azul dizem qual deck, nunca importancia.
+            const bool principal = (bool) b.getProperties()["principal"];
+            auto fundo = on ? b.findColour (juce::TextButton::buttonOnColourId)
+                            : (principal ? Tema::gelo : backgroundColour);
 
             if (! pode)
                 fundo = Tema::painel.brighter (0.05f);
@@ -78,7 +82,7 @@ namespace cafdj
             g.fillRoundedRectangle (r, Tema::raio);
 
             // Botao ligado nao precisa de borda: o preenchimento ja diz tudo.
-            if (! on)
+            if (! on && ! principal)
             {
                 g.setColour (pode ? Tema::linha : Tema::linha.withAlpha (0.6f));
                 g.drawRoundedRectangle (r.reduced (Tema::borda * 0.5f), Tema::raio, Tema::borda);
@@ -90,7 +94,8 @@ namespace cafdj
         void drawButtonText (juce::Graphics& g, juce::TextButton& b, bool, bool) override
         {
             const auto id = b.getToggleState() ? juce::TextButton::textColourOnId : juce::TextButton::textColourOffId;
-            g.setColour (b.isEnabled() ? b.findColour (id) : Tema::apagado);
+            const bool principal = (bool) b.getProperties()["principal"] && ! b.getToggleState();
+            g.setColour (! b.isEnabled() ? Tema::apagado : (principal ? Tema::palco : b.findColour (id)));
             g.setFont (getTextButtonFont (b, b.getHeight()));
 
             auto area = b.getLocalBounds().reduced (10, 2);

@@ -2864,6 +2864,9 @@ ShowMeFadeBox = "Tempo della transizione"
 ; @1 = número de segundos
 ; original: @1 segundos
 ShowMeSecondsOption = "@1 secondi"
+; @1 = 1; o singular de "@1 segundos"
+; original: @1 segundo
+ShowMeSecondOption = "@1 secondo"
 ; janela Show Me, página Música
 ; original: Deck que toca a música
 ShowMeDeckBox = "Deck che suona la musica"

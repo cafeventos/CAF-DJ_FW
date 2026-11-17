@@ -1001,6 +1001,7 @@ TXT (ShowMe, ShowMeScreenBox, "Tela do telão", "janela Show Me, página Exibiç
 TXT (ShowMe, ShowMeTimeBox, "Tempo por foto", "janela Show Me, página Exibição")
 TXT (ShowMe, ShowMeFadeBox, "Tempo da transição", "janela Show Me, página Exibição")
 TXT (ShowMe, ShowMeSecondsOption, "@1 segundos", "@1 = número de segundos")
+TXT (ShowMe, ShowMeSecondOption, "@1 segundo", "@1 = 1; o singular de \"@1 segundos\"")
 TXT (ShowMe, ShowMeDeckBox, "Deck que toca a música", "janela Show Me, página Música")
 TXT (ShowMe, ShowMeDeckOption, "Deck @1", "@1 = A ou B")
 TXT (ShowMe, ShowMeSpeakNames, "Falar o nome de cada foto durante a exibição", "janela Show Me, página Exibição")

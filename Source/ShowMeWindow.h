@@ -76,6 +76,8 @@ namespace cafdj
         static void open (juce::Component* near, ShowMeHost* host);
 
         void focusFirst();
+        /** Troca de pagina de fora (0 Fotos, 1 Exibicao, 2 Musica): o desenho da tela usa isto. */
+        void mostrarPagina (int pagina);
         void resized() override;
         void paint (juce::Graphics&) override;
 
@@ -120,6 +122,7 @@ namespace cafdj
                      outBox { {} }, deckBox { {} };
         CafCheckBox namesBox;
         juce::Label folderLabel, warningLabel;
+        juce::OwnedArray<juce::Label> rotulos;      // o nome de cada caixa, para quem enxerga
         juce::ListBox list { {}, this };
         CafButton folderButton, addButton, fitButton, openButton, saveButton, startButton, closeButton;
         juce::Array<double> temposNaCaixa;      // os valores da caixa "Tempo por foto", na ordem dela

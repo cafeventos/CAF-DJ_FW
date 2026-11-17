@@ -220,6 +220,7 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     addAndMakeVisible (addonButton);
 
     closeButton.setButtonText (tr (Txt::Apply));
+    closeButton.getProperties().set ("principal", true);
     closeButton.onClick = [this] { closeParentDialog (*this); };
     addAndMakeVisible (closeButton);
 
@@ -580,6 +581,7 @@ HelpViewer::HelpViewer (const juce::String& text)
     addAndMakeVisible (notepadButton);
 
     closeButton.setButtonText (tr (Txt::Apply));
+    closeButton.getProperties().set ("principal", true);
     closeButton.onClick = [this] { closeParentDialog (*this); };
     addAndMakeVisible (closeButton);
 
@@ -1497,6 +1499,7 @@ ConfigPanel::ConfigPanel (juce::AudioDeviceManager& deviceManager, const juce::F
     menu.updateContent();
 
     closeButton.setButtonText (tr (Txt::Apply));
+    closeButton.getProperties().set ("principal", true);
     closeButton.onClick = [this] { closeParentDialog (*this); };
     closeButton.setColour (juce::TextButton::buttonColourId, Tema::botao);
     closeButton.setColour (juce::TextButton::textColourOffId, Tema::gelo);

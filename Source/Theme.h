@@ -27,12 +27,13 @@ namespace cafdj
         const juce::Colour palco        { 0xff0e1826 };   // fundo da janela
         const juce::Colour painel       { 0xff16263a };   // paineis (deck, mixer, biblioteca)
         const juce::Colour fundoCtrl    { 0xff0c1521 };   // trilhos, ondas, grades e listas
+        const juce::Colour campo        { 0xff1a2b40 };   // caixa em que se escolhe ou se digita
         const juce::Colour botao        { 0xff1d3150 };   // botao normal
         const juce::Colour linha        { 0xff2a3f5c };   // a unica borda de tudo
         const juce::Colour selecao      { 0xff27476d };   // linha escolhida numa lista
         const juce::Colour gelo         { 0xfff2f6fa };   // texto principal
-        const juce::Colour nevoa        { 0xffa7b8cc };   // texto secundario
-        const juce::Colour micro        { 0xff8ea2ba };   // rotulos miudos
+        const juce::Colour nevoa        { 0xffbccbdc };   // texto secundario
+        const juce::Colour micro        { 0xffa8bace };   // rotulos miudos
         const juce::Colour apagado      { 0xff7c8ea5 };   // controle desligado
         const juce::Colour verde        { 0xff27bd64 };   // Deck A
         const juce::Colour azul         { 0xff5a97ff };   // Deck B

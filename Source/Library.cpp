@@ -1221,6 +1221,7 @@ LibraryPanel::LibraryPanel (LibraryBrowser& b, std::function<void (int, const ju
     searchButton.onClick = [this] { openSearch(); };
 
     closeButton.setButtonText (tr (Txt::Apply));
+    closeButton.getProperties().set ("principal", true);
     closeButton.onClick = [this] { closeParentDialog (*this); };
 
     int order = 1;
