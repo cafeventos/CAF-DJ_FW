@@ -123,7 +123,7 @@ namespace cafdj
         void paint (juce::Graphics& g) override
         {
             auto r = getLocalBounds().toFloat().reduced (1.0f);
-            const bool focused = hasKeyboardFocus (false);
+            const bool focused = hasKeyboardFocus (false) || (bool) getProperties()["focoDemo"];
 
             g.setColour (isEnabled() ? Tema::fundoCtrl : Tema::painel.brighter (0.05f));
             g.fillRoundedRectangle (r, Tema::raio);
@@ -295,7 +295,7 @@ namespace cafdj
         void paint (juce::Graphics& g) override
         {
             auto r = getLocalBounds().toFloat().reduced (1.0f);
-            const bool focused = hasKeyboardFocus (false);
+            const bool focused = hasKeyboardFocus (false) || (bool) getProperties()["focoDemo"];
             g.setColour (Tema::fundoCtrl);
             g.fillRoundedRectangle (r, Tema::raio);
             g.setColour (focused ? Tema::amarelo : Tema::linha);

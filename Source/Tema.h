@@ -111,6 +111,14 @@ namespace cafdj
             g.drawFittedText (b.getButtonText(), area, juce::Justification::centred, 2, 0.9f);
         }
 
+        /** A caixa de marcar do V4 ja fica boa no escuro; o que faltava era o anel de foco, sem o
+            qual quem navega de Tab e enxerga pouco nao sabe onde esta. */
+        void drawToggleButton (juce::Graphics& g, juce::ToggleButton& b, bool highlighted, bool down) override
+        {
+            juce::LookAndFeel_V4::drawToggleButton (g, b, highlighted, down);
+            desenhaFoco (g, b);
+        }
+
         void drawLinearSlider (juce::Graphics& g, int x, int y, int width, int height,
                                float sliderPos, float min, float max,
                                juce::Slider::SliderStyle style, juce::Slider& s) override
@@ -178,7 +186,9 @@ namespace cafdj
         /** O anel amarelo do foco, por fora do controle: quem enxerga pouco precisa achar o teclado. */
         static void desenhaFoco (juce::Graphics& g, juce::Component& c)
         {
-            if (! c.hasKeyboardFocus (false))
+            // "focoDemo" e so para o desenho da tela: sem janela de verdade ninguem tem foco, e e
+            // justamente o anel de foco que precisa ser conferido por quem enxerga.
+            if (! c.hasKeyboardFocus (false) && ! (bool) c.getProperties()["focoDemo"])
                 return;
 
             g.setColour (Tema::amarelo);

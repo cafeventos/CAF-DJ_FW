@@ -6200,6 +6200,63 @@ public:
             linha.paintEntireComponent (g, true);
         }
 
+        // Amostra dos estados de cada controle. Sem uma janela de verdade ninguem tem o foco do
+        // teclado, e o anel amarelo do foco e justamente o que quem enxerga precisa julgar.
+        {
+            juce::Component amostra;
+            amostra.setSize (860, 300);
+
+            CafButton b1 ("Botao normal"), b2 ("Ligado"), b3 ("Desligado"), b4 ("Com foco");
+            b2.setToggleState (true, juce::dontSendNotification);
+            b3.setEnabled (false);
+            b4.getProperties().set ("focoDemo", true);
+
+            CafSelector s1 ("Escolha"), s2 ("Escolha com foco");
+            s1.setOptions ({ "Caixa de escolha" }, 0);
+            s2.setOptions ({ "Caixa de escolha com foco" }, 0);
+            s2.getProperties().set ("focoDemo", true);
+
+            CafCheckBox c1 ("Caixa de marcar"), c2 ("Marcada"), c3 ("Marcada com foco");
+            c2.setToggleState (true, juce::dontSendNotification);
+            c3.setToggleState (true, juce::dontSendNotification);
+            c3.getProperties().set ("focoDemo", true);
+
+            for (juce::Component* c : std::initializer_list<juce::Component*> { &b1, &b2, &b3, &b4,
+                                                                               &s1, &s2, &c1, &c2, &c3 })
+                amostra.addAndMakeVisible (c);
+
+            auto area = amostra.getLocalBounds().reduced (20);
+            auto linha1 = area.removeFromTop (44);
+            for (auto* b : { &b1, &b2, &b3, &b4 })
+            {
+                b->setBounds (linha1.removeFromLeft (195).reduced (5, 0));
+            }
+
+            area.removeFromTop (18);
+            auto linha2 = area.removeFromTop (40);
+            s1.setBounds (linha2.removeFromLeft (390).reduced (5, 0));
+            s2.setBounds (linha2.removeFromLeft (390).reduced (5, 0));
+
+            area.removeFromTop (18);
+            for (auto* c : { &c1, &c2, &c3 })
+            {
+                c->setBounds (area.removeFromTop (32).reduced (5, 0));
+                area.removeFromTop (6);
+            }
+
+            juce::Image img2 (juce::Image::ARGB, amostra.getWidth(), amostra.getHeight(), true);
+            {
+                juce::Graphics g (img2);
+                g.fillAll (Tema::palco);
+                amostra.paintEntireComponent (g, true);
+            }
+
+            const auto arquivo = out.getSiblingFile ("estados.png");
+            arquivo.deleteFile();
+            juce::FileOutputStream s4 (arquivo);
+            expect (png.writeImageToStream (img2, s4), "gravou " + arquivo.getFullPathName());
+        }
+
         // As paginas do Config (F3), uma por arquivo: e onde as cores cravadas de antes do tema
         // escuro ficavam escondidas (texto preto em painel escuro nao se le).
         {
