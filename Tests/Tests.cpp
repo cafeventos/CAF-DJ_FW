@@ -5757,6 +5757,7 @@ public:
         p.transitionSeconds = 2.0;
         p.deck = 1;
         p.speakNames = true;
+        p.atEnd = 1;                            // repetir desde o comeco
         p.screenName = "TV da sala";
         p.removed.add ("foto3.jpg");
         p.music.add (folder.getChildFile ("musica.mp3"));
@@ -5769,6 +5770,7 @@ public:
         expectEquals (back.transitionSeconds, 2.0);
         expectEquals (back.deck, 1);
         expect (back.speakNames);
+        expectEquals (back.atEnd, 1, "o que fazer no fim das fotos tambem fica guardado");
         expectEquals (back.screenName, juce::String ("TV da sala"));
         expectEquals (back.music.size(), 1);
         expect (back.removed.contains ("foto3.jpg"));
@@ -5869,6 +5871,26 @@ public:
         expectEquals (show.index(), 2);
         show.update (66.5);
         expect (show.fade() < 1.0, "voltar tambem dissolve, nao e um corte seco");
+
+        beginTest ("Corte seco (transicao em zero) sobrevive ao projeto salvo");
+        {
+            ShowMe::Project corte;
+            corte.transitionSeconds = 0.0;
+            const auto arquivo = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("cafdj-corte.showme");
+            expect (corte.save (arquivo));
+            expectEquals (ShowMe::Project::load (arquivo).transitionSeconds, 0.0, "zero e corte seco, nao meio segundo");
+            arquivo.deleteFile();
+        }
+
+        beginTest ("Repetir desde o comeco: a ultima foto volta para a primeira");
+        ShowMe::Show volta;
+        volta.begin (fotos, 2.0, 0.5, 0.0);
+        volta.update (1000.0);
+        expect (volta.finished(), "chegou ao fim");
+        volta.restart (1000.0);
+        expectEquals (volta.index(), 0, "voltou para a primeira foto");
+        expect (! volta.finished(), "e a exibicao esta andando de novo");
+        expect (volta.fade() < 1.0, "com dissolvida, nao com corte seco");
 
         beginTest ("Nao passa da ultima foto, e a ultima fica no telao");
         ShowMe::Show fim;

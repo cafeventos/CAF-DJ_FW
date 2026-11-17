@@ -27,6 +27,8 @@ namespace cafdj
             void resume (double now);
             void next (double now);
             void previous (double now);
+            /** Volta para a primeira foto (o "repetir desde o comeco"). */
+            void restart (double now);
 
             bool isPaused() const           { return paused; }
             bool isRunning() const          { return total > 0; }

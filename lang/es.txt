@@ -2918,3 +2918,18 @@ ShowMeSaveFailed = "No pude guardar el proyecto"
 ; @1 = quantas fotos
 ; original: Projeto aberto: @1 fotos
 ShowMeOpened = "Proyecto abierto: @1 fotos"
+; janela Show Me, página Exibição: o que a tela faz quando as fotos acabam
+; original: Ao terminar as fotos
+ShowMeAtEndBox = "Al terminar las fotos"
+; opção de "Ao terminar as fotos"
+; original: parar na última foto
+ShowMeAtEndHold = "parar en la última foto"
+; opção de "Ao terminar as fotos"
+; original: repetir desde o começo
+ShowMeAtEndRepeat = "repetir desde el principio"
+; opção de "Ao terminar as fotos"
+; original: tela preta
+ShowMeAtEndBlack = "pantalla negra"
+; exibição do Show Me
+; original: Repetindo as fotos desde o começo
+ShowMeRepeating = "Repitiendo las fotos desde el principio"

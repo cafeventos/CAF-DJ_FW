@@ -70,6 +70,12 @@ namespace cafdj
                 goTo (at - 1, now, true);
         }
 
+        void Show::restart (double now)
+        {
+            update (now);
+            goTo (0, now, true);
+        }
+
         void Show::goTo (int newIndex, double now, bool withTransition)
         {
             from = at;

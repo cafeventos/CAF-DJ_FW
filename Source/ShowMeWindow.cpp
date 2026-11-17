@@ -105,6 +105,28 @@ void ShowMeScreen::timerCallback()
         speakPhoto();
     }
 
+    // Acabaram as fotos. A musica NAO para: o deck e do DJ, e parar o som dele na festa por conta
+    // propria seria o pior que este programa podia fazer. O que acontece com a tela e escolha dele.
+    if (relogio.finished() && ! endDone)
+    {
+        endDone = true;
+
+        if (proj.atEnd == 1)
+        {
+            relogio.restart (juce::Time::getMillisecondCounterHiRes() / 1000.0);
+            carregador.wantIndex (0);
+            endDone = false;
+            announce (tr (Txt::ShowMeRepeating), false);
+        }
+        else
+        {
+            if (proj.atEnd == 2)
+                tela.setBlack (true);
+
+            announce (tr (Txt::ShowMeEnded), false);
+        }
+    }
+
     tela.repaint();
 }
 
@@ -193,6 +215,7 @@ ShowMeWindow::ShowMeWindow (ShowMeHost* host)
     : dono (host),
       pageBox (tr (Txt::ShowMePage)), screenBox (tr (Txt::ShowMeScreenBox)),
       timeBox (tr (Txt::ShowMeTimeBox)), fadeBox (tr (Txt::ShowMeFadeBox)),
+      endBox (tr (Txt::ShowMeAtEndBox)),
       deckBox (tr (Txt::ShowMeDeckBox)),
       namesBox (tr (Txt::ShowMeSpeakNames)),
       folderButton (tr (Txt::ShowMeFolderButton)), addButton (tr (Txt::ShowMeAddMusic)),
@@ -224,6 +247,10 @@ ShowMeWindow::ShowMeWindow (ShowMeHost* host)
     fadeBox.setOptions (segundosTexto (temposDaTransicao), maisPerto (temposDaTransicao, proj.transitionSeconds));
     fadeBox.onChange = [this] { applyFromControls(); };
     addChildComponent (fadeBox);
+
+    endBox.setOptions ({ tr (Txt::ShowMeAtEndHold), tr (Txt::ShowMeAtEndRepeat), tr (Txt::ShowMeAtEndBlack) }, proj.atEnd);
+    endBox.onChange = [this] { applyFromControls(); };
+    addChildComponent (endBox);
 
     deckBox.setOptions ({ tr (Txt::ShowMeDeckOption, "A"), tr (Txt::ShowMeDeckOption, "B") }, proj.deck);
     deckBox.onChange = [this] { applyFromControls(); };
@@ -270,7 +297,7 @@ ShowMeWindow::ShowMeWindow (ShowMeHost* host)
     // pagina do momento fica invisivel, e o Tab passa por cima.
     int ordem = 1;
     for (juce::Component* c : std::initializer_list<juce::Component*> { &pageBox, &folderButton, &screenBox, &timeBox,
-                                                                        &fadeBox, &namesBox, &addButton, &deckBox, &list,
+                                                                        &fadeBox, &endBox, &namesBox, &addButton, &deckBox, &list,
                                                                         &openButton, &saveButton, &startButton, &closeButton })
         c->setExplicitFocusOrder (ordem++);
 
@@ -351,7 +378,7 @@ void ShowMeWindow::resized()
     }
     else if (page == Page::exibicao)
     {
-        for (auto* c : { &screenBox, &timeBox, &fadeBox })
+        for (auto* c : { &screenBox, &timeBox, &fadeBox, &endBox })
         {
             c->setBounds (area.removeFromTop (34));
             area.removeFromTop (Tema::gap2);
@@ -382,10 +409,25 @@ void ShowMeWindow::showPage (Page p, bool speak)
     screenBox.setVisible (showPg);
     timeBox.setVisible (showPg);
     fadeBox.setVisible (showPg);
+    endBox.setVisible (showPg);
     namesBox.setVisible (showPg);
     addButton.setVisible (musicPg);
     deckBox.setVisible (musicPg);
     list.setVisible (! showPg);
+    // As telas sao lidas de novo ao abrir a pagina: o DJ pode ter acabado de ligar a TV no HDMI,
+    // e nao faz sentido ele ter que fechar e abrir a janela para a TV aparecer na lista.
+    if (showPg)
+    {
+        telas = ShowMe::screens();
+        juce::StringArray nomes;
+
+        for (int i = 0; i < telas.size(); ++i)
+            nomes.add (ShowMe::screenText (telas, i));
+
+        if (nomes != screenBox.getItems())
+            screenBox.setOptions (nomes, juce::jmax (0, ShowMe::chooseScreen (telas, proj.screenName)));
+    }
+
     list.setTitle (tr (musicPg ? Txt::ShowMeMusicList : Txt::ShowMePhotoList));
     list.updateContent();
     resized();
@@ -490,6 +532,7 @@ void ShowMeWindow::applyFromControls()
     proj.transitionSeconds = temposDaTransicao[juce::jmax (0, fadeBox.getSelectedIndex())];
     proj.deck = juce::jmax (0, deckBox.getSelectedIndex());
     proj.speakNames = namesBox.getToggleState();
+    proj.atEnd = juce::jmax (0, endBox.getSelectedIndex());
 }
 
 void ShowMeWindow::saveProject()
@@ -527,11 +570,12 @@ void ShowMeWindow::loadProject()
 
         projectFile = f;
         proj = ShowMe::Project::load (f);
-        const juce::StringArray nomesDasTelas (screenBox.getItems()), decks (deckBox.getItems());
+        const juce::StringArray nomesDasTelas (screenBox.getItems()), decks (deckBox.getItems()), fins (endBox.getItems());
         screenBox.setOptions (nomesDasTelas, juce::jmax (0, ShowMe::chooseScreen (telas, proj.screenName)));
         timeBox.setOptions (segundosTexto (temposPorFoto), maisPerto (temposPorFoto, proj.secondsPerPhoto));
         fadeBox.setOptions (segundosTexto (temposDaTransicao), maisPerto (temposDaTransicao, proj.transitionSeconds));
         deckBox.setOptions (decks, proj.deck);
+        endBox.setOptions (fins, proj.atEnd);
         namesBox.setToggleState (proj.speakNames, juce::dontSendNotification);
         rescanFolder();
         announce (tr (Txt::ShowMeOpened, juce::String (fotos.size())), false);
@@ -557,19 +601,29 @@ void ShowMeWindow::startShow()
     exibicao->setAlwaysOnTop (true);
     exibicao->setVisible (true);
     exibicao->toFront (true);
+
+    // Esta janela do Show Me e modal, e o JUCE nao entrega teclado a nada que esteja atras de um
+    // componente modal: sem esta linha o telao aparecia mas o espaco, o B e o F iam para a janela
+    // de tras e nao faziam nada. Entrando modal, a tela do telao passa a ser a da frente e recebe
+    // as teclas; as que ela nao usa ela mesma repassa ao CAF-DJ, e a controladora nunca dependeu
+    // de foco nenhum.
+    exibicao->enterModalState (true, nullptr, false);
     exibicao->grabKeyboardFocus();
 
     // Fechar a exibicao de dentro dela mesma seria apagar o chao: fica para o proximo instante.
     juce::Component::SafePointer<ShowMeWindow> safe (this);
     exibicao->onFinish = [safe]
     {
+        if (safe != nullptr && safe->exibicao != nullptr && safe->exibicao->isCurrentlyModal())
+            safe->exibicao->exitModalState (0);
+
         juce::MessageManager::callAsync ([safe]
         {
             if (safe == nullptr)
                 return;
 
             safe->exibicao.reset();
-            announce (tr (Txt::ShowMeEnded), false);
+            safe->toFront (true);
             safe->startButton.grabKeyboardFocus();
         });
     };

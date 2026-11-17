@@ -298,6 +298,7 @@ bool Project::save (const juce::File& toFile) const
     xml.setAttribute ("segundosTransicao", transitionSeconds);
     xml.setAttribute ("deck", deck);
     xml.setAttribute ("falarNomes", speakNames);
+    xml.setAttribute ("noFim", atEnd);
     xml.setAttribute ("tela", screenName);
     xml.setAttribute ("tiradas", removed.joinIntoString ("|"));
 
@@ -315,9 +316,10 @@ Project Project::load (const juce::File& fromFile)
     {
         p.folder = juce::File (xml->getStringAttribute ("pasta"));
         p.secondsPerPhoto = juce::jlimit (2.0, 15.0, xml->getDoubleAttribute ("segundosPorFoto", 6.0));
-        p.transitionSeconds = juce::jlimit (0.5, 3.0, xml->getDoubleAttribute ("segundosTransicao", 1.0));
+        p.transitionSeconds = juce::jlimit (0.0, 3.0, xml->getDoubleAttribute ("segundosTransicao", 1.0));
         p.deck = juce::jlimit (0, 1, xml->getIntAttribute ("deck"));
         p.speakNames = xml->getBoolAttribute ("falarNomes");
+        p.atEnd = juce::jlimit (0, 2, xml->getIntAttribute ("noFim"));
         p.screenName = xml->getStringAttribute ("tela");
         p.removed.addTokens (xml->getStringAttribute ("tiradas"), "|", {});
         p.removed.removeEmptyStrings();

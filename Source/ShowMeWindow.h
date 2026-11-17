@@ -30,6 +30,8 @@ namespace cafdj
         void begin();
         void resized() override;
         bool keyPressed (const juce::KeyPress& key) override;
+        /** Clique fora do telao nao faz nada e nao apita: apito no meio da festa, nunca. */
+        void inputAttemptWhenModal() override {}
 
         /** Fecha a exibicao (Esc, ou o fim das fotos se o DJ pediu). */
         std::function<void()> onFinish;
@@ -46,6 +48,7 @@ namespace cafdj
         ShowMe::PhotoLoader carregador;
         ShowMe::ShowView tela;
         int lastSpoken = -1;
+        bool endDone = false;       // o fim das fotos ja foi avisado
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ShowMeScreen)
     };
@@ -100,7 +103,7 @@ namespace cafdj
         juce::File projectFile;
         Page page = Page::fotos;
 
-        CafSelector pageBox { {} }, screenBox { {} }, timeBox { {} }, fadeBox { {} }, deckBox { {} };
+        CafSelector pageBox { {} }, screenBox { {} }, timeBox { {} }, fadeBox { {} }, endBox { {} }, deckBox { {} };
         CafCheckBox namesBox;
         juce::Label folderLabel, warningLabel;
         juce::ListBox list { {}, this };

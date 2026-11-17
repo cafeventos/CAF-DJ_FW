@@ -57,6 +57,7 @@ namespace cafdj
             double transitionSeconds = 1.0;     // 0,5 a 3
             int deck = 0;                       // 0 = Deck A, 1 = Deck B
             bool speakNames = false;            // falar o nome de cada foto durante a exibicao
+            int atEnd = 0;                      // 0 = parar na ultima foto, 1 = repetir, 2 = tela preta
             juce::String screenName;            // tela de saida (vazio = a segunda tela, qualquer uma)
 
             bool save (const juce::File& toFile) const;

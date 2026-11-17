@@ -626,6 +626,25 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 O QUE TESTAR E CONTAR
 
+Show Me: teclas da exibição e o fim das fotos (17/11/2026)
+- Corrigido: as teclas da exibição (espaço, setas, B, F e Esc) não faziam nada.
+  A janela do Show Me é modal, e o JUCE não entrega teclado a nenhuma janela
+  que esteja atrás de um componente modal - então o telão aparecia, mas as
+  teclas iam para a janela de trás. Agora a tela do telão assume o teclado ao
+  começar, e as teclas que ela não usa continuam valendo no CAF-DJ (Q, W, P, O
+  e os modos), para o DJ seguir mixando sem sair da exibição.
+- Enquanto as fotos estão no ar, a janela do CAF-DJ não aceita mouse (é o
+  comportamento de sempre das janelas do programa); o teclado e a controladora
+  funcionam normalmente.
+- Nova escolha na página Exibição: "Ao terminar as fotos" - parar na última
+  foto, repetir desde o começo, ou tela preta. Fica guardada no projeto.
+- A música NUNCA é parada pelo Show Me, nem quando as fotos acabam: o deck é
+  do DJ, e parar o som dele no meio da festa seria o pior que este programa
+  podia fazer. Quando as fotos acabam, o CAF-DJ só avisa "Fim das fotos".
+- A lista de telas é lida de novo ao abrir a página Exibição: dá para ligar a
+  TV no HDMI com a janela já aberta e a tela nova aparece na lista.
+- O corte seco (transição em zero) agora sobrevive ao projeto salvo.
+
 Show Me: as fotos da festa no telão (F6) - primeira versão (16/11/2026)
 - F6 abre a janela do Show Me, com três páginas (as setas trocam de página):
   - Fotos: escolhe a pasta. A lista fala "Foto 12 de 80, foto12, retrato,
