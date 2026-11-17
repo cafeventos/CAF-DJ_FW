@@ -280,7 +280,7 @@ ShowMeWindow::ShowMeWindow (ShowMeHost* host)
       deckBox (tr (Txt::ShowMeDeckBox)),
       namesBox (tr (Txt::ShowMeSpeakNames)),
       folderButton (tr (Txt::ShowMeFolderButton)), addButton (tr (Txt::ShowMeAddMusic)),
-      fitButton (tr (Txt::ShowMeFitButton)),
+      fitButton (tr (Txt::ShowMeFitButton)), extendButton (tr (Txt::ShowMeExtendButton)),
       openButton (tr (Txt::ShowMeOpenProject)), saveButton (tr (Txt::ShowMeSaveProject)),
       startButton (tr (Txt::ShowMeStartButton)), closeButton (tr (Txt::ShowMeCloseButton))
 {
@@ -351,6 +351,8 @@ ShowMeWindow::ShowMeWindow (ShowMeHost* host)
     addChildComponent (addButton);
     fitButton.onClick = [this] { fitToMusic(); };
     addChildComponent (fitButton);
+    extendButton.onClick = [this] { extendToTv(); };
+    addChildComponent (extendButton);
     openButton.onClick = [this] { loadProject(); };
     addAndMakeVisible (openButton);
     saveButton.onClick = [this] { saveProject(); };
@@ -380,7 +382,7 @@ ShowMeWindow::ShowMeWindow (ShowMeHost* host)
     // pagina do momento fica invisivel, e o Tab passa por cima.
     int ordem = 1;
     for (juce::Component* c : std::initializer_list<juce::Component*> { &pageBox, &folderButton, &screenBox, &timeBox,
-                                                                        &fadeBox, &endBox, &outBox, &namesBox, &fitButton,
+                                                                        &fadeBox, &endBox, &outBox, &namesBox, &fitButton, &extendButton,
                                                                         &addButton, &deckBox, &list,
                                                                         &openButton, &saveButton, &startButton, &closeButton })
         c->setExplicitFocusOrder (ordem++);
@@ -492,6 +494,8 @@ void ShowMeWindow::resized()
         namesBox.setBounds (area.removeFromTop (30));
         area.removeFromTop (Tema::gap2);
         fitButton.setBounds (area.removeFromTop (36));
+        area.removeFromTop (Tema::gap1);
+        extendButton.setBounds (area.removeFromTop (36));
     }
     else
     {
@@ -530,6 +534,7 @@ void ShowMeWindow::showPage (Page p, bool speak)
 
     namesBox.setVisible (showPg);
     fitButton.setVisible (showPg);
+    extendButton.setVisible (showPg);
     addButton.setVisible (musicPg);
     deckBox.setVisible (musicPg);
     list.setVisible (! showPg);
@@ -547,9 +552,12 @@ void ShowMeWindow::showPage (Page p, bool speak)
             screenBox.setOptions (nomes, juce::jmax (0, ShowMe::chooseScreen (telas, proj.screenName)));
 
         // Sem segunda tela as fotos iriam para a tela do proprio DJ, que nao ve o engano acontecer.
-        // O motivo quase sempre e o Windows estar em "Duplicar" em vez de "Estender".
+        // Com a TV ligada e o Windows duplicando, o programa sabe disso e diz o que fazer.
         if (speak && telas.size() < 2)
-            announce (tr (Txt::ShowMeOneScreen), false);
+        {
+            const auto m = ShowMe::monitorsNow();
+            announce (tr (m.duplicating || m.targets > m.screens ? Txt::ShowMeDuplicating : Txt::ShowMeOneScreen), false);
+        }
     }
 
     list.setTitle (tr (musicPg ? Txt::ShowMeMusicList : Txt::ShowMePhotoList));
@@ -761,6 +769,26 @@ void ShowMeWindow::fitToMusic()
     announce (fala, false);
 }
 
+void ShowMeWindow::extendToTv()
+{
+    const auto antes = ShowMe::monitorsNow();
+
+    if (antes.targets < 2)
+    {
+        announce (tr (Txt::ShowMeExtendNothing), false);
+        return;
+    }
+
+    if (! ShowMe::extendDisplays())
+    {
+        announce (tr (Txt::ShowMeExtendFailed), false);
+        return;
+    }
+
+    showPage (Page::exibicao, false);       // le as telas de novo e refaz a lista
+    announce (tr (Txt::ShowMeExtendDone, juce::String (telas.size())), false);
+}
+
 void ShowMeWindow::startShow()
 {
     applyFromControls();
@@ -772,6 +800,15 @@ void ShowMeWindow::startShow()
     {
         announce (tr (Txt::ShowMeNoPhotos), false);
         return;
+    }
+
+    // So uma tela, mas tem TV ligada: o Windows esta duplicando. Aqui a intencao do DJ nao tem
+    // ambiguidade nenhuma - ele mandou comecar a exibicao, e as fotos tem que ir para a TV -,
+    // entao o proprio programa estende, em vez de mandar ele fazer isso na mao e sem ver.
+    if (telas.size() < 2 && ShowMe::monitorsNow().targets >= 2 && ShowMe::extendDisplays())
+    {
+        telas = ShowMe::screens();
+        announce (tr (Txt::ShowMeExtendDone, juce::String (telas.size())), false);
     }
 
     auto exibicao = std::make_unique<ShowMeScreen> (proj, fotos, dono);

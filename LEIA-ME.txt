@@ -638,9 +638,18 @@ Show Me num evento de verdade (17/11/2026)
 - Se a música acabar antes das fotos, o programa avisa: "A música acabou e
   ainda faltam 12 fotos".
 - Telas: a lista é lida de novo toda vez que você entra na página Exibição (o
-  JUCE guarda a lista em cache, e a TV ligada depois podia não aparecer). E se
-  o CAF-DJ só encontrar uma tela, ele avisa que o Windows pode estar em
-  "Duplicar" em vez de "Estender" (tecla Windows + P).
+  JUCE guarda a lista em cache, e a TV ligada depois podia não aparecer).
+- O CAF-DJ agora estende a tela sozinho. Ao mandar "Começar a exibição", se ele
+  está vendo uma tela só mas existe uma TV ligada, ele põe o Windows em
+  Estender e avisa ("Pronto, tela estendida. O CAF-DJ está vendo 2 telas"). É a
+  mesma porta que a tecla Windows + P usa, sem permissão de administrador.
+  - Também há o botão "Estender a tela para a TV" na página Exibição, para
+    deixar pronto antes de começar ou para testar o cabo.
+  - Ao abrir a página Exibição com uma tela só, o aviso distingue os dois casos:
+    "tem uma TV ligada, mas o Windows está duplicando" (e o que fazer) ou
+    "nenhuma outra tela ligada" (cabo solto ou TV desligada).
+  - A tela continua estendida depois da exibição: num evento a TV fica ligada a
+    noite toda.
 
 Volume do fone pelo teclado (17/11/2026)
 - No modo Volume (Shift+V), Ctrl+5 abaixa e Ctrl+6 aumenta o volume do fone.

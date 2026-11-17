@@ -101,6 +101,22 @@ namespace cafdj
             bool isMain = false;
         };
 
+        /** O que o Windows esta fazendo com os monitores agora. */
+        struct Monitors
+        {
+            int screens = 1;        // telas que o programa pode usar
+            int targets = 1;        // monitores ligados de verdade (inclusive os duplicados)
+            bool duplicating = false;   // dois monitores mostrando a mesma coisa
+        };
+
+        /** Pergunta ao Windows quantos monitores estao ligados e se ele esta duplicando. Fora do
+            Windows devolve o que o JUCE sabe, sem duplicacao. */
+        Monitors monitorsNow();
+
+        /** Poe o Windows em "Estender" - o mesmo que a tecla Windows mais P faz. Devolve false se
+            nao conseguiu (ou se nao e Windows). */
+        bool extendDisplays();
+
         /** As telas que o Windows conhece agora, na ordem em que ele conta. */
         juce::Array<Screen> screens();
 

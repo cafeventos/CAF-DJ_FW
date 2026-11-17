@@ -6053,6 +6053,16 @@ public:
         expect (telao.isValid(), "ainda devolve uma imagem, para a tela nao ficar sem nada");
         expect (parecida (telao.getPixelAt (160, 120), juce::Colours::black));
 
+        beginTest ("Monitores: o programa sabe dizer se tem TV ligada e se o Windows duplica");
+        {
+            // Fora do Windows nao da para perguntar ao sistema; o que se garante aqui e que a
+            // resposta e sempre coerente, nunca "duplicando" com um monitor so.
+            const auto m = ShowMe::monitorsNow();
+            expect (m.screens >= 1, "sempre ao menos uma tela");
+            expect (m.targets >= m.screens, "nao ha menos monitores do que telas");
+            expect (! (m.duplicating && m.targets < 2), "duplicar precisa de dois monitores");
+        }
+
         beginTest ("A tela de saida: a TV do HDMI, e nao a tela onde o CAF-DJ esta aberto");
         juce::Array<ShowMe::Screen> telas;
         telas.add ({ "Tela 1", { 0, 0, 1366, 768 }, true });

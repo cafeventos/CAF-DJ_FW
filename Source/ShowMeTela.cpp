@@ -1,6 +1,11 @@
 #include "ShowMeTela.h"
 #include "Lang.h"
 #include "AudioFormats.h"
+#include <set>
+
+#if JUCE_WINDOWS
+ #include <windows.h>
+#endif
 
 namespace cafdj
 {
@@ -294,6 +299,63 @@ namespace cafdj
         //==============================================================================
         // As telas do computador
         //==============================================================================
+
+        Monitors monitorsNow()
+        {
+            Monitors m;
+            m.screens = juce::jmax (1, juce::Desktop::getInstance().getDisplays().displays.size());
+            m.targets = m.screens;
+
+           #if JUCE_WINDOWS
+            // O Windows conta "caminhos": uma origem (a area de trabalho) para cada destino (o
+            // monitor). Duplicando, dois destinos dividem a mesma origem - e dai que a TV aparece
+            // na parede mas o programa so ve uma tela.
+            UINT32 numPaths = 0, numModes = 0;
+
+            if (GetDisplayConfigBufferSizes (QDC_ONLY_ACTIVE_PATHS, &numPaths, &numModes) != ERROR_SUCCESS)
+                return m;
+
+            std::vector<DISPLAYCONFIG_PATH_INFO> paths (numPaths);
+            std::vector<DISPLAYCONFIG_MODE_INFO> modes (numModes);
+
+            if (QueryDisplayConfig (QDC_ONLY_ACTIVE_PATHS, &numPaths, paths.data(),
+                                    &numModes, modes.data(), nullptr) != ERROR_SUCCESS)
+                return m;
+
+            std::set<juce::uint64> origens, destinos;
+
+            for (UINT32 i = 0; i < numPaths; ++i)
+            {
+                const auto chave = [] (const LUID& adaptador, UINT32 id)
+                {
+                    return ((juce::uint64) (juce::uint32) adaptador.LowPart << 32) | (juce::uint64) id;
+                };
+
+                origens.insert (chave (paths[i].sourceInfo.adapterId, paths[i].sourceInfo.id));
+                destinos.insert (chave (paths[i].targetInfo.adapterId, paths[i].targetInfo.id));
+            }
+
+            m.targets = juce::jmax (1, (int) destinos.size());
+            m.duplicating = destinos.size() > origens.size();
+           #endif
+
+            return m;
+        }
+
+        bool extendDisplays()
+        {
+           #if JUCE_WINDOWS
+            // E o mesmo caminho da tecla Windows mais P: nao precisa de permissao de administrador.
+            const bool deu = SetDisplayConfig (0, nullptr, 0, nullptr, SDC_TOPOLOGY_EXTEND | SDC_APPLY) == ERROR_SUCCESS;
+
+            if (deu)
+                const_cast<juce::Displays&> (juce::Desktop::getInstance().getDisplays()).refresh();
+
+            return deu;
+           #else
+            return false;
+           #endif
+        }
 
         juce::Array<Screen> screens()
         {

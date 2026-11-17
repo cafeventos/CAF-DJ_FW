@@ -2972,3 +2972,18 @@ ShowMeMusicOver = "La música terminó y todavía faltan @1 fotos."
 ; janela Show Me, página Exibição: falado quando não há segunda tela
 ; original: O CAF-DJ só está vendo uma tela. Se a TV está ligada no HDMI, aperte a tecla Windows mais P e escolha Estender, não Duplicar; depois volte aqui.
 ShowMeOneScreen = "CAF-DJ solo está viendo una pantalla. Si la TV está conectada por HDMI, pulse la tecla Windows más P y elija Extender, no Duplicar; después vuelva aquí."
+; botão da janela Show Me, página Exibição
+; original: Estender a tela para a TV
+ShowMeExtendButton = "Extender la pantalla a la TV"
+; janela Show Me: falado ao abrir a página Exibição
+; original: Tem uma TV ligada, mas o Windows está duplicando a sua tela nela. Use o botão Estender a tela para a TV, aqui nesta página.
+ShowMeDuplicating = "Hay una TV conectada, pero Windows está duplicando su pantalla en ella. Use el botón Extender la pantalla a la TV, en esta página."
+; @1 = quantas telas; falado depois de estender
+; original: Pronto, tela estendida. O CAF-DJ está vendo @1 telas.
+ShowMeExtendDone = "Listo, pantalla extendida. CAF-DJ está viendo @1 pantallas."
+; janela Show Me: falado quando o Windows recusa
+; original: Não consegui estender a tela daqui. Aperte a tecla Windows mais P e escolha Estender.
+ShowMeExtendFailed = "No pude extender la pantalla desde aquí. Pulse la tecla Windows más P y elija Extender."
+; janela Show Me: falado quando só há um monitor
+; original: Nenhuma outra tela ligada. Ligue a TV no cabo HDMI e tente de novo.
+ShowMeExtendNothing = "Ninguna otra pantalla conectada. Conecte la TV al cable HDMI e intente de nuevo."

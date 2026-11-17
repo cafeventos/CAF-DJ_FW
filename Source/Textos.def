@@ -1037,3 +1037,8 @@ TXT (ShowMe, ShowMeFitNoMusic, "Escolha a música primeiro, na página Música."
 TXT (ShowMe, ShowMeFitManyMusics, "A trilha tem @1 músicas, que tocam em sequência.", "@1 = quantas músicas")
 TXT (ShowMe, ShowMeMusicOver, "A música acabou e ainda faltam @1 fotos.", "@1 = quantas fotos faltam; falado durante a exibição")
 TXT (ShowMe, ShowMeOneScreen, "O CAF-DJ só está vendo uma tela. Se a TV está ligada no HDMI, aperte a tecla Windows mais P e escolha Estender, não Duplicar; depois volte aqui.", "janela Show Me, página Exibição: falado quando não há segunda tela")
+TXT (ShowMe, ShowMeExtendButton, "Estender a tela para a TV", "botão da janela Show Me, página Exibição")
+TXT (ShowMe, ShowMeDuplicating, "Tem uma TV ligada, mas o Windows está duplicando a sua tela nela. Use o botão Estender a tela para a TV, aqui nesta página.", "janela Show Me: falado ao abrir a página Exibição")
+TXT (ShowMe, ShowMeExtendDone, "Pronto, tela estendida. O CAF-DJ está vendo @1 telas.", "@1 = quantas telas; falado depois de estender")
+TXT (ShowMe, ShowMeExtendFailed, "Não consegui estender a tela daqui. Aperte a tecla Windows mais P e escolha Estender.", "janela Show Me: falado quando o Windows recusa")
+TXT (ShowMe, ShowMeExtendNothing, "Nenhuma outra tela ligada. Ligue a TV no cabo HDMI e tente de novo.", "janela Show Me: falado quando só há um monitor")

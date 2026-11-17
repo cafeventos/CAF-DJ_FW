@@ -106,6 +106,8 @@ namespace cafdj
         void startShow();
         /** Faz a conta do tempo por foto que encaixa as fotos na trilha, e fala o resultado. */
         void fitToMusic();
+        /** Poe o Windows em "Estender" e conta o que aconteceu (o DJ nao ve a TV acender). */
+        void extendToTv();
         void applyFromControls();
         juce::String summary() const;
 
@@ -131,7 +133,7 @@ namespace cafdj
         juce::Label folderLabel, warningLabel;
         juce::OwnedArray<juce::Label> rotulos;      // o nome de cada caixa, para quem enxerga
         juce::ListBox list { {}, this };
-        CafButton folderButton, addButton, fitButton, openButton, saveButton, startButton, closeButton;
+        CafButton folderButton, addButton, fitButton, extendButton, openButton, saveButton, startButton, closeButton;
         juce::Array<double> temposNaCaixa;      // os valores da caixa "Tempo por foto", na ordem dela
         std::unique_ptr<juce::FileChooser> chooser;
 
