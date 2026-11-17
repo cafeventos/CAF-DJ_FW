@@ -20,6 +20,9 @@ namespace cafdj
             setColour (juce::TextButton::buttonOnColourId,        Tema::verde);
             setColour (juce::TextButton::textColourOffId,         Tema::gelo);
             setColour (juce::TextButton::textColourOnId,          Tema::sobreVerde);
+            setColour (juce::ToggleButton::textColourId,          Tema::gelo);
+            setColour (juce::ToggleButton::tickColourId,          Tema::gelo);
+            setColour (juce::ToggleButton::tickDisabledColourId,  Tema::micro);
             setColour (juce::ComboBox::outlineColourId,           Tema::linha);
             setColour (juce::ListBox::backgroundColourId,         Tema::fundoCtrl);
             setColour (juce::ListBox::outlineColourId,            Tema::linha);

@@ -1204,10 +1204,7 @@ LibraryPanel::LibraryPanel (LibraryBrowser& b, std::function<void (int, const ju
     searchLabel.setText (tr (Txt::LibSearchLabel), juce::dontSendNotification);
     searchLabel.attachToComponent (&searchBox, true);
     searchBox.setTitle (tr (Txt::LibSearchLabel));
-    searchBox.setColour (juce::TextEditor::backgroundColourId, juce::Colours::white);
-    searchBox.setColour (juce::TextEditor::textColourId, juce::Colours::black);
     searchBox.setColour (juce::TextEditor::outlineColourId, Tema::linha);
-    searchBox.setColour (juce::CaretComponent::caretColourId, juce::Colours::black);
     searchBox.setFont (juce::FontOptions (18.0f));
     addChildComponent (searchBox);
     searchLabel.setVisible (false);

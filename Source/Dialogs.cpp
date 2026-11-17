@@ -72,7 +72,6 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     {
         label.setText (name, juce::dontSendNotification);
         label.attachToComponent (&box, true);
-        label.setColour (juce::Label::textColourId, juce::Colours::white);
         label.setJustificationType (juce::Justification::centredRight);
         addAndMakeVisible (label);
 
@@ -101,9 +100,6 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
 
     autoGainBox.setButtonText (tr (Txt::GanhoAutomaticoDeixarTodasFaixas));
     autoGainBox.setHelpText (tr (Txt::MedeVolumeMedioCadaFaixa));
-    autoGainBox.setColour (juce::ToggleButton::textColourId, juce::Colours::white);
-    autoGainBox.setColour (juce::ToggleButton::tickColourId, juce::Colours::white);
-    autoGainBox.setColour (juce::ToggleButton::tickDisabledColourId, juce::Colours::white);
     autoGainBox.setToggleState (Settings::autoGain(), juce::dontSendNotification);
     autoGainBox.onClick = [this]
     {
@@ -115,9 +111,6 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     // Master em mono: vale na hora (a thread de audio le o valor a cada bloco).
     monoBox.setButtonText (tr (Txt::MasterMonoBox));
     monoBox.setHelpText (tr (Txt::MasterMonoHint));
-    monoBox.setColour (juce::ToggleButton::textColourId, juce::Colours::white);
-    monoBox.setColour (juce::ToggleButton::tickColourId, juce::Colours::white);
-    monoBox.setColour (juce::ToggleButton::tickDisabledColourId, juce::Colours::white);
     monoBox.setToggleState (Settings::masterMono(), juce::dontSendNotification);
     monoBox.onClick = [this]
     {
@@ -129,9 +122,6 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     // Microfone da controladora: abre a entrada de som da mesma placa (a FLX4 manda o microfone pelo USB).
     micBox.setButtonText (tr (Txt::MicBox));
     micBox.setHelpText (tr (Txt::MicHint));
-    micBox.setColour (juce::ToggleButton::textColourId, juce::Colours::white);
-    micBox.setColour (juce::ToggleButton::tickColourId, juce::Colours::white);
-    micBox.setColour (juce::ToggleButton::tickDisabledColourId, juce::Colours::white);
     micBox.setToggleState (Settings::micEnabled(), juce::dontSendNotification);
     micBox.onClick = [this]
     {
@@ -155,9 +145,6 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     // Voz do NVDA no fone: o CAF-DJ liga o canal sozinho (em meio segundo) quando ha fone.
     nvdaVoiceBox.setButtonText (tr (Txt::NvdaVoiceBox));
     nvdaVoiceBox.setHelpText (tr (Txt::NvdaVoiceHint));
-    nvdaVoiceBox.setColour (juce::ToggleButton::textColourId, juce::Colours::white);
-    nvdaVoiceBox.setColour (juce::ToggleButton::tickColourId, juce::Colours::white);
-    nvdaVoiceBox.setColour (juce::ToggleButton::tickDisabledColourId, juce::Colours::white);
     nvdaVoiceBox.setToggleState (Settings::nvdaVoiceInPhones(), juce::dontSendNotification);
     nvdaVoiceBox.onClick = [this]
     {
@@ -727,15 +714,11 @@ ConfigPanel::LibraryPage::LibraryPage()
     addAndMakeVisible (browseButton);
 
     folderLabel.setColour (juce::Label::textColourId, Tema::gelo);
-    infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
     infoLabel.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (infoLabel);
 
     clearRequestsBox.setButtonText (tr (Txt::ClearRequestsBox));
     clearRequestsBox.setHelpText (tr (Txt::ClearRequestsHint));
-    clearRequestsBox.setColour (juce::ToggleButton::textColourId, juce::Colours::black);
-    clearRequestsBox.setColour (juce::ToggleButton::tickColourId, juce::Colours::black);
-    clearRequestsBox.setColour (juce::ToggleButton::tickDisabledColourId, juce::Colours::black);
     clearRequestsBox.setToggleState (Settings::clearRequestsOnClose(), juce::dontSendNotification);
     clearRequestsBox.onClick = [this] { Settings::setClearRequestsOnClose (clearRequestsBox.getToggleState()); };
     addAndMakeVisible (clearRequestsBox);
@@ -934,7 +917,6 @@ ConfigPanel::AppearancePage::AppearancePage()
     addAndMakeVisible (avatarBox);
 
     infoLabel.setText (tr (Txt::AppearanceInfo), juce::dontSendNotification);
-    infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
     infoLabel.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (infoLabel);
 }
@@ -999,7 +981,6 @@ ConfigPanel::RecordingPage::RecordingPage()
 
     infoLabel.setText (tr (Txt::RecordingInfo),
                        juce::dontSendNotification);
-    infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
     infoLabel.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (infoLabel);
 
@@ -1060,15 +1041,12 @@ ConfigPanel::AboutPage::AboutPage()
     text.setCaretVisible (false);
     text.setScrollbarsShown (true);
     text.setPopupMenuEnabled (false);
-    // Letra grande, preto no branco (contraste alto), com margem confortavel.
+    // Letra grande, clara no escuro (contraste alto), com margem confortavel.
     text.setFont (juce::FontOptions (22.0f));
     text.setIndents (14, 12);
-    text.setColour (juce::TextEditor::backgroundColourId, juce::Colours::white);
-    text.setColour (juce::TextEditor::textColourId, juce::Colours::black);
     text.setColour (juce::TextEditor::outlineColourId, Tema::linha);
     text.setColour (juce::TextEditor::focusedOutlineColourId, Tema::amarelo);
     text.setColour (juce::TextEditor::highlightColourId, Tema::amarelo);
-    text.setColour (juce::TextEditor::highlightedTextColourId, juce::Colours::black);
     text.setText (aboutText(), false);
     addAndMakeVisible (text);
 }
@@ -1107,7 +1085,6 @@ ConfigPanel::LanguagePage::LanguagePage()
         }
 
         languageLabel.setText (tr (Txt::LanguageLabel), juce::dontSendNotification);
-        languageLabel.setColour (juce::Label::textColourId, juce::Colours::black);
         languageLabel.setJustificationType (juce::Justification::centredLeft);
         addAndMakeVisible (languageLabel);
 
@@ -1128,7 +1105,6 @@ ConfigPanel::LanguagePage::LanguagePage()
     addAndMakeVisible (translateButton);
 
     infoLabel.setText (tr (Txt::LanguagesInfo), juce::dontSendNotification);
-    infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
     infoLabel.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (infoLabel);
 }
@@ -1208,7 +1184,6 @@ ConfigPanel::AdvancedPage::AdvancedPage()
     addAndMakeVisible (reconnectButton);
 
     infoLabel.setText (tr (Txt::LoopMidiInfo), juce::dontSendNotification);
-    infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
     infoLabel.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (infoLabel);
 }
@@ -1256,7 +1231,6 @@ ConfigPanel::EffectsPage::EffectsPage()
     addAndMakeVisible (startBox);
 
     infoLabel.setText (tr (Txt::EffectsInfo), juce::dontSendNotification);
-    infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
     infoLabel.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (infoLabel);
 
@@ -1434,7 +1408,6 @@ ConfigPanel::ControllerPage::ControllerPage()
     addAndMakeVisible (invertTempoBox);
 
     infoLabel.setText (tr (Txt::ControllerInfo), juce::dontSendNotification);
-    infoLabel.setColour (juce::Label::textColourId, juce::Colours::black);
     infoLabel.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (infoLabel);
 

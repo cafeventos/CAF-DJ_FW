@@ -6200,6 +6200,39 @@ public:
             linha.paintEntireComponent (g, true);
         }
 
+        // As paginas do Config (F3), uma por arquivo: e onde as cores cravadas de antes do tema
+        // escuro ficavam escondidas (texto preto em painel escuro nao se le).
+        {
+            juce::AudioDeviceManager dm;
+            AutoCaf autoCaf (deckA, deckB, a, b, mixer);
+            const std::pair<ConfigPanel::Section, const char*> paginas[] = {
+                { ConfigPanel::library, "config-biblioteca" },
+                { ConfigPanel::audio, "config-audio" },
+                { ConfigPanel::appearance, "config-aparencia" },
+                { ConfigPanel::recording, "config-gravacao" },
+                { ConfigPanel::languages, "config-idiomas" },
+                { ConfigPanel::advanced, "config-avancado" },
+                { ConfigPanel::about, "config-sobre" },
+            };
+
+            for (auto& [secao, nome] : paginas)
+            {
+                ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, secao);
+                // Sem mexer no tamanho: a janela abre do tamanho que o proprio painel pede.
+                juce::Image pagina (juce::Image::ARGB, config.getWidth(), config.getHeight(), true);
+                {
+                    juce::Graphics g (pagina);
+                    g.fillAll (juce::Colours::magenta);     // magenta grita se alguem nao pintar o fundo
+                    config.paintEntireComponent (g, true);
+                }
+
+                const auto arquivo = out.getSiblingFile (juce::String (nome) + ".png");
+                arquivo.deleteFile();
+                juce::FileOutputStream s3 (arquivo);
+                expect (png.writeImageToStream (pagina, s3), "gravou " + arquivo.getFullPathName());
+            }
+        }
+
         const auto outAvatares = out.getSiblingFile ("avatares.png");
         outAvatares.deleteFile();
         juce::FileOutputStream stream2 (outAvatares);

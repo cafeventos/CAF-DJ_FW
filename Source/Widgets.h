@@ -1,6 +1,7 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include "Theme.h"
 #include "Speech.h"
 #include "Lang.h"
 
@@ -124,13 +125,14 @@ namespace cafdj
             auto r = getLocalBounds().toFloat().reduced (1.0f);
             const bool focused = hasKeyboardFocus (false);
 
-            g.setColour (isEnabled() ? juce::Colours::white : juce::Colour (0xffdddddd));
-            g.fillRoundedRectangle (r, 6.0f);
-            g.setColour (focused ? juce::Colour (0xff009c3b) : juce::Colour (0xff002776));
-            g.drawRoundedRectangle (r, 6.0f, focused ? 3.0f : 1.5f);
+            g.setColour (isEnabled() ? Tema::fundoCtrl : Tema::painel.brighter (0.05f));
+            g.fillRoundedRectangle (r, Tema::raio);
+            g.setColour (focused ? Tema::amarelo : (isEnabled() ? Tema::linha : Tema::linha.withAlpha (0.6f)));
+            g.drawRoundedRectangle (r.reduced (focused ? 1.0f : Tema::borda * 0.5f), Tema::raio,
+                                    focused ? 3.0f : Tema::borda);
 
-            g.setColour (juce::Colours::black);
-            g.setFont (juce::FontOptions (17.0f));
+            g.setColour (isEnabled() ? Tema::gelo : Tema::apagado);
+            g.setFont (Tema::fonte (17.0f));
             g.drawText (getText(), getLocalBounds().reduced (12, 0).withTrimmedRight (24),
                         juce::Justification::centredLeft, true);
 
@@ -138,7 +140,7 @@ namespace cafdj
             juce::Path arrow;
             const float x = r.getRight() - 22.0f, y = r.getCentreY();
             arrow.addTriangle (x, y - 4.0f, x + 12.0f, y - 4.0f, x + 6.0f, y + 4.0f);
-            g.setColour (juce::Colour (0xff002776));
+            g.setColour (isEnabled() ? Tema::nevoa : Tema::apagado);
             g.fillPath (arrow);
         }
 
@@ -212,9 +214,6 @@ namespace cafdj
     public:
         explicit CafCheckBox (const juce::String& buttonText = {}) : juce::ToggleButton (buttonText)
         {
-            setColour (juce::ToggleButton::textColourId, juce::Colours::black);
-            setColour (juce::ToggleButton::tickColourId, juce::Colour (0xff002776));
-            setColour (juce::ToggleButton::tickDisabledColourId, juce::Colour (0xff002776));
         }
 
         bool keyPressed (const juce::KeyPress& key) override
@@ -297,12 +296,13 @@ namespace cafdj
         {
             auto r = getLocalBounds().toFloat().reduced (1.0f);
             const bool focused = hasKeyboardFocus (false);
-            g.setColour (juce::Colours::white);
-            g.fillRoundedRectangle (r, 6.0f);
-            g.setColour (focused ? juce::Colour (0xff009c3b) : juce::Colour (0xff002776));
-            g.drawRoundedRectangle (r, 6.0f, focused ? 3.0f : 1.5f);
-            g.setColour (juce::Colours::black);
-            g.setFont (juce::FontOptions (17.0f));
+            g.setColour (Tema::fundoCtrl);
+            g.fillRoundedRectangle (r, Tema::raio);
+            g.setColour (focused ? Tema::amarelo : Tema::linha);
+            g.drawRoundedRectangle (r.reduced (focused ? 1.0f : Tema::borda * 0.5f), Tema::raio,
+                                    focused ? 3.0f : Tema::borda);
+            g.setColour (Tema::gelo);
+            g.setFont (Tema::fonte (17.0f));
             g.drawText (valueText(), getLocalBounds().reduced (12, 0), juce::Justification::centredLeft, true);
         }
 

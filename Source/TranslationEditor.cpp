@@ -26,7 +26,6 @@ namespace
         e.setMultiLine (true, true);
         e.setCaretVisible (true);     // o NVDA le com as setas
         e.setColour (juce::TextEditor::backgroundColourId, juce::Colour (0xfff2f4f8));
-        e.setColour (juce::TextEditor::textColourId, juce::Colours::black);
         e.setFont (juce::FontOptions (18.0f));
     }
 }
@@ -96,11 +95,8 @@ TranslationEditor::TranslationEditor()
 
     label (translationLabel, Txt::EditorTranslation, translation);
     translation.setMultiLine (false);
-    translation.setColour (juce::TextEditor::backgroundColourId, juce::Colours::white);
-    translation.setColour (juce::TextEditor::textColourId, juce::Colours::black);
     translation.setColour (juce::TextEditor::outlineColourId, Tema::linha);
     translation.setColour (juce::TextEditor::focusedOutlineColourId, Tema::amarelo);
-    translation.setColour (juce::CaretComponent::caretColourId, juce::Colours::black);
     translation.setReturnKeyStartsNewLine (false);
     translation.setFont (juce::FontOptions (18.0f));
     translation.setHelpText (tr (Txt::EditorKeysHint));
@@ -111,10 +107,7 @@ TranslationEditor::TranslationEditor()
     newCode.setHelpText (tr (Txt::EditorNewCodeHint));
     for (auto* e : { &newName, &newCode })
     {
-        e->setColour (juce::TextEditor::backgroundColourId, juce::Colours::white);
-        e->setColour (juce::TextEditor::textColourId, juce::Colours::black);
         e->setColour (juce::TextEditor::outlineColourId, Tema::linha);
-        e->setColour (juce::CaretComponent::caretColourId, juce::Colours::black);
         addChildComponent (e);
     }
     newNameLabel.setVisible (false);
