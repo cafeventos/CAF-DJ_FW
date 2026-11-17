@@ -5758,6 +5758,7 @@ public:
         p.deck = 1;
         p.speakNames = true;
         p.atEnd = 1;                            // repetir desde o comeco
+        p.fadeOutSeconds = 6.0;                 // a musica desce nos ultimos 6 segundos
         p.screenName = "TV da sala";
         p.removed.add ("foto3.jpg");
         p.music.add (folder.getChildFile ("musica.mp3"));
@@ -5771,6 +5772,7 @@ public:
         expectEquals (back.deck, 1);
         expect (back.speakNames);
         expectEquals (back.atEnd, 1, "o que fazer no fim das fotos tambem fica guardado");
+        expectEquals (back.fadeOutSeconds, 6.0, "e a descida da musica no fim");
         expectEquals (back.screenName, juce::String ("TV da sala"));
         expectEquals (back.music.size(), 1);
         expect (back.removed.contains ("foto3.jpg"));
@@ -5871,6 +5873,25 @@ public:
         expectEquals (show.index(), 2);
         show.update (66.5);
         expect (show.fade() < 1.0, "voltar tambem dissolve, nao e um corte seco");
+
+        beginTest ("A musica desce para acabar junto com a ultima foto");
+        using MS = ShowMe::MusicStep;
+        // O DJ nao pediu descida: a musica nunca e mexida.
+        expect (ShowMe::musicStep (1.0, 0.0, false) == MS::nothing, "sem pedido, ninguem toca na musica");
+        expect (ShowMe::musicStep (0.0, 0.0, true) == MS::nothing);
+
+        // Pediu 6 segundos: desce quando faltam 6, e nao antes.
+        expect (ShowMe::musicStep (30.0, 6.0, false) == MS::nothing, "longe do fim, nada");
+        expect (ShowMe::musicStep (6.5, 6.0, false) == MS::nothing, "um tiquinho antes, ainda nada");
+        expect (ShowMe::musicStep (6.0, 6.0, false) == MS::fadeOut, "na hora, comeca a descer");
+        expect (ShowMe::musicStep (1.0, 6.0, false) == MS::fadeOut, "ou depois, se a tela estava escondida");
+        expect (ShowMe::musicStep (3.0, 6.0, true) == MS::nothing, "descendo, nao se pede duas vezes");
+
+        beginTest ("O DJ volta fotos com a seta: a musica sobe de novo");
+        expect (ShowMe::musicStep (7.0, 6.0, true) == MS::nothing, "uma foto a mais nao faz a musica subir e descer");
+        expect (ShowMe::musicStep (8.1, 6.0, true) == MS::bringBack, "voltou de verdade: a musica volta");
+        expect (ShowMe::musicStep (60.0, 6.0, true) == MS::bringBack);
+        expect (ShowMe::musicStep (60.0, 0.0, true) == MS::nothing, "sem pedido, nem a volta acontece");
 
         beginTest ("Corte seco (transicao em zero) sobrevive ao projeto salvo");
         {

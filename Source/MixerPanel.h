@@ -69,6 +69,8 @@ namespace cafdj
         juce::String setCrossfaderFromController (double value);
 
         juce::String volumeText (int deck);
+        /** O volume de um deck, 0 a 100 (o Show Me baixa este valor no fim das fotos). */
+        double volumeValue (int deck) const    { return deck == 0 ? volumeA.getValue() : volumeB.getValue(); }
         juce::String crossfaderText();
 
         void paint (juce::Graphics&) override;

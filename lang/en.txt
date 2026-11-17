@@ -2933,3 +2933,15 @@ ShowMeAtEndBlack = "black screen"
 ; exibição do Show Me
 ; original: Repetindo as fotos desde o começo
 ShowMeRepeating = "Starting the photos again from the beginning"
+; janela Show Me, página Exibição: a música desce para acabar junto com a última foto
+; original: Baixar a música no fim
+ShowMeFadeBoxOut = "Fade the music out at the end"
+; opção de "Baixar a música no fim": a música continua tocando
+; original: não baixar
+ShowMeFadeNone = "do not fade"
+; exibição do Show Me
+; original: Fim das fotos, música encerrada
+ShowMeEndedWithMusic = "End of the photos, music over"
+; exibição do Show Me: o DJ voltou fotos e a música sobe de novo
+; original: Música de volta
+ShowMeMusicBack = "Music back"

@@ -638,9 +638,17 @@ Show Me: teclas da exibição e o fim das fotos (17/11/2026)
   funcionam normalmente.
 - Nova escolha na página Exibição: "Ao terminar as fotos" - parar na última
   foto, repetir desde o começo, ou tela preta. Fica guardada no projeto.
-- A música NUNCA é parada pelo Show Me, nem quando as fotos acabam: o deck é
-  do DJ, e parar o som dele no meio da festa seria o pior que este programa
-  podia fazer. Quando as fotos acabam, o CAF-DJ só avisa "Fim das fotos".
+- Nova escolha "Baixar a música no fim" (de 2 a 15 segundos, ou "não baixar").
+  Numa retrospectiva a trilha foi montada para aquelas fotos - muitas vezes
+  pelo dono da festa, com várias músicas editadas juntas -, e o silêncio no fim
+  faz parte da peça. O CAF-DJ começa a baixar o volume do deck a tempo de o som
+  acabar junto com a última foto, pausa o deck e devolve o volume para onde
+  você o tinha deixado, pronto para a próxima faixa.
+  - Se você voltar fotos com a seta, a música sobe de novo ("Música de volta").
+  - Se você mexer no volume durante a descida, a descida acaba ali: a mão do DJ
+    manda, como no fader de tempo depois do Sync.
+  - Com "não baixar" (o padrão), nada é feito com a música: para exibir fotos
+    de produtos ou imagens avulsas no telão, a pista continua como está.
 - A lista de telas é lida de novo ao abrir a página Exibição: dá para ligar a
   TV no HDMI com a janela já aberta e a tela nova aparece na lista.
 - O corte seco (transição em zero) agora sobrevive ao projeto salvo.

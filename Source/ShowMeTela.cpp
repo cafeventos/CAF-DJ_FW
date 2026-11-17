@@ -339,6 +339,19 @@ namespace cafdj
             return t;
         }
 
+        MusicStep musicStep (double remainingSeconds, double fadeOutSeconds, bool alreadyAsked)
+        {
+            if (fadeOutSeconds <= 0.0)
+                return MusicStep::nothing;
+
+            if (! alreadyAsked)
+                return remainingSeconds <= fadeOutSeconds ? MusicStep::fadeOut : MusicStep::nothing;
+
+            // Dois segundos de sobra para a volta: senao, uma foto a mais ja faria a musica
+            // subir e descer sem parar.
+            return remainingSeconds > fadeOutSeconds + 2.0 ? MusicStep::bringBack : MusicStep::nothing;
+        }
+
         //==============================================================================
         // A tela cheia
         //==============================================================================

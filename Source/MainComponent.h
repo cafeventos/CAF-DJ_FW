@@ -72,6 +72,15 @@ namespace cafdj
         void showMePlay (int deck) override;
         bool showMeIsPlaying (int deck) override;
         bool showMeKey (const juce::KeyPress& key) override;
+        void showMeFadeOut (int deck, double seconds) override;
+        void showMeFadeCancel (int deck) override;
+        void updateShowMeFade();
+
+        // A descida da musica no fim das fotos do Show Me.
+        int fadeDeck = -1;
+        double fadeFrom = 0.0, fadeTo = 0.0, fadeStartMs = 0.0, fadeEndMs = 0.0;
+        double fadeKeep = -1.0, fadeLastSet = -1.0;
+        bool fadeStops = false;
         /** Ctrl+L / Alt+L: abre o Explorer depois que o DJ solta o Ctrl ou o Alt (no maximo 1,5 s). */
         void chooseFileWhenKeysReleased (DeckPanel& deck, int triesLeft = 50);
         void loadFromLibrary (int deck);

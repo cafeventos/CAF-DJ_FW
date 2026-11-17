@@ -11,6 +11,8 @@ namespace
     /** Os tempos por foto e de transicao que o DJ escolhe nas setas (nada de digitar numero). */
     const juce::Array<double> temposPorFoto { 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 15.0 };
     const juce::Array<double> temposDaTransicao { 0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0 };
+    // Quanto tempo a musica leva para descer no fim das fotos.
+    const juce::Array<double> temposDeSaida { 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 15.0 };
 
     int maisPerto (const juce::Array<double>& lista, double valor)
     {
@@ -105,6 +107,29 @@ void ShowMeScreen::timerCallback()
         speakPhoto();
     }
 
+    // Chegando ao fim das fotos: a musica desce para acabar junto com a ultima. Numa retrospectiva
+    // a trilha foi montada para aquelas fotos, e o silencio no fim faz parte da peca.
+    if (dono != nullptr && ! relogio.isPaused())
+    {
+        const double falta = relogio.remainingSeconds();
+
+        switch (ShowMe::musicStep (falta, proj.fadeOutSeconds, fadeDone))
+        {
+            case ShowMe::MusicStep::fadeOut:
+                fadeDone = true;
+                dono->showMeFadeOut (proj.deck, juce::jmax (0.5, falta));
+                break;
+
+            case ShowMe::MusicStep::bringBack:      // o DJ voltou fotos com a seta
+                fadeDone = false;
+                dono->showMeFadeCancel (proj.deck);
+                break;
+
+            case ShowMe::MusicStep::nothing:
+                break;
+        }
+    }
+
     // Acabaram as fotos. A musica NAO para: o deck e do DJ, e parar o som dele na festa por conta
     // propria seria o pior que este programa podia fazer. O que acontece com a tela e escolha dele.
     if (relogio.finished() && ! endDone)
@@ -116,6 +141,7 @@ void ShowMeScreen::timerCallback()
             relogio.restart (juce::Time::getMillisecondCounterHiRes() / 1000.0);
             carregador.wantIndex (0);
             endDone = false;
+            fadeDone = false;
             announce (tr (Txt::ShowMeRepeating), false);
         }
         else
@@ -123,7 +149,7 @@ void ShowMeScreen::timerCallback()
             if (proj.atEnd == 2)
                 tela.setBlack (true);
 
-            announce (tr (Txt::ShowMeEnded), false);
+            announce (tr (proj.fadeOutSeconds > 0.0 ? Txt::ShowMeEndedWithMusic : Txt::ShowMeEnded), false);
         }
     }
 
@@ -215,7 +241,7 @@ ShowMeWindow::ShowMeWindow (ShowMeHost* host)
     : dono (host),
       pageBox (tr (Txt::ShowMePage)), screenBox (tr (Txt::ShowMeScreenBox)),
       timeBox (tr (Txt::ShowMeTimeBox)), fadeBox (tr (Txt::ShowMeFadeBox)),
-      endBox (tr (Txt::ShowMeAtEndBox)),
+      endBox (tr (Txt::ShowMeAtEndBox)), outBox (tr (Txt::ShowMeFadeBoxOut)),
       deckBox (tr (Txt::ShowMeDeckBox)),
       namesBox (tr (Txt::ShowMeSpeakNames)),
       folderButton (tr (Txt::ShowMeFolderButton)), addButton (tr (Txt::ShowMeAddMusic)),
@@ -247,6 +273,12 @@ ShowMeWindow::ShowMeWindow (ShowMeHost* host)
     fadeBox.setOptions (segundosTexto (temposDaTransicao), maisPerto (temposDaTransicao, proj.transitionSeconds));
     fadeBox.onChange = [this] { applyFromControls(); };
     addChildComponent (fadeBox);
+
+    juce::StringArray baixar { tr (Txt::ShowMeFadeNone) };
+    baixar.addArray (segundosTexto (temposDeSaida));
+    outBox.setOptions (baixar, maisPerto (temposDeSaida, proj.fadeOutSeconds) + (proj.fadeOutSeconds > 0.0 ? 1 : 0));
+    outBox.onChange = [this] { applyFromControls(); };
+    addChildComponent (outBox);
 
     endBox.setOptions ({ tr (Txt::ShowMeAtEndHold), tr (Txt::ShowMeAtEndRepeat), tr (Txt::ShowMeAtEndBlack) }, proj.atEnd);
     endBox.onChange = [this] { applyFromControls(); };
@@ -297,7 +329,7 @@ ShowMeWindow::ShowMeWindow (ShowMeHost* host)
     // pagina do momento fica invisivel, e o Tab passa por cima.
     int ordem = 1;
     for (juce::Component* c : std::initializer_list<juce::Component*> { &pageBox, &folderButton, &screenBox, &timeBox,
-                                                                        &fadeBox, &endBox, &namesBox, &addButton, &deckBox, &list,
+                                                                        &fadeBox, &endBox, &outBox, &namesBox, &addButton, &deckBox, &list,
                                                                         &openButton, &saveButton, &startButton, &closeButton })
         c->setExplicitFocusOrder (ordem++);
 
@@ -378,7 +410,7 @@ void ShowMeWindow::resized()
     }
     else if (page == Page::exibicao)
     {
-        for (auto* c : { &screenBox, &timeBox, &fadeBox, &endBox })
+        for (auto* c : { &screenBox, &timeBox, &fadeBox, &endBox, &outBox })
         {
             c->setBounds (area.removeFromTop (34));
             area.removeFromTop (Tema::gap2);
@@ -410,6 +442,7 @@ void ShowMeWindow::showPage (Page p, bool speak)
     timeBox.setVisible (showPg);
     fadeBox.setVisible (showPg);
     endBox.setVisible (showPg);
+    outBox.setVisible (showPg);
     namesBox.setVisible (showPg);
     addButton.setVisible (musicPg);
     deckBox.setVisible (musicPg);
@@ -533,6 +566,8 @@ void ShowMeWindow::applyFromControls()
     proj.deck = juce::jmax (0, deckBox.getSelectedIndex());
     proj.speakNames = namesBox.getToggleState();
     proj.atEnd = juce::jmax (0, endBox.getSelectedIndex());
+    const int qualSaida = outBox.getSelectedIndex();
+    proj.fadeOutSeconds = qualSaida <= 0 ? 0.0 : temposDeSaida[juce::jmin (qualSaida - 1, temposDeSaida.size() - 1)];
 }
 
 void ShowMeWindow::saveProject()
@@ -570,12 +605,14 @@ void ShowMeWindow::loadProject()
 
         projectFile = f;
         proj = ShowMe::Project::load (f);
-        const juce::StringArray nomesDasTelas (screenBox.getItems()), decks (deckBox.getItems()), fins (endBox.getItems());
+        const juce::StringArray nomesDasTelas (screenBox.getItems()), decks (deckBox.getItems()),
+                                 fins (endBox.getItems()), saidas (outBox.getItems());
         screenBox.setOptions (nomesDasTelas, juce::jmax (0, ShowMe::chooseScreen (telas, proj.screenName)));
         timeBox.setOptions (segundosTexto (temposPorFoto), maisPerto (temposPorFoto, proj.secondsPerPhoto));
         fadeBox.setOptions (segundosTexto (temposDaTransicao), maisPerto (temposDaTransicao, proj.transitionSeconds));
         deckBox.setOptions (decks, proj.deck);
         endBox.setOptions (fins, proj.atEnd);
+        outBox.setOptions (saidas, maisPerto (temposDeSaida, proj.fadeOutSeconds) + (proj.fadeOutSeconds > 0.0 ? 1 : 0));
         namesBox.setToggleState (proj.speakNames, juce::dontSendNotification);
         rescanFolder();
         announce (tr (Txt::ShowMeOpened, juce::String (fotos.size())), false);

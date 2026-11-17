@@ -13,6 +13,10 @@ namespace cafdj
         virtual void showMeLoad (int deck, const juce::File& music) = 0;
         virtual void showMePlay (int deck) = 0;
         virtual bool showMeIsPlaying (int deck) = 0;
+        /** Baixa a musica aos poucos neste tanto de segundos e para o deck no fim (o fim das fotos). */
+        virtual void showMeFadeOut (int deck, double seconds) = 0;
+        /** Desiste de baixar: o DJ voltou fotos, a musica sobe de volta. */
+        virtual void showMeFadeCancel (int deck) = 0;
         /** Tecla que o exibidor nao usa: vale no CAF-DJ do mesmo jeito (o DJ continua mixando). */
         virtual bool showMeKey (const juce::KeyPress& key) = 0;
     };
@@ -49,6 +53,7 @@ namespace cafdj
         ShowMe::ShowView tela;
         int lastSpoken = -1;
         bool endDone = false;       // o fim das fotos ja foi avisado
+        bool fadeDone = false;      // o pedido para baixar a musica ja foi feito
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ShowMeScreen)
     };
@@ -103,7 +108,8 @@ namespace cafdj
         juce::File projectFile;
         Page page = Page::fotos;
 
-        CafSelector pageBox { {} }, screenBox { {} }, timeBox { {} }, fadeBox { {} }, endBox { {} }, deckBox { {} };
+        CafSelector pageBox { {} }, screenBox { {} }, timeBox { {} }, fadeBox { {} }, endBox { {} },
+                     outBox { {} }, deckBox { {} };
         CafCheckBox namesBox;
         juce::Label folderLabel, warningLabel;
         juce::ListBox list { {}, this };

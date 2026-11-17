@@ -1024,3 +1024,7 @@ TXT (ShowMe, ShowMeAtEndHold, "parar na última foto", "opção de \"Ao terminar
 TXT (ShowMe, ShowMeAtEndRepeat, "repetir desde o começo", "opção de \"Ao terminar as fotos\"")
 TXT (ShowMe, ShowMeAtEndBlack, "tela preta", "opção de \"Ao terminar as fotos\"")
 TXT (ShowMe, ShowMeRepeating, "Repetindo as fotos desde o começo", "exibição do Show Me")
+TXT (ShowMe, ShowMeFadeBoxOut, "Baixar a música no fim", "janela Show Me, página Exibição: a música desce para acabar junto com a última foto")
+TXT (ShowMe, ShowMeFadeNone, "não baixar", "opção de \"Baixar a música no fim\": a música continua tocando")
+TXT (ShowMe, ShowMeEndedWithMusic, "Fim das fotos, música encerrada", "exibição do Show Me")
+TXT (ShowMe, ShowMeMusicBack, "Música de volta", "exibição do Show Me: o DJ voltou fotos e a música sobe de novo")

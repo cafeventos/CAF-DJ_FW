@@ -112,6 +112,13 @@ namespace cafdj
         /** O nome da tela do jeito que o DJ ouve: "Tela 2, 1920 por 1080" (a principal vem dita). */
         juce::String screenText (const juce::Array<Screen>& list, int index);
 
+        /** O que fazer com a musica a cada instante da exibicao. */
+        enum class MusicStep { nothing, fadeOut, bringBack };
+
+        /** Chegando ao fim das fotos a musica desce para acabar junto com a ultima; se o DJ voltar
+            fotos com a seta, ela sobe de novo. fadeOutSeconds em zero = o DJ nao pediu descida. */
+        MusicStep musicStep (double remainingSeconds, double fadeOutSeconds, bool alreadyAsked);
+
         /** A tela cheia no telao: fundo preto, a foto no meio e a dissolvida de uma para a outra. */
         class ShowView : public juce::Component
         {

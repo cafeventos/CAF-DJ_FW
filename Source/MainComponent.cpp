@@ -1615,6 +1615,7 @@ void MainComponent::timerCallback()
     engineB.decayNudge();
     engineA.updateScrub();
     engineB.updateScrub();
+    updateShowMeFade();
     engineA.updateCatchUp();
     engineB.updateCatchUp();
 }
@@ -2068,6 +2069,72 @@ void MainComponent::showMePlay (int deck)
 bool MainComponent::showMeIsPlaying (int deck)
 {
     return (deck == 1 ? engineB : engineA).isPlaying();
+}
+
+void MainComponent::showMeFadeOut (int deck, double seconds)
+{
+    // Numa retrospectiva a trilha foi montada para aquelas fotos: a musica desce para acabar junto
+    // com a ultima, e o deck fica pausado no volume de antes, pronto para a proxima faixa.
+    fadeDeck = juce::jlimit (0, 1, deck);
+    fadeKeep = mixerPanel.volumeValue (fadeDeck);
+    fadeFrom = fadeKeep;
+    fadeTo = 0.0;
+    fadeStartMs = (double) Watchdog::now();
+    fadeEndMs = fadeStartMs + juce::jmax (0.5, seconds) * 1000.0;
+    fadeLastSet = fadeFrom;
+    fadeStops = true;
+}
+
+void MainComponent::showMeFadeCancel (int deck)
+{
+    if (fadeDeck != juce::jlimit (0, 1, deck) || fadeKeep < 0.0)
+        return;
+
+    // O DJ voltou fotos: a musica sobe de volta ao volume dele, sem pulo.
+    fadeFrom = mixerPanel.volumeValue (fadeDeck);
+    fadeTo = fadeKeep;
+    fadeStartMs = (double) Watchdog::now();
+    fadeEndMs = fadeStartMs + 1500.0;
+    fadeLastSet = fadeFrom;
+    fadeStops = false;
+    announce (tr (Txt::ShowMeMusicBack), false);
+}
+
+void MainComponent::updateShowMeFade()
+{
+    if (fadeDeck < 0)
+        return;
+
+    // Mao do DJ no volume durante a descida: ele manda, a descida acaba aqui.
+    if (fadeLastSet >= 0.0 && std::abs (mixerPanel.volumeValue (fadeDeck) - fadeLastSet) > 0.5)
+    {
+        fadeDeck = -1;
+        fadeKeep = -1.0;
+        return;
+    }
+
+    const double now = (double) Watchdog::now();
+    const double t = juce::jlimit (0.0, 1.0, (now - fadeStartMs) / juce::jmax (1.0, fadeEndMs - fadeStartMs));
+    const double valor = fadeFrom + (fadeTo - fadeFrom) * t;
+    mixerPanel.setVolumeFromController (fadeDeck, valor);
+    fadeLastSet = mixerPanel.volumeValue (fadeDeck);
+
+    if (t < 1.0)
+        return;
+
+    if (fadeStops)
+    {
+        auto& panel = fadeDeck == 0 ? deckA : deckB;
+
+        if ((fadeDeck == 0 ? engineA : engineB).isPlaying())
+            panel.togglePlay();
+
+        mixerPanel.setVolumeFromController (fadeDeck, fadeKeep);   // o volume do DJ fica como estava
+    }
+
+    fadeDeck = -1;
+    fadeKeep = -1.0;
+    fadeLastSet = -1.0;
 }
 
 bool MainComponent::showMeKey (const juce::KeyPress& key)

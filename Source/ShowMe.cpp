@@ -299,6 +299,7 @@ bool Project::save (const juce::File& toFile) const
     xml.setAttribute ("deck", deck);
     xml.setAttribute ("falarNomes", speakNames);
     xml.setAttribute ("noFim", atEnd);
+    xml.setAttribute ("baixarMusica", fadeOutSeconds);
     xml.setAttribute ("tela", screenName);
     xml.setAttribute ("tiradas", removed.joinIntoString ("|"));
 
@@ -320,6 +321,7 @@ Project Project::load (const juce::File& fromFile)
         p.deck = juce::jlimit (0, 1, xml->getIntAttribute ("deck"));
         p.speakNames = xml->getBoolAttribute ("falarNomes");
         p.atEnd = juce::jlimit (0, 2, xml->getIntAttribute ("noFim"));
+        p.fadeOutSeconds = juce::jlimit (0.0, 30.0, xml->getDoubleAttribute ("baixarMusica"));
         p.screenName = xml->getStringAttribute ("tela");
         p.removed.addTokens (xml->getStringAttribute ("tiradas"), "|", {});
         p.removed.removeEmptyStrings();
