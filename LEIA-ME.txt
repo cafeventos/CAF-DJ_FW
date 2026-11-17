@@ -646,6 +646,10 @@ Mesma cara em todas as janelas (17/11/2026)
   texto que o NVDA fala. O NVDA sempre leu o título; quem enxergava via uma
   coluna de caixas sem nome.
 - "1 segundos" virou "1 segundo".
+- "Nenhuma saída de áudio ativa" ficou amarelo: aquilo não é explicação, é
+  aviso (sem saída o CAF-DJ não toca nada), e amarelo no programa inteiro quer
+  dizer atenção. As outras mensagens da mesma linha (latência, canais)
+  continuam como texto secundário.
 
 Show Me: encaixar as fotos na trilha e a trilha em sequência (17/11/2026)
 - Novo botão na página Exibição: "Ajustar o tempo das fotos à trilha". Ele faz

@@ -360,10 +360,14 @@ void AudioSettingsPanel::refresh()
         const int outs = device->getActiveOutputChannels().countNumberOfSetBits();
         infoLabel.setText (tr (Txt::LatencyInfo, decimal (latencyMs, 1), channelsText (outs)),
                            juce::dontSendNotification);
+        infoLabel.setColour (juce::Label::textColourId, Tema::nevoa);
     }
     else
     {
+        // Sem saida de audio o CAF-DJ nao toca nada: isto nao e uma explicacao, e um aviso, e
+        // amarelo no programa inteiro quer dizer atencao.
         infoLabel.setText (tr (Txt::NenhumaSaidaAudioAtiva), juce::dontSendNotification);
+        infoLabel.setColour (juce::Label::textColourId, Tema::amarelo);
     }
 
     rateBox.setOptions (rateNames, rateIndex);
