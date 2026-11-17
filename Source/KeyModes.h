@@ -21,7 +21,8 @@ namespace cafdj
         Efeitos:     1 = Filtro LP, 2 = Filtro HP, 3 = Eco, 4 = Reverb, 5 = Flanger, 6 = Phaser,
                      7 = Loop Out, 0 = desliga os efeitos do deck.
         Volume:      1 e 2 = volume do deck menos e mais (Ctrl+1/2 no A, Alt+1/2 no B);
-                     3 e 4 = volume master menos e mais (Ctrl ou Alt).
+                     3 e 4 = volume master menos e mais (Ctrl ou Alt);
+                     5 e 6 = volume do fone menos e mais (Ctrl ou Alt).
         BPM:         A = aumenta, B = baixa (0,1% por toque), 0 = tempo original, 8 = metade e 9 = dobro do BPM
                      detectado (quando a analise errou), M = metronomo do deck.
         Grid:        1 e 2 = o 1 do compasso uma batida antes e depois, 3 = "batida 1 aqui", 9 = fala o compasso
@@ -135,7 +136,7 @@ namespace cafdj
                 eqNudge, eqReset,
                 effect, effectsOff,
                 samplerPitchReset, samplerOutput, samplerGroupVolume,
-                volumeNudge, masterNudge,
+                volumeNudge, masterNudge, phonesNudge,
                 tempoNudge, tempoReset, bpmScale, metronome,
                 seekBy, toStart,
                 syncDeck, syncOff,      // syncOff: o deck e o que esta tocando (decidido na janela)
@@ -411,6 +412,11 @@ namespace cafdj
 
                     if (digit == 3 || digit == 4)
                         return make (Command::masterNudge, 0, digit == 3 ? -1.0 : 1.0);
+
+                    // 5 e 6 = volume do fone. Ate agora so o knob da controladora mexia nisso, e
+                    // num salao o DJ precisa baixar a pre-escuta sem procurar knob nenhum.
+                    if (digit == 5 || digit == 6)
+                        return make (Command::phonesNudge, 0, digit == 5 ? -1.0 : 1.0);
 
                     return make (Command::swallow);
 

@@ -626,6 +626,27 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 O QUE TESTAR E CONTAR
 
+Show Me num evento de verdade (17/11/2026)
+- A janela do Show Me era modal, e janela modal bloqueia o resto do programa.
+  Agora, ao começar a exibição, a janela de preparo fecha e a exibição vira uma
+  janela independente, sempre por cima: com as fotos no ar você tem o CAF-DJ
+  inteiro de volta, e o Alt+Tab leva e traz entre o telão e a mesa. As teclas da
+  exibição valem com o telão em foco; o resto do programa, com o CAF-DJ em foco.
+  A controladora nunca dependeu de foco.
+- O espaço pausa a música junto com as fotos, e volta as duas. Numa
+  retrospectiva as fotos e a trilha são a mesma peça.
+- Se a música acabar antes das fotos, o programa avisa: "A música acabou e
+  ainda faltam 12 fotos".
+- Telas: a lista é lida de novo toda vez que você entra na página Exibição (o
+  JUCE guarda a lista em cache, e a TV ligada depois podia não aparecer). E se
+  o CAF-DJ só encontrar uma tela, ele avisa que o Windows pode estar em
+  "Duplicar" em vez de "Estender" (tecla Windows + P).
+
+Volume do fone pelo teclado (17/11/2026)
+- No modo Volume (Shift+V), Ctrl+5 abaixa e Ctrl+6 aumenta o volume do fone.
+  Não existia atalho nenhum para isso: só o knob da controladora mexia na
+  pré-escuta, e num salão o DJ precisa baixá-la sem procurar knob.
+
 Mesma cara em todas as janelas (17/11/2026)
 - As janelas do F3 (Config), do F5 (Biblioteca), do Auto-CAF, do editor de
   tradução e do Show Me passaram a ter o mesmo visual da tela principal. Antes,

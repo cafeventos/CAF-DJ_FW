@@ -131,6 +131,15 @@ void ShowMeScreen::timerCallback()
         dono->showMeLoad (proj.deck, proj.music.getReference (musicAt));
     }
 
+    // A trilha acabou e ainda ha fotos no ar: o DJ precisa saber, porque ele nao ve o telao e o
+    // silencio pode ser dele ter esquecido de por musica, ou da trilha ser curta demais.
+    if (dono != nullptr && ! musicOver && ! proj.music.isEmpty() && ! relogio.finished()
+        && musicAt + 1 >= proj.music.size() && dono->showMeTrackEnded (proj.deck))
+    {
+        musicOver = true;
+        announce (tr (Txt::ShowMeMusicOver, juce::String (relogio.count() - relogio.index() - 1)), false);
+    }
+
     // Chegando ao fim das fotos: a musica desce para acabar junto com a ultima. Numa retrospectiva
     // a trilha foi montada para aquelas fotos, e o silencio no fim faz parte da peca.
     if (dono != nullptr && ! relogio.isPaused())
@@ -209,17 +218,19 @@ bool ShowMeScreen::keyPressed (const juce::KeyPress& key)
 
     if (code == juce::KeyPress::spaceKey)
     {
-        if (relogio.isPaused())
-        {
-            relogio.resume (agora);
-            announce (tr (Txt::ShowMeResumed), false);
-        }
-        else
-        {
-            relogio.pause (agora);
-            announce (tr (Txt::ShowMePaused), false);
-        }
+        const bool voltando = relogio.isPaused();
 
+        if (voltando)
+            relogio.resume (agora);
+        else
+            relogio.pause (agora);
+
+        // A musica para junto: numa retrospectiva as fotos e a trilha sao a mesma peca, e pausar
+        // so a imagem nao faz sentido nenhum.
+        if (dono != nullptr && ! proj.music.isEmpty())
+            dono->showMePauseMusic (proj.deck, ! voltando);
+
+        announce (tr (voltando ? Txt::ShowMeResumed : Txt::ShowMePaused), false);
         return true;
     }
 
@@ -534,6 +545,11 @@ void ShowMeWindow::showPage (Page p, bool speak)
 
         if (nomes != screenBox.getItems())
             screenBox.setOptions (nomes, juce::jmax (0, ShowMe::chooseScreen (telas, proj.screenName)));
+
+        // Sem segunda tela as fotos iriam para a tela do proprio DJ, que nao ve o engano acontecer.
+        // O motivo quase sempre e o Windows estar em "Duplicar" em vez de "Estender".
+        if (speak && telas.size() < 2)
+            announce (tr (Txt::ShowMeOneScreen), false);
     }
 
     list.setTitle (tr (musicPg ? Txt::ShowMeMusicList : Txt::ShowMePhotoList));
@@ -758,38 +774,22 @@ void ShowMeWindow::startShow()
         return;
     }
 
-    exibicao = std::make_unique<ShowMeScreen> (proj, fotos, dono);
+    auto exibicao = std::make_unique<ShowMeScreen> (proj, fotos, dono);
     exibicao->begin();
     exibicao->addToDesktop (juce::ComponentPeer::windowIsTemporary);
     exibicao->setAlwaysOnTop (true);
     exibicao->setVisible (true);
     exibicao->toFront (true);
-
-    // Esta janela do Show Me e modal, e o JUCE nao entrega teclado a nada que esteja atras de um
-    // componente modal: sem esta linha o telao aparecia mas o espaco, o B e o F iam para a janela
-    // de tras e nao faziam nada. Entrando modal, a tela do telao passa a ser a da frente e recebe
-    // as teclas; as que ela nao usa ela mesma repassa ao CAF-DJ, e a controladora nunca dependeu
-    // de foco nenhum.
-    exibicao->enterModalState (true, nullptr, false);
     exibicao->grabKeyboardFocus();
 
-    // Fechar a exibicao de dentro dela mesma seria apagar o chao: fica para o proximo instante.
-    juce::Component::SafePointer<ShowMeWindow> safe (this);
-    exibicao->onFinish = [safe]
-    {
-        if (safe != nullptr && safe->exibicao != nullptr && safe->exibicao->isCurrentlyModal())
-            safe->exibicao->exitModalState (0);
+    // A exibicao passa a ser do programa, e esta janela de preparo fecha. Assim nada fica modal:
+    // com as fotos no ar o DJ tem o CAF-DJ inteiro de volta, e o Alt+Tab leva e traz entre o telao
+    // e a mesa. Modal, ele ficava preso as teclas da exibicao e sem mexer no resto do programa.
+    if (dono != nullptr)
+        dono->showMeStarted (std::move (exibicao));
 
-        juce::MessageManager::callAsync ([safe]
-        {
-            if (safe == nullptr)
-                return;
-
-            safe->exibicao.reset();
-            safe->toFront (true);
-            safe->startButton.grabKeyboardFocus();
-        });
-    };
+    if (auto* w = findParentComponentOfClass<juce::DialogWindow>())
+        w->exitModalState (0);
 }
 
 //==============================================================================

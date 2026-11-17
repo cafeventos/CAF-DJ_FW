@@ -73,10 +73,14 @@ namespace cafdj
         bool showMeIsPlaying (int deck) override;
         bool showMeTrackEnded (int deck) override;
         bool showMeLoaded (int deck, const juce::File& music) override;
+        void showMeStarted (std::unique_ptr<ShowMeScreen> exibicao) override;
+        void showMePauseMusic (int deck, bool pausar) override;
         bool showMeKey (const juce::KeyPress& key) override;
         void showMeFadeOut (int deck, double seconds) override;
         void showMeFadeCancel (int deck) override;
         void updateShowMeFade();
+
+        std::unique_ptr<ShowMeScreen> showMe;   // a exibicao no telao, enquanto estiver no ar
 
         // A descida da musica no fim das fotos do Show Me.
         int fadeDeck = -1;

@@ -2247,8 +2247,8 @@ HelpModosDoTecladoF1109 = "Equalizer mode (3 dB steps; at the end of the range, 
 ; original: Modo Efeitos: 1 = Filtro LP, 2 = Filtro HP (tira o grave), 3 = Eco, 4 = Reverb, 5 = Flanger, 6 = Phaser, 7 = Loop Out (loop de 1 batida onde a música está e o som some em 6 batidas; no fim, o deck para), 0 = desliga os efeitos do deck. O Filtro LP e o Filtro HP chegam e saem devagar, como girar o knob
 HelpModosDoTecladoF1110 = "Effects mode: 1 = LP Filter, 2 = HP Filter (removes the bass), 3 = Echo, 4 = Reverb, 5 = Flanger, 6 = Phaser, 7 = Loop Out (1-beat loop where the music is and the sound fades over 6 beats; at the end, the deck stops), 0 = turns off the deck's effects. The LP Filter and HP Filter come in and out slowly, like turning the knob"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: Modo Volume: Ctrl+1 e Ctrl+2 = diminuir e aumentar o volume A; Alt+1 e Alt+2 = o mesmo no B; Ctrl+3 e Ctrl+4 = diminuir e aumentar o volume master
-HelpModosDoTecladoF1111 = "Volume mode: Ctrl+1 and Ctrl+2 = volume A down and up; Alt+1 and Alt+2 = the same on B; Ctrl+3 and Ctrl+4 = master volume down and up"
+; original: Modo Volume: Ctrl+1 e Ctrl+2 = diminuir e aumentar o volume A; Alt+1 e Alt+2 = o mesmo no B; Ctrl+3 e Ctrl+4 = diminuir e aumentar o volume master; Ctrl+5 e Ctrl+6 = diminuir e aumentar o volume do fone
+HelpModosDoTecladoF1111 = "Volume mode: Ctrl+1 and Ctrl+2 = turn deck A down and up; Alt+1 and Alt+2 = the same on B; Ctrl+3 and Ctrl+4 = turn the master down and up; Ctrl+5 and Ctrl+6 = turn the headphones down and up"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: Modo BPM: A = aumenta o tempo 0,1%, B = baixa 0,1%, 0 = tempo original. 8 e 9 = metade e dobro do BPM detectado (quando a análise errou), M = metrônomo do deck
 HelpModosDoTecladoF1112 = "BPM mode: A = tempo up 0.1%, B = down 0.1%, 0 = original tempo. 8 and 9 = half and double the detected BPM (when the analysis got it wrong), M = deck metronome"
@@ -2966,3 +2966,9 @@ ShowMeFitNoMusic = "Choose the music first, on the Music page."
 ; @1 = quantas músicas
 ; original: A trilha tem @1 músicas, que tocam em sequência.
 ShowMeFitManyMusics = "The music is @1 tracks, played one after the other."
+; @1 = quantas fotos faltam; falado durante a exibição
+; original: A música acabou e ainda faltam @1 fotos.
+ShowMeMusicOver = "The music is over and @1 photos are still to come."
+; janela Show Me, página Exibição: falado quando não há segunda tela
+; original: O CAF-DJ só está vendo uma tela. Se a TV está ligada no HDMI, aperte a tecla Windows mais P e escolha Estender, não Duplicar; depois volte aqui.
+ShowMeOneScreen = "CAF-DJ can only see one screen. If the TV is plugged into HDMI, press the Windows key plus P and choose Extend, not Duplicate; then come back here."

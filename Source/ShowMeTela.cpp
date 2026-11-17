@@ -299,6 +299,11 @@ namespace cafdj
         {
             juce::Array<Screen> list;
 
+            // O JUCE guarda a lista de telas e so a refaz quando o Windows avisa. Se a TV foi
+            // ligada no HDMI com o programa ja aberto, o aviso pode nao ter chegado: manda refazer
+            // agora, que e barato e acontece so quando o DJ abre esta pagina.
+            const_cast<juce::Displays&> (juce::Desktop::getInstance().getDisplays()).refresh();
+
             // A area inteira, e nao so a parte livre: na TV da festa as fotos cobrem tudo, inclusive
             // onde ficaria a barra de tarefas.
             for (auto& d : juce::Desktop::getInstance().getDisplays().displays)

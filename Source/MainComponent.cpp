@@ -1259,6 +1259,15 @@ bool MainComponent::handleModeKey (int key, const juce::ModifierKeys& mods)
             }
             break;
         case C::volumeNudge: mixerPanel.nudgeVolume (cmd.deck, cmd.amount * volumeStep); break;
+        case C::phonesNudge:
+        {
+            // Mesma curva do knob do fone da controladora.
+            const double knob = juce::jlimit (0.0, 1.0, std::sqrt ((double) phonesVolume.load()) + cmd.amount * volumeStep / 100.0);
+            phonesVolume.store ((float) (knob * knob));
+            announce (tr (Txt::PhonesVolumeValue, juce::roundToInt (knob * 100.0)));
+            break;
+        }
+
         case C::masterNudge:
         {
             // Mesma curva do knob master da controladora (posicao ao quadrado).
@@ -2069,6 +2078,42 @@ void MainComponent::showMePlay (int deck)
 bool MainComponent::showMeIsPlaying (int deck)
 {
     return (deck == 1 ? engineB : engineA).isPlaying();
+}
+
+void MainComponent::showMeStarted (std::unique_ptr<ShowMeScreen> exibicao)
+{
+    // A janela de preparo fecha e o programa fica com a exibicao, que e uma janela a parte: com as
+    // fotos no ar o DJ continua com o CAF-DJ inteiro, e o Alt+Tab leva e traz entre os dois.
+    showMe = std::move (exibicao);
+
+    if (showMe == nullptr)
+        return;
+
+    juce::Component::SafePointer<MainComponent> safe (this);
+    showMe->onFinish = [safe]
+    {
+        juce::MessageManager::callAsync ([safe]
+        {
+            if (safe == nullptr)
+                return;
+
+            safe->showMe.reset();
+            SlowLog::lastAction() = "terminou o Show Me";
+
+            if (auto* w = safe->getTopLevelComponent())
+                w->toFront (true);
+
+            safe->deckA.focusFirstControl();
+        });
+    };
+}
+
+void MainComponent::showMePauseMusic (int deck, bool pausar)
+{
+    auto& panel = deck == 1 ? deckB : deckA;
+
+    if ((deck == 1 ? engineB : engineA).isPlaying() == pausar)
+        panel.togglePlay();
 }
 
 bool MainComponent::showMeLoaded (int deck, const juce::File& music)

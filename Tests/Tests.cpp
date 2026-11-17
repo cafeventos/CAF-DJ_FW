@@ -3415,16 +3415,19 @@ public:
         same (KeyModes::resolveKey (KeyModes::effects, 'A', true, false, false), C::none, 0, 0, 0.0, "Ctrl+A no Efeitos");
         same (KeyModes::resolveKey (KeyModes::loop, 'S', false, true, false), C::none, 1, 0, 0.0, "Alt+S no Loop");
 
-        beginTest ("Modo Volume: 1 e 2 no deck (Ctrl = A, Alt = B), 3 e 4 no master");
+        beginTest ("Modo Volume: 1 e 2 no deck (Ctrl = A, Alt = B), 3 e 4 no master, 5 e 6 no fone");
         same (KeyModes::resolve (KeyModes::volume, 1, true, false, false), C::volumeNudge, 0, 0, -1.0, "Ctrl+1");
         same (KeyModes::resolve (KeyModes::volume, 2, true, false, false), C::volumeNudge, 0, 0, 1.0, "Ctrl+2");
         same (KeyModes::resolve (KeyModes::volume, 1, false, true, false), C::volumeNudge, 1, 0, -1.0, "Alt+1");
         same (KeyModes::resolve (KeyModes::volume, 2, false, true, false), C::volumeNudge, 1, 0, 1.0, "Alt+2");
         same (KeyModes::resolve (KeyModes::volume, 3, true, false, false), C::masterNudge, 0, 0, -1.0, "Ctrl+3");
         same (KeyModes::resolve (KeyModes::volume, 4, true, false, false), C::masterNudge, 0, 0, 1.0, "Ctrl+4");
+        same (KeyModes::resolve (KeyModes::volume, 5, true, false, false), C::phonesNudge, 0, 0, -1.0, "Ctrl+5 baixa o fone");
+        same (KeyModes::resolve (KeyModes::volume, 6, true, false, false), C::phonesNudge, 0, 0, 1.0, "Ctrl+6 sobe o fone");
+        same (KeyModes::resolve (KeyModes::volume, 6, false, true, false), C::phonesNudge, 1, 0, 1.0, "o Alt tambem: o fone e um so");
         same (KeyModes::resolve (KeyModes::volume, 9, true, false, false), C::swallow, 0, 0, 0.0, "Ctrl+9 saiu");
         same (KeyModes::resolve (KeyModes::volume, 0, true, false, false), C::swallow, 0, 0, 0.0, "Ctrl+0 saiu");
-        same (KeyModes::resolve (KeyModes::volume, 5, true, false, false), C::swallow, 0, 0, 0.0, "Ctrl+5");
+        same (KeyModes::resolve (KeyModes::volume, 7, true, false, false), C::swallow, 0, 0, 0.0, "Ctrl+7 saiu");
 
         beginTest ("Modo Loop: Ctrl = Deck A, Alt = Deck B, mesma ordem do MallMuzik");
         same (KeyModes::resolve (KeyModes::loop, 1, true, false, false), C::beatLoop, 0, 0, 1.0, "Ctrl+1");
@@ -6303,6 +6306,8 @@ public:
                 bool showMeIsPlaying (int) override { return false; }
                 bool showMeLoaded (int, const juce::File&) override { return false; }
                 bool showMeTrackEnded (int) override { return false; }
+                void showMeStarted (std::unique_ptr<ShowMeScreen>) override {}
+                void showMePauseMusic (int, bool) override {}
                 void showMeFadeOut (int, double) override {}
                 void showMeFadeCancel (int) override {}
                 bool showMeKey (const juce::KeyPress&) override { return false; }

@@ -5,6 +5,8 @@
 
 namespace cafdj
 {
+    class ShowMeScreen;
+
     /** O que o Show Me precisa do resto do programa: por a musica num deck e dar o Play nele.
         O exibidor nao mexe no audio por conta propria - quem toca e o deck, como sempre. */
     struct ShowMeHost
@@ -13,6 +15,10 @@ namespace cafdj
         virtual void showMeLoad (int deck, const juce::File& music) = 0;
         virtual void showMePlay (int deck) = 0;
         virtual bool showMeIsPlaying (int deck) = 0;
+        /** A exibicao comecou: o programa fica com ela, porque a janela de preparo vai fechar. */
+        virtual void showMeStarted (std::unique_ptr<ShowMeScreen> exibicao) = 0;
+        /** Pausa ou volta a musica junto com as fotos (o espaco pausa a exibicao inteira). */
+        virtual void showMePauseMusic (int deck, bool pausar) = 0;
         /** Esta musica ja esta no deck e pronta para tocar? (o carregamento e em segundo plano) */
         virtual bool showMeLoaded (int deck, const juce::File& music) = 0;
         /** A faixa chegou ao fim sozinha (nao foi o DJ que pausou): a proxima da trilha pode entrar. */
@@ -59,6 +65,7 @@ namespace cafdj
         bool endDone = false;       // o fim das fotos ja foi avisado
         bool fadeDone = false;      // o pedido para baixar a musica ja foi feito
         int musicAt = 0;            // qual musica da trilha esta no deck
+        bool musicOver = false;     // a trilha acabou antes das fotos, e o DJ ja foi avisado
         bool musicPending = false;  // pedida, esperando o carregamento acabar para dar Play
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ShowMeScreen)
@@ -127,7 +134,6 @@ namespace cafdj
         CafButton folderButton, addButton, fitButton, openButton, saveButton, startButton, closeButton;
         juce::Array<double> temposNaCaixa;      // os valores da caixa "Tempo por foto", na ordem dela
         std::unique_ptr<juce::FileChooser> chooser;
-        std::unique_ptr<ShowMeScreen> exibicao;      // a exibicao no telao, enquanto estiver no ar
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ShowMeWindow)
     };
