@@ -626,6 +626,31 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 O QUE TESTAR E CONTAR
 
+Show Me: encaixar as fotos na trilha e a trilha em sequência (17/11/2026)
+- Novo botão na página Exibição: "Ajustar o tempo das fotos à trilha". Ele faz
+  a conta e fala o resultado, sem decidir nada por você: "80 fotos e 4 minutos
+  de trilha dão 3 segundos por foto".
+- Quando a conta dá menos de 4 segundos por foto, ele avisa e dá as duas saídas
+  com o número na mão: "Abaixo dos 4 segundos que uma plateia precisa para
+  reconhecer quem está na foto e reagir. Com 48 fotos ficaria em 5 segundos, ou
+  6 minutos e 40 segundos de trilha para estas 80 fotos."
+  - Por que 4 segundos: ver a imagem é rápido (uma pessoa de visão normal pega
+    a cena em menos de meio segundo), mas achar quem está na foto, se procurar
+    nela e reagir em voz alta - o "olha a vovó!", a risada - leva 2 ou 3
+    segundos. Numa retrospectiva, é a reação que vale.
+  - Guias de slideshow de evento recomendam 3 a 5 segundos, ou cerca de 15
+    fotos por minuto de música; 4 a 6 é o confortável, e 5 o mais seguro.
+- A transição é reduzida sozinha quando o tempo por foto fica curto: ela nunca
+  passa de um quarto do tempo da foto, senão a foto nem fica parada.
+- O tempo calculado entra na caixa "Tempo por foto" como uma opção a mais (por
+  exemplo "3,4 segundos"), para você ouvir onde está e poder sair dele com as
+  setas.
+- A trilha agora toca em sequência: quando uma música acaba sozinha, a próxima
+  da lista entra, sem você fazer nada. Se o DJ pausar o deck, nada entra.
+- O Play da música espera o deck terminar de carregar (o carregamento é em
+  segundo plano): antes, com uma faixa fria, a exibição podia começar em
+  silêncio.
+
 Show Me: teclas da exibição e o fim das fotos (17/11/2026)
 - Corrigido: as teclas da exibição (espaço, setas, B, F e Esc) não faziam nada.
   A janela do Show Me é modal, e o JUCE não entrega teclado a nenhuma janela

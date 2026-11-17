@@ -2945,3 +2945,21 @@ ShowMeEndedWithMusic = "End of the photos, music over"
 ; exibição do Show Me: o DJ voltou fotos e a música sobe de novo
 ; original: Música de volta
 ShowMeMusicBack = "Music back"
+; botão da janela Show Me, página Exibição
+; original: Ajustar o tempo das fotos à trilha
+ShowMeFitButton = "Fit the photo time to the music"
+; @1 = quantas fotos, @2 = duração falada, @3 = número com uma casa
+; original: @1 fotos e @2 de trilha dão @3 segundos por foto.
+ShowMeFitResult = "@1 photos and @2 of music make @3 seconds per photo."
+; aviso quando a conta dá pouco tempo por foto
+; original: Abaixo dos 4 segundos que uma plateia precisa para reconhecer quem está na foto e reagir. Com @1 fotos ficaria em 5 segundos, ou @2 de trilha para estas @3 fotos.
+ShowMeFitFast = "Below the 4 seconds an audience needs to recognise who is in the photo and react. With @1 photos it would be 5 seconds, or @2 of music for these @3 photos."
+; @1 = número com uma casa
+; original: Transição reduzida para @1 segundos, para a foto ficar parada o bastante.
+ShowMeFitFade = "Transition shortened to @1 seconds, so the photo stands still long enough."
+; janela Show Me: aviso falado
+; original: Escolha a música primeiro, na página Música.
+ShowMeFitNoMusic = "Choose the music first, on the Music page."
+; @1 = quantas músicas
+; original: A trilha tem @1 músicas, que tocam em sequência.
+ShowMeFitManyMusics = "The music is @1 tracks, played one after the other."

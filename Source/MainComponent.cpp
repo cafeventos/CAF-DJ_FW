@@ -2071,6 +2071,19 @@ bool MainComponent::showMeIsPlaying (int deck)
     return (deck == 1 ? engineB : engineA).isPlaying();
 }
 
+bool MainComponent::showMeLoaded (int deck, const juce::File& music)
+{
+    const auto& engine = deck == 1 ? engineB : engineA;
+    return engine.isLoaded() && engine.getFile() == music;
+}
+
+bool MainComponent::showMeTrackEnded (int deck)
+{
+    // Acabou sozinha, e nao foi o DJ que pausou: a agulha esta no fim do arquivo.
+    const auto& engine = deck == 1 ? engineB : engineA;
+    return engine.isLoaded() && ! engine.isPlaying() && engine.getRemaining() < 0.5;
+}
+
 void MainComponent::showMeFadeOut (int deck, double seconds)
 {
     // Numa retrospectiva a trilha foi montada para aquelas fotos: a musica desce para acabar junto

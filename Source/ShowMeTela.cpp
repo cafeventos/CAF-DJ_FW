@@ -1,5 +1,6 @@
 #include "ShowMeTela.h"
 #include "Lang.h"
+#include "AudioFormats.h"
 
 namespace cafdj
 {
@@ -337,6 +338,38 @@ namespace cafdj
                 t << ", " << tr (Txt::ShowMeMainScreen);
 
             return t;
+        }
+
+        double musicSeconds (const juce::Array<juce::File>& music)
+        {
+            juce::AudioFormatManager formats;
+            registerAudioFormats (formats);
+            double total = 0.0;
+
+            for (auto& f : music)
+                if (std::unique_ptr<juce::AudioFormatReader> r { formats.createReaderFor (f) })
+                    if (r->sampleRate > 0.0)
+                        total += (double) r->lengthInSamples / r->sampleRate;
+
+            return total;
+        }
+
+        Fit fitToMusic (int photos, double seconds, double currentTransition)
+        {
+            Fit f;
+
+            if (photos <= 0 || seconds <= 0.0)
+                return f;
+
+            f.perPhoto = seconds / (double) photos;
+            f.tooFast = f.perPhoto < 4.0;
+            f.photosForFive = (int) (seconds / 5.0);
+            f.musicForFive = (double) photos * 5.0;
+
+            // A transicao nao passa de um quarto do tempo da foto: senao a foto nem fica parada.
+            const double cabe = std::floor (f.perPhoto / 4.0 / 0.5) * 0.5;
+            f.transition = juce::jlimit (0.0, juce::jmax (0.0, cabe), currentTransition);
+            return f;
         }
 
         MusicStep musicStep (double remainingSeconds, double fadeOutSeconds, bool alreadyAsked)

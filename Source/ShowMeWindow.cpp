@@ -25,12 +25,18 @@ namespace
         return melhor;
     }
 
+    /** Numero falado com uma casa, com virgula: "3,4". */
+    juce::String numeroFalado (double v)
+    {
+        return juce::String (v, v == std::floor (v) ? 0 : 1).replaceCharacter ('.', ',');
+    }
+
     juce::StringArray segundosTexto (const juce::Array<double>& lista)
     {
         juce::StringArray s;
 
         for (auto v : lista)
-            s.add (tr (Txt::ShowMeSecondsOption, juce::String (v, v == (double) (int) v ? 0 : 1)));
+            s.add (tr (Txt::ShowMeSecondsOption, numeroFalado (v)));
 
         return s;
     }
@@ -78,10 +84,9 @@ void ShowMeScreen::begin()
     // A musica vai para o deck escolhido e toca: a mixagem continua na mao do DJ.
     if (dono != nullptr && ! proj.music.isEmpty())
     {
+        musicAt = 0;
+        musicPending = true;        // o Play sai quando o deck terminar de carregar
         dono->showMeLoad (proj.deck, proj.music.getReference (0));
-
-        if (! dono->showMeIsPlaying (proj.deck))
-            dono->showMePlay (proj.deck);
     }
 
     relogio.begin (fotos, proj.secondsPerPhoto, proj.transitionSeconds,
@@ -105,6 +110,25 @@ void ShowMeScreen::timerCallback()
     {
         carregador.wantIndex (relogio.index());
         speakPhoto();
+    }
+
+    // A musica pedida acabou de carregar (o deck carrega em segundo plano): agora sim, Play.
+    if (dono != nullptr && musicPending && juce::isPositiveAndBelow (musicAt, proj.music.size())
+        && dono->showMeLoaded (proj.deck, proj.music.getReference (musicAt)))
+    {
+        musicPending = false;
+
+        if (! dono->showMeIsPlaying (proj.deck))
+            dono->showMePlay (proj.deck);
+    }
+
+    // A faixa acabou sozinha e a trilha tem mais: entra a proxima, sem o DJ ter que fazer nada.
+    if (dono != nullptr && ! musicPending && musicAt + 1 < proj.music.size()
+        && dono->showMeTrackEnded (proj.deck))
+    {
+        ++musicAt;
+        musicPending = true;
+        dono->showMeLoad (proj.deck, proj.music.getReference (musicAt));
     }
 
     // Chegando ao fim das fotos: a musica desce para acabar junto com a ultima. Numa retrospectiva
@@ -245,6 +269,7 @@ ShowMeWindow::ShowMeWindow (ShowMeHost* host)
       deckBox (tr (Txt::ShowMeDeckBox)),
       namesBox (tr (Txt::ShowMeSpeakNames)),
       folderButton (tr (Txt::ShowMeFolderButton)), addButton (tr (Txt::ShowMeAddMusic)),
+      fitButton (tr (Txt::ShowMeFitButton)),
       openButton (tr (Txt::ShowMeOpenProject)), saveButton (tr (Txt::ShowMeSaveProject)),
       startButton (tr (Txt::ShowMeStartButton)), closeButton (tr (Txt::ShowMeCloseButton))
 {
@@ -266,7 +291,8 @@ ShowMeWindow::ShowMeWindow (ShowMeHost* host)
     screenBox.onChange = [this] { applyFromControls(); };
     addChildComponent (screenBox);
 
-    timeBox.setOptions (segundosTexto (temposPorFoto), maisPerto (temposPorFoto, proj.secondsPerPhoto));
+    temposNaCaixa = temposPorFoto;
+    timeBox.setOptions (segundosTexto (temposNaCaixa), maisPerto (temposNaCaixa, proj.secondsPerPhoto));
     timeBox.onChange = [this] { applyFromControls(); };
     addChildComponent (timeBox);
 
@@ -312,6 +338,8 @@ ShowMeWindow::ShowMeWindow (ShowMeHost* host)
     addChildComponent (folderButton);
     addButton.onClick = [this] { addMusic(); };
     addChildComponent (addButton);
+    fitButton.onClick = [this] { fitToMusic(); };
+    addChildComponent (fitButton);
     openButton.onClick = [this] { loadProject(); };
     addAndMakeVisible (openButton);
     saveButton.onClick = [this] { saveProject(); };
@@ -329,7 +357,8 @@ ShowMeWindow::ShowMeWindow (ShowMeHost* host)
     // pagina do momento fica invisivel, e o Tab passa por cima.
     int ordem = 1;
     for (juce::Component* c : std::initializer_list<juce::Component*> { &pageBox, &folderButton, &screenBox, &timeBox,
-                                                                        &fadeBox, &endBox, &outBox, &namesBox, &addButton, &deckBox, &list,
+                                                                        &fadeBox, &endBox, &outBox, &namesBox, &fitButton,
+                                                                        &addButton, &deckBox, &list,
                                                                         &openButton, &saveButton, &startButton, &closeButton })
         c->setExplicitFocusOrder (ordem++);
 
@@ -417,6 +446,8 @@ void ShowMeWindow::resized()
         }
 
         namesBox.setBounds (area.removeFromTop (30));
+        area.removeFromTop (Tema::gap2);
+        fitButton.setBounds (area.removeFromTop (36));
     }
     else
     {
@@ -444,6 +475,7 @@ void ShowMeWindow::showPage (Page p, bool speak)
     endBox.setVisible (showPg);
     outBox.setVisible (showPg);
     namesBox.setVisible (showPg);
+    fitButton.setVisible (showPg);
     addButton.setVisible (musicPg);
     deckBox.setVisible (musicPg);
     list.setVisible (! showPg);
@@ -561,7 +593,7 @@ void ShowMeWindow::applyFromControls()
 {
     const int tela = screenBox.getSelectedIndex();
     proj.screenName = juce::isPositiveAndBelow (tela, telas.size()) ? telas.getReference (tela).name : juce::String();
-    proj.secondsPerPhoto = temposPorFoto[juce::jmax (0, timeBox.getSelectedIndex())];
+    proj.secondsPerPhoto = temposNaCaixa[juce::jlimit (0, temposNaCaixa.size() - 1, timeBox.getSelectedIndex())];
     proj.transitionSeconds = temposDaTransicao[juce::jmax (0, fadeBox.getSelectedIndex())];
     proj.deck = juce::jmax (0, deckBox.getSelectedIndex());
     proj.speakNames = namesBox.getToggleState();
@@ -608,7 +640,8 @@ void ShowMeWindow::loadProject()
         const juce::StringArray nomesDasTelas (screenBox.getItems()), decks (deckBox.getItems()),
                                  fins (endBox.getItems()), saidas (outBox.getItems());
         screenBox.setOptions (nomesDasTelas, juce::jmax (0, ShowMe::chooseScreen (telas, proj.screenName)));
-        timeBox.setOptions (segundosTexto (temposPorFoto), maisPerto (temposPorFoto, proj.secondsPerPhoto));
+        temposNaCaixa = temposPorFoto;
+    timeBox.setOptions (segundosTexto (temposNaCaixa), maisPerto (temposNaCaixa, proj.secondsPerPhoto));
         fadeBox.setOptions (segundosTexto (temposDaTransicao), maisPerto (temposDaTransicao, proj.transitionSeconds));
         deckBox.setOptions (decks, proj.deck);
         endBox.setOptions (fins, proj.atEnd);
@@ -617,6 +650,56 @@ void ShowMeWindow::loadProject()
         rescanFolder();
         announce (tr (Txt::ShowMeOpened, juce::String (fotos.size())), false);
     });
+}
+
+void ShowMeWindow::fitToMusic()
+{
+    applyFromControls();
+
+    if (todas.isEmpty() && proj.folder.isDirectory())
+        rescanFolder();
+
+    if (fotos.isEmpty())
+    {
+        announce (tr (Txt::ShowMeNoPhotos), false);
+        return;
+    }
+
+    const double trilha = ShowMe::musicSeconds (proj.music);
+
+    if (trilha <= 0.0)
+    {
+        announce (tr (Txt::ShowMeFitNoMusic), false);
+        return;
+    }
+
+    const auto conta = ShowMe::fitToMusic (fotos.size(), trilha, proj.transitionSeconds);
+    proj.secondsPerPhoto = conta.perPhoto;
+    proj.transitionSeconds = conta.transition;
+
+    // O valor calculado entra na caixa como uma opcao a mais, para o DJ ouvir onde esta e poder
+    // sair dele com as setas se quiser.
+    temposNaCaixa = temposPorFoto;
+    temposNaCaixa.addIfNotAlreadyThere (conta.perPhoto);
+    std::sort (temposNaCaixa.begin(), temposNaCaixa.end());
+    timeBox.setOptions (segundosTexto (temposNaCaixa), maisPerto (temposNaCaixa, conta.perPhoto));
+    fadeBox.setOptions (segundosTexto (temposDaTransicao), maisPerto (temposDaTransicao, conta.transition));
+
+    juce::String fala = tr (Txt::ShowMeFitResult, juce::String (fotos.size()), durationForSpeech (trilha),
+                            numeroFalado (conta.perPhoto));
+
+    if (proj.music.size() > 1)
+        fala << " " << tr (Txt::ShowMeFitManyMusics, juce::String (proj.music.size()));
+
+    if (conta.transition < temposDaTransicao[maisPerto (temposDaTransicao, proj.transitionSeconds)] + 0.001
+        && conta.transition != proj.transitionSeconds)
+        fala << " " << tr (Txt::ShowMeFitFade, numeroFalado (conta.transition));
+
+    if (conta.tooFast)
+        fala << " " << tr (Txt::ShowMeFitFast, juce::String (conta.photosForFive),
+                           durationForSpeech (conta.musicForFive), juce::String (fotos.size()));
+
+    announce (fala, false);
 }
 
 void ShowMeWindow::startShow()

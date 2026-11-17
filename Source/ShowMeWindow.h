@@ -13,6 +13,10 @@ namespace cafdj
         virtual void showMeLoad (int deck, const juce::File& music) = 0;
         virtual void showMePlay (int deck) = 0;
         virtual bool showMeIsPlaying (int deck) = 0;
+        /** Esta musica ja esta no deck e pronta para tocar? (o carregamento e em segundo plano) */
+        virtual bool showMeLoaded (int deck, const juce::File& music) = 0;
+        /** A faixa chegou ao fim sozinha (nao foi o DJ que pausou): a proxima da trilha pode entrar. */
+        virtual bool showMeTrackEnded (int deck) = 0;
         /** Baixa a musica aos poucos neste tanto de segundos e para o deck no fim (o fim das fotos). */
         virtual void showMeFadeOut (int deck, double seconds) = 0;
         /** Desiste de baixar: o DJ voltou fotos, a musica sobe de volta. */
@@ -54,6 +58,8 @@ namespace cafdj
         int lastSpoken = -1;
         bool endDone = false;       // o fim das fotos ja foi avisado
         bool fadeDone = false;      // o pedido para baixar a musica ja foi feito
+        int musicAt = 0;            // qual musica da trilha esta no deck
+        bool musicPending = false;  // pedida, esperando o carregamento acabar para dar Play
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ShowMeScreen)
     };
@@ -89,6 +95,8 @@ namespace cafdj
         void saveProject();
         void loadProject();
         void startShow();
+        /** Faz a conta do tempo por foto que encaixa as fotos na trilha, e fala o resultado. */
+        void fitToMusic();
         void applyFromControls();
         juce::String summary() const;
 
@@ -113,7 +121,8 @@ namespace cafdj
         CafCheckBox namesBox;
         juce::Label folderLabel, warningLabel;
         juce::ListBox list { {}, this };
-        CafButton folderButton, addButton, openButton, saveButton, startButton, closeButton;
+        CafButton folderButton, addButton, fitButton, openButton, saveButton, startButton, closeButton;
+        juce::Array<double> temposNaCaixa;      // os valores da caixa "Tempo por foto", na ordem dela
         std::unique_ptr<juce::FileChooser> chooser;
         std::unique_ptr<ShowMeScreen> exibicao;      // a exibicao no telao, enquanto estiver no ar
 

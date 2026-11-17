@@ -112,6 +112,24 @@ namespace cafdj
         /** O nome da tela do jeito que o DJ ouve: "Tela 2, 1920 por 1080" (a principal vem dita). */
         juce::String screenText (const juce::Array<Screen>& list, int index);
 
+        /** Quanto toda a trilha dura, em segundos. Zero se nenhum arquivo abrir. */
+        double musicSeconds (const juce::Array<juce::File>& music);
+
+        /** A conta de encaixar as fotos na trilha: a ultima foto cai no fim da musica. */
+        struct Fit
+        {
+            double perPhoto = 5.0;      // segundos por foto para as fotos durarem o tanto da trilha
+            double transition = 1.0;    // a transicao cabe em um quarto do tempo da foto
+            bool tooFast = false;       // menos de 4 s: a plateia nao acompanha
+            int photosForFive = 0;      // quantas fotos caberiam a 5 segundos nesta trilha
+            double musicForFive = 0.0;  // quanta trilha as fotos de hoje pediriam a 5 segundos
+        };
+
+        /** Faz a conta sem mexer em nada: quem decide e o DJ, com o numero na mao.
+            Quatro segundos e o minimo em que uma plateia reconhece quem esta na foto, se procura
+            nela e ainda tem tempo de reagir em voz alta - e a reacao e o que vale numa festa. */
+        Fit fitToMusic (int photos, double seconds, double currentTransition);
+
         /** O que fazer com a musica a cada instante da exibicao. */
         enum class MusicStep { nothing, fadeOut, bringBack };
 

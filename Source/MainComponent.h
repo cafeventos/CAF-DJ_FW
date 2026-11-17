@@ -71,6 +71,8 @@ namespace cafdj
         void showMeLoad (int deck, const juce::File& music) override;
         void showMePlay (int deck) override;
         bool showMeIsPlaying (int deck) override;
+        bool showMeTrackEnded (int deck) override;
+        bool showMeLoaded (int deck, const juce::File& music) override;
         bool showMeKey (const juce::KeyPress& key) override;
         void showMeFadeOut (int deck, double seconds) override;
         void showMeFadeCancel (int deck) override;

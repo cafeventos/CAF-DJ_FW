@@ -5874,6 +5874,61 @@ public:
         show.update (66.5);
         expect (show.fade() < 1.0, "voltar tambem dissolve, nao e um corte seco");
 
+        beginTest ("Encaixar as fotos na trilha: a conta e o aviso de pouco tempo por foto");
+        // O caso que o DJ levantou: 80 fotos numa musica de 4 minutos.
+        auto conta = ShowMe::fitToMusic (80, 240.0, 1.0);
+        expectEquals (conta.perPhoto, 3.0, "240 dividido por 80");
+        expect (conta.tooFast, "3 segundos e pouco: a plateia nao reconhece nem reage");
+        expectEquals (conta.photosForFive, 48, "nesta trilha, 48 fotos ficariam a 5 segundos");
+        expectEquals (conta.musicForFive, 400.0, "ou 6 minutos e 40 de trilha para as 80 fotos");
+        expectEquals (conta.transition, 0.5, "com 3 s por foto, a transicao cai para meio segundo");
+
+        conta = ShowMe::fitToMusic (48, 240.0, 1.0);
+        expectEquals (conta.perPhoto, 5.0);
+        expect (! conta.tooFast, "5 segundos e tempo de sobra");
+        expectEquals (conta.transition, 1.0, "e a transicao de 1 segundo continua valendo");
+
+        conta = ShowMe::fitToMusic (60, 240.0, 3.0);
+        expectEquals (conta.perPhoto, 4.0, "4 segundos: o minimo confortavel");
+        expect (! conta.tooFast);
+        expectEquals (conta.transition, 1.0, "a transicao nao passa de um quarto do tempo da foto");
+
+        beginTest ("Encaixar sem fotos ou sem trilha nao inventa numero");
+        conta = ShowMe::fitToMusic (0, 240.0, 1.0);
+        expectEquals (conta.perPhoto, 5.0, "sem fotos, fica no padrao");
+        conta = ShowMe::fitToMusic (80, 0.0, 1.0);
+        expectEquals (conta.perPhoto, 5.0, "sem trilha, fica no padrao");
+        expect (! conta.tooFast, "e nao sai aviso nenhum");
+
+        beginTest ("Quanto a trilha dura: a soma das musicas da lista");
+        {
+            auto pasta = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("cafdj-trilha");
+            pasta.deleteRecursively();
+            pasta.createDirectory();
+            juce::Array<juce::File> trilha;
+
+            for (double segundos : { 10.0, 5.0 })
+            {
+                const auto f = pasta.getChildFile ("musica" + juce::String (trilha.size()) + ".wav");
+                juce::WavAudioFormat wav;
+                juce::AudioBuffer<float> buffer (2, (int) (44100.0 * segundos));
+                buffer.clear();
+
+                if (auto* out = wav.createWriterFor (new juce::FileOutputStream (f), 44100.0, 2, 16, {}, 0))
+                {
+                    std::unique_ptr<juce::AudioFormatWriter> w (out);
+                    w->writeFromAudioSampleBuffer (buffer, 0, buffer.getNumSamples());
+                }
+
+                trilha.add (f);
+            }
+
+            expect (std::abs (ShowMe::musicSeconds (trilha) - 15.0) < 0.1,
+                    "10 mais 5: " + juce::String (ShowMe::musicSeconds (trilha), 2));
+            expectEquals (ShowMe::musicSeconds ({}), 0.0, "sem musica, zero");
+            pasta.deleteRecursively();
+        }
+
         beginTest ("A musica desce para acabar junto com a ultima foto");
         using MS = ShowMe::MusicStep;
         // O DJ nao pediu descida: a musica nunca e mexida.
