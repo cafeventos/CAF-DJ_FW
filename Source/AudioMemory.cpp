@@ -52,20 +52,30 @@ namespace
     }
 }
 
+namespace
+{
+    /** O mesmo teste, com a lista de portas MIDI ja na mao: perguntar ao Windows quais portas MIDI
+        existem leva tempo, e antes isso era feito uma vez para cada placa de som da lista. */
+    bool belongsTo (const juce::String& cardName, const juce::Array<juce::MidiDeviceInfo>& midis)
+    {
+        const auto card = normalise (cardName).toLowerCase();
+
+        for (auto& d : midis)
+        {
+            const auto midi = normalise (d.name).toLowerCase();
+
+            if (midi.length() >= 4 && card.contains (midi))
+                return true;
+        }
+
+        return false;
+    }
+}
+
 bool belongsToController (const juce::String& cardName)
 {
     // A placa de uma controladora tem o nome dela: "Alto-falantes (2- MixTrack Pro)", "Linha (DDJ-FLX4)".
-    const auto card = normalise (cardName).toLowerCase();
-
-    for (auto& d : juce::MidiInput::getAvailableDevices())
-    {
-        const auto midi = normalise (d.name).toLowerCase();
-
-        if (midi.length() >= 4 && card.contains (midi))
-            return true;
-    }
-
-    return false;
+    return belongsTo (cardName, juce::MidiInput::getAvailableDevices());
 }
 
 juce::String normalise (const juce::String& name)
@@ -295,9 +305,10 @@ juce::String restorePreferred (juce::AudioDeviceManager& dm)
     }
 
     std::vector<CardInfo> cards;
+    const auto midis = juce::MidiInput::getAvailableDevices();     // uma vez so, nao uma por placa
 
     for (auto& [cardName, typeName, realName] : presentCards (dm))
-        cards.push_back ({ cardName, typeName, realName, belongsToController (cardName) });
+        cards.push_back ({ cardName, typeName, realName, belongsTo (cardName, midis) });
 
     const int best = pickCard (cards, *root, dm.getCurrentAudioDeviceType());
     const auto when = juce::Time::getCurrentTime().toString (false, true, true, true);

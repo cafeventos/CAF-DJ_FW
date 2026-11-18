@@ -4441,6 +4441,30 @@ public:
             expectEquals (hangs.load(), 2, "travou de novo: novo aviso");
         }
 
+        beginTest ("Caixa do Windows aberta nao e travamento");
+        {
+            // Enquanto a caixa de escolher arquivo esta aberta, quem roda e o laco do Windows e o
+            // timer da janela nao anda. Para o DJ nao e travamento nenhum, mas o vigia anotava
+            // "janela travada" no lentidao.txt. Dois dos cinco registros do DJ eram esse alarme falso.
+            std::atomic<int> hangs { 0 };
+            Watchdog w (400, [&] (int) { hangs.fetch_add (1); });
+
+            {
+                const Watchdog::Pausa pausa;
+                expect (Watchdog::pausado(), "a pausa esta valendo");
+                juce::Thread::sleep (1200);     // tres vezes o limite, sem nenhum sinal de vida
+                expectEquals (hangs.load(), 0, "caixa aberta: nenhum travamento anotado");
+            }
+
+            expect (! Watchdog::pausado(), "a caixa fechou: a pausa acabou");
+
+            // E o vigia volta a funcionar normalmente depois.
+            for (int i = 0; i < 100 && hangs.load() < 1; ++i)
+                juce::Thread::sleep (50);
+
+            expectEquals (hangs.load(), 1, "depois da caixa, o vigia volta a perceber travamento");
+        }
+
         beginTest ("Som travado: o registro diz o que rodava em segundo plano");
         {
             {
@@ -6198,6 +6222,100 @@ static ShowMeScreenTests showMeScreenTests;
 
 /** Investigacao: desenha a tela principal num arquivo PNG (CAFDJ_DESENHO=caminho.png), para conferir
     as cores, os tamanhos e o contraste do visual novo sem precisar do Windows. */
+class OndaSobDemandaTests : public juce::UnitTest
+{
+public:
+    OndaSobDemandaTests() : juce::UnitTest ("Onda desenhada so quando mexe", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        beginTest ("Deck parado nao desenha a onda; a agulha andando desenha so a tira dela");
+
+        // Por que este teste existe: a onda da faixa era desenhada inteira 16 vezes por segundo nos
+        // dois decks, mesmo com o deck parado. Nos registros do DJ a janela travou duas vezes dentro
+        // do driver da placa de video, no caminho do desenho.
+        auto wav = writeTone ("onda-sob-demanda.wav", 20.0);
+
+        juce::AudioFormatManager formats;
+        registerAudioFormats (formats);
+        juce::TimeSliceThread thread ("onda");
+        thread.startThread();
+        DeckEngine engine (formats, thread);
+        expect (engine.load (wav), "carregou a faixa de teste");
+
+        const WaveformView::Colours cores { Tema::palco, Tema::verde, Tema::amarelo, Tema::gelo };
+        WaveformView onda (engine, cores);
+        onda.setSize (600, 80);
+        onda.setFile (wav);
+
+        // O desenho da faixa e montado numa thread do JUCE; espera ficar pronto.
+        for (int i = 0; i < 200 && onda.getThumbnail().getTotalLength() <= 0.0; ++i)
+        {
+            juce::Thread::sleep (10);
+        }
+
+        expect (onda.getThumbnail().getTotalLength() > 0.0, "o desenho da faixa ficou pronto");
+
+        using D = WaveformView::Desenho;
+
+        // Primeiro quadro: nada foi desenhado ainda, entao desenha tudo.
+        expect (onda.refreshPlayhead() == D::tudo, "o primeiro quadro desenha tudo");
+
+        // Deck parado: dezesseis quadros seguidos e nenhum desenho.
+        for (int i = 0; i < 16; ++i)
+            expect (onda.refreshPlayhead() == D::nada, "deck parado: quadro " + juce::String (i) + " nao desenha");
+
+        // A agulha andou meio segundo: so a tira dela.
+        engine.setPosition (0.5);
+        expect (onda.refreshPlayhead() == D::tira, "a agulha andando desenha so a tira");
+
+        // Andou tao pouco que nem mudou de pixel: nada de novo.
+        engine.setPosition (0.5 + 20.0 / 600.0 * 0.2);
+        expect (onda.refreshPlayhead() == D::nada, "menos de um pixel de avanco nao desenha");
+
+        // Um hot cue novo muda o fundo: desenha tudo.
+        engine.setHotCue (0, 3.0);
+        expect (onda.refreshPlayhead() == D::tudo, "hot cue novo desenha tudo");
+        expect (onda.refreshPlayhead() == D::nada, "e no quadro seguinte nada de novo");
+
+        // Mexer no cue tambem muda o fundo.
+        engine.setPosition (7.0);
+        engine.setCuePoint (7.0);
+        expect (onda.refreshPlayhead() == D::tudo, "cue novo desenha tudo");
+
+        beginTest ("A tira desenhada cobre de onde a agulha estava ate onde ela esta");
+
+        // A tira tem que passar pelos dois lugares, senao fica um risco da agulha velha na tela.
+        onda.refreshPlayhead();
+        const int antes = (int) (600 - 12) * 7 / 20 + 6;
+        engine.setPosition (9.0);
+        expect (onda.refreshPlayhead() == D::tira, "andou de 7 para 9 segundos: tira");
+        const int agora = (int) (600 - 12) * 9 / 20 + 6;
+        expect (agora > antes, "a agulha andou para a direita na tela");
+
+        // Com CAFDJ_DESENHO, grava a onda desenhada para conferencia de quem enxerga.
+        if (const juce::File out (juce::SystemStats::getEnvironmentVariable ("CAFDJ_DESENHO", {})); out != juce::File())
+        {
+            engine.getLoop().activate (11.0, 13.0, false, false);
+            engine.setHotCue (2, 16.0);
+            juce::Image img (juce::Image::ARGB, onda.getWidth(), onda.getHeight(), true);
+            {
+                juce::Graphics g (img);
+                g.fillAll (juce::Colours::magenta);
+                onda.paintEntireComponent (g, true);
+            }
+
+            juce::PNGImageFormat png;
+            const auto arquivo = out.getSiblingFile ("onda.png");
+            arquivo.deleteFile();
+            juce::FileOutputStream stream (arquivo);
+            expect (png.writeImageToStream (img, stream), "gravou " + arquivo.getFullPathName());
+        }
+    }
+};
+
+static OndaSobDemandaTests ondaSobDemandaTests;
+
 class DesenhoProbe : public juce::UnitTest
 {
 public:

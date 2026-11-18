@@ -1404,10 +1404,23 @@ void MainComponent::checkPreferredCard()
 {
     // Depois que a mudanca termina, confere se a placa preferida apareceu
     // (a da controladora que acabou de ser ligada, por exemplo).
+
+    // Ligar uma controladora, um fone Bluetooth ou a TV do HDMI faz o Windows avisar varias vezes
+    // seguidas. Antes, cada aviso virava uma varredura inteira das placas de som - e cada varredura
+    // deixa a janela parada enquanto o Windows responde. Agora os avisos da mesma leva viram uma so.
+    if (cardCheckPending)
+        return;
+
+    cardCheckPending = true;
     juce::Component::SafePointer<MainComponent> safe (this);
     juce::Timer::callAfterDelay (1500, [safe]
     {
-        if (safe == nullptr || safe->restoringDevice)
+        if (safe == nullptr)
+            return;
+
+        safe->cardCheckPending = false;
+
+        if (safe->restoringDevice)
             return;
 
         const juce::ScopedValueSetter<bool> guard (safe->restoringDevice, true);

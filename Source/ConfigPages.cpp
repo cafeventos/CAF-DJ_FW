@@ -1,5 +1,6 @@
 // Secoes Sampler e Mappers da tela Config.
 #include "Tema.h"
+#include "Watchdog.h"
 #include "Lang.h"
 #include "AudioFormats.h"
 #include "Dialogs.h"
@@ -468,9 +469,12 @@ void ConfigPanel::SamplerPage::loadFiles()
     chooser = std::make_unique<juce::FileChooser> (tr (Txt::SamplerEscolhaSons), Settings::musicFolder(),
                                                    "*.mp3;*.wav;*.flac;*.ogg;*.aif;*.aiff;*.m4a;*.aac;*.mp4;*.wma");
 
+    // O vigia da janela nao conta a caixa do Windows como travamento.
+    auto pausa = std::make_shared<Watchdog::Pausa>();
+
     chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles
                               | juce::FileBrowserComponent::canSelectMultipleItems,
-                          [this, safe = juce::Component::SafePointer<SamplerPage> (this)] (const juce::FileChooser& fc)
+                          [pausa, this, safe = juce::Component::SafePointer<SamplerPage> (this)] (const juce::FileChooser& fc)
     {
         if (safe == nullptr)
             return;

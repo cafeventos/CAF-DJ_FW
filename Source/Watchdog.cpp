@@ -14,6 +14,34 @@
 namespace cafdj
 {
 std::atomic<Watchdog*> Watchdog::running { nullptr };
+std::atomic<int> Watchdog::pausas { 0 };
+std::atomic<juce::uint32> Watchdog::pausaDesde { 0 };
+
+Watchdog::Pausa::Pausa()
+{
+    if (pausas.fetch_add (1) == 0)
+        pausaDesde.store (now());
+}
+
+Watchdog::Pausa::~Pausa()
+{
+    if (pausas.fetch_sub (1) <= 1)
+    {
+        pausas.store (0);
+
+        if (auto* w = running.load())
+            w->beat();      // a janela volta a responder agora: o relogio recomeca daqui
+    }
+}
+
+bool Watchdog::pausado()
+{
+    if (pausas.load() <= 0)
+        return false;
+
+    // Rede de seguranca: uma caixa que nunca se fecha nao desliga o vigia para sempre.
+    return (int) (now() - pausaDesde.load()) < 10 * 60 * 1000;
+}
 
 Watchdog::Watchdog (int limitMs, std::function<void (int)> hangHandler)
     : juce::Thread ("CAF-DJ vigia da janela"), limit (limitMs), onHang (std::move (hangHandler))
@@ -61,6 +89,13 @@ void Watchdog::run()
 
         lastCheck = t;
        #endif
+
+        if (pausado())
+        {
+            lastBeat.store (t);     // caixa do Windows aberta: a janela calada nao e travamento
+            reported = false;
+            continue;
+        }
 
         const int stuck = (int) (t - lastBeat.load());
 

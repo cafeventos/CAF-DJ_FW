@@ -25,6 +25,63 @@ void WaveformView::setFile (const juce::File& file)
     repaint();
 }
 
+WaveformView::Visivel WaveformView::agora() const
+{
+    Visivel v;
+    v.length = thumbnail.getTotalLength();
+
+    if (v.length <= 0.0)
+        return v;
+
+    auto waveArea = getLocalBounds().reduced (6, 6);
+    const auto x = [&] (double segundos)
+    {
+        return waveArea.getX() + (int) (waveArea.getWidth() * (juce::jlimit (0.0, v.length, segundos) / v.length));
+    };
+
+    v.playX = x (engine.getPosition());
+    v.cueX = x (engine.getCuePoint());
+
+    auto& loop = engine.getLoop();
+
+    if (loop.hasLoop())
+    {
+        v.loopX1 = x (loop.loopStart());
+        v.loopX2 = x (loop.loopEnd());
+        v.loopOn = loop.isActive();
+    }
+
+    for (int i = 0; i < HotCues::count; ++i)
+        if (engine.hasHotCue (i))
+            v.hotCues |= (juce::uint32) 1 << i;
+
+    return v;
+}
+
+WaveformView::Desenho WaveformView::refreshPlayhead()
+{
+    const auto v = agora();
+
+    if (! v.mesmoFundo (desenhado))
+    {
+        desenhado = v;
+        repaint();                  // mudou cue, loop, hot cue ou a faixa: desenha tudo
+        return Desenho::tudo;
+    }
+
+    if (v.playX == desenhado.playX)
+        return Desenho::nada;       // a agulha nem andou um pixel: nada a fazer
+
+    const int antes = desenhado.playX;
+    desenhado = v;
+
+    // So as duas tiras: a de onde a agulha estava e a de onde ela esta.
+    const int esquerda = juce::jmin (antes, v.playX) - 3;
+    const int largura = std::abs (v.playX - antes) + 7;
+    repaint (esquerda, 0, largura, getHeight());
+    return Desenho::tira;
+}
+
 void WaveformView::paint (juce::Graphics& g)
 {
     auto r = getLocalBounds().toFloat();
@@ -43,40 +100,48 @@ void WaveformView::paint (juce::Graphics& g)
 
     auto waveArea = getLocalBounds().reduced (6, 6);
 
-    // A parte ja tocada fica mais apagada, a parte que falta fica forte.
-    const double pos = juce::jlimit (0.0, length, engine.getPosition());
-    const int playX = waveArea.getX() + (int) (waveArea.getWidth() * (pos / length));
+    // O que vai ser desenhado agora; guardado no fim para o refreshPlayhead comparar no proximo
+    // quadro e saber se tem algo novo para desenhar.
+    const auto v = agora();
 
+    // So o pedaco sujo da tela: quando foi a agulha que andou, isto e uma tira de poucos pixels, e
+    // nao a onda inteira. O desenho da onda tambem e recortado no tempo, senao o JUCE percorreria a
+    // faixa toda para calcular colunas que ninguem vai ver.
+    const auto sujo = g.getClipBounds();
+
+    const auto desenhaOnda = [&] (juce::Rectangle<int> parte, float opacidade)
     {
+        parte = parte.getIntersection (sujo).withY (waveArea.getY()).withHeight (waveArea.getHeight());
+
+        if (parte.isEmpty() || waveArea.getWidth() <= 0)
+            return;
+
+        const double de  = length * (parte.getX()     - waveArea.getX()) / (double) waveArea.getWidth();
+        const double ate = length * (parte.getRight() - waveArea.getX()) / (double) waveArea.getWidth();
+
         juce::Graphics::ScopedSaveState s (g);
-        g.reduceClipRegion (waveArea.withRight (playX));
-        g.setColour (colours.wave.withAlpha (0.45f));
-        thumbnail.drawChannels (g, waveArea, 0.0, length, 1.0f);
-    }
-    {
-        juce::Graphics::ScopedSaveState s (g);
-        g.reduceClipRegion (waveArea.withLeft (playX));
-        g.setColour (colours.wave);
-        thumbnail.drawChannels (g, waveArea, 0.0, length, 1.0f);
-    }
+        g.reduceClipRegion (parte);
+        g.setColour (colours.wave.withAlpha (opacidade));
+        thumbnail.drawChannels (g, parte, de, ate, 1.0f);
+    };
+
+    // A parte ja tocada fica mais apagada, a parte que falta fica forte.
+    desenhaOnda (waveArea.withRight (v.playX), 0.45f);
+    desenhaOnda (waveArea.withLeft (v.playX), 1.0f);
 
     // Ponto de cue
-    const int cueX = waveArea.getX() + (int) (waveArea.getWidth() * (engine.getCuePoint() / length));
     g.setColour (colours.cue);
-    g.fillRect (cueX - 1, waveArea.getY(), 3, waveArea.getHeight());
+    g.fillRect (v.cueX - 1, waveArea.getY(), 3, waveArea.getHeight());
     juce::Path tri;
-    tri.addTriangle ((float) cueX - 7.0f, (float) waveArea.getY(), (float) cueX + 7.0f, (float) waveArea.getY(),
-                     (float) cueX, (float) waveArea.getY() + 10.0f);
+    tri.addTriangle ((float) v.cueX - 7.0f, (float) waveArea.getY(), (float) v.cueX + 7.0f, (float) waveArea.getY(),
+                     (float) v.cueX, (float) waveArea.getY() + 10.0f);
     g.fillPath (tri);
 
     // Loop: faixa azul clara entre o inicio e o fim (mais forte quando esta ligado).
-    if (engine.getLoop().hasLoop())
+    if (v.loopX1 >= 0)
     {
-        auto& loop = engine.getLoop();
-        const int x1 = waveArea.getX() + (int) (waveArea.getWidth() * (loop.loopStart() / length));
-        const int x2 = waveArea.getX() + (int) (waveArea.getWidth() * (loop.loopEnd() / length));
-        g.setColour (juce::Colour (0xff3d5fa8).withAlpha (loop.isActive() ? 0.45f : 0.18f));
-        g.fillRect (x1, waveArea.getY(), juce::jmax (2, x2 - x1), waveArea.getHeight());
+        g.setColour (juce::Colour (0xff3d5fa8).withAlpha (v.loopOn ? 0.45f : 0.18f));
+        g.fillRect (v.loopX1, waveArea.getY(), juce::jmax (2, v.loopX2 - v.loopX1), waveArea.getHeight());
     }
 
     // Hot cues: marcas numeradas na parte de baixo.
@@ -84,7 +149,7 @@ void WaveformView::paint (juce::Graphics& g)
 
     for (int i = 0; i < HotCues::count; ++i)
     {
-        if (! engine.hasHotCue (i))
+        if ((v.hotCues & ((juce::uint32) 1 << i)) == 0)
             continue;
 
         const int x = waveArea.getX() + (int) (waveArea.getWidth() * (engine.getHotCue (i) / length));
@@ -98,7 +163,8 @@ void WaveformView::paint (juce::Graphics& g)
 
     // Posicao atual
     g.setColour (colours.playhead);
-    g.fillRect (playX - 2, getLocalBounds().getY(), 4, getHeight());
+    g.fillRect (v.playX - 2, getLocalBounds().getY(), 4, getHeight());
+    desenhado = v;
 }
 
 void WaveformView::seekTo (float x)

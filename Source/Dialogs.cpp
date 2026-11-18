@@ -1,4 +1,5 @@
 #include "Tema.h"
+#include "Watchdog.h"
 #include "NvdaInfo.h"
 #include "NvdaVoice.h"
 #include "Version.h"
@@ -871,8 +872,11 @@ void ConfigPanel::LibraryPage::browse()
 {
     chooser = std::make_unique<juce::FileChooser> (tr (Txt::EscolhaPastaMusicas), Settings::musicFolder());
 
+    // O vigia da janela nao conta a caixa do Windows como travamento.
+    auto pausa = std::make_shared<Watchdog::Pausa>();
+
     chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories,
-                          [this] (const juce::FileChooser& fc)
+                          [pausa, this] (const juce::FileChooser& fc)
     {
         auto folder = fc.getResult();
 
@@ -959,8 +963,11 @@ ConfigPanel::RecordingPage::RecordingPage()
     changeButton.onClick = [this]
     {
         chooser = std::make_unique<juce::FileChooser> (tr (Txt::EscolhaPastaGravacoes), Settings::recordFolder());
+        // O vigia da janela nao conta a caixa do Windows como travamento.
+        auto pausa = std::make_shared<Watchdog::Pausa>();
+
         chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories,
-                              [this] (const juce::FileChooser& fc)
+                              [pausa, this] (const juce::FileChooser& fc)
         {
             auto folder = fc.getResult();
 

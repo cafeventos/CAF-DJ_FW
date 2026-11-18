@@ -65,10 +65,11 @@ def modulos(dados, st):
         m = p + 4 + i * 108        # sizeof(MINIDUMP_MODULE)
         base = u64(dados, m)
         tamanho = u32(dados, m + 8)
-        nome = texto(dados, u32(dados, m + 16))
+        nome = texto(dados, u32(dados, m + 20))
         saida.append((base, tamanho, nome))
 
-    return sorted(saida)
+    # O primeiro da lista e sempre o programa; a ordem de busca e por endereco.
+    return saida
 
 
 def de_quem(enderecao, mods):
@@ -91,11 +92,11 @@ def threads(dados, st, arquitetura):
     for i in range(quantos):
         t = p + 4 + i * 48         # sizeof(MINIDUMP_THREAD)
         tid = u32(dados, t)
-        pilhaInicio = u64(dados, t + 16)
-        pilhaTam = u32(dados, t + 24)
-        pilhaPos = u32(dados, t + 28)
-        ctxTam = u32(dados, t + 32)
-        ctxPos = u32(dados, t + 36)
+        pilhaInicio = u64(dados, t + 24)
+        pilhaTam = u32(dados, t + 32)
+        pilhaPos = u32(dados, t + 36)
+        ctxTam = u32(dados, t + 40)
+        ctxPos = u32(dados, t + 44)
         rip = 0
 
         # No CONTEXT do x64, o Rip fica no byte 0xF8; no do ARM64, o Pc fica no 0x108.
@@ -144,11 +145,12 @@ def main():
         arquitetura = ARQUITETURAS.get(u16(dados, p), "?")
 
     mods = modulos(dados, st)
-    nosso = next((m for m in mods if m[2].lower().endswith("caf-dj.exe")), None)
+    nosso = mods[0] if mods else None        # o primeiro e o proprio programa
+    mods = sorted(mods)
     print("Arquitetura:", arquitetura, " modulos:", len(mods))
 
     if nosso:
-        print("CAF-DJ.exe em 0x%X, %d KB" % (nosso[0], nosso[1] // 1024))
+        print("Programa: %s em 0x%X, %d KB" % (nosso[2].replace("\\", "/").split("/")[-1], nosso[0], nosso[1] // 1024))
 
     if EXCEPTION in st:
         _, p = st[EXCEPTION]
@@ -161,11 +163,31 @@ def main():
 
     for th in ths:
         modulo, rva = de_quem(th["rip"], mods)
-        marca = "  <<< NOSSO CODIGO" if modulo and modulo.lower() == "caf-dj.exe" else ""
+        marca = "  <<< NOSSO CODIGO" if nosso is not None and nosso[0] <= th["rip"] < nosso[0] + nosso[1] else ""
         print("  thread %-6d em %s+0x%X%s" % (th["tid"], modulo or "?", rva, marca))
 
+    # Quem estava envolvido na pilha da thread da janela (a primeira da lista). Sem o .pdb nao da
+    # para nomear funcao, mas da para ver por quais modulos a chamada passou - e isso ja diz se o
+    # programa estava desenhando, falando com o leitor de tela ou esperando o sistema.
+    if ths and mods:
+        th = ths[0]
+        quem = {}
+        inicio, fim = th["pilhaPos"], min(th["pilhaPos"] + th["pilhaTam"], len(dados))
+
+        for pp in range(inicio, fim - 8, 8):
+            modulo, _ = de_quem(u64(dados, pp), mods)
+
+            if modulo:
+                quem[modulo] = quem.get(modulo, 0) + 1
+
+        print("\nNa pilha da thread da janela (thread %d), modulos envolvidos:" % th["tid"])
+
+        for modulo, quantos in sorted(quem.items(), key=lambda x: -x[1]):
+            print("   %-28s %d enderecos" % (modulo, quantos))
+
+    # A thread que tem mais enderecos do programa na pilha e, quase sempre, a da janela.
     if nosso:
-        print("\nEnderecos do CAF-DJ.exe achados na pilha de cada thread (RVA, para o .pdb):")
+        print("\nEnderecos do programa achados na pilha de cada thread (RVA, para o .pdb):")
 
         for th in ths:
             achados = pilha_do_nosso_codigo(dados, th, mods, nosso)

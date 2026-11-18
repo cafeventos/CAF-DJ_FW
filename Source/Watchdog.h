@@ -33,6 +33,21 @@ namespace cafdj
         /** Grava a foto do programa (Windows). Devolve o arquivo, ou nada se nao deu. */
         static juce::File writeDump();
 
+        /** Enquanto uma caixa do proprio Windows estiver aberta (escolher arquivo, escolher pasta),
+            o timer da janela nao roda: quem esta rodando e o laco da caixa, dentro do Windows. Para
+            o DJ nao e travamento nenhum - a caixa responde normalmente -, mas o vigia via a janela
+            calada e anotava "janela travada", enchendo o lentidao.txt de alarme falso.
+
+            Use a Pausa em volta da caixa. Se por algum motivo a caixa nunca se fechar, a pausa
+            acaba sozinha depois de dez minutos, para o vigia nao ficar desligado para sempre. */
+        struct Pausa
+        {
+            Pausa();
+            ~Pausa();
+        };
+
+        static bool pausado();
+
     private:
         void run() override;
 
@@ -40,5 +55,8 @@ namespace cafdj
         std::function<void (int)> onHang;
         std::atomic<juce::uint32> lastBeat { 0 };
         std::atomic<int> hangs { 0 };
+
+        static std::atomic<int> pausas;
+        static std::atomic<juce::uint32> pausaDesde;
     };
 }

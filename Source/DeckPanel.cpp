@@ -1,4 +1,5 @@
 #include "SlowLog.h"
+#include "Watchdog.h"
 #include "DeckPanel.h"
 #include "Speech.h"
 #include "Settings.h"
@@ -168,8 +169,11 @@ void DeckPanel::chooseFile()
                                                    Settings::musicFolder(),
                                                    "*.mp3;*.wav;*.flac;*.ogg;*.aif;*.aiff;*.m4a;*.aac;*.mp4;*.wma");
 
+    // O vigia da janela nao conta a caixa do Windows como travamento.
+    auto pausa = std::make_shared<Watchdog::Pausa>();
+
     chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
-                          [this] (const juce::FileChooser& fc)
+                          [pausa, this] (const juce::FileChooser& fc)
     {
         auto file = fc.getResult();
 
@@ -2005,8 +2009,20 @@ void DeckPanel::refresh (bool updateText)
         updateEffectButtons();
     }
 
-    waveform.repaint();
-    gridView.repaint();
+    // Desenha so o que mexeu (a tira da agulha), em vez da onda inteira 16 vezes por segundo.
+    waveform.refreshPlayhead();
+
+    // O grid com zoom anda junto com a musica, entao desenha de novo quando a posicao mudou - seja
+    // porque a faixa esta andando, seja porque o DJ pulou de lugar com o Cue ou um hot cue.
+    const auto& batidas = engine.getBeats();
+
+    if (engine.getPosition() != gridAt || batidas.bpm != gridBpm || batidas.anchor != gridAnchor)
+    {
+        gridAt = engine.getPosition();
+        gridBpm = batidas.bpm;
+        gridAnchor = batidas.anchor;
+        gridView.repaint();
+    }
 
     if (! updateText)
         return;

@@ -179,6 +179,9 @@ namespace cafdj
         juce::Label titleLabel, trackLabel, timeLabel, tempoLabel;
         CafButton loadButton, playButton, cueButton;
         juce::Slider tempoSlider;
+        // Com que posicao e com que grid o GridView foi desenhado, para nao desenhar de novo a cada
+        // quadro quando nada mexeu.
+        double gridAt = -1.0, gridBpm = -1.0, gridAnchor = -1.0;
         WaveformView waveform;
         GridView gridView;
         juce::Label effectsLabel, eqLabel;

@@ -1,4 +1,5 @@
 #include "Tema.h"
+#include "Watchdog.h"
 #include "AutoCafPanel.h"
 #include "Dialogs.h"
 #include "Settings.h"
@@ -237,10 +238,13 @@ void AutoCafPanel::addTracks()
     chooser = std::make_unique<juce::FileChooser> (tr (Txt::ChooseTracksTitle), startFolder,
                                                    "*.mp3;*.wav;*.flac;*.ogg;*.aif;*.aiff;*.m4a;*.aac;*.mp4;*.wma");
 
+    // O vigia da janela nao conta a caixa do Windows como travamento.
+    auto pausa = std::make_shared<Watchdog::Pausa>();
+
     chooser->launchAsync (juce::FileBrowserComponent::openMode
                               | juce::FileBrowserComponent::canSelectFiles
                               | juce::FileBrowserComponent::canSelectMultipleItems,
-                          [safe = juce::Component::SafePointer<AutoCafPanel> (this)] (const juce::FileChooser& fc)
+                          [pausa, safe = juce::Component::SafePointer<AutoCafPanel> (this)] (const juce::FileChooser& fc)
     {
         if (safe == nullptr)
             return;
@@ -382,8 +386,11 @@ void AutoCafPanel::openList()
     chooser = std::make_unique<juce::FileChooser> (tr (Txt::OpenListTitle), folder.isDirectory() ? folder : Settings::musicFolder(),
                                                    "*.m3u;*.m3u8;*.pls");
 
+    // O vigia da janela nao conta a caixa do Windows como travamento.
+    auto pausa = std::make_shared<Watchdog::Pausa>();
+
     chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
-                          [safe = juce::Component::SafePointer<AutoCafPanel> (this)] (const juce::FileChooser& fc)
+                          [pausa, safe = juce::Component::SafePointer<AutoCafPanel> (this)] (const juce::FileChooser& fc)
     {
         if (safe == nullptr || fc.getResult() == juce::File())
             return;

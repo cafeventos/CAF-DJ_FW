@@ -818,6 +818,30 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão de teste 0.73-teste19:
+- A janela trava menos. As fotos da memória que o vigia tirou mostraram a
+  janela parada dentro do driver da placa de vídeo, no caminho do desenho. O
+  motivo: a onda da faixa era redesenhada inteira dezesseis vezes por segundo
+  nos dois decks, mesmo com o deck parado. Agora, deck parado não desenha
+  nada, e a agulha andando redesenha só a tira dela. O grid com zoom também
+  só é redesenhado quando a posição ou o grid mudam.
+- Ligar a controladora, um fone Bluetooth ou a TV do HDMI faz o Windows
+  avisar várias vezes seguidas, e cada aviso virava uma varredura inteira das
+  placas de som, uma atrás da outra, com a janela parada. Agora os avisos da
+  mesma leva viram uma varredura só. A lista de portas MIDI, que era pedida
+  ao Windows uma vez para cada placa de som, passou a ser pedida uma vez só.
+- A fala do NVDA saiu da janela e foi para uma thread própria. Se o NVDA
+  demorar a responder, a janela continua andando; antes ela esperava.
+- O vigia não conta mais como travamento a caixa do Windows de escolher
+  arquivo ou pasta. Enquanto ela está aberta, quem roda é o laço do Windows,
+  e o lentidao.txt ganhava um alarme falso.
+- lentidao.txt mais detalhado na leitura da Biblioteca: agora diz qual parte
+  demorou (montar a árvore de pastas, ler as faixas da pasta, ler as subpastas
+  de uma pasta específica, ver as unidades do computador). O registro mostrou
+  "ler as pastas da Biblioteca: 4210 ms" sem dizer onde o tempo foi.
+- Show Me: ler a pasta das fotos saiu da janela e foi para uma thread, e a
+  tela cheia só é redesenhada quando a foto muda ou está dissolvendo.
+
 Versão de teste 0.73-teste18:
 - Sync: o encaixe das batidas não vale mais uma vez só. Com a trava ligada, um
   Cue, um hot cue, um loop ou um Play põem as batidas no lugar de novo, mesmo

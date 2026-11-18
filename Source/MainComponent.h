@@ -56,6 +56,7 @@ namespace cafdj
         /** A lista de placas mudou (ligou ou desligou uma): a placa preferida volta sozinha. */
         void changeListenerCallback (juce::ChangeBroadcaster*) override;
         bool restoringDevice = false;
+        bool cardCheckPending = false;      // ja ha uma conferencia de placa marcada (nao marca outra)
         void showHelp();
         void showAudioSettings();
         void showConfig (int section = 0, const juce::String& extra = {});

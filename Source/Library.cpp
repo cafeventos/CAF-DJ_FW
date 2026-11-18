@@ -326,7 +326,13 @@ void LibraryBrowser::ensureScanned()
     if (firstTime)
         requests = Settings::libraryRequests();
 
-    rebuildRows();
+    {
+        // Scope fino: so aparece no lentidao.txt se este pedaco for o demorado. O registro do DJ
+        // mostrou "ler as pastas da Biblioteca: 4210 ms" sem dizer qual parte da leitura demorou.
+        const SlowLog::Scope slow ("montar a arvore de pastas", 150.0);
+        rebuildRows();
+    }
+
     folderPos = defaultRow();      // a pasta padrao (antes dela: Pedidos e Meu Computador)
 
     // Volta para a pasta escolhida da ultima vez (primeiro na arvore da pasta padrao).
@@ -345,6 +351,7 @@ void LibraryBrowser::ensureScanned()
 
     folderPos = juce::jlimit (0, (int) rows.size() - 1, folderPos);
 
+    const SlowLog::Scope slow ("ler as faixas da pasta", 150.0);
     loadTracks();
 }
 
@@ -355,6 +362,7 @@ juce::Array<juce::File> LibraryBrowser::subfoldersOf (const juce::File& dir)
     if (auto it = subfolderCache.find (key); it != subfolderCache.end())
         return it->second;
 
+    const SlowLog::Scope slow ("ler as subpastas de " + dir.getFullPathName(), 150.0);
     auto found = dir.findChildFiles (juce::File::findDirectories | juce::File::ignoreHiddenFiles, false);
     std::sort (found.begin(), found.end(), [] (const juce::File& a, const juce::File& b)
                { return a.getFileName().compareNatural (b.getFileName()) < 0; });
@@ -370,6 +378,8 @@ namespace
 
 juce::Array<juce::File> LibraryBrowser::drives()
 {
+    // Uma unidade de rede caida ou um leitor de cartao vazio pode levar segundos para responder.
+    const SlowLog::Scope slow ("ver as unidades do computador", 150.0);
     juce::Array<juce::File> roots, ready;
     juce::File::findFileSystemRoots (roots);
 

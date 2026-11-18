@@ -1,4 +1,5 @@
 #include "ShowMeWindow.h"
+#include "Watchdog.h"
 #include "Settings.h"
 #include "Speech.h"
 #include "Tema.h"
@@ -587,8 +588,11 @@ void ShowMeWindow::chooseFolder()
     chooser = std::make_unique<juce::FileChooser> (tr (Txt::ShowMeFolderButton),
                                                    proj.folder.isDirectory() ? proj.folder : Settings::musicFolder());
 
+    // O vigia da janela nao conta a caixa do Windows como travamento.
+    auto pausa = std::make_shared<Watchdog::Pausa>();
+
     chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories,
-                          [this] (const juce::FileChooser& fc)
+                          [pausa, this] (const juce::FileChooser& fc)
     {
         auto pasta = fc.getResult();
 
@@ -674,8 +678,11 @@ void ShowMeWindow::addMusic()
     chooser = std::make_unique<juce::FileChooser> (tr (Txt::ShowMeAddMusic), Settings::musicFolder(),
                                                    "*.mp3;*.wav;*.flac;*.ogg;*.m4a;*.aac;*.wma");
 
+    // O vigia da janela nao conta a caixa do Windows como travamento.
+    auto pausa = std::make_shared<Watchdog::Pausa>();
+
     chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectMultipleItems,
-                          [this] (const juce::FileChooser& fc)
+                          [pausa, this] (const juce::FileChooser& fc)
     {
         for (auto& f : fc.getResults())
             if (f.existsAsFile())
@@ -719,8 +726,11 @@ void ShowMeWindow::saveProject()
     chooser = std::make_unique<juce::FileChooser> (tr (Txt::ShowMeSaveProject),
                                                    pastaDosProjetos().getChildFile ("festa.showme"), "*.showme");
 
+    // O vigia da janela nao conta a caixa do Windows como travamento.
+    auto pausa = std::make_shared<Watchdog::Pausa>();
+
     chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting,
-                          [this] (const juce::FileChooser& fc)
+                          [pausa, this] (const juce::FileChooser& fc)
     {
         auto f = fc.getResult();
 
@@ -740,7 +750,10 @@ void ShowMeWindow::loadProject()
 {
     chooser = std::make_unique<juce::FileChooser> (tr (Txt::ShowMeOpenProject), pastaDosProjetos(), "*.showme");
 
-    chooser->launchAsync (juce::FileBrowserComponent::openMode, [this] (const juce::FileChooser& fc)
+    // O vigia da janela nao conta a caixa do Windows como travamento.
+    auto pausa = std::make_shared<Watchdog::Pausa>();
+
+    chooser->launchAsync (juce::FileBrowserComponent::openMode, [pausa, this] (const juce::FileChooser& fc)
     {
         const auto f = fc.getResult();
 
