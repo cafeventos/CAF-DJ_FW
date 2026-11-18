@@ -633,6 +633,57 @@ public:
 //==============================================================================
 // 3. Falas do deck
 //==============================================================================
+/** A fala nunca pode segurar a thread de quem fala: o NVDA e outro processo, e processo pode
+    demorar ou travar. Era por isso que a janela ficava 73 segundos sem responder. */
+class SpeechThreadTests : public juce::UnitTest
+{
+public:
+    SpeechThreadTests() : juce::UnitTest ("Fala sem travar a janela", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        beginTest ("Falar nao espera ninguem");
+        // Sem leitor de tela ligado aqui, o que se mede e o caminho: announce tem que voltar na
+        // hora, sempre, mesmo chamado mil vezes seguidas.
+        setSpeechListener (nullptr);     // para a fala ir pelo caminho de verdade, e nao para o teste
+        const auto antes = juce::Time::getMillisecondCounterHiRes();
+
+        for (int i = 0; i < 1000; ++i)
+            announce ("fala numero " + juce::String (i), i % 3 == 0);
+
+        const double levou = juce::Time::getMillisecondCounterHiRes() - antes;
+        expect (levou < 500.0, "mil falas levaram " + juce::String (levou, 1) + " ms na thread de quem chamou");
+
+        beginTest ("Calar tambem nao espera");
+        const auto antes2 = juce::Time::getMillisecondCounterHiRes();
+
+        for (int i = 0; i < 200; ++i)
+            silenceSpeech();
+
+        expect (juce::Time::getMillisecondCounterHiRes() - antes2 < 200.0, "calar e imediato");
+
+        beginTest ("Perguntar pelo NVDA nao conversa com ele na hora");
+        const auto antes3 = juce::Time::getMillisecondCounterHiRes();
+
+        for (int i = 0; i < 1000; ++i)
+            isNvdaConnected();
+
+        expect (juce::Time::getMillisecondCounterHiRes() - antes3 < 100.0, "a resposta esta guardada");
+        expect (speechWaitingMs() >= 0.0, "o tempo de espera nunca e negativo");
+
+        beginTest ("As falas continuam contadas e guardadas, para o diagnostico");
+        const int quantas = announcementCount();
+        announce ("ultima fala do teste");
+        expectEquals (announcementCount(), quantas + 1);
+        expectEquals (lastAnnouncement(), juce::String ("ultima fala do teste"));
+
+        // Devolve a escuta das falas para os outros grupos, que conferem o que o NVDA diria.
+        setSpeechListener ([] (const juce::String& text) { spoken().add (text); });
+    }
+};
+
+static SpeechThreadTests speechThreadTests;
+
 class DeckSpeechTests : public juce::UnitTest
 {
 public:

@@ -100,6 +100,7 @@ namespace cafdj
         juce::Component::SafePointer<juce::Component> lastFocus;
         juce::String lastFocusName;
         int focusLostChecks = 0, focusTicks = 0;
+        bool speechWasSlow = false;     // o NVDA esta devendo uma fala e isso ja foi anotado
         bool jaTeveFoco = false;   // enquanto a janela esta abrindo ninguem tem o foco: isso nao e defeito.
 
         /** Teclas que chegam a janela sem nenhum controle em foco: o foco volta e a tecla vale. */

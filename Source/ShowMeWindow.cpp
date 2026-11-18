@@ -186,7 +186,20 @@ void ShowMeScreen::timerCallback()
         }
     }
 
-    tela.repaint();
+    // Redesenhar o telao e caro: numa TV de 1920 por 1080 cada quadro e uma imagem de 8 MB, e
+    // durante a dissolvida sao duas, misturadas. Fazer isso 30 vezes por segundo com a foto parada
+    // na tela chegou a travar a janela do CAF-DJ (73 segundos, num teste de verdade). Agora so se
+    // desenha quando a imagem muda: na troca de foto, durante a dissolvida, e quando a foto que
+    // faltava fica pronta.
+    const bool dissolvendo = relogio.fade() < 1.0;
+    const bool chegou = carregador.ready (relogio.index()) != lastReady;
+
+    if (relogio.index() != lastPainted || dissolvendo || chegou)
+    {
+        lastPainted = relogio.index();
+        lastReady = carregador.ready (relogio.index());
+        tela.repaint();
+    }
 }
 
 void ShowMeScreen::speakPhoto()
@@ -586,14 +599,46 @@ void ShowMeWindow::chooseFolder()
         proj.removed.clear();
         rescanFolder();
         list.grabKeyboardFocus();
-        announce (summary(), false);
     });
+}
+
+void ShowMeWindow::Leitora::run()
+{
+    auto lidas = ShowMe::scan (onde);
+
+    if (threadShouldExit())
+        return;
+
+    auto* j = janela.getComponent();
+    juce::MessageManager::callAsync ([janela = this->janela, lidas]
+    {
+        if (auto* w = janela.getComponent())
+            w->folderRead (lidas);
+    });
+    juce::ignoreUnused (j);
 }
 
 void ShowMeWindow::rescanFolder()
 {
-    todas = ShowMe::scan (proj.folder);
+    if (! proj.folder.isDirectory())
+    {
+        todas.clearQuick();
+        rescan();
+        return;
+    }
+
+    // Numa thread propria: a janela continua respondendo ao NVDA enquanto a pasta e lida.
+    leitora = std::make_unique<Leitora> (*this, proj.folder);
+    leitora->startThread (juce::Thread::Priority::low);
+    folderLabel.setText (tr (Txt::ShowMeReadingFolder), juce::dontSendNotification);
+    announce (tr (Txt::ShowMeReadingFolder), false);
+}
+
+void ShowMeWindow::folderRead (juce::Array<Photo> lidas)
+{
+    todas = std::move (lidas);
     rescan();
+    announce (summary(), false);
 }
 
 void ShowMeWindow::rescan()
@@ -715,7 +760,6 @@ void ShowMeWindow::loadProject()
         outBox.setOptions (saidas, maisPerto (temposDeSaida, proj.fadeOutSeconds) + (proj.fadeOutSeconds > 0.0 ? 1 : 0));
         namesBox.setToggleState (proj.speakNames, juce::dontSendNotification);
         rescanFolder();
-        announce (tr (Txt::ShowMeOpened, juce::String (fotos.size())), false);
     });
 }
 
@@ -723,12 +767,9 @@ void ShowMeWindow::fitToMusic()
 {
     applyFromControls();
 
-    if (todas.isEmpty() && proj.folder.isDirectory())
-        rescanFolder();
-
     if (fotos.isEmpty())
     {
-        announce (tr (Txt::ShowMeNoPhotos), false);
+        announce (tr (proj.folder.isDirectory() ? Txt::ShowMeReadingFolder : Txt::ShowMeNoPhotos), false);
         return;
     }
 
@@ -793,12 +834,10 @@ void ShowMeWindow::startShow()
 {
     applyFromControls();
 
-    if (todas.isEmpty() && proj.folder.isDirectory())
-        rescanFolder();
-
     if (fotos.isEmpty())
     {
-        announce (tr (Txt::ShowMeNoPhotos), false);
+        // A pasta pode estar sendo lida ainda: a exibicao espera a lista, nao comeca vazia.
+        announce (tr (proj.folder.isDirectory() ? Txt::ShowMeReadingFolder : Txt::ShowMeNoPhotos), false);
         return;
     }
 

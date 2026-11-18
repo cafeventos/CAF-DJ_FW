@@ -62,6 +62,8 @@ namespace cafdj
         ShowMe::PhotoLoader carregador;
         ShowMe::ShowView tela;
         int lastSpoken = -1;
+        int lastPainted = -1;       // a foto que esta desenhada no telao agora
+        bool lastReady = false;     // ela estava pronta quando foi desenhada
         bool endDone = false;       // o fim das fotos ja foi avisado
         bool fadeDone = false;      // o pedido para baixar a musica ja foi feito
         int musicAt = 0;            // qual musica da trilha esta no deck
@@ -94,8 +96,10 @@ namespace cafdj
 
         void showPage (Page p, bool speak);
         void chooseFolder();
-        /** Le a pasta de novo (so quando ela muda: ler 500 fotos leva tempo). */
+        /** Le a pasta de novo, numa thread propria: cada foto tem o seu cabecalho aberto para
+            saber tamanho e orientacao, e com a pasta cheia isso travava a janela por segundos. */
         void rescanFolder();
+        void folderRead (juce::Array<Photo> lidas);
         /** Refaz a lista do que vai para o telao, sem ler a pasta de novo. */
         void rescan();
         void removeChosen();
@@ -121,6 +125,19 @@ namespace cafdj
 
         ShowMeHost* dono;
         ShowMe::Project proj;
+        /** A thread que le a pasta, para a janela nao congelar enquanto isso. */
+        class Leitora : public juce::Thread
+        {
+        public:
+            Leitora (ShowMeWindow& j, juce::File pasta) : juce::Thread ("Show Me pasta"), janela (&j), onde (pasta) {}
+            void run() override;
+
+        private:
+            juce::Component::SafePointer<ShowMeWindow> janela;
+            juce::File onde;
+        };
+
+        std::unique_ptr<Leitora> leitora;
         juce::Array<Photo> todas;       // tudo o que a pasta tem
         juce::Array<Photo> fotos;       // o que vai para o telao (sem as que o DJ tirou)
         juce::Array<ShowMe::Screen> telas;

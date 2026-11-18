@@ -1553,6 +1553,23 @@ void MainComponent::timerCallback()
         lastTimerMs = now;
     }
 
+    // O NVDA demorando para responder uma fala. Agora isso nao trava mais o programa (a fala sai
+    // numa thread propria), mas tem que aparecer no relatorio: leitor de tela engasgado era um
+    // congelamento sem explicacao.
+    {
+        const double esperando = speechWaitingMs();
+
+        if (esperando > 2000.0 && ! speechWasSlow)
+        {
+            speechWasSlow = true;
+            SlowLog::write ("o NVDA nao respondeu a fala (o programa seguiu funcionando)", esperando);
+        }
+        else if (esperando <= 0.0)
+        {
+            speechWasSlow = false;
+        }
+    }
+
     // O som travou (um bloco de audio levou 200 ms ou mais): fica no lentidao.txt, junto da tela parada.
     if (const double stall = audioStallMs.exchange (0.0); stall > 0.0)
         {

@@ -2987,3 +2987,6 @@ ShowMeExtendFailed = "Non sono riuscito a estendere lo schermo da qui. Premi il 
 ; janela Show Me: falado quando só há um monitor
 ; original: Nenhuma outra tela ligada. Ligue a TV no cabo HDMI e tente de novo.
 ShowMeExtendNothing = "Nessun altro schermo collegato. Collega la TV al cavo HDMI e riprova."
+; janela Show Me: falado enquanto a pasta é lida
+; original: Lendo a pasta das fotos, um momento...
+ShowMeReadingFolder = "Sto leggendo la cartella delle foto, un momento..."

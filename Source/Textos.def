@@ -1042,3 +1042,4 @@ TXT (ShowMe, ShowMeDuplicating, "Tem uma TV ligada, mas o Windows está duplican
 TXT (ShowMe, ShowMeExtendDone, "Pronto, tela estendida. O CAF-DJ está vendo @1 telas.", "@1 = quantas telas; falado depois de estender")
 TXT (ShowMe, ShowMeExtendFailed, "Não consegui estender a tela daqui. Aperte a tecla Windows mais P e escolha Estender.", "janela Show Me: falado quando o Windows recusa")
 TXT (ShowMe, ShowMeExtendNothing, "Nenhuma outra tela ligada. Ligue a TV no cabo HDMI e tente de novo.", "janela Show Me: falado quando só há um monitor")
+TXT (ShowMe, ShowMeReadingFolder, "Lendo a pasta das fotos, um momento...", "janela Show Me: falado enquanto a pasta é lida")

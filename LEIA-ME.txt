@@ -626,6 +626,33 @@ AINDA NÃO TEM (PRÓXIMAS ETAPAS)
 
 O QUE TESTAR E CONTAR
 
+A fala não trava mais o programa (18/11/2026)
+- Toda fala era feita na mesma thread da janela. Falar pelo NVDA não é escrever
+  na tela: é uma conversa entre dois programas, e o CAF-DJ esperava a resposta
+  - para falar, para calar e até para perguntar se o NVDA estava aberto. Se o
+  leitor de tela engasgava, essa espera não tinha limite, e o CAF-DJ inteiro
+  ficava parado: num teste de verdade, 73 segundos sem responder a nada.
+- Agora a fala sai numa thread própria, com uma fila curta. A thread da janela
+  deixa o texto na fila e volta na hora; se o NVDA demorar, quem espera é a
+  thread da fala. A fila guarda 16 falas: com o leitor engasgado, falar o
+  passado atrasa o presente, então o mais antigo sai.
+- E o sintoma ganhou nome no lentidao.txt: "o NVDA nao respondeu a fala (o
+  programa seguiu funcionando): 4300 ms". Antes isso era "tela parada" sem
+  explicação, e dava para confundir leitor de tela engasgado com defeito nosso.
+- Ferramentas/ler-dump.py lê a "foto da memória" que o vigia tira quando a
+  janela trava, e diz em que módulo cada thread estava parada - sem WinDbg e
+  sem Windows. Da próxima vez, basta mandar o .dmp.
+
+Show Me: desenho do telão e leitura da pasta (18/11/2026)
+- O telão era redesenhado 30 vezes por segundo mesmo com a foto parada. Numa TV
+  de 1920 por 1080 cada quadro é uma imagem de 8 MB (duas, durante a
+  dissolvida): era trabalho à toa que brigava com o áudio e com a janela. Agora
+  só se desenha quando a imagem muda.
+- A pasta das fotos é lida numa thread própria. O cabeçalho de cada foto é
+  aberto para saber tamanho e orientação, e com a pasta cheia isso congelava a
+  janela por segundos ao abrir o Show Me. O programa fala "Lendo a pasta das
+  fotos, um momento..." e depois o resultado.
+
 Show Me num evento de verdade (17/11/2026)
 - A janela do Show Me era modal, e janela modal bloqueia o resto do programa.
   Agora, ao começar a exibição, a janela de preparo fecha e a exibição vira uma
