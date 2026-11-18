@@ -791,7 +791,7 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
-Versão de teste 0.73-teste17:
+Versão de teste 0.73-teste18:
 - Sync: o encaixe das batidas não vale mais uma vez só. Com a trava ligada, um
   Cue, um hot cue, um loop ou um Play põem as batidas no lugar de novo, mesmo
   com a faixa no ar. Antes, o Sync acertava o andamento e o encaixe uma vez, e
