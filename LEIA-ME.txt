@@ -819,6 +819,11 @@ Visual novo (16/11/2026)
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
 Versão de teste 0.73-teste19:
+- Show Me: o Alt+Tab agora leva e traz entre o telão e a mesa. A janela da
+  exibição não aparecia no Alt+Tab nem na barra de tarefas do Windows, e com
+  uma tela só ela ficava sempre na frente: não dava para voltar ao CAF-DJ sem
+  fechar o Show Me. Agora ela aparece no Alt+Tab com nome próprio, e só fica
+  sempre por cima quando há duas telas (aí ela está na TV e não atrapalha).
 - A janela trava menos. As fotos da memória que o vigia tirou mostraram a
   janela parada dentro do driver da placa de vídeo, no caminho do desenho. O
   motivo: a onda da faixa era redesenhada inteira dezesseis vezes por segundo

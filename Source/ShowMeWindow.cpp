@@ -863,10 +863,21 @@ void ShowMeWindow::startShow()
         announce (tr (Txt::ShowMeExtendDone, juce::String (telas.size())), false);
     }
 
+    const int quantasTelas = ShowMe::screens().size();
+
     auto exibicao = std::make_unique<ShowMeScreen> (proj, fotos, dono);
     exibicao->begin();
-    exibicao->addToDesktop (juce::ComponentPeer::windowIsTemporary);
-    exibicao->setAlwaysOnTop (true);
+
+    // O Alt+Tab do Windows so lista janela normal. Com windowIsTemporary, que era o que esta
+    // exibicao usava, ela ficava fora do Alt+Tab e da barra de tarefas: o DJ nao tinha como voltar
+    // para a mesa a nao ser fechando o Show Me. Agora ela aparece no Alt+Tab, com nome proprio.
+    exibicao->setName (tr (Txt::ShowMeTitle));
+    exibicao->addToDesktop (juce::ComponentPeer::windowAppearsOnTaskbar);
+
+    // Com a TV ligada e a tela estendida, a exibicao fica sempre por cima: ela esta na TV, nao
+    // atrapalha a mesa. Com uma tela so, ficar sempre por cima prendia o DJ - o Alt+Tab trazia o
+    // CAF-DJ e a exibicao continuava na frente dele. Ali ela se comporta como janela normal.
+    exibicao->setAlwaysOnTop (quantasTelas >= 2);
     exibicao->setVisible (true);
     exibicao->toFront (true);
     exibicao->grabKeyboardFocus();
