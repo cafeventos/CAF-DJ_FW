@@ -194,6 +194,7 @@ namespace cafdj
             era conhecido, de novo quando a analise termina. */
         void applyTempoOnLoad();
 
+        double audioStart = 0.0;            // onde a musica comeca (0 = nao medido); o "inicio" vai para ca
         const DeckEngine* outroDeck = nullptr;
         bool tempoOnLoadPending = false;    // o grid nao era conhecido ainda: refaz quando chegar
 

@@ -1004,7 +1004,17 @@ void DeckPanel::alignBeatsWith (const DeckEngine& other, double scale, double wa
     if (! engine.getBeats().known() || ! other.getBeats().known() || ! other.isLoaded())
         return;
 
-    const double offset = beatPhaseOffset (other, scale) - wantedOffset;
+    double offset = beatPhaseOffset (other, scale) - wantedOffset;
+    const double periodo = engine.getBeats().period();
+
+    // Com o deck PARADO, o encaixe nunca anda para frente. Andar para frente passa por cima do som
+    // que esta debaixo da agulha: cueado no primeiro kick da faixa, o Play comia o kick e a faixa
+    // entrava no meio do primeiro compasso. Recuando o resto da batida, o kick sobrevive e cai em
+    // cima da batida do outro deck - e entra aquele instantinho de silencio antes, que e exatamente
+    // o que o DJ faz na mao. Tocando nada muda: ali o programa alcanca esticando o tempo, e um pulo
+    // para tras repetiria musica no ar.
+    if (! engine.isPlaying() && offset > 0.0 && periodo > 0.0)
+        offset -= periodo;
 
     // Parado, ou tocando so no fone (volume ou crossfader fechado): ja vai para o ponto certo, na hora
     // (ninguem na pista ouve o pulo). No ar: alcanca aos poucos (ou pula, se estiver longe demais).
@@ -1012,8 +1022,9 @@ void DeckPanel::alignBeatsWith (const DeckEngine& other, double scale, double wa
     {
         double target = engine.getPosition() + offset;
 
+        // Recuar cairia antes do comeco do arquivo: ai nao ha alternativa, vai para frente.
         if (target < 0.0)
-            target += engine.getBeats().period();
+            target += periodo;
 
         engine.setPosition (target);
         refresh();
@@ -1133,12 +1144,15 @@ bool DeckPanel::loadFile (const juce::File& file)
         updateEffectButtons();
         updateEqLabel();
         // A agulha vai para onde o som comeca (pula o silencio do inicio da faixa).
+        audioStart = 0.0;
+
         if (Settings::startAtSound())
         {
             const double start = DeckEngine::findAudioStart (engine.getFormatManager(), file);
 
             if (start > 0.0)
             {
+                audioStart = start;     // guardado: o "ir para o inicio" tambem usa
                 engine.setPosition (start);
                 engine.setCuePoint (start);
             }
@@ -1885,7 +1899,10 @@ void DeckPanel::jumpToStart()
     if (! engine.isLoaded())
         return;
 
-    engine.setPosition (0.0);
+    // "Inicio" e onde a musica comeca, nao o byte zero do arquivo - quando a opcao do Config esta
+    // marcada. Ela so era lida na hora de carregar; usando este comando para repor uma faixa no
+    // ponto, o DJ caia no silencio que vem antes do primeiro kick.
+    engine.setPosition (audioStart > 0.0 ? audioStart : 0.0);
     refresh();
     announce (tr (Txt::StartOfTrack, letter));
 }

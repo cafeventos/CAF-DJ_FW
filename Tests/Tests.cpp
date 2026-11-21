@@ -3093,6 +3093,54 @@ public:
             expect (std::abs (after) < 0.012, "batidas a " + juce::String (after * 1000.0, 1) + " ms (antes " + juce::String (before * 1000.0, 1) + " ms)");
             expect (std::abs (b.currentBpm() - a.currentBpm()) < 0.05, "BPM nao voltou ao do Sync: " + juce::String (b.currentBpm(), 2));
 
+            beginTest ("Parado, o encaixe do Sync nunca come a primeira batida");
+            {
+                // O DJ e o voluntario da RMX relataram: cueado no primeiro kick, o Play com Sync
+                // comia o kick e a faixa entrava entre o tempo 1 e o tempo 2. O encaixe ia pelo
+                // caminho mais curto, e metade das vezes o caminho mais curto e para frente.
+                const bool aTocava = a.isPlaying();
+                const double aOnde = a.getPosition();
+
+                TrackBeats g;
+                g.bpm = 120.0;          // uma batida a cada 0,5 s
+                g.anchor = 0.0;
+                a.setBeats (g);
+                b.setBeats (g);
+
+                a.stop();
+                b.setPosition (10.0);   // em cima de uma batida
+                if (! b.isPlaying())
+                    deckB.togglePlay();
+
+                // Com o A em 0,4 s, o caminho curto e 0,1 s para FRENTE: e o caso que comia o kick.
+                a.setPosition (0.4);
+                const double curto = deckA.beatPhaseOffset (b);
+                expect (curto > 0.0, "o teste precisa do caso em que o caminho curto e para frente ("
+                                      + juce::String (curto, 3) + " s)");
+
+                deckA.alignBeatsWith (b);
+                expect (a.getPosition() <= 0.4 + 1.0e-6,
+                        "andou para frente e comeu o kick: foi para " + juce::String (a.getPosition(), 3) + " s");
+                expect (std::abs (deckA.beatPhaseOffset (b)) < 0.002,
+                        "mesmo recuando, as batidas ficam encaixadas: "
+                            + juce::String (deckA.beatPhaseOffset (b) * 1000.0, 1) + " ms");
+
+                // Perto demais do comeco do arquivo para recuar: ai nao ha alternativa, vai para frente.
+                a.setPosition (0.05);
+                deckA.alignBeatsWith (b);
+                expect (a.getPosition() >= 0.0, "nunca cai antes do comeco do arquivo: "
+                                                 + juce::String (a.getPosition(), 3) + " s");
+                expect (std::abs (deckA.beatPhaseOffset (b)) < 0.002, "e continua encaixado");
+
+                // Deixa tudo como estava para os testes seguintes.
+                a.setBeats (ga);
+                b.setBeats (gb);
+                a.setPosition (aOnde);
+
+                if (aTocava && ! a.isPlaying())
+                    deckA.togglePlay();
+            }
+
             beginTest ("Deck tocando so no fone (volume fechado): encaixa na hora, sem acelerar");
             b.setPosition (5.13);
             pullBoth (a, b, 0.2);
