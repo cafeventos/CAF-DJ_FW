@@ -5971,7 +5971,9 @@ public:
 
             // O giro atravessa o salvar e o abrir: o DJ conserta em casa e leva pronto para a festa.
             pr.turns.set ("foto1.jpg", "3");
-            auto arquivo = folder.getChildFile ("com-giro.cafshow");
+            // Fora da pasta das fotos, senao o proprio arquivo do projeto entra na contagem delas
+            // (foi assim que este teste quebrou a bateria da primeira teste20).
+            auto arquivo = folder.getParentDirectory().getChildFile ("cafdj-com-giro.showme");
             expect (pr.save (arquivo), "salvou");
             auto lido = ShowMe::Project::load (arquivo);
             expectEquals (lido.turns ["foto1.jpg"], juce::String ("3"), "o giro voltou do arquivo");
