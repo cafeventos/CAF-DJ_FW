@@ -267,8 +267,13 @@ juce::String rowText (const juce::Array<Photo>& photos, int index)
         if (p.shownWidth() > 0 && p.shownWidth() < smallWidth)
             parts.add (tr (Txt::ShowMeSmall));
 
-        if (p.orientation != 1)
+        // "girada" conta o resultado final: o que o EXIF manda mais o que o DJ pediu na mao. Se ele
+        // girou uma foto ate ela ficar em pe, a linha para de dizer "girada".
+        if (p.quarters() != 0)
             parts.add (tr (Txt::ShowMeTurned));
+
+        if (p.extraQuarters != 0)
+            parts.add (tr (Txt::ShowMeTurnedByHand, p.extraQuarters * 90));
 
         if (p.repeatedNumber)
             parts.add (tr (Txt::ShowMeRepeated));
@@ -316,6 +321,14 @@ bool Project::save (const juce::File& toFile) const
     xml.setAttribute ("tela", screenName);
     xml.setAttribute ("tiradas", removed.joinIntoString ("|"));
 
+    for (auto& nome : turns.getAllKeys())
+        if (turns[nome].getIntValue() != 0)
+        {
+            auto* g = xml.createNewChildElement ("giro");
+            g->setAttribute ("arquivo", nome);
+            g->setAttribute ("quartos", turns[nome].getIntValue());
+        }
+
     for (auto& m : music)
         xml.createNewChildElement ("musica")->setAttribute ("arquivo", m.getFullPathName());
 
@@ -339,6 +352,10 @@ Project Project::load (const juce::File& fromFile)
         p.removed.addTokens (xml->getStringAttribute ("tiradas"), "|", {});
         p.removed.removeEmptyStrings();
 
+        for (auto* g : xml->getChildWithTagNameIterator ("giro"))
+            p.turns.set (g->getStringAttribute ("arquivo"),
+                         juce::String (g->getIntAttribute ("quartos") & 3));
+
         for (auto* m : xml->getChildWithTagNameIterator ("musica"))
             p.music.add (juce::File (m->getStringAttribute ("arquivo")));
     }
@@ -353,6 +370,11 @@ juce::Array<Photo> Project::photos() const
     for (int i = all.size(); --i >= 0;)
         if (removed.contains (all[i].file.getFileName()))
             all.remove (i);
+
+    // Os giros que o DJ pediu ficam guardados no projeto, pelo nome do arquivo: a foto do arquivo
+    // continua como estava, e no telao ela sai em pe.
+    for (auto& p : all)
+        p.extraQuarters = turns [p.file.getFileName()].getIntValue() & 3;
 
     return all;
 }

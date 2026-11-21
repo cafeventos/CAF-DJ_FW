@@ -103,6 +103,8 @@ namespace cafdj
         /** Refaz a lista do que vai para o telao, sem ler a pasta de novo. */
         void rescan();
         void removeChosen();
+        /** Gira a foto escolhida um quarto de volta (1 = direita, -1 = esquerda), guardado no projeto. */
+        void rotateChosen (int direction);
         void addMusic();
         void removeMusic();
         void saveProject();
@@ -122,6 +124,7 @@ namespace cafdj
         void listBoxItemDoubleClicked (int row, const juce::MouseEvent&) override;
         void deleteKeyPressed (int row) override;
         void selectedRowsChanged (int row) override;
+        bool keyPressed (const juce::KeyPress& key) override;
 
         ShowMeHost* dono;
         ShowMe::Project proj;

@@ -818,6 +818,31 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão de teste 0.73-teste20:
+- Show Me: dá para girar uma foto na mão. Na lista das fotos, G gira um quarto
+  de volta para a direita e Shift+G para a esquerda. O arquivo não é tocado: o
+  giro fica guardado no projeto, pelo nome da foto, e vai junto para a festa.
+  Serve para a foto que chega torta porque a etiqueta da câmera está errada —
+  coisa que o DJ cego não tem como perceber sozinho.
+- No modo BPM, cada toque passa a andar 0,1 BPM certinho, em vez de 0,1% do
+  tempo. Antes, a 122,75 BPM, cada toque dava 0,123 BPM: a fala pulava (123,2 e
+  logo 123,4) e não dava para encostar no número do outro deck. Agora a fala
+  caminha 122,8, 122,9, 123,0 e você encosta no número na unha. Faixa sem grid
+  continua andando 0,1% por toque.
+- Num HD que gira (não SSD), a análise do BPM e o desenho da onda passaram para
+  prioridade baixa. As duas liam o arquivo inteiro disputando a cabeça do disco
+  com a música que já estava tocando: no registro do DJ, ler um trecho chegou a
+  levar 1,4 segundo e um deck falhou. Agora a música no ar passa na frente; a
+  onda e o BPM podem demorar mais para aparecer numa máquina ocupada.
+- A reserva de música adiantada subiu de 4 para 10 segundos por deck.
+- A foto girada chega girada no telão: um JPEG pode ter mais de um bloco APP1
+  (muito celular grava o EXIF e logo depois o XMP), e o XMP apagava a orientação
+  que o EXIF tinha acabado de dar.
+- O diagnóstico falado do Sync dizia os dois números em sentidos opostos quando
+  o deck travado era o A: "batidas a 31,1 ms, ajuste de -27,1 ms" parecia um
+  erro de 58 ms quando o erro de verdade era de 4. Agora a diferença entre os
+  dois números é o quanto a trava está errando.
+
 Versão de teste 0.73-teste19:
 - Show Me: o Alt+Tab agora leva e traz entre o telão e a mesa. A janela da
   exibição não aparecia no Alt+Tab nem na barra de tarefas do Windows, e com

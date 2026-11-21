@@ -14,11 +14,23 @@ namespace cafdj
         int number = -1;            // o numero no nome do arquivo (-1 = sem numero)
         int width = 0, height = 0;  // 0 = nao deu para medir
         int orientation = 1;        // EXIF: 1 = em pe; 3, 6 e 8 = girada; 2, 4, 5 e 7 = espelhada
+        int extraQuarters = 0;      // giros de 90 graus para a direita que o DJ pediu (0 a 3)
         bool isImage = false;       // o arquivo e mesmo uma imagem (jpeg, png ou gif)
         bool repeatedNumber = false;
 
-        /** Virada de lado pelo EXIF (6 e 8): no telao, largura e altura trocam. */
-        bool turned() const         { return orientation >= 5 && orientation <= 8; }
+        /** Quantos quartos de volta para a direita a foto leva no telao, somando o que o EXIF manda
+            e o que o DJ pediu. A etiqueta EXIF pode estar errada - duas fotos do DJ diziam "em pe"
+            com os pixels deitados -, e ele nao tem como ver isso: dai o giro na mao. */
+        int quarters() const
+        {
+            const int doExif = orientation == 3 || orientation == 4 ? 2
+                             : orientation == 6 || orientation == 5 ? 1
+                             : orientation == 8 || orientation == 7 ? 3 : 0;
+            return (doExif + extraQuarters) & 3;
+        }
+
+        /** Virada de lado: no telao, largura e altura trocam. */
+        bool turned() const         { return (quarters() & 1) != 0; }
         int shownWidth() const      { return turned() ? height : width; }
         int shownHeight() const     { return turned() ? width : height; }
     };
@@ -52,6 +64,7 @@ namespace cafdj
         {
             juce::File folder;
             juce::StringArray removed;          // nomes de arquivos que o DJ tirou da lista
+            juce::StringPairArray turns;        // nome do arquivo -> quantos giros de 90 graus o DJ pediu
             juce::Array<juce::File> music;      // as musicas, na ordem em que vao para o deck
             double secondsPerPhoto = 6.0;       // 2 a 15
             double transitionSeconds = 1.0;     // 0,5 a 3

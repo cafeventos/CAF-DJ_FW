@@ -259,14 +259,8 @@ namespace cafdj
             // Orientacao EXIF: a maquina fotografica guarda a foto deitada e anota como virar.
             const int o = photo.orientation;
             const bool deitada = o >= 5 && o <= 8;
-            const double larguraReal = deitada ? foto.getHeight() : foto.getWidth();
-            const double alturaReal  = deitada ? foto.getWidth()  : foto.getHeight();
-
-            // Cabe inteira no telao, sem cortar nada e sem esticar: o resto fica preto.
-            const double escala = juce::jmin ((double) screen.getWidth()  / larguraReal,
-                                              (double) screen.getHeight() / alturaReal);
-            const double larguraFinal = larguraReal * escala;
-            const double alturaFinal  = alturaReal  * escala;
+            double larguraReal = deitada ? foto.getHeight() : foto.getWidth();
+            double alturaReal  = deitada ? foto.getWidth()  : foto.getHeight();
 
             auto t = juce::AffineTransform();
 
@@ -286,6 +280,28 @@ namespace cafdj
                                  .translated (0.0f, (float) foto.getWidth()); break;
                 default: break;
             }
+
+            // Depois do EXIF vem o giro que o DJ pediu na mao, pelo mesmo caminho: um quarto de volta
+            // para a direita de cada vez, sempre encostando a foto no canto de cima e da esquerda.
+            switch (photo.extraQuarters & 3)
+            {
+                case 1:  t = t.followedBy (juce::AffineTransform::rotation (juce::MathConstants<float>::halfPi)
+                                               .translated ((float) alturaReal, 0.0f));
+                         std::swap (larguraReal, alturaReal); break;
+                case 2:  t = t.followedBy (juce::AffineTransform::rotation (juce::MathConstants<float>::pi)
+                                               .translated ((float) larguraReal, (float) alturaReal)); break;
+                case 3:  t = t.followedBy (juce::AffineTransform::rotation (-juce::MathConstants<float>::halfPi)
+                                               .translated (0.0f, (float) larguraReal));
+                         std::swap (larguraReal, alturaReal); break;
+                default: break;
+            }
+
+            // So agora da para medir: o giro na mao pode ter trocado largura com altura de novo.
+            // Cabe inteira no telao, sem cortar nada e sem esticar: o resto fica preto.
+            const double escala = juce::jmin ((double) screen.getWidth()  / larguraReal,
+                                              (double) screen.getHeight() / alturaReal);
+            const double larguraFinal = larguraReal * escala;
+            const double alturaFinal  = alturaReal  * escala;
 
             t = t.scaled ((float) escala)
                  .translated ((float) ((screen.getWidth()  - larguraFinal) * 0.5),

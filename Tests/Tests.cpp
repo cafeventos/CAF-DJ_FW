@@ -2884,6 +2884,45 @@ public:
             expect (std::abs (a.getBeats().bpm - 128.0) < 0.6 && ! a.getBeats().fromTap, "BPM depois: " + juce::String (a.getBeats().bpm, 2));
             expect (anySpokenContains ("Deck A: 128"), "falou: " + spokenText());
 
+            beginTest ("No modo BPM, cada toque anda um decimo de BPM certinho");
+            {
+                // Antes, o toque mexia 0,1% do tempo. A 122,75 BPM isso da 0,123 BPM por toque:
+                // a fala pulava (123,2 e logo 123,4) e o DJ nunca encostava no numero do outro deck.
+                TrackBeats grid;
+                grid.bpm = 122.75;
+                grid.anchor = 0.0;
+                a.setBeats (grid);
+                deckA.setTempoFromController (0.0);
+
+                auto bpmAgora = [&] { return a.getBeats().bpm * (1.0 + deckA.tempoPercent() / 100.0); };
+                const double primeiro = std::round (bpmAgora() * 10.0) / 10.0;
+
+                for (int i = 1; i <= 6; ++i)
+                {
+                    deckA.nudgeTempoBpm (0.1);
+                    const double esperado = primeiro + 0.1 * i;
+                    expect (std::abs (bpmAgora() - esperado) < 0.02,
+                            "toque " + juce::String (i) + ": esperava " + juce::String (esperado, 2)
+                                + ", deu " + juce::String (bpmAgora(), 3));
+                }
+
+                // E volta pelo mesmo caminho, sem sobrar resto.
+                for (int i = 0; i < 6; ++i)
+                    deckA.nudgeTempoBpm (-0.1);
+
+                expect (std::abs (bpmAgora() - primeiro) < 0.02,
+                        "voltou para " + juce::String (bpmAgora(), 3) + ", esperava " + juce::String (primeiro, 2));
+
+                // Faixa sem grid: nao trava nem fica parada, volta ao passo em porcentagem.
+                a.setBeats ({});
+                const double antesSemGrid = deckA.tempoPercent();
+                deckA.nudgeTempoBpm (0.1);
+                expect (std::abs (deckA.tempoPercent() - (antesSemGrid + 0.1)) < 0.001, "sem grid: 0,1 por cento");
+
+                a.setBeats (grid);
+                deckA.setTempoFromController (0.0);
+            }
+
             beginTest ("Doubles: o outro deck recebe a mesma faixa, no mesmo ponto e no mesmo tempo");
             deckA.setTempoFromController (3.0);
             deckA.togglePlay();
@@ -5891,6 +5930,65 @@ public:
         const auto missing = ShowMe::sequenceWarning (photos);
         expect (missing.contains ("6") && missing.contains ("7") && missing.contains ("8"), "faltando: " + missing);
         expect (! missing.contains ("5"), missing);
+
+        beginTest ("Giro na mao: o DJ conserta a foto que veio torta");
+        {
+            // Duas fotos do DJ tinham a etiqueta EXIF dizendo "em pe" com os pixels deitados. Ele nao
+            // tem como ver isso, entao gira na mao e o giro fica guardado no projeto.
+            auto pasta = folder.getChildFile ("giro");
+            pasta.deleteRecursively();
+            pasta.createDirectory();
+            writeJpeg (pasta.getChildFile ("foto1.jpg"), 1920, 1080, 0);    // etiqueta errada: diz em pe
+            writeJpeg (pasta.getChildFile ("foto2.jpg"), 1920, 1080, 6);    // etiqueta certa: deitada
+
+            ShowMe::Project pr;
+            pr.folder = pasta;
+            auto antes = pr.photos();
+            expectEquals (antes.size(), 2);
+            expectEquals (antes[0].quarters(), 0, "sem giro e sem EXIF: nenhum quarto de volta");
+            expect (! antes[0].turned() && antes[0].shownWidth() == 1920, "fica deitada no telao");
+            expectEquals (antes[1].quarters(), 1, "o EXIF 6 vale um quarto de volta");
+            expect (antes[1].turned() && antes[1].shownWidth() == 1080, "essa o programa ja poe em pe");
+
+            // O DJ gira a primeira um quarto para a direita.
+            pr.turns.set ("foto1.jpg", "1");
+            auto depois = pr.photos();
+            expectEquals (depois[0].quarters(), 1, "agora vai um quarto de volta");
+            expect (depois[0].turned() && depois[0].shownWidth() == 1080, "e sai em pe no telao");
+            expect (ShowMe::rowText (depois, 0).contains ("90"), ShowMe::rowText (depois, 0));
+
+            // Girar a que o EXIF ja acerta soma: EXIF 1 + mao 1 = meia volta.
+            pr.turns.set ("foto2.jpg", "1");
+            depois = pr.photos();
+            expectEquals (depois[1].quarters(), 2, "um quarto do EXIF mais um da mao");
+            expect (! depois[1].turned(), "meia volta nao troca largura com altura");
+
+            // Quatro giros voltam ao comeco, e a linha falada para de dizer que foi girada na mao.
+            pr.turns.set ("foto1.jpg", "0");
+            depois = pr.photos();
+            expectEquals (depois[0].extraQuarters, 0);
+            expect (! ShowMe::rowText (depois, 0).contains ("90"), ShowMe::rowText (depois, 0));
+
+            // O giro atravessa o salvar e o abrir: o DJ conserta em casa e leva pronto para a festa.
+            pr.turns.set ("foto1.jpg", "3");
+            auto arquivo = folder.getChildFile ("com-giro.cafshow");
+            expect (pr.save (arquivo), "salvou");
+            auto lido = ShowMe::Project::load (arquivo);
+            expectEquals (lido.turns ["foto1.jpg"], juce::String ("3"), "o giro voltou do arquivo");
+            expectEquals (lido.photos()[0].extraQuarters, 3);
+
+            // E a foto preparada para o telao sai mesmo com largura e altura trocadas.
+            const juce::Rectangle<int> telao (0, 0, 1280, 720);
+            auto imagem = ShowMe::PhotoLoader::prepare (lido.photos()[0], telao);
+            expect (imagem.isValid() && imagem.getWidth() == 1280 && imagem.getHeight() == 720,
+                    "a imagem sai do tamanho do telao");
+
+            // Girada, a foto deitada vira retrato: sobra preto dos dois lados, nao em cima e embaixo.
+            const juce::Image::BitmapData px (imagem, juce::Image::BitmapData::readOnly);
+            expect (px.getPixelColour (5, 360).getBrightness() < 0.05f, "canto esquerdo preto");
+            expect (px.getPixelColour (1274, 360).getBrightness() < 0.05f, "canto direito preto");
+            expect (px.getPixelColour (640, 360).getBrightness() > 0.2f, "o meio tem foto");
+        }
 
         beginTest ("Projeto salvo: abre na festa do jeito que ficou em casa");
         ShowMe::Project p;

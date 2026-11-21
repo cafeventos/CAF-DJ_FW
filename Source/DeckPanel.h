@@ -32,6 +32,11 @@ namespace cafdj
         bool isCuePreviewing() const                { return cuePreviewing; }
         void seek (double deltaSeconds);
         void nudgeTempo (double deltaPercent);
+        /** Mexe no tempo pelo BPM, nao pela porcentagem: cada toque anda um decimo de BPM certinho
+            e encosta no decimo seguinte. Com 0,1% - o passo antigo - o BPM andava 0,123 por toque,
+            entao a fala pulava (123,2 e logo 123,4) e nao dava para encostar no numero do outro
+            deck. Sem grid na faixa, volta ao passo antigo. */
+        void nudgeTempoBpm (double deltaBpm);
         void resetTempo();
 
         // Modo Tom (e o botao KEYLOCK da controladora).

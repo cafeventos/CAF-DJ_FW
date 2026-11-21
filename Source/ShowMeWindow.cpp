@@ -651,7 +651,10 @@ void ShowMeWindow::rescan()
 
     for (auto& p : todas)
         if (! proj.removed.contains (p.file.getFileName()))
+        {
+            p.extraQuarters = proj.turns [p.file.getFileName()].getIntValue() & 3;
             fotos.add (p);
+        }
 
     folderLabel.setText (summary(), juce::dontSendNotification);
     warningLabel.setText (ShowMe::sequenceWarning (fotos), juce::dontSendNotification);
@@ -671,6 +674,39 @@ void ShowMeWindow::removeChosen()
     rescan();
     list.selectRow (juce::jmin (linha, fotos.size() - 1));
     announce (tr (Txt::ShowMeOutOfShow, nome), false);
+}
+
+void ShowMeWindow::rotateChosen (int direction)
+{
+    const int linha = list.getSelectedRow();
+
+    if (page != Page::fotos || ! juce::isPositiveAndBelow (linha, fotos.size()))
+        return;
+
+    // O arquivo nao e tocado: o giro fica guardado no projeto, pelo nome da foto. A etiqueta da
+    // camera pode estar errada - e o DJ nao tem como ver isso -, entao ele conserta na mao e o
+    // conserto vai junto com o projeto para a festa.
+    const auto nome = fotos.getReference (linha).file.getFileName();
+    const int quartos = (proj.turns [nome].getIntValue() + direction + 4) & 3;
+    proj.turns.set (nome, juce::String (quartos));
+    rescan();
+    list.selectRow (linha);
+    announce (quartos == 0 ? tr (Txt::ShowMeTurnNone, nome)
+                           : tr (Txt::ShowMeTurnEm, nome, juce::String (quartos * 90)), false);
+}
+
+bool ShowMeWindow::keyPressed (const juce::KeyPress& key)
+{
+    // G gira a foto escolhida um quarto de volta para a direita; Shift+G, para a esquerda. So na
+    // pagina das fotos, e so quando a lista esta no foco, para nao atrapalhar quem esta digitando.
+    if (page == Page::fotos && list.hasKeyboardFocus (true)
+        && (key.getTextCharacter() == 'g' || key.getTextCharacter() == 'G'))
+    {
+        rotateChosen (key.getModifiers().isShiftDown() ? -1 : 1);
+        return true;
+    }
+
+    return false;
 }
 
 void ShowMeWindow::addMusic()

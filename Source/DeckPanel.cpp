@@ -1391,6 +1391,23 @@ void DeckPanel::nudgeTempo (double deltaPercent)
     announce (tempoSpeech());
 }
 
+void DeckPanel::nudgeTempoBpm (double deltaBpm)
+{
+    const auto batidas = engine.getBeats();
+
+    if (! batidas.known() || batidas.bpm <= 0.0)
+    {
+        nudgeTempo (deltaBpm > 0.0 ? 0.1 : -0.1);      // faixa sem grid: passo antigo, em porcentagem
+        return;
+    }
+
+    const double agora = batidas.bpm * (1.0 + tempoSlider.getValue() / 100.0);
+    const double alvo = std::round ((agora + deltaBpm) * 10.0) / 10.0;   // encosta no decimo
+    const double querida = (alvo / batidas.bpm - 1.0) * 100.0;
+
+    nudgeTempo (juce::jlimit (-8.0, 8.0, querida) - tempoSlider.getValue());
+}
+
 void DeckPanel::unload()
 {
     // Nunca tira o disco que esta tocando.

@@ -2840,12 +2840,21 @@ ShowMeFolderNone = "Nessuna cartella scelta"
 ; @1 = nome da pasta, @2 = quantas fotos
 ; original: Pasta @1, @2 fotos na exibição
 ShowMeFolderChosen = "Cartella @1, @2 foto nella proiezione"
-; janela Show Me: a lista; Delete tira a foto da exibição
-; original: Lista das fotos
-ShowMePhotoList = "Elenco delle foto"
+; janela Show Me: a lista; o G gira um quarto de volta para a direita, Shift+G para a esquerda
+; original: Lista das fotos. Delete tira da exibição, G gira a foto
+ShowMePhotoList = "Elenco delle foto. Canc la toglie dalla proiezione, G ruota la foto"
 ; janela Show Me: a lista; Delete tira a música
 ; original: Músicas da exibição
 ShowMeMusicList = "Musiche della proiezione"
+; @1 = 90, 180 ou 270; o DJ girou a foto na mão
+; original: girada @1 graus por você
+ShowMeTurnedByHand = "ruotata di @1 gradi da te"
+; @1 = nome do arquivo; @2 = 90, 180 ou 270
+; original: @1, girada @2 graus por você
+ShowMeTurnEm = "@1, ruotata di @2 gradi da te"
+; @1 = nome do arquivo; o DJ desfez o giro
+; original: @1, do jeito que está no arquivo
+ShowMeTurnNone = "@1, com'è nel file"
 ; @1 = nome do arquivo
 ; original: @1 fora da exibição (o arquivo não foi apagado)
 ShowMeOutOfShow = "@1 fuori dalla proiezione (il file non è stato cancellato)"

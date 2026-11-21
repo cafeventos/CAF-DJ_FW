@@ -40,7 +40,7 @@ namespace
     const DeckKeys keysB { "P", "O", "Alt+L", "modo BPM, Alt+A e Alt+B" };
 
     constexpr double seekStep    = 5.0;   // segundos
-    constexpr double tempoStep   = 0.1;   // porcento
+    constexpr double bpmStep     = 0.1;   // BPM por toque no modo BPM (nao porcento: ver nudgeTempoBpm)
     constexpr double volumeStep  = 5.0;   // porcento
     constexpr double xfaderStep  = 0.1;
 
@@ -1281,7 +1281,7 @@ bool MainComponent::handleModeKey (int key, const juce::ModifierKeys& mods)
             announce (tr (Txt::MasterValue, juce::roundToInt (knob * 100.0)));
             break;
         }
-        case C::tempoNudge:  deck.nudgeTempo (cmd.amount * tempoStep); break;
+        case C::tempoNudge:  deck.nudgeTempoBpm (cmd.amount * bpmStep); break;
         case C::tempoReset:  deck.resetTempo();             break;
         case C::keyShift:    deck.shiftKey ((int) cmd.amount); break;
         case C::keyLock:     deck.toggleKeyLock();          break;
