@@ -10,10 +10,11 @@ WaveformView::WaveformView (DeckEngine& e, const Colours& c)
 {
     thumbnail.addChangeListener (this);
 
-    // Pelo mesmo motivo da analise do BPM: montar o desenho da onda le a faixa inteira, e num HD
-    // que gira isso disputava a cabeca do disco com a musica que ja esta no ar. A onda pode demorar
-    // mais para aparecer; o som nunca pode falhar.
-    cache.getTimeSliceThread().setPriority (juce::Thread::Priority::low);
+    // A thread que monta o desenho da onda ja nasce em prioridade baixa: quem cria e o
+    // AudioThumbnailCache do JUCE, e ele mesmo chama startThread (Priority::low). Nao ha o que
+    // ajustar aqui - e nao da para ajustar, porque setPriority e protegido e so vale para a propria
+    // thread. Quem estava em prioridade normal, disputando o disco com a musica no ar, era so a
+    // analise do BPM (Beats.cpp).
 
     setAccessible (false);
     setWantsKeyboardFocus (false);

@@ -829,11 +829,12 @@ Versão de teste 0.73-teste20:
   logo 123,4) e não dava para encostar no número do outro deck. Agora a fala
   caminha 122,8, 122,9, 123,0 e você encosta no número na unha. Faixa sem grid
   continua andando 0,1% por toque.
-- Num HD que gira (não SSD), a análise do BPM e o desenho da onda passaram para
-  prioridade baixa. As duas liam o arquivo inteiro disputando a cabeça do disco
-  com a música que já estava tocando: no registro do DJ, ler um trecho chegou a
-  levar 1,4 segundo e um deck falhou. Agora a música no ar passa na frente; a
-  onda e o BPM podem demorar mais para aparecer numa máquina ocupada.
+- Num HD que gira (não SSD), a análise do BPM passou para prioridade baixa. Ela
+  lê o arquivo inteiro e disputava a cabeça do disco com a música que já estava
+  tocando: no registro do DJ, ler um trecho chegou a levar 1,4 segundo e um deck
+  falhou. Agora a música no ar passa na frente; o BPM pode demorar um pouco mais
+  para aparecer numa máquina ocupada. (O desenho da onda já era de prioridade
+  baixa; quem estava em prioridade normal era só a análise.)
 - A reserva de música adiantada subiu de 4 para 10 segundos por deck.
 - A foto girada chega girada no telão: um JPEG pode ter mais de um bloco APP1
   (muito celular grava o EXIF e logo depois o XMP), e o XMP apagava a orientação
