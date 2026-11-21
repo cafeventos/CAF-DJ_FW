@@ -50,7 +50,9 @@ bool DeckEngine::load (const juce::File& file)
 
     // Leitura antecipada de 4 segundos, feita fora da trava do audio: um disco lento faz no maximo
     // o deck falhar um instante, nunca trava o som todo nem a tela (ReadAhead.h).
-    readAhead = std::make_unique<ReadAheadSource> (readerSource.get(), thread, (int) (sourceRate * 4.0), 2);
+    // Dez segundos de musica adiantada. Eram quatro, e quatro nao aguentaram a noite de 21/11 no HD
+    // do DJ: leituras de ate 1,4 segundo, uma atras da outra, secaram a reserva e o deck falhou.
+    readAhead = std::make_unique<ReadAheadSource> (readerSource.get(), thread, (int) (sourceRate * 10.0), 2);
     transport.setSource (readAhead.get(), 0, nullptr, sourceRate, 2);
 
     trackName = file.getFileNameWithoutExtension();

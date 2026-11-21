@@ -9,6 +9,12 @@ WaveformView::WaveformView (DeckEngine& e, const Colours& c)
     : engine (e), colours (c), thumbnail (512, e.getFormatManager(), cache)
 {
     thumbnail.addChangeListener (this);
+
+    // Pelo mesmo motivo da analise do BPM: montar o desenho da onda le a faixa inteira, e num HD
+    // que gira isso disputava a cabeca do disco com a musica que ja esta no ar. A onda pode demorar
+    // mais para aparecer; o som nunca pode falhar.
+    cache.getTimeSliceThread().setPriority (juce::Thread::Priority::low);
+
     setAccessible (false);
     setWantsKeyboardFocus (false);
     setMouseCursor (juce::MouseCursor::PointingHandCursor);

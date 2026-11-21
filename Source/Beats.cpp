@@ -32,7 +32,13 @@ namespace
 
     juce::ThreadPool& pool()
     {
-        static juce::ThreadPool p (juce::ThreadPoolOptions{}.withThreadName ("CAF-DJ BPM").withNumberOfThreads (1));
+        // Prioridade baixa de proposito. Num HD que gira (nao SSD), analisar o BPM le o arquivo
+        // inteiro, e isso disputava a cabeca do disco com a musica que ja esta tocando: no registro
+        // do DJ, ler um trecho da musica chegou a levar 1,4 segundo e um deck falhou. Com prioridade
+        // baixa o Windows poe a leitura da analise atras da leitura de quem esta tocando.
+        static juce::ThreadPool p (juce::ThreadPoolOptions{}.withThreadName ("CAF-DJ BPM")
+                                                            .withNumberOfThreads (1)
+                                                            .withDesiredThreadPriority (juce::Thread::Priority::low));
         return p;
     }
 
