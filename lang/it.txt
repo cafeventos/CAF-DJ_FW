@@ -2846,6 +2846,22 @@ ShowMePhotoList = "Elenco delle foto. Canc la toglie dalla proiezione, G ruota l
 ; janela Show Me: a lista; Delete tira a música
 ; original: Músicas da exibição
 ShowMeMusicList = "Musiche della proiezione"
+
+[Config]
+; Config, seção Efeitos, grupo Ao carregar faixa: título da caixa de escolha
+; original: Tempo da faixa nova
+TempoAoCarregar = "Tempo del brano nuovo"
+; opção: a porcentagem do deck continua valendo (como sempre foi)
+; original: Manter o tempo que já estava
+TempoManter = "Mantenere il tempo che c'era già"
+; opção: a faixa entra no BPM original dela
+; original: Zerar o tempo
+TempoZerar = "Azzerare il tempo"
+; opção: a faixa entra no BPM da pista, se estiver perto
+; original: Igualar ao deck que está tocando
+TempoIgualar = "Uguagliare al deck che sta suonando"
+
+[ShowMe]
 ; @1 = 90, 180 ou 270; o DJ girou a foto na mão
 ; original: girada @1 graus por você
 ShowMeTurnedByHand = "ruotata di @1 gradi da te"

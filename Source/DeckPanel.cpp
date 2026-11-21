@@ -240,12 +240,14 @@ void DeckPanel::loadFromLibrary (const juce::File& file)
         if (cues == 1)     s << tr (Txt::LoadedOneHotCue);
         else if (cues > 1) s << tr (Txt::LoadedHotCues, cues);
 
+        // O BPM falado e o que a faixa vai tocar, com o tempo do deck ja dentro. Antes era o do
+        // grid: com o deck em mais 0,8 por cento, o programa dizia 127 e tocava 128.
         if (Settings::speakBpmNotices())
         {
             if (engine.getBeats().known())
-                s << ". " << Beats::bpmText (engine.getBeats().bpm);
+                s << ". " << Beats::bpmText (engine.currentBpm());
             else if (engine.getTags().bpm > 0.0)
-                s << ". " << Beats::bpmText (engine.getTags().bpm);
+                s << ". " << Beats::bpmText (engine.getTags().bpm * (1.0 + tempoPercent() / 100.0));
         }
 
         if (Settings::speakKeyOnLoad())
@@ -1184,6 +1186,8 @@ bool DeckPanel::loadFile (const juce::File& file)
             });
         }
 
+        applyTempoOnLoad();
+
         // BPM e grid: se a faixa ainda nao foi analisada, analisa sem travar nada.
         // Com BPM na tag do arquivo, a analise so procura onde caem as batidas (o BPM e o da tag).
         if (! engine.getBeats().known())
@@ -1205,9 +1209,15 @@ bool DeckPanel::loadFile (const juce::File& file)
 
                 safe->engine.setBeats (result);
 
-                // O BPM da tag ja foi falado ao carregar; o da analise e falado agora (se o aviso estiver ligado).
+                // O grid so ficou conhecido agora: e so agora que da para igualar ao outro deck.
+                if (safe->tempoOnLoadPending)
+                    safe->applyTempoOnLoad();
+
+                // O BPM da tag ja foi falado ao carregar; o da analise e falado agora (se o aviso
+                // estiver ligado). Vai o BPM que a faixa vai tocar de verdade, com o tempo do deck
+                // dentro: dizer o do grid, com o deck em mais 0,8 por cento, era mentir por 1 BPM.
                 if (tagBpm <= 0.0 && Settings::speakBpmNotices())
-                    announce (tr (Txt::DeckBpm, safe->name, Beats::bpmText (result.bpm)), false);
+                    announce (tr (Txt::DeckBpm, safe->name, Beats::bpmText (safe->engine.currentBpm())), false);
             });
         }
 
@@ -1389,6 +1399,58 @@ void DeckPanel::nudgeTempo (double deltaPercent)
     glideStartMs = -1.0;     // mexer no tempo cancela a volta do sync
     setSliderQuietly (tempoSlider, tempoSlider.getValue() + deltaPercent);
     announce (tempoSpeech());
+}
+
+void DeckPanel::applyTempoOnLoad()
+{
+    const int modo = Settings::tempoOnLoad();
+    tempoOnLoadPending = false;
+
+    if (modo == 0)              // manter o tempo que ja estava: e o que sempre foi feito
+        return;
+
+    glideStartMs = -1.0;        // mexer no tempo cancela a volta do sync
+
+    if (modo == 1)              // zerar: a faixa entra no BPM original dela
+    {
+        setSliderQuietly (tempoSlider, 0.0);
+        return;
+    }
+
+    // Igualar ao deck que esta tocando. Precisa do grid desta faixa: se a analise ainda nao
+    // terminou, fica pendente e isto e refeito quando ela chegar.
+    const auto mine = engine.getBeats();
+
+    if (! mine.known() || mine.bpm <= 0.0)
+    {
+        // Zera ja, para nao tocar com a sobra da faixa anterior enquanto a analise nao volta, e
+        // refaz a conta quando o grid chegar.
+        setSliderQuietly (tempoSlider, 0.0);
+        tempoOnLoadPending = true;
+        return;
+    }
+
+    if (outroDeck == nullptr || ! outroDeck->isPlaying() || ! outroDeck->getBeats().known())
+    {
+        setSliderQuietly (tempoSlider, 0.0);    // nao ha pista para seguir: entra no tempo dela
+        return;
+    }
+
+    const double alvo = outroDeck->currentBpm();
+
+    // A janela e em BPM, como o DJ pensa, mas com teto em porcentagem para a faixa lenta nao sofrer
+    // mais que a rapida. Com a trava de tom ligada o tom nao mexe, entao da para abrir um pouco:
+    // sem ela, 5 BPM a 126 mexeriam o tom em dois tercos de semitom, e isso se ouve.
+    const double janela = engine.keyLock() ? 5.0 : 3.0;
+    const double pct = (alvo / mine.bpm - 1.0) * 100.0;
+
+    if (std::abs (alvo - mine.bpm) > janela || std::abs (pct) > 4.0)
+    {
+        setSliderQuietly (tempoSlider, 0.0);    // salto de estilo: entra no tempo dela, sem esticar
+        return;
+    }
+
+    setSliderQuietly (tempoSlider, juce::jlimit (-8.0, 8.0, pct));
 }
 
 void DeckPanel::nudgeTempoBpm (double deltaBpm)

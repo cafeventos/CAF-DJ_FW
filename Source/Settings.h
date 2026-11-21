@@ -42,6 +42,12 @@ namespace cafdj
         bool resetEqOnLoad();
         void setResetEqOnLoad (bool);
 
+        /** O que fazer com o tempo quando uma faixa nova entra no deck (Config, "Ao carregar faixa"):
+            0 = manter o tempo que ja estava (como sempre foi), 1 = zerar, 2 = igualar ao deck que
+            esta tocando, se estiver perto. Padrao: 0. */
+        int tempoOnLoad();
+        void setTempoOnLoad (int);
+
         // --- Auto-CAF ---
         /** Segundos de transicao entre faixas. 0 = cada faixa toca inteira, sem sobrepor. Padrao: 3. */
         int autoCafFadeSeconds();

@@ -2884,6 +2884,83 @@ public:
             expect (std::abs (a.getBeats().bpm - 128.0) < 0.6 && ! a.getBeats().fromTap, "BPM depois: " + juce::String (a.getBeats().bpm, 2));
             expect (anySpokenContains ("Deck A: 128"), "falou: " + spokenText());
 
+            beginTest ("Ao carregar faixa: manter, zerar ou igualar ao deck que esta tocando");
+            {
+                // Tres estados da caixa de escolha do Config, grupo "Ao carregar faixa". O que levou
+                // a isso: uma faixa de 127 entrou em 128 porque o deck tinha sobrado em mais 0,8 por
+                // cento da faixa anterior, e o DJ cego nao tem como ver o fader.
+                const int modoAntes = Settings::tempoOnLoad();
+                deckA.setOtherDeck (&b);
+                auto faixa = writeKick ("carregar126.wav", 126.0, 0.1, 20.0);
+
+                // 1) Manter: a porcentagem que estava no deck continua valendo (como sempre foi).
+                Settings::setTempoOnLoad (0);
+                deckA.resetTempo();
+                deckA.nudgeTempo (0.8);
+                deckA.loadFromLibrary (faixa);
+                expect (std::abs (deckA.tempoPercent() - 0.8) < 0.001,
+                        "manter: " + juce::String (deckA.tempoPercent(), 2) + " por cento");
+
+                // 2) Zerar: a faixa entra no BPM original dela, esquecendo o que havia antes.
+                Settings::setTempoOnLoad (1);
+                deckA.loadFromLibrary (faixa);
+                expectEquals (deckA.tempoPercent(), 0.0, "zerar");
+
+                // 3) Igualar. O grid da faixa nova so e conhecido quando a analise termina, entao
+                // aqui o grid e posto na mao e a decisao e refeita, que e o mesmo caminho do programa.
+                Settings::setTempoOnLoad (2);
+                deckB.loadFromLibrary (faixa);
+                b.play();
+                expect (b.isPlaying(), "o outro deck precisa estar tocando para este teste");
+
+                // A janela depende da trava de tom (5 BPM com ela, 3 sem), entao o teste diz qual quer.
+                a.setKeyLock (false);
+
+                auto igualar = [&] (double meuBpm, double bpmDaPista)
+                {
+                    b.setBeats ({ bpmDaPista, 0.0, false });
+                    a.setBeats ({ meuBpm, 0.0, false });
+                    deckA.resetTempo();
+                    deckA.nudgeTempo (1.0);          // sujeira da faixa anterior, para ver se sai
+                    deckA.applyTempoOnLoadForTests();
+                };
+
+                // Perto: encosta no BPM da pista.
+                igualar (126.0, 127.0);
+                expect (std::abs (a.currentBpm() - 127.0) < 0.05,
+                        "igualar: deu " + juce::String (a.currentBpm(), 2) + " BPM, esperava 127");
+
+                // Salto de estilo (126 para 142): fora da janela, entra no tempo dela.
+                igualar (126.0, 142.0);
+                expectEquals (deckA.tempoPercent(), 0.0, "salto grande: nao estica, entra no tempo dela");
+
+                // Numa faixa lenta, 3 BPM ja passam do teto de 4 por cento: 70 para 73 sao 4,3.
+                // E para isso que o teto existe - a mesma janela em BPM pesa mais embaixo.
+                igualar (70.0, 73.0);
+                expectEquals (deckA.tempoPercent(), 0.0, "faixa lenta: o teto em porcentagem segura");
+
+                // E logo acima da janela em BPM, numa faixa rapida: 126 para 130 sao 4 BPM.
+                igualar (126.0, 130.0);
+                expectEquals (deckA.tempoPercent(), 0.0, "quatro BPM com a trava de tom desligada: nao estica");
+
+                // Com a trava de tom ligada o tom nao mexe, entao a janela abre para 5 BPM.
+                a.setKeyLock (true);
+                igualar (126.0, 130.0);
+                expect (std::abs (a.currentBpm() - 130.0) < 0.05,
+                        "com a trava de tom, quatro BPM cabem: deu " + juce::String (a.currentBpm(), 2));
+                a.setKeyLock (false);
+
+                // Sem pista tocando, nao ha o que seguir: entra no tempo dela.
+                b.stop();
+                igualar (126.0, 127.0);
+                expectEquals (deckA.tempoPercent(), 0.0, "outro deck parado: entra no tempo dela");
+
+                Settings::setTempoOnLoad (modoAntes);
+                deckA.setOtherDeck (nullptr);
+                deckA.resetTempo();
+                deckB.resetTempo();
+            }
+
             beginTest ("No modo BPM, cada toque anda um decimo de BPM certinho");
             {
                 // Antes, o toque mexia 0,1% do tempo. A 122,75 BPM isso da 0,123 BPM por toque:

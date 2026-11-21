@@ -818,6 +818,24 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão de teste 0.73-teste21 (em preparação):
+- Config, seção Efeitos, grupo "Ao carregar faixa": nova caixa de escolha
+  "Tempo da faixa nova", com três opções.
+    Manter o tempo que já estava — como sempre foi: a porcentagem que estava no
+      deck continua valendo para a faixa nova. É o padrão, nada muda para quem
+      não mexer na opção.
+    Zerar o tempo — a faixa entra no BPM original dela, esquecendo o que você
+      tinha feito antes naquele deck.
+    Igualar ao deck que está tocando — a faixa entra no BPM da pista, mas só se
+      estiver perto: até 3 BPM de diferença, ou 5 com a trava de tom ligada, e
+      nunca passando de 4% de esticamento. Fora disso ela entra no tempo dela,
+      porque esticar um salto de estilo muda a característica da faixa.
+  Isto nasceu de uma faixa de 127 BPM que entrou tocando 128: o deck tinha
+  sobrado em mais 0,8% da faixa anterior, e não há como perceber isso de ouvido.
+- A fala ao carregar passa a dizer o BPM que a faixa vai tocar de verdade, com o
+  tempo do deck já dentro. Antes dizia o BPM do grid: com o deck em mais 0,8%,
+  o programa falava 127 e tocava 128.
+
 Versão de teste 0.73-teste20:
 - Show Me: dá para girar uma foto na mão. Na lista das fotos, G gira um quarto
   de volta para a direita e Shift+G para a esquerda. O arquivo não é tocado: o

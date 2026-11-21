@@ -174,6 +174,10 @@ MainComponent::MainComponent()
     addAndMakeVisible (mixerPanel);
     addAndMakeVisible (deckB);
 
+    // Cada deck sabe do outro, para a opcao "igualar ao deck que esta tocando" do Config.
+    deckA.setOtherDeck (&engineB);
+    deckB.setOtherDeck (&engineA);
+
     helpButton.setButtonText (tr (Txt::HelpButton));
     helpButton.setHelpText (tr (Txt::HelpButtonHint));
     helpButton.onClick = [this] { showHelp(); };

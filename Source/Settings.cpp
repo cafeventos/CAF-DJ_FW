@@ -133,6 +133,9 @@ void setAvatarStyle (int style)
     file()->saveIfNeeded();
 }
 
+int tempoOnLoad()                       { return juce::jlimit (0, 2, file()->getIntValue ("tempoOnLoad", 0)); }
+void setTempoOnLoad (int modo)          { file()->setValue ("tempoOnLoad", juce::jlimit (0, 2, modo)); file()->saveIfNeeded(); }
+
 bool resetEffectsOnLoad()               { return file()->getBoolValue ("resetEffectsOnLoad", false); }
 void setResetEffectsOnLoad (bool on)    { file()->setValue ("resetEffectsOnLoad", on); file()->saveIfNeeded(); }
 

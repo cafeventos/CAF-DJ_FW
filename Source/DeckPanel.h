@@ -140,6 +140,11 @@ namespace cafdj
         /** Ajusta o tempo para o BPM deste deck ficar igual ao do outro. */
         void syncTo (const DeckEngine& other, const juce::String& otherLetter);
 
+        /** O outro deck, so para a opcao "igualar ao deck que esta tocando" do Config. */
+        void setOtherDeck (const DeckEngine* other)     { outroDeck = other; }
+        /** So para os testes: refaz a decisao do tempo sem precisar carregar o arquivo de novo. */
+        void applyTempoOnLoadForTests()                 { applyTempoOnLoad(); }
+
         /** Pula para frente ou para tras, em segundos (pads de Beat Jump). */
         void jump (double seconds);
         /** Carrega uma faixa escolhida na biblioteca (nao carrega se o deck estiver tocando). */
@@ -184,6 +189,14 @@ namespace cafdj
         juce::Label titleLabel, trackLabel, timeLabel, tempoLabel;
         CafButton loadButton, playButton, cueButton;
         juce::Slider tempoSlider;
+        /** Faz o que o Config manda com o tempo quando uma faixa nova entra: manter o que estava,
+            zerar, ou igualar ao deck que esta tocando. Chamado ao carregar e, se o grid ainda nao
+            era conhecido, de novo quando a analise termina. */
+        void applyTempoOnLoad();
+
+        const DeckEngine* outroDeck = nullptr;
+        bool tempoOnLoadPending = false;    // o grid nao era conhecido ainda: refaz quando chegar
+
         // Com que posicao e com que grid o GridView foi desenhado, para nao desenhar de novo a cada
         // quadro quando nada mexeu.
         double gridAt = -1.0, gridBpm = -1.0, gridAnchor = -1.0;

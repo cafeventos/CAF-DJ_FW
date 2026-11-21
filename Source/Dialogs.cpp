@@ -1237,6 +1237,12 @@ ConfigPanel::EffectsPage::EffectsPage()
     resetEq.onClick = [this] { Settings::setResetEqOnLoad (resetEq.getToggleState()); };
     addAndMakeVisible (resetEq);
 
+    tempoBox.setTitle (tr (Txt::TempoAoCarregar));
+    tempoBox.setOptions ({ tr (Txt::TempoManter), tr (Txt::TempoZerar), tr (Txt::TempoIgualar) },
+                         Settings::tempoOnLoad());
+    tempoBox.onChange = [this] { Settings::setTempoOnLoad (tempoBox.getSelectedIndex()); };
+    addAndMakeVisible (tempoBox);
+
     startBox.setButtonText (tr (Txt::PorAgulhaOndeSomComeca));
     startBox.setHelpText (tr (Txt::PulaSilencioInicioFaixaCue));
     startBox.setToggleState (Settings::startAtSound(), juce::dontSendNotification);
@@ -1264,6 +1270,8 @@ void ConfigPanel::EffectsPage::resized()
     resetEffects.setBounds (r.removeFromTop (36));
     r.removeFromTop (6);
     resetEq.setBounds (r.removeFromTop (36));
+    r.removeFromTop (6);
+    tempoBox.setBounds (r.removeFromTop (36));
     r.removeFromTop (6);
     startBox.setBounds (r.removeFromTop (36));
     r.removeFromTop (16);

@@ -188,6 +188,7 @@ namespace cafdj
         private:
             juce::Label titleLabel, infoLabel;
             CafCheckBox resetEffects, resetEq, startBox;
+            CafSelector tempoBox;
         };
 
         /** Guia Auto-CAF: tempo de transicao, aleatorio, repetir e ultima pasta. */
