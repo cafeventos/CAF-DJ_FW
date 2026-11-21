@@ -5763,6 +5763,35 @@ public:
         f.replaceWithData (data.getData(), data.getSize());
     }
 
+    /** O mesmo JPEG, mas com um segundo APP1 logo depois do EXIF: o XMP, que muitos celulares
+        gravam. E assim que as fotos do DJ vinham, e era isso que apagava a orientacao. */
+    static void writeJpegComXmp (const juce::File& f, int w, int h, int orientation)
+    {
+        writeJpeg (f, w, h, orientation);
+
+        juce::MemoryBlock inteiro;
+        f.loadFileAsData (inteiro);
+
+        const char xmpId[] = "http://ns.adobe.com/xap/1.0/";
+        const juce::String xmp = "<x:xmpmeta xmlns:x='adobe:ns:meta/'><rdf:RDF/></x:xmpmeta>";
+        const int payload = (int) (sizeof (xmpId) + xmp.getNumBytesAsUTF8());
+        const int seg = payload + 2;
+
+        juce::MemoryBlock app1;
+        const juce::uint8 cabeca[] = { 0xFF, 0xE1, (juce::uint8) ((seg >> 8) & 0xFF), (juce::uint8) (seg & 0xFF) };
+        app1.append (cabeca, sizeof (cabeca));
+        app1.append (xmpId, sizeof (xmpId));
+        app1.append (xmp.toRawUTF8(), xmp.getNumBytesAsUTF8());
+
+        // Entra depois do APP1 do EXIF, que writeJpeg poe logo no inicio.
+        const size_t exifFim = 2 + (orientation > 0 ? 0x24 : 0);
+        juce::MemoryBlock saida;
+        saida.append (inteiro.getData(), exifFim);
+        saida.append (app1.getData(), app1.getSize());
+        saida.append ((const char*) inteiro.getData() + exifFim, inteiro.getSize() - exifFim);
+        f.replaceWithData (saida.getData(), saida.getSize());
+    }
+
     void runTest() override
     {
         auto folder = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("cafdj-showme-teste");
@@ -5816,6 +5845,37 @@ public:
         const auto standing = rowFor ("foto4.jpg"), turned = rowFor ("foto5.jpg");
         expect (standing.contains ("retrato") && ! standing.contains ("girada"), standing);
         expect (turned.contains ("retrato") && turned.contains ("girada"), "a girada vira retrato: " + turned);
+
+        beginTest ("O XMP depois do EXIF nao apaga a orientacao");
+        {
+            // O defeito que o DJ viu no telao: a foto de cabeca para baixo chegava de cabeca para
+            // baixo, e a deitada chegava deitada. O celular grava o EXIF e, logo depois, o XMP. O
+            // leitor achava o EXIF, guardava a orientacao e entao lia o XMP - que nao e EXIF - e
+            // escrevia 1 por cima. Resultado: o telao nunca girava a foto.
+            auto pasta = folder.getChildFile ("xmp");
+            pasta.deleteRecursively();
+            pasta.createDirectory();
+
+            writeJpegComXmp (pasta.getChildFile ("foto1.jpg"), 1920, 1080, 3);   // de cabeca para baixo
+            writeJpegComXmp (pasta.getChildFile ("foto2.jpg"), 1920, 1080, 6);   // deitada
+            writeJpegComXmp (pasta.getChildFile ("foto3.jpg"), 1920, 1080, 1);   // em pe mesmo
+
+            auto comXmp = ShowMe::scan (pasta);
+            expectEquals (comXmp.size(), 3);
+            expectEquals (comXmp[0].orientation, 3, "a de cabeca para baixo continua dizendo 3");
+            expectEquals (comXmp[1].orientation, 6, "a deitada continua dizendo 6");
+            expectEquals (comXmp[2].orientation, 1, "a normal continua 1");
+            expectEquals (comXmp[1].width, 1920, "o tamanho tambem continua sendo lido");
+            expectEquals (comXmp[1].height, 1080);
+            expect (ShowMe::rowText (comXmp, 1).contains ("girada"), ShowMe::rowText (comXmp, 1));
+            expect (! ShowMe::rowText (comXmp, 2).contains ("girada"), "a normal nao e anunciada como girada");
+
+            // E sem EXIF nenhum, so com o XMP, continua valendo 1 (e nao um valor inventado).
+            writeJpegComXmp (pasta.getChildFile ("foto4.jpg"), 1920, 1080, 0);
+            comXmp = ShowMe::scan (pasta);
+            expectEquals (comXmp[3].orientation, 1, "sem EXIF: em pe");
+            expectEquals (comXmp[3].width, 1920, "e o tamanho e lido mesmo assim");
+        }
 
         beginTest ("Avisos da sequencia: numero repetido e numero faltando");
         writeJpeg (folder.getChildFile ("outra foto 5.jpg"), 1920, 1080, 0); // o numero 5 duas vezes

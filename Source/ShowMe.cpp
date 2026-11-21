@@ -20,26 +20,32 @@ namespace
     int word (const juce::uint8* p, bool big)    { return big ? be16 (p) : le16 (p); }
     int dword (const juce::uint8* p, bool big)   { return big ? be32 (p) : le32 (p); }
 
-    /** A orientacao EXIF (tag 0x0112) dentro de um bloco APP1 de JPEG. 1 se nao achar. */
+    /** A orientacao EXIF (tag 0x0112) dentro de um bloco APP1 de JPEG.
+
+        Devolve 0 quando este bloco nao e o EXIF (um JPEG pode ter mais de um APP1: muitos celulares
+        gravam o EXIF e logo depois o XMP) ou quando o EXIF nao traz a tag. Quem chama tem que
+        distinguir isso de uma orientacao 1 de verdade - foi justamente confundir os dois que fazia a
+        foto de cabeca para baixo chegar de cabeca para baixo no telao: o XMP vinha depois do EXIF e
+        apagava a orientacao que o EXIF tinha acabado de dar. */
     int exifOrientation (const juce::MemoryBlock& app1)
     {
         const auto* d = (const juce::uint8*) app1.getData();
         const auto size = (int) app1.getSize();
 
         if (size < 14 || memcmp (d, "Exif\0\0", 6) != 0)
-            return 1;
+            return 0;
 
         const auto* tiff = d + 6;
         const int tiffSize = size - 6;
         const bool big = tiff[0] == 'M';     // "MM" = do mais alto para o mais baixo; "II" = ao contrario
 
         if ((tiff[0] != 'M' && tiff[0] != 'I') || tiff[0] != tiff[1])
-            return 1;
+            return 0;
 
         const int ifd = dword (tiff + 4, big);
 
         if (ifd < 8 || ifd + 2 > tiffSize)
-            return 1;
+            return 0;
 
         const int entries = word (tiff + ifd, big);
 
@@ -53,7 +59,7 @@ namespace
             if (word (tiff + at, big) == 0x0112)
             {
                 const int value = word (tiff + at + 8, big);
-                return juce::isPositiveAndBelow (value - 1, 8) ? value : 1;
+                return juce::isPositiveAndBelow (value - 1, 8) ? value : 0;
             }
         }
 
@@ -69,7 +75,7 @@ namespace
         if (in.read (head, 2) != 2 || head[0] != 0xFF || head[1] != 0xD8)
             return false;
 
-        bool gotSize = false;
+        bool gotSize = false, achouExif = false;
 
         while (! in.isExhausted())
         {
@@ -112,18 +118,25 @@ namespace
                 gotSize = true;
                 in.skipNextBytes (length - 5);
             }
-            else if (type == 0xE1 && length > 6 && length < 128 * 1024)      // APP1: o EXIF
+            else if (type == 0xE1 && length > 6 && length < 128 * 1024 && ! achouExif)   // APP1: o EXIF
             {
                 juce::MemoryBlock app1 ((size_t) length);
                 in.read (app1.getData(), length);
-                orientation = exifOrientation (app1);
+
+                // 0 = este APP1 nao era o EXIF (XMP, por exemplo): continua procurando, e sobretudo
+                // nao apaga a orientacao que um APP1 anterior ja tenha dado.
+                if (const int o = exifOrientation (app1); o > 0)
+                {
+                    orientation = o;
+                    achouExif = true;
+                }
             }
             else
             {
                 in.skipNextBytes (length);
             }
 
-            if (gotSize && orientation != 1)
+            if (gotSize && achouExif)
                 break;
         }
 

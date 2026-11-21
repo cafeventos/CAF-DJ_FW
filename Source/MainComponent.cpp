@@ -533,7 +533,12 @@ juce::String MainComponent::audioDiagnosis (bool reset)
 
     // O DJ pode ter ajustado a fase no jog: nesse caso as batidas nao ficam em cima umas das outras
     // de proposito, e o que interessa saber e se a trava esta guardando o ajuste dele.
-    const double wanted = deckA.isSyncLocked() ? deckA.syncLockOffset() : deckB.syncLockOffset();
+    // O numero das batidas e sempre "o B em relacao ao A". O ajuste guardado pela trava e do ponto de
+    // vista do deck travado, entao, quando quem esta travado e o A, ele vem com o sinal trocado em
+    // relacao ao primeiro numero. Contado assim, o diagnostico dizia "batidas a 31,1 ms, ajuste de
+    // -27,1 ms": parecia um erro de 58 ms quando o erro de verdade era de 4. Aqui os dois numeros
+    // passam a falar a mesma lingua, e a diferenca entre eles e o quanto a trava esta errando.
+    const double wanted = deckA.isSyncLocked() ? -deckA.syncLockOffset() : deckB.syncLockOffset();
 
     if (std::abs (wanted) > 0.003)
         lock << tr (Txt::DiagLockOffset, juce::String (wanted * 1000.0, 1));
