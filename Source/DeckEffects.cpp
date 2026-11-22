@@ -366,13 +366,11 @@ void DeckEffects::prepareToPlay (int samplesPerBlockExpected, double newSampleRa
     flangerFx.prepare (spec);
     flangerFx.setRate (0.3f);       // uma varredura a cada 3,3 s (eram 8,3: nao dava tempo de ouvir)
     flangerFx.setDepth (1.0f);      // a varredura inteira: 0,15 ms ate 6 ms
-    // Realimentacao e mistura contidas de proposito. O DeckEffects tem um guarda que corta o ganho
-    // quando o pico do efeito passa de 1,25 vez o pico da musica - e o pente de um flanger e feito
-    // de picos. Com 0,75 e 0,5 o guarda cortava 6 dB e o flanger chegava mais baixo que a musica,
-    // que e justamente o que o DJ pediu para nunca acontecer. Com 0,30 e 0,30 o pico fica em 1,43
-    // vez e a media a +0,14 dB: o efeito se ouve e o volume nao muda.
-    flangerFx.setFeedback (0.3f);
-    flangerFx.setMix (0.3f);
+    // Realimentacao alta: e dela que vem o brilho metalico e o movimento do flanger. O pico fica em
+    // umas 2,2 vezes o da musica, que e normal num pente - por isso o teto de pico do
+    // processModulation e mais largo para este efeito e para o phaser.
+    flangerFx.setFeedback (0.75f);
+    flangerFx.setMix (0.45f);
 
     // Phaser: varre de ~100 Hz a ~8 kHz com ressonancia alta: o som "gira", diferente do flanger.
     phaserFx.prepare (spec);
@@ -715,8 +713,18 @@ void DeckEffects::processModulation (Fx& fx, juce::SmoothedValue<float>& mix, Ef
             modulationGain[which] += (target - modulationGain[which]) * alpha;
 
             // Ressonancia (uma nota que bate com o efeito): o pico nao passa muito o da musica, na hora.
-            if (wetPeak * modulationGain[which] > 1.25f * dryPeak)
-                modulationGain[which] = 1.25f * dryPeak / wetPeak;
+            //
+            // O flanger e o phaser tem teto mais alto, e isso e de proposito. Os dois sao pentes, e
+            // pente E feito de picos: apertar o pico deles e apertar o proprio efeito. Com o teto
+            // de 1,25 o flanger precisava de tao pouca realimentacao que caia em 0,45 dB de
+            // movimento - exatamente o "leve demais" que o DJ ja tinha reclamado uma vez, e que
+            // este teste existe para impedir. Quem cuida do volume nos dois e a comparacao de
+            // energia acima, que e o que o ouvido chama de volume. Para eco e reverb o teto
+            // apertado continua: ali um pico alto e ressonancia indesejada, nao o efeito.
+            const float tetoDePico = (which == flanger || which == phaser) ? 2.5f : 1.25f;
+
+            if (wetPeak * modulationGain[which] > tetoDePico * dryPeak)
+                modulationGain[which] = tetoDePico * dryPeak / wetPeak;
         }
     }
 

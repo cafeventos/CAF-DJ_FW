@@ -93,12 +93,12 @@ namespace cafdj
 
         static constexpr float minMs = 0.15f, maxMs = 6.0f;
 
-        /** Com a realimentacao e a mistura de hoje (0,30 e 0,30) a media ja fica a +0,14 dB da
-            musica, entao nao ha o que compensar. Fica aqui para quem mexer nos numeros. */
+        /** A media ja fica perto do volume da musica com os numeros de hoje, e a comparacao de
+            energia do DeckEffects acerta o resto. Fica aqui para quem mexer nos numeros. */
         static constexpr float compensacao = 1.0f;
 
         double taxa = 44100.0;
-        float rateHz = 0.3f, depth = 1.0f, feedback = 0.3f, mix = 0.3f, fase = 0.0f;
+        float rateHz = 0.3f, depth = 1.0f, feedback = 0.75f, mix = 0.45f, fase = 0.0f;
         juce::Array<float> linha[2];
         int escrita[2] { 0, 0 };
     };

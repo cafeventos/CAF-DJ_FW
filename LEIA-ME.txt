@@ -856,6 +856,11 @@ Versão de teste 0.73-teste22:
   cada ciclo em vez de deslizar. Agora o atraso varre de 0,15 a 6 ms em escala
   logarítmica, com realimentação, e uma volta a cada 3,3 segundos (eram 8,3 —
   não dava tempo de ouvir o movimento numa virada).
+- O limite de pico dos efeitos ficou mais largo para o flanger e o phaser (de
+  1,25 para 2,5 vezes o pico da música). Os dois são pentes, e pente é feito de
+  picos: com o limite apertado, o flanger precisava de tão pouca realimentação
+  que ficava sem graça. Quem continua cuidando do volume é a comparação de
+  energia, que é o que o ouvido chama de volume. Eco e reverb não mudaram.
 - Phaser ajustado. Ele varria de 28 Hz a 20 kHz e congelava no teto em cada
   ciclo, pelo mesmo motivo: a profundidade pedia mais do que o JUCE aceita.
   Agora varre de 200 Hz a 2 kHz, que é onde o ouvido lê o phasing, sem nunca

@@ -3814,7 +3814,7 @@ public:
                 }
 
             expect (finito, "nenhum valor invalido saiu do flanger");
-            expect (maior > 0.01f && maior < 1.0f, "pico do flanger: " + juce::String (maior, 3));
+            expect (maior > 0.01f && maior < 2.0f, "pico do flanger: " + juce::String (maior, 3));
         }
 
         beginTest ("Efeitos novos: mudam o som, sem estourar nem dar valor invalido");
