@@ -819,6 +819,19 @@ Visual novo (16/11/2026)
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
 Versão de teste 0.73-teste21 (em preparação):
+- Show Me, página Fotos: a foto escolhida na lista aparece numa prévia, numa
+  coluna à direita. Serve para quem enxerga — muitas vezes o próprio contratante
+  ou o aniversariante — conferir se a foto está em pé ANTES de o telão abrir. A
+  prévia acompanha o giro: você pressiona G, ela gira na hora. Assim não é mais
+  preciso parar a exibição, girar e rodar de novo só para conferir. A foto é
+  aberta numa thread própria, então a janela não para enquanto o disco lê.
+  (Em janela estreita a prévia some e a lista ocupa tudo.)
+- Show Me: o botão "Salvar" agora guarda por cima do arquivo do projeto quando
+  ele já tem nome, sem perguntar nada — como no editor de texto. Para dar outro
+  nome existe o botão novo "Salvar como". Corrigir a posição de uma foto e
+  guardar passou a ser dois toques, em vez de atravessar uma caixa de arquivo.
+
+
 - Config, seção Efeitos, grupo "Ao carregar faixa": nova caixa de escolha
   "Tempo da faixa nova", com três opções.
     Manter o tempo que já estava — como sempre foi: a porcentagem que estava no

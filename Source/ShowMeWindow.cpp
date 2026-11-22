@@ -371,6 +371,15 @@ ShowMeWindow::ShowMeWindow (ShowMeHost* host)
     addAndMakeVisible (openButton);
     saveButton.onClick = [this] { saveProject(); };
     addAndMakeVisible (saveButton);
+    saveAsButton.setButtonText (tr (Txt::ShowMeSaveAsProject));
+    saveAsButton.onClick = [this] { saveProjectAs(); };
+    addAndMakeVisible (saveAsButton);
+
+    previewLabel.setText (tr (Txt::ShowMePreview), juce::dontSendNotification);
+    previewLabel.setColour (juce::Label::textColourId, Tema::nevoa);
+    previewLabel.setFont (Tema::fonte (15.0f));
+    addChildComponent (previewLabel);
+    addChildComponent (preview);
     startButton.getProperties().set ("principal", true);
     startButton.onClick = [this] { startShow(); };
     addAndMakeVisible (startButton);
@@ -398,7 +407,7 @@ ShowMeWindow::ShowMeWindow (ShowMeHost* host)
     for (juce::Component* c : std::initializer_list<juce::Component*> { &pageBox, &folderButton, &screenBox, &timeBox,
                                                                         &fadeBox, &endBox, &outBox, &namesBox, &fitButton, &extendButton,
                                                                         &addButton, &deckBox, &list,
-                                                                        &openButton, &saveButton, &startButton, &closeButton })
+                                                                        &openButton, &saveButton, &saveAsButton, &startButton, &closeButton })
         c->setExplicitFocusOrder (ordem++);
 
     showPage (Page::fotos, false);
@@ -471,10 +480,12 @@ void ShowMeWindow::resized()
 
     auto rodape = area.removeFromBottom (40);
     area.removeFromBottom (Tema::gap1);
-    const int largura = (rodape.getWidth() - 3 * Tema::gap1) / 4;
+    const int largura = (rodape.getWidth() - 4 * Tema::gap1) / 5;
     openButton.setBounds (rodape.removeFromLeft (largura));
     rodape.removeFromLeft (Tema::gap1);
     saveButton.setBounds (rodape.removeFromLeft (largura));
+    rodape.removeFromLeft (Tema::gap1);
+    saveAsButton.setBounds (rodape.removeFromLeft (largura));
     rodape.removeFromLeft (Tema::gap1);
     startButton.setBounds (rodape.removeFromLeft (largura));
     rodape.removeFromLeft (Tema::gap1);
@@ -496,6 +507,23 @@ void ShowMeWindow::resized()
         folderLabel.setBounds (area.removeFromTop (24));
         warningLabel.setBounds (area.removeFromBottom (24));
         area.removeFromBottom (Tema::gap1);
+
+        // A previa fica numa coluna a direita, para quem enxerga conferir a posicao da foto antes
+        // de o telao abrir. So quando ha largura sobrando: em janela estreita, a lista vem primeiro.
+        const bool cabe = area.getWidth() > 620;
+        previewLabel.setVisible (cabe);
+        preview.setVisible (cabe);
+
+        if (cabe)
+        {
+            auto coluna = area.removeFromRight (280);
+            area.removeFromRight (Tema::gap2);
+            previewLabel.setJustificationType (juce::Justification::centredLeft);
+            previewLabel.setBounds (coluna.removeFromTop (22));
+            coluna.removeFromTop (Tema::gap1);
+            preview.setBounds (coluna);
+        }
+
         list.setBounds (area);
     }
     else if (page == Page::exibicao)
@@ -530,6 +558,11 @@ void ShowMeWindow::showPage (Page p, bool speak)
     folderButton.setVisible (fotosPage);
     folderLabel.setVisible (fotosPage);
     warningLabel.setVisible (fotosPage);
+    previewLabel.setVisible (fotosPage);        // o resized ainda tira, se a janela for estreita
+    preview.setVisible (fotosPage);
+
+    if (! fotosPage)
+        preview.clear();
     screenBox.setVisible (showPg);
     timeBox.setVisible (showPg);
     fadeBox.setVisible (showPg);
@@ -691,6 +724,7 @@ void ShowMeWindow::rotateChosen (int direction)
     proj.turns.set (nome, juce::String (quartos));
     rescan();
     list.selectRow (linha);
+    updatePreview();
     announce (quartos == 0 ? tr (Txt::ShowMeTurnNone, nome)
                            : tr (Txt::ShowMeTurnEm, nome, juce::String (quartos * 90)), false);
 }
@@ -758,6 +792,22 @@ void ShowMeWindow::applyFromControls()
 }
 
 void ShowMeWindow::saveProject()
+{
+    // Como no editor de texto: se o projeto ja tem nome, guarda por cima e pronto. Perguntar o nome
+    // a cada correcao de uma foto virava um estorvo - e, para quem usa leitor de tela, uma caixa de
+    // arquivo inteira para atravessar.
+    if (projectFile.getFullPathName().isNotEmpty())
+    {
+        applyFromControls();
+        announce (proj.save (projectFile) ? tr (Txt::ShowMeSavedIn, projectFile.getFileName())
+                                          : tr (Txt::ShowMeSaveFailed), false);
+        return;
+    }
+
+    saveProjectAs();
+}
+
+void ShowMeWindow::saveProjectAs()
 {
     chooser = std::make_unique<juce::FileChooser> (tr (Txt::ShowMeSaveProject),
                                                    pastaDosProjetos().getChildFile ("festa.showme"), "*.showme");
@@ -971,8 +1021,143 @@ void ShowMeWindow::deleteKeyPressed (int)
         removeChosen();
 }
 
+ShowMeWindow::PhotoPreview::PhotoPreview() : juce::Thread ("Show Me previa")
+{
+    setAccessible (false);      // e ajuda visual: o NVDA ja le a linha da lista
+    startThread (juce::Thread::Priority::low);
+}
+
+ShowMeWindow::PhotoPreview::~PhotoPreview()
+{
+    signalThreadShouldExit();
+    notify();
+    stopThread (2000);
+}
+
+void ShowMeWindow::PhotoPreview::show (const ShowMe::Photo& p)
+{
+    if (p.file == mostrando && p.extraQuarters == mostrandoQuartos && imagem.isValid())
+        return;                 // ja esta na tela
+
+    mostrando = p.file;
+    mostrandoQuartos = p.extraQuarters;
+    imagem = {};
+    abrindo = true;
+    repaint();
+
+    {
+        const juce::ScopedLock sl (trava);
+        pedida = p;
+        areaPedida = getLocalBounds().reduced (2);
+        temPedido = true;
+    }
+
+    notify();
+}
+
+void ShowMeWindow::PhotoPreview::clear()
+{
+    mostrando = {};
+    mostrandoQuartos = -1;
+    imagem = {};
+    abrindo = false;
+    repaint();
+}
+
+void ShowMeWindow::PhotoPreview::resized()
+{
+    if (mostrando != juce::File())
+    {
+        auto p = ShowMe::Photo();
+        {
+            const juce::ScopedLock sl (trava);
+            p = pedida;
+        }
+
+        imagem = {};            // o tamanho mudou: pede de novo, no tamanho novo
+        mostrando = {};
+        show (p);
+    }
+}
+
+void ShowMeWindow::PhotoPreview::run()
+{
+    while (! threadShouldExit())
+    {
+        ShowMe::Photo p;
+        juce::Rectangle<int> area;
+        bool tem = false;
+
+        {
+            const juce::ScopedLock sl (trava);
+            tem = temPedido;
+            p = pedida;
+            area = areaPedida;
+            temPedido = false;
+        }
+
+        if (! tem || area.getWidth() < 8 || area.getHeight() < 8)
+        {
+            wait (-1);
+            continue;
+        }
+
+        auto img = ShowMe::PhotoLoader::prepare (p, area);
+
+        if (threadShouldExit())
+            return;
+
+        juce::Component::SafePointer<PhotoPreview> seguro (this);
+        const auto arquivo = p.file;
+        const int quartos = p.extraQuarters;
+
+        juce::MessageManager::callAsync ([seguro, img, arquivo, quartos]
+        {
+            if (seguro == nullptr || seguro->mostrando != arquivo || seguro->mostrandoQuartos != quartos)
+                return;         // enquanto abria, o DJ escolheu outra: esta nao serve mais
+
+            seguro->imagem = img;
+            seguro->abrindo = false;
+            seguro->repaint();
+        });
+    }
+}
+
+void ShowMeWindow::PhotoPreview::paint (juce::Graphics& g)
+{
+    auto r = getLocalBounds();
+    g.setColour (juce::Colours::black);
+    g.fillRect (r);
+    g.setColour (Tema::linha);
+    g.drawRect (r, 1);
+
+    if (imagem.isValid())
+    {
+        g.drawImageAt (imagem, r.getX() + (r.getWidth() - imagem.getWidth()) / 2,
+                               r.getY() + (r.getHeight() - imagem.getHeight()) / 2);
+        return;
+    }
+
+    g.setColour (Tema::nevoa);
+    g.setFont (juce::FontOptions (14.0f));
+    g.drawFittedText (tr (abrindo ? Txt::ShowMePreviewOpening : Txt::ShowMePreviewNone),
+                      r.reduced (8), juce::Justification::centred, 3);
+}
+
+void ShowMeWindow::updatePreview()
+{
+    const int linha = list.getSelectedRow();
+
+    if (page == Page::fotos && juce::isPositiveAndBelow (linha, fotos.size()))
+        preview.show (fotos.getReference (linha));
+    else
+        preview.clear();
+}
+
 void ShowMeWindow::selectedRowsChanged (int row)
 {
+    updatePreview();
+
     if (row >= 0)
         announce (getNameForRow (row), false);
 }

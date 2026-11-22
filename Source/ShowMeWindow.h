@@ -107,8 +107,13 @@ namespace cafdj
         void rotateChosen (int direction);
         void addMusic();
         void removeMusic();
+        /** Guarda por cima do arquivo do projeto, se ele ja tem nome; senao, pergunta o nome. */
         void saveProject();
+        /** Pergunta o nome sempre (o "Salvar como" dos editores de texto). */
+        void saveProjectAs();
         void loadProject();
+        /** Poe na previa a foto da linha escolhida (ou tira, se nao houver foto). */
+        void updatePreview();
         void startShow();
         /** Faz a conta do tempo por foto que encaixa as fotos na trilha, e fala o resultado. */
         void fitToMusic();
@@ -125,6 +130,40 @@ namespace cafdj
         void deleteKeyPressed (int row) override;
         void selectedRowsChanged (int row) override;
         bool keyPressed (const juce::KeyPress& key) override;
+
+        /** Mostra a foto escolhida na lista, num canto da janela. O DJ cego nao tem como ver que uma
+            foto chegou deitada; quem esta do lado dele - as vezes o proprio contratante - tem. Assim
+            da para conferir e consertar a posicao ANTES de o telao abrir, em vez de descobrir no meio
+            da exibicao.
+
+            A foto e aberta numa thread propria: num HD que gira, abrir um JPEG de celular leva
+            decimos de segundo, e a janela nao pode parar por causa disso. */
+        class PhotoPreview : public juce::Component, private juce::Thread
+        {
+        public:
+            PhotoPreview();
+            ~PhotoPreview() override;
+
+            /** Pede a foto. Chamar de novo troca o pedido: so a ultima interessa. */
+            void show (const ShowMe::Photo& p);
+            void clear();
+
+            void paint (juce::Graphics&) override;
+            void resized() override;
+
+        private:
+            void run() override;
+
+            juce::CriticalSection trava;
+            ShowMe::Photo pedida;                   // sob a trava
+            juce::Rectangle<int> areaPedida;        // sob a trava
+            bool temPedido = false;                 // sob a trava
+
+            juce::Image imagem;                     // so a thread da janela mexe
+            juce::File mostrando;
+            int mostrandoQuartos = -1;
+            bool abrindo = false;
+        };
 
         ShowMeHost* dono;
         ShowMe::Project proj;
@@ -150,10 +189,12 @@ namespace cafdj
         CafSelector pageBox { {} }, screenBox { {} }, timeBox { {} }, fadeBox { {} }, endBox { {} },
                      outBox { {} }, deckBox { {} };
         CafCheckBox namesBox;
-        juce::Label folderLabel, warningLabel;
+        juce::Label folderLabel, warningLabel, previewLabel;
+        PhotoPreview preview;
         juce::OwnedArray<juce::Label> rotulos;      // o nome de cada caixa, para quem enxerga
         juce::ListBox list { {}, this };
-        CafButton folderButton, addButton, fitButton, extendButton, openButton, saveButton, startButton, closeButton;
+        CafButton folderButton, addButton, fitButton, extendButton, openButton, saveButton, saveAsButton,
+                  startButton, closeButton;
         juce::Array<double> temposNaCaixa;      // os valores da caixa "Tempo por foto", na ordem dela
         std::unique_ptr<juce::FileChooser> chooser;
 

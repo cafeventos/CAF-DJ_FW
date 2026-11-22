@@ -2862,6 +2862,21 @@ TempoZerar = "Reset the tempo"
 TempoIgualar = "Match the deck that is playing"
 
 [ShowMe]
+; janela Show Me: título da prévia, para quem enxerga conferir a posição
+; original: Foto escolhida
+ShowMePreview = "Chosen photo"
+; prévia vazia: ainda não há foto escolhida
+; original: Escolha uma foto na lista
+ShowMePreviewNone = "Pick a photo in the list"
+; prévia: a foto está sendo lida do disco
+; original: Abrindo a foto...
+ShowMePreviewOpening = "Opening the photo..."
+; janela Show Me: botão que pergunta o nome do arquivo
+; original: Salvar como
+ShowMeSaveAsProject = "Save as"
+; @1 = nome do arquivo do projeto
+; original: Guardado em @1
+ShowMeSavedIn = "Saved in @1"
 ; @1 = 90, 180 ou 270; o DJ girou a foto na mão
 ; original: girada @1 graus por você
 ShowMeTurnedByHand = "turned @1 degrees by you"
