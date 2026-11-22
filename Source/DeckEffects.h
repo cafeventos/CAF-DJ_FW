@@ -71,7 +71,13 @@ namespace cafdj
                     const float atrasado = leInterpolado (ch, atrasoEmAmostras);
 
                     escreve (ch, seco + feedback * atrasado);
-                    bloco.setSample ((size_t) ch, (size_t) i, seco * (1.0f - mix) + atrasado * mix);
+
+                    // O som seco fica inteiro e o atrasado e somado por cima - e assim que um
+                    // flanger e feito. A primeira versao cruzava os dois (seco vezes 1-mix mais
+                    // atrasado vezes mix) e isso derrubava o volume em 3 dB, porque nos vales do
+                    // pente os dois se cancelam e nao sobra nada. Somando, o vale so tira do que ja
+                    // esta ali. A compensacao de 0,879 traz a media de volta ao volume da musica.
+                    bloco.setSample ((size_t) ch, (size_t) i, (seco + atrasado * mix) * compensacao);
                 }
 
                 fase += passo;
@@ -86,6 +92,10 @@ namespace cafdj
         void escreve (int canal, float v);
 
         static constexpr float minMs = 0.15f, maxMs = 6.0f;
+
+        /** Somar o atrasado ao seco levanta a media em cerca de 1,1 dB; isto devolve ao volume da
+            musica. O DJ pediu, com razao, que ligar um efeito nao mude o volume da pista. */
+        static constexpr float compensacao = 0.879f;
 
         double taxa = 44100.0;
         float rateHz = 0.3f, depth = 1.0f, feedback = 0.75f, mix = 0.5f, fase = 0.0f;
