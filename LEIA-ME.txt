@@ -826,6 +826,12 @@ Versão de teste 0.73-teste22 (em preparação):
   ouve este deck (parado, ou tocando só no fone), o encaixe nunca anda para
   frente. Por isso o defeito aparecia mais em faixas vindas de vinil: elas saem
   do compasso com mais frequência, e cada correção era uma chance de cortar.
+- Hot cue pela controladora: o pad agora fala "Marcado 3" ao criar a marcação,
+  como o teclado já fazia. Antes era silencioso, confiando no pad acender — o
+  que não serve para quem não enxerga.
+- Hot cue pela controladora: o pad toca a partir do ponto, sempre. A opção
+  "Hot cue da controladora toca na hora" saiu do Config: em controladora de
+  verdade o pad dispara, e ninguém espera o contrário.
 - Flanger novo, escrito do zero. O que havia era o chorus do JUCE com os botões
   torcidos, e chorus não vira flanger: dentro do JUCE o atraso dele nunca desce
   de 1 milissegundo, e o "jato" do flanger nasce justamente do atraso

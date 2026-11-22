@@ -703,7 +703,6 @@ TXT (Janelas, VinylModeFaixaParadaJog, "Vinyl mode: com a faixa parada, o jog to
 TXT (Janelas, KeyLockOnStartBox, "Key Lock ligado ao abrir o CAF-DJ: mudar o tempo não muda o tom", "caixa do Config, seção Controladora")
 TXT (Janelas, FalarPosicaoAoGirarJog, "Falar a posição ao girar o jog com a faixa parada", "janelas do Config, Áudio e Ajuda; texto da tela ou falado")
 TXT (Janelas, BackspinAoSoltarJog,   "Backspin ao soltar o jog girando para trás (desmarcado: a música segue na hora)", "janelas do Config, Áudio e Ajuda; texto da tela ou falado")
-TXT (Janelas, HotCueTocaNaHora,      "Hot cue da controladora toca na hora, mesmo com o deck parado", "janelas do Config, Áudio e Ajuda; texto da tela ou falado")
 TXT (Janelas, EcoBackspinFreada, "Eco no backspin e na freada", "janelas do Config, Áudio e Ajuda; texto da tela ou falado")
 TXT (Janelas, EcoNormal, "Normal: o eco acompanha e continua depois", "janelas do Config, Áudio e Ajuda; texto da tela ou falado")
 TXT (Janelas, EcoLeve, "Leve: um eco curto", "janelas do Config, Áudio e Ajuda; texto da tela ou falado")

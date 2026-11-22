@@ -275,20 +275,20 @@ void DeckPanel::hotCue (int index, bool erase, bool keyboard)
     }
     else if (! engine.hasHotCue (index))
     {
-        // Na controladora, marcar e silencioso: o pad acende. Pelo teclado nao ha luz: "Marcado 3".
+        // Fala nos dois caminhos. Antes, marcar pela controladora era silencioso, confiando no pad
+        // acender - o que nao serve para um DJ cego, que foi quem pediu a mudanca.
         engine.setHotCue (index, engine.getPosition());
-
-        if (keyboard)
-            announce (tr (Txt::HotCueSet, index + 1));
+        announce (tr (Txt::HotCueSet, index + 1));
     }
     else
     {
-        // Pula para o ponto. Na controladora, parado continua parado (a nao ser com a opcao "Hot cue
-        // toca na hora" no Config). Pelo teclado (como no MallMuzik), o hot cue ja toca a partir do ponto.
+        // Pula para o ponto e toca dali, pelo pad ou pelo teclado. Havia uma opcao no Config para o
+        // pad nao tocar, desligada de fabrica; o DJ pediu para tirar: em controladora de verdade,
+        // pad de hot cue dispara, e ninguem espera o contrario.
         engine.setPosition (engine.getHotCue (index));
         warnedThirtySeconds = engine.getRemaining() <= 30.0;
 
-        if ((keyboard || Settings::hotCueStartsPlay()) && ! engine.isPlaying())
+        if (! engine.isPlaying())
         {
             userStopped = false;
             engine.play();

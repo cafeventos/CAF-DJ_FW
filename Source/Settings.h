@@ -114,7 +114,6 @@ namespace cafdj
             da musica seguir. Desligado: a musica segue na hora. Padrao: sim. */
         bool jogBackspin();             void setJogBackspin (bool);
         /** Hot cue na controladora com o deck parado: toca dali (como pelo teclado). Padrao: nao (fica parado no ponto). */
-        bool hotCueStartsPlay();        void setHotCueStartsPlay (bool);
         /** Eco que acompanha o backspin e a freada: 0 = normal, 1 = leve, 2 = sem eco. Padrao: normal. */
         int stopEffectEcho();           void setStopEffectEcho (int);
         /** Ao carregar, por a agulha onde o som comeca. Padrao: sim. */

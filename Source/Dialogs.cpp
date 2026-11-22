@@ -1384,7 +1384,6 @@ ConfigPanel::ControllerPage::ControllerPage()
     option (vinylBox,    tr (Txt::VinylModeFaixaParadaJog), Settings::vinylMode(), [] (bool v) { Settings::setVinylMode (v); });
     option (jogPosBox,   tr (Txt::FalarPosicaoAoGirarJog), Settings::speakJogPosition(), [] (bool v) { Settings::setSpeakJogPosition (v); });
     option (backspinBox, tr (Txt::BackspinAoSoltarJog), Settings::jogBackspin(), [] (bool v) { Settings::setJogBackspin (v); });
-    option (hotCuePlayBox, tr (Txt::HotCueTocaNaHora), Settings::hotCueStartsPlay(), [] (bool v) { Settings::setHotCueStartsPlay (v); });
 
     curveLabel.setText (tr (Txt::CurvaCrossfader), juce::dontSendNotification);
     curveLabel.setColour (juce::Label::textColourId, Tema::gelo);
@@ -1418,7 +1417,7 @@ ConfigPanel::ControllerPage::ControllerPage()
 
     int order = 1;
 
-    for (juce::Component* c : std::initializer_list<juce::Component*> { &curveBox, &tailBox, &speechBox, &tempoBpmBox, &invertTempoBox, &keyLockBox, &vinylBox, &jogPosBox, &backspinBox, &hotCuePlayBox,
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &curveBox, &tailBox, &speechBox, &tempoBpmBox, &invertTempoBox, &keyLockBox, &vinylBox, &jogPosBox, &backspinBox,
                                                                         &durationBox, &bpmBox, &keyBox, &folderBox, &faderStartBox, &quantizeLoopBox, &trackEndBox, &thirtyBox, &loopBox })
         c->setExplicitFocusOrder (order++);
 
@@ -1463,7 +1462,7 @@ void ConfigPanel::ControllerPage::resized()
     tailBox.setBounds (tailRow);
     r.removeFromTop (6);
 
-    for (auto* box : { &speechBox, &tempoBpmBox, &invertTempoBox, &keyLockBox, &vinylBox, &jogPosBox, &backspinBox, &hotCuePlayBox, &durationBox, &bpmBox, &keyBox, &folderBox, &faderStartBox, &quantizeLoopBox, &trackEndBox, &thirtyBox, &loopBox })
+    for (auto* box : { &speechBox, &tempoBpmBox, &invertTempoBox, &keyLockBox, &vinylBox, &jogPosBox, &backspinBox, &durationBox, &bpmBox, &keyBox, &folderBox, &faderStartBox, &quantizeLoopBox, &trackEndBox, &thirtyBox, &loopBox })
     {
         box->setBounds (r.removeFromTop (29));
         r.removeFromTop (1);

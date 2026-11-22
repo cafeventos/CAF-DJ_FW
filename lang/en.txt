@@ -2005,9 +2005,6 @@ FalarPosicaoAoGirarJog = "Speak the position when turning the jog with the track
 ; original: Backspin ao soltar o jog girando para trás (desmarcado: a música segue na hora)
 BackspinAoSoltarJog = "Backspin when releasing the jog spinning backwards (unchecked: the music continues right away)"
 ; janelas do Config, Áudio e Ajuda; texto da tela ou falado
-; original: Hot cue da controladora toca na hora, mesmo com o deck parado
-HotCueTocaNaHora = "Controller hot cue plays right away, even with the deck stopped"
-; janelas do Config, Áudio e Ajuda; texto da tela ou falado
 ; original: Eco no backspin e na freada
 EcoBackspinFreada = "Echo on backspin and brake"
 ; janelas do Config, Áudio e Ajuda; texto da tela ou falado
