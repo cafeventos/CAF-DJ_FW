@@ -2845,6 +2845,24 @@ ShowMePhotoList = "Elenco delle foto. Canc la toglie dalla proiezione, G ruota l
 ShowMeMusicList = "Musiche della proiezione"
 
 [Config]
+; Config, seção Controladora: título da caixa de escolha; quanto o jog empurra o andamento
+; original: Sensibilidade do jog
+JogSensibilidade = "Sensibilità del jog"
+; opção da sensibilidade do jog
+; original: Muito leve
+JogMuitoLeve = "Molto leggera"
+; opção da sensibilidade do jog
+; original: Leve
+JogLeve = "Leggera"
+; opção da sensibilidade do jog: como sempre foi
+; original: Normal
+JogNormal = "Normale"
+; opção da sensibilidade do jog
+; original: Forte
+JogForte = "Forte"
+; opção da sensibilidade do jog
+; original: Muito forte
+JogMuitoForte = "Molto forte"
 ; Config, seção Efeitos, grupo Ao carregar faixa: título da caixa de escolha
 ; original: Tempo da faixa
 TempoAoCarregar = "Tempo del brano"

@@ -2845,6 +2845,24 @@ ShowMePhotoList = "Photo list. Delete removes it from the show, G rotates the ph
 ShowMeMusicList = "Music for the show"
 
 [Config]
+; Config, seção Controladora: título da caixa de escolha; quanto o jog empurra o andamento
+; original: Sensibilidade do jog
+JogSensibilidade = "Jog sensitivity"
+; opção da sensibilidade do jog
+; original: Muito leve
+JogMuitoLeve = "Very light"
+; opção da sensibilidade do jog
+; original: Leve
+JogLeve = "Light"
+; opção da sensibilidade do jog: como sempre foi
+; original: Normal
+JogNormal = "Normal"
+; opção da sensibilidade do jog
+; original: Forte
+JogForte = "Strong"
+; opção da sensibilidade do jog
+; original: Muito forte
+JogMuitoForte = "Very strong"
 ; Config, seção Efeitos, grupo Ao carregar faixa: título da caixa de escolha
 ; original: Tempo da faixa
 TempoAoCarregar = "Track tempo"

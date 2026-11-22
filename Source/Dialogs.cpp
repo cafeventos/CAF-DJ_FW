@@ -1415,9 +1415,22 @@ ConfigPanel::ControllerPage::ControllerPage()
     };
     addAndMakeVisible (tailBox);
 
+    jogLabel.setText (tr (Txt::JogSensibilidade), juce::dontSendNotification);
+    jogLabel.setColour (juce::Label::textColourId, Tema::gelo);
+    addAndMakeVisible (jogLabel);
+    jogBox.setTitle (tr (Txt::JogSensibilidade));
+    jogBox.setOptions ({ tr (Txt::JogMuitoLeve), tr (Txt::JogLeve), tr (Txt::JogNormal),
+                         tr (Txt::JogForte), tr (Txt::JogMuitoForte) }, Settings::jogSensitivity());
+    jogBox.onChange = [this]
+    {
+        Settings::setJogSensitivity (jogBox.getSelectedIndex());
+        announce (jogBox.describe());
+    };
+    addAndMakeVisible (jogBox);
+
     int order = 1;
 
-    for (juce::Component* c : std::initializer_list<juce::Component*> { &curveBox, &tailBox, &speechBox, &tempoBpmBox, &invertTempoBox, &keyLockBox, &vinylBox, &jogPosBox, &backspinBox,
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &curveBox, &tailBox, &jogBox, &speechBox, &tempoBpmBox, &invertTempoBox, &keyLockBox, &vinylBox, &jogPosBox, &backspinBox,
                                                                         &durationBox, &bpmBox, &keyBox, &folderBox, &faderStartBox, &quantizeLoopBox, &trackEndBox, &thirtyBox, &loopBox })
         c->setExplicitFocusOrder (order++);
 
@@ -1460,6 +1473,10 @@ void ConfigPanel::ControllerPage::resized()
     auto tailRow = r.removeFromTop (34);
     tailLabel.setBounds (tailRow.removeFromLeft (190));
     tailBox.setBounds (tailRow);
+    r.removeFromTop (4);
+    auto jogRow = r.removeFromTop (34);
+    jogLabel.setBounds (jogRow.removeFromLeft (190));
+    jogBox.setBounds (jogRow);
     r.removeFromTop (6);
 
     for (auto* box : { &speechBox, &tempoBpmBox, &invertTempoBox, &keyLockBox, &vinylBox, &jogPosBox, &backspinBox, &durationBox, &bpmBox, &keyBox, &folderBox, &faderStartBox, &quantizeLoopBox, &trackEndBox, &thirtyBox, &loopBox })

@@ -1942,7 +1942,10 @@ void MainComponent::setupController()
             return;
 
         if (e.isPlaying())
-            e.nudge (delta * 0.15);                                  // empurra ou segura o "prato"
+            // Empurra ou segura o "prato". Cada dente valia 0,15% fixo, e na FLX4 sao 720 dentes por
+            // volta: um toquinho ja estourava o limite de 10%, e o DJ nao conseguia acertar fino o
+            // disparo numa faixa digital. Agora a mao dele escolhe o peso, no Config.
+            e.nudge (delta * 0.15 * Settings::jogSensitivityFactor());
         else if (Settings::vinylMode())
             e.scrubBy (delta * secondsPerTick);                      // vinyl mode: o som "arrasta" ate o ponto, como num CDJ
         else

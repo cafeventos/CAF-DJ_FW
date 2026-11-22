@@ -280,8 +280,8 @@ namespace cafdj
             void timerCallback() override;
             juce::Label statusLabel, infoLabel;
             CafCheckBox speechBox, tempoBpmBox, invertTempoBox, keyLockBox, durationBox, keyBox, folderBox, faderStartBox, quantizeLoopBox, trackEndBox, thirtyBox, bpmBox, loopBox, vinylBox, jogPosBox, backspinBox;
-            juce::Label curveLabel, tailLabel;
-            CafSelector curveBox, tailBox;   // tailBox: eco no backspin e na freada
+            juce::Label curveLabel, tailLabel, jogLabel;
+            CafSelector curveBox, tailBox, jogBox;   // tailBox: eco no backspin e na freada; jogBox: peso do pitch bend
         };
 
         /** Lista que fala a linha atual e chama acoes no Enter e no Delete. */

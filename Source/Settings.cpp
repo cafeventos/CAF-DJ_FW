@@ -133,6 +133,15 @@ void setAvatarStyle (int style)
     file()->saveIfNeeded();
 }
 
+int jogSensitivity()                    { return juce::jlimit (0, 4, file()->getIntValue ("jogSensitivity", 2)); }
+void setJogSensitivity (int v)          { file()->setValue ("jogSensitivity", juce::jlimit (0, 4, v)); file()->saveIfNeeded(); }
+
+double jogSensitivityFactor()
+{
+    static const double fatores[5] = { 0.25, 0.5, 1.0, 1.5, 2.0 };
+    return fatores[jogSensitivity()];
+}
+
 juce::String lastShowMeProject()        { return file()->getValue ("lastShowMeProject"); }
 void setLastShowMeProject (const juce::String& caminho) { file()->setValue ("lastShowMeProject", caminho); file()->saveIfNeeded(); }
 

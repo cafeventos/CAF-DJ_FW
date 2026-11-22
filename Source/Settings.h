@@ -48,6 +48,14 @@ namespace cafdj
         int tempoOnLoad();
         void setTempoOnLoad (int);
 
+        /** Sensibilidade do jog no pitch bend (empurrar o prato com a faixa tocando): 0 muito leve,
+            1 leve, 2 normal, 3 forte, 4 muito forte. Padrao: 2, que e como sempre foi.
+            Nao mexe no scratch nem no vinyl mode - so em quanto cada dente do jog empurra o andamento. */
+        int jogSensitivity();
+        void setJogSensitivity (int);
+        /** O multiplicador que corresponde a escolha acima (0,25 a 2,0; 1,0 = normal). */
+        double jogSensitivityFactor();
+
         /** O ultimo projeto do Show Me que o DJ abriu ou guardou, para o F6 ja trazer ele pronto. */
         juce::String lastShowMeProject();
         void setLastShowMeProject (const juce::String&);

@@ -2884,6 +2884,42 @@ public:
             expect (std::abs (a.getBeats().bpm - 128.0) < 0.6 && ! a.getBeats().fromTap, "BPM depois: " + juce::String (a.getBeats().bpm, 2));
             expect (anySpokenContains ("Deck A: 128"), "falou: " + spokenText());
 
+            beginTest ("Sensibilidade do jog: cinco pesos, com o normal no meio");
+            {
+                // Cada dente do jog valia 0,15% fixo no pitch bend. Na FLX4 sao 720 dentes por
+                // volta: um toquinho ja estourava o limite de 10% e nao dava para acertar fino o
+                // disparo. Agora o peso e escolhido no Config.
+                const int antes = Settings::jogSensitivity();
+
+                Settings::setJogSensitivity (2);
+                expectEquals (Settings::jogSensitivityFactor(), 1.0, "normal e o de sempre");
+
+                Settings::setJogSensitivity (0);
+                expect (Settings::jogSensitivityFactor() < 0.3, "muito leve e bem mais leve");
+
+                Settings::setJogSensitivity (4);
+                expect (Settings::jogSensitivityFactor() > 1.9, "muito forte e o dobro do normal");
+
+                // A escala sobe sempre, sem repetir degrau.
+                double anterior = 0.0;
+
+                for (int i = 0; i <= 4; ++i)
+                {
+                    Settings::setJogSensitivity (i);
+                    const double f = Settings::jogSensitivityFactor();
+                    expect (f > anterior, "degrau " + juce::String (i) + ": " + juce::String (f, 2));
+                    anterior = f;
+                }
+
+                // Valor fora da escala nao quebra nada.
+                Settings::setJogSensitivity (99);
+                expectEquals (Settings::jogSensitivity(), 4, "acima da escala fica no ultimo");
+                Settings::setJogSensitivity (-5);
+                expectEquals (Settings::jogSensitivity(), 0, "abaixo da escala fica no primeiro");
+
+                Settings::setJogSensitivity (antes);
+            }
+
             beginTest ("Ao carregar faixa: manter, zerar ou igualar ao deck que esta tocando");
             {
                 // Tres estados da caixa de escolha do Config, grupo "Ao carregar faixa". O que levou

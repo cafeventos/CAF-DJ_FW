@@ -826,6 +826,14 @@ Versão de teste 0.73-teste22 (em preparação):
   ouve este deck (parado, ou tocando só no fone), o encaixe nunca anda para
   frente. Por isso o defeito aparecia mais em faixas vindas de vinil: elas saem
   do compasso com mais frequência, e cada correção era uma chance de cortar.
+- Config, seção Controladora: nova caixa "Sensibilidade do jog", com cinco
+  pesos (muito leve, leve, normal, forte, muito forte). Ela muda quanto cada
+  dente do jog empurra o andamento no pitch bend — aquele acerto fino de quando
+  você dispara o Play um pouco antes ou um pouco depois. Cada dente valia 0,15%
+  fixo, e na DDJ-FLX4 são 720 dentes por volta: um toquinho já estourava o
+  limite de 10%, e em faixa digital não dava para acertar fino. "Normal" é como
+  sempre foi, então nada muda para quem não mexer. Não mexe no scratch nem no
+  vinyl mode — só no empurrão com a faixa tocando.
 - O diagnóstico passa a anotar os comandos das controladoras com suporte nativo
   (a DDJ-FLX4, por exemplo). A seção "Últimos comandos da controladora" só era
   preenchida pelo caminho dos mapeamentos, então ela aparecia com a Numark e
