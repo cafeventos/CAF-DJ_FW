@@ -3959,20 +3959,20 @@ public:
                 expect (! a.hasHotCue (9), "o hot cue 10 nao foi apagado");
                 expect (spoken() == juce::StringArray ({ "Apagado 10" }), "ao apagar: " + spokenText());
 
-                // Na controladora, parado continua parado.
+                // Na controladora o pad tambem marca, e marcar fala - antes era silencioso, contando
+                // com o pad acender, o que nao serve para quem nao enxerga.
                 a.setPosition (12.0);
+                spoken().clear();
                 deckA.hotCue (9, false);
-                a.setPosition (20.0);
-                deckA.hotCue (9, false);
-                expect (! a.isPlaying(), "na controladora, o hot cue nao da Play");
+                expect (spoken() == juce::StringArray ({ "Marcado 10" }), "o pad fala ao marcar: " + spokenText());
 
-                // Com a opcao "Hot cue toca na hora": a controladora tambem toca dali.
-                Settings::setHotCueStartsPlay (true);
+                // E o pad toca a partir do ponto, como o teclado. A opcao do Config que segurava
+                // isso foi tirada: em controladora de verdade, pad de hot cue dispara.
                 a.setPosition (20.0);
                 deckA.hotCue (9, false);
-                expect (a.isPlaying() && std::abs (a.getPosition() - 12.0) < 0.1, "com a opcao, o hot cue toca na hora");
+                expect (a.isPlaying() && std::abs (a.getPosition() - 12.0) < 0.1,
+                        "o pad tocou do ponto: " + juce::String (a.getPosition(), 2) + " s");
                 a.stop();
-                Settings::setHotCueStartsPlay (false);
                 deckA.hotCue (9, true);
             }
 

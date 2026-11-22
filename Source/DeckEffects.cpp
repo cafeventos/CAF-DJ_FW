@@ -584,7 +584,6 @@ void DeckEffects::processLoopOut (juce::AudioBuffer<float>& buffer, int start, i
     loopOutSilent.store (on && loopOutGain <= 0.0f);
 }
 
-template <typename Fx>
 void CafFlanger::prepare (const juce::dsp::ProcessSpec& spec)
 {
     taxa = spec.sampleRate > 0.0 ? spec.sampleRate : 44100.0;
@@ -651,6 +650,7 @@ void CafFlanger::escreve (int canal, float v)
     l.set (escrita[canal], std::isfinite (v) ? juce::jlimit (-4.0f, 4.0f, v) : 0.0f);
 }
 
+template <typename Fx>
 void DeckEffects::processModulation (Fx& fx, juce::SmoothedValue<float>& mix, Effect which, float level,
                                      juce::AudioBuffer<float>& buffer, int start, int n, int channels)
 {
