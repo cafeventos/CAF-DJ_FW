@@ -818,7 +818,7 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
-Versão de teste 0.73-teste22 (em preparação):
+Versão de teste 0.73-teste22:
 - O encaixe do Sync não come mais o primeiro kick, agora de verdade. Na teste21
   a regra só valia com o deck parado — e no caminho "cue no kick, Sync, Play" o
   programa chama o play antes de encaixar, então o deck já estava tocando e a
@@ -831,9 +831,11 @@ Versão de teste 0.73-teste22 (em preparação):
   dente do jog empurra o andamento no pitch bend — aquele acerto fino de quando
   você dispara o Play um pouco antes ou um pouco depois. Cada dente valia 0,15%
   fixo, e na DDJ-FLX4 são 720 dentes por volta: um toquinho já estourava o
-  limite de 10%, e em faixa digital não dava para acertar fino. "Normal" é como
-  sempre foi, então nada muda para quem não mexer. Não mexe no scratch nem no
-  vinyl mode — só no empurrão com a faixa tocando.
+  limite de 10%, e em faixa digital não dava para acertar fino. O programa passa
+  a abrir em "Muito leve"; "Normal" é o peso antigo, para quem quiser de volta.
+  ATENÇÃO aos voluntários: o jog vai parecer mais calmo já nesta versão, sem
+  ninguém ter mexido em nada. Não mexe no scratch nem no vinyl mode — só no
+  empurrão com a faixa tocando.
 - O diagnóstico passa a anotar os comandos das controladoras com suporte nativo
   (a DDJ-FLX4, por exemplo). A seção "Últimos comandos da controladora" só era
   preenchida pelo caminho dos mapeamentos, então ela aparecia com a Numark e

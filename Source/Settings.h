@@ -49,7 +49,9 @@ namespace cafdj
         void setTempoOnLoad (int);
 
         /** Sensibilidade do jog no pitch bend (empurrar o prato com a faixa tocando): 0 muito leve,
-            1 leve, 2 normal, 3 forte, 4 muito forte. Padrao: 2, que e como sempre foi.
+            1 leve, 2 normal, 3 forte, 4 muito forte. Padrao: 0 (muito leve). Era 0,15% por dente,
+            fixo - o "normal" desta escala -, e na FLX4 isso estourava o limite de 10% com um oitavo
+            de volta. O DJ testou e pediu o muito leve como ponto de partida.
             Nao mexe no scratch nem no vinyl mode - so em quanto cada dente do jog empurra o andamento. */
         int jogSensitivity();
         void setJogSensitivity (int);

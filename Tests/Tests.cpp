@@ -2892,7 +2892,7 @@ public:
                 const int antes = Settings::jogSensitivity();
 
                 Settings::setJogSensitivity (2);
-                expectEquals (Settings::jogSensitivityFactor(), 1.0, "normal e o de sempre");
+                expectEquals (Settings::jogSensitivityFactor(), 1.0, "normal e o peso antigo, fixo em 0,15%");
 
                 Settings::setJogSensitivity (0);
                 expect (Settings::jogSensitivityFactor() < 0.3, "muito leve e bem mais leve");
