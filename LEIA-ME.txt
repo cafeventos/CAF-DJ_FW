@@ -826,6 +826,10 @@ Versão de teste 0.73-teste21 (em preparação):
   preciso parar a exibição, girar e rodar de novo só para conferir. A foto é
   aberta numa thread própria, então a janela não para enquanto o disco lê.
   (Em janela estreita a prévia some e a lista ocupa tudo.)
+- Show Me: o F6 já abre com o último projeto que você usou. Na preparação de uma
+  festa a janela é aberta e fechada dezenas de vezes, e abrir o arquivo de novo
+  a cada vez custava tempo e uma caixa de arquivo inteira para atravessar com o
+  leitor de tela. Se o arquivo tiver sumido, a janela abre vazia e calada.
 - Show Me: o botão "Salvar" agora guarda por cima do arquivo do projeto quando
   ele já tem nome, sem perguntar nada — como no editor de texto. Para dar outro
   nome existe o botão novo "Salvar como". Corrigir a posição de uma foto e

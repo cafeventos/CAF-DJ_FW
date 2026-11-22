@@ -48,6 +48,10 @@ namespace cafdj
         int tempoOnLoad();
         void setTempoOnLoad (int);
 
+        /** O ultimo projeto do Show Me que o DJ abriu ou guardou, para o F6 ja trazer ele pronto. */
+        juce::String lastShowMeProject();
+        void setLastShowMeProject (const juce::String&);
+
         // --- Auto-CAF ---
         /** Segundos de transicao entre faixas. 0 = cada faixa toca inteira, sem sobrepor. Padrao: 3. */
         int autoCafFadeSeconds();

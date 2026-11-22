@@ -133,6 +133,9 @@ void setAvatarStyle (int style)
     file()->saveIfNeeded();
 }
 
+juce::String lastShowMeProject()        { return file()->getValue ("lastShowMeProject"); }
+void setLastShowMeProject (const juce::String& caminho) { file()->setValue ("lastShowMeProject", caminho); file()->saveIfNeeded(); }
+
 int tempoOnLoad()                       { return juce::jlimit (0, 2, file()->getIntValue ("tempoOnLoad", 0)); }
 void setTempoOnLoad (int modo)          { file()->setValue ("tempoOnLoad", juce::jlimit (0, 2, modo)); file()->saveIfNeeded(); }
 

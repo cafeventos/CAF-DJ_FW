@@ -112,6 +112,8 @@ namespace cafdj
         /** Pergunta o nome sempre (o "Salvar como" dos editores de texto). */
         void saveProjectAs();
         void loadProject();
+        /** Poe na tela um projeto ja aberto (do arquivo escolhido ou do ultimo da vez passada). */
+        void fillFromProject (const juce::File& f);
         /** Poe na previa a foto da linha escolhida (ou tira, se nao houver foto). */
         void updatePreview();
         void startShow();

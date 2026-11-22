@@ -410,6 +410,12 @@ ShowMeWindow::ShowMeWindow (ShowMeHost* host)
                                                                         &openButton, &saveButton, &saveAsButton, &startButton, &closeButton })
         c->setExplicitFocusOrder (ordem++);
 
+    // O F6 ja abre com o ultimo projeto que o DJ usou. Na preparacao de uma festa a janela e aberta
+    // e fechada dezenas de vezes, e abrir o arquivo de novo a cada vez custava tempo e uma caixa de
+    // arquivo inteira para atravessar com o leitor de tela. Se o arquivo sumiu, abre vazia e calada.
+    if (const juce::File ultimo (Settings::lastShowMeProject()); ultimo.existsAsFile())
+        fillFromProject (ultimo);
+
     showPage (Page::fotos, false);
 }
 
@@ -799,6 +805,7 @@ void ShowMeWindow::saveProject()
     if (projectFile.getFullPathName().isNotEmpty())
     {
         applyFromControls();
+        Settings::setLastShowMeProject (projectFile.getFullPathName());
         announce (proj.save (projectFile) ? tr (Txt::ShowMeSavedIn, projectFile.getFileName())
                                           : tr (Txt::ShowMeSaveFailed), false);
         return;
@@ -828,6 +835,7 @@ void ShowMeWindow::saveProjectAs()
 
         applyFromControls();
         projectFile = f;
+        Settings::setLastShowMeProject (f.getFullPathName());
         announce (tr (proj.save (f) ? Txt::ShowMeSaved : Txt::ShowMeSaveFailed), false);
     });
 }
@@ -846,20 +854,30 @@ void ShowMeWindow::loadProject()
         if (! f.existsAsFile())
             return;
 
-        projectFile = f;
-        proj = ShowMe::Project::load (f);
-        const juce::StringArray nomesDasTelas (screenBox.getItems()), decks (deckBox.getItems()),
-                                 fins (endBox.getItems()), saidas (outBox.getItems());
-        screenBox.setOptions (nomesDasTelas, juce::jmax (0, ShowMe::chooseScreen (telas, proj.screenName)));
-        temposNaCaixa = temposPorFoto;
-    timeBox.setOptions (segundosTexto (temposNaCaixa), maisPerto (temposNaCaixa, proj.secondsPerPhoto));
-        fadeBox.setOptions (segundosTexto (temposDaTransicao), maisPerto (temposDaTransicao, proj.transitionSeconds));
-        deckBox.setOptions (decks, proj.deck);
-        endBox.setOptions (fins, proj.atEnd);
-        outBox.setOptions (saidas, maisPerto (temposDeSaida, proj.fadeOutSeconds) + (proj.fadeOutSeconds > 0.0 ? 1 : 0));
-        namesBox.setToggleState (proj.speakNames, juce::dontSendNotification);
-        rescanFolder();
+        fillFromProject (f);
     });
+}
+
+void ShowMeWindow::fillFromProject (const juce::File& f)
+{
+    if (! f.existsAsFile())
+        return;
+
+    projectFile = f;
+    proj = ShowMe::Project::load (f);
+    Settings::setLastShowMeProject (f.getFullPathName());
+
+    const juce::StringArray nomesDasTelas (screenBox.getItems()), decks (deckBox.getItems()),
+                             fins (endBox.getItems()), saidas (outBox.getItems());
+    screenBox.setOptions (nomesDasTelas, juce::jmax (0, ShowMe::chooseScreen (telas, proj.screenName)));
+    temposNaCaixa = temposPorFoto;
+    timeBox.setOptions (segundosTexto (temposNaCaixa), maisPerto (temposNaCaixa, proj.secondsPerPhoto));
+    fadeBox.setOptions (segundosTexto (temposDaTransicao), maisPerto (temposDaTransicao, proj.transitionSeconds));
+    deckBox.setOptions (decks, proj.deck);
+    endBox.setOptions (fins, proj.atEnd);
+    outBox.setOptions (saidas, maisPerto (temposDeSaida, proj.fadeOutSeconds) + (proj.fadeOutSeconds > 0.0 ? 1 : 0));
+    namesBox.setToggleState (proj.speakNames, juce::dontSendNotification);
+    rescanFolder();
 }
 
 void ShowMeWindow::fitToMusic()
