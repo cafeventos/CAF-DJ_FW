@@ -875,11 +875,28 @@ void ControllerHub::handlePadMode (int deck, int note)
             break;
     }
 
+    // Vai para o diagnostico sempre: com a controladora nativa (FLX4) o registro "Ultimos comandos
+    // da controladora" ficava vazio, porque so o caminho dos mapeamentos anotava. E justamente nas
+    // paginas que ainda nao temos (PAD FX, Keyboard, Key Shift) que a gente precisa saber o numero.
+    SlowLog::noteControl ("modo de pad, deck " + L + ", nota 0x" + juce::String::toHexString (note).toUpperCase());
+
     padMode[deck] = note;
 }
 
 void ControllerHub::handlePad (int deck, int note, bool shifted)
 {
+    // Pad de uma pagina que o CAF-DJ ainda nao conhece: nao faz nada, mas deixa o numero no
+    // diagnostico. Sem isto, descobrir a faixa de notas de uma pagina nova exigia adivinhacao.
+    if (! ((note >= hotCueFirst   && note < hotCueFirst + 8)
+        || (note >= beatJumpFirst && note < beatJumpFirst + 8)
+        || (note >= samplerFirst  && note < samplerFirst + 8)
+        || (note >= beatLoopFirst && note < beatLoopFirst + 8)))
+    {
+        SlowLog::noteControl ("pad sem funcao, deck " + deckLetter (deck)
+                                + ", nota 0x" + juce::String::toHexString (note).toUpperCase());
+        return;
+    }
+
     if (note >= hotCueFirst && note < hotCueFirst + 8)
     {
         if (act.hotCue) act.hotCue (deck, note - hotCueFirst, shifted);
