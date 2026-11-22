@@ -23,6 +23,76 @@ namespace cafdj
         ao contrario com a mao, e para sozinho.
 
         Ligar, desligar e mudar o EQ e suave, sem estalos. */
+    /** Flanger de verdade: um atraso curtinho que varre de 0,15 a 6 milissegundos, com
+        realimentacao, varrendo em escala logaritmica (os pentes do flanger se abrem assim).
+
+        O que havia aqui antes era o chorus do JUCE com os botoes torcidos, e chorus nao vira
+        flanger. Dentro do JUCE o atraso do chorus passa por um maximo (1 ms, ...): ele nunca desce
+        de um milissegundo, e o "jato" do flanger nasce justamente do atraso mergulhando para
+        fracoes de milissegundo. Pior ainda, a profundidade que estava posta pedia 0 ms, entao a
+        varredura batia nesse piso e CONGELAVA no fundo de cada ciclo, em vez de deslizar - era isso
+        que o voluntario da DDJ-400 ouvia como "nao esta certo". */
+    class CafFlanger
+    {
+    public:
+        void prepare (const juce::dsp::ProcessSpec& spec);
+        void reset();
+
+        void setRate (float hz)             { rateHz = juce::jmax (0.001f, hz); }
+        void setDepth (float d)             { depth = juce::jlimit (0.0f, 1.0f, d); }
+        void setFeedback (float f)          { feedback = juce::jlimit (0.0f, 0.9f, f); }
+        void setMix (float m)               { mix = juce::jlimit (0.0f, 1.0f, m); }
+
+        /** Os dois extremos da varredura, em milissegundos. Os testes conferem que o fundo mergulha
+            bem abaixo de um milissegundo - que e o que o chorus nao conseguia fazer. */
+        float delayMsAt (float lfoPhase) const;
+
+        template <typename Context>
+        void process (const Context& context)
+        {
+            auto&& bloco = context.getOutputBlock();
+            const int canais = (int) juce::jmin ((size_t) 2, bloco.getNumChannels());
+            const int n = (int) bloco.getNumSamples();
+
+            if (context.isBypassed || linha[0].isEmpty())
+                return;
+
+            for (int i = 0; i < n; ++i)
+            {
+                const float passo = (float) (rateHz / taxa);
+
+                for (int ch = 0; ch < canais; ++ch)
+                {
+                    // O canal direito anda um quarto de ciclo atras: e o que da largura ao flanger.
+                    const float f = fase + (ch == 1 ? 0.25f : 0.0f);
+                    const float atrasoEmAmostras = delayMsAt (f - std::floor (f)) * 0.001f * (float) taxa;
+
+                    const float seco = bloco.getSample ((size_t) ch, (size_t) i);
+                    const float atrasado = leInterpolado (ch, atrasoEmAmostras);
+
+                    escreve (ch, seco + feedback * atrasado);
+                    bloco.setSample ((size_t) ch, (size_t) i, seco * (1.0f - mix) + atrasado * mix);
+                }
+
+                fase += passo;
+
+                if (fase >= 1.0f)
+                    fase -= 1.0f;
+            }
+        }
+
+    private:
+        float leInterpolado (int canal, float atraso) const;
+        void escreve (int canal, float v);
+
+        static constexpr float minMs = 0.15f, maxMs = 6.0f;
+
+        double taxa = 44100.0;
+        float rateHz = 0.3f, depth = 1.0f, feedback = 0.75f, mix = 0.5f, fase = 0.0f;
+        juce::Array<float> linha[2];
+        int escrita[2] { 0, 0 };
+    };
+
     class DeckEffects : public juce::AudioSource
     {
     public:
@@ -167,7 +237,7 @@ namespace cafdj
         juce::IIRFilter highPassFilter[2];
 
         // Flanger e Phaser (do juce_dsp)
-        juce::dsp::Chorus<float> flangerFx;
+        CafFlanger flangerFx;
         juce::dsp::Phaser<float> phaserFx;
         juce::SmoothedValue<float> flangerMix, phaserMix;
         bool wasModulating[numEffects] {};

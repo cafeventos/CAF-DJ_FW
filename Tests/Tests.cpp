@@ -3719,6 +3719,58 @@ public:
         expectEquals (DeckEffects::nameOf (DeckEffects::flanger), juce::String ("Flanger"));
         expectEquals (DeckEffects::nameOf (DeckEffects::phaser), juce::String ("Phaser"));
 
+        beginTest ("Flanger: o atraso mergulha bem abaixo de um milissegundo");
+        {
+            // O que havia aqui era o chorus do JUCE, e dentro dele o atraso passa por um
+            // maximo (1 ms, ...): nunca descia de um milissegundo. O "jato" do flanger nasce
+            // justamente do mergulho para fracoes de milissegundo, entao ele era inalcancavel.
+            CafFlanger f;
+            f.prepare ({ 44100.0, 512, 2 });
+            f.setDepth (1.0f);
+
+            expect (f.delayMsAt (0.0f) < 0.25f, "fundo da varredura: " + juce::String (f.delayMsAt (0.0f), 3) + " ms");
+            expect (f.delayMsAt (0.5f) > 5.5f,  "topo da varredura: "  + juce::String (f.delayMsAt (0.5f), 3) + " ms");
+
+            // E ela desliza o ciclo inteiro: era o piso de 1 ms que congelava o fundo de cada
+            // volta, e foi isso que o voluntario da DDJ-400 ouviu como "nao esta certo".
+            float anterior = f.delayMsAt (0.0f);
+
+            for (int i = 1; i <= 50; ++i)
+            {
+                const float agora = f.delayMsAt ((float) i / 100.0f);
+                expect (agora > anterior, "a varredura parou no ponto " + juce::String (i)
+                                           + " (" + juce::String (agora, 3) + " ms)");
+                anterior = agora;
+            }
+
+            // Som entra, som sai: nada de valor invalido nem de estouro.
+            juce::AudioBuffer<float> buf (2, 1024);
+
+            for (int ch = 0; ch < 2; ++ch)
+                for (int i = 0; i < buf.getNumSamples(); ++i)
+                    buf.setSample (ch, i, (float) std::sin (2.0 * juce::MathConstants<double>::pi * 440.0 * i / 44100.0) * 0.5f);
+
+            for (int volta = 0; volta < 20; ++volta)     // varias voltas, para a realimentacao somar
+            {
+                juce::dsp::AudioBlock<float> bloco (buf);
+                f.process (juce::dsp::ProcessContextReplacing<float> (bloco));
+            }
+
+            float maior = 0.0f;
+            bool finito = true;
+
+            for (int ch = 0; ch < 2; ++ch)
+                for (int i = 0; i < buf.getNumSamples(); ++i)
+                {
+                    const float v = buf.getSample (ch, i);
+                    finito = finito && std::isfinite (v);
+                    maior = juce::jmax (maior, std::abs (v));
+                }
+
+            expect (finito, "nenhum valor invalido saiu do flanger");
+            expect (maior > 0.01f && maior < 4.0f, "pico do flanger: " + juce::String (maior, 3));
+        }
+
         beginTest ("Efeitos novos: mudam o som, sem estourar nem dar valor invalido");
         {
             const auto dryLow = render (-1, 100.0);

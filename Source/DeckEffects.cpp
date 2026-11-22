@@ -2,6 +2,7 @@
 #include "Settings.h"
 #include "Lang.h"
 #include "Speech.h"
+#include <cmath>
 
 namespace cafdj
 {
@@ -363,19 +364,22 @@ void DeckEffects::prepareToPlay (int samplesPerBlockExpected, double newSampleRa
     maxFxBlock = juce::jmax (samplesPerBlockExpected, 512) * 2;
     const juce::dsp::ProcessSpec spec { sampleRate, (juce::uint32) maxFxBlock, 2 };
     flangerFx.prepare (spec);
-    flangerFx.setRate (0.12f);
-    // Mais forte (pedido do DJ: com o volume igualado, o efeito quase nao se notava).
-    flangerFx.setDepth (0.4f);
-    flangerFx.setCentreDelay (4.0f);
-    flangerFx.setFeedback (0.92f);
+    flangerFx.setRate (0.3f);       // uma varredura a cada 3,3 s (eram 8,3: nao dava tempo de ouvir)
+    flangerFx.setDepth (1.0f);      // a varredura inteira: 0,15 ms ate 6 ms
+    flangerFx.setFeedback (0.75f);
     flangerFx.setMix (0.5f);
 
     // Phaser: varre de ~100 Hz a ~8 kHz com ressonancia alta: o som "gira", diferente do flanger.
     phaserFx.prepare (spec);
     // A forca de antes (com 0,55 de ressonancia ficou leve demais); o volume agora e igualado sozinho.
+    // O phaser do JUCE varre em escala logaritmica entre 20 Hz e 20 kHz, e corta o que passar de
+    // 1,0 nessa escala. Com centro em 900 Hz e profundidade 1,0 a varredura pedia de 0,05 a 1,05:
+    // ia de 28 Hz a 20 kHz e CONGELAVA no teto em cada ciclo. Agora centro e profundidade estao
+    // calculados para varrer exatamente de 200 Hz a 2 kHz, que e onde o ouvido le o phasing, sem
+    // nunca encostar nos limites.
     phaserFx.setRate (0.3f);
-    phaserFx.setDepth (1.0f);
-    phaserFx.setCentreFrequency (900.0f);
+    phaserFx.setDepth (0.33f);
+    phaserFx.setCentreFrequency (632.0f);
     phaserFx.setFeedback (0.85f);
     phaserFx.setMix (0.5f);
 
@@ -581,6 +585,72 @@ void DeckEffects::processLoopOut (juce::AudioBuffer<float>& buffer, int start, i
 }
 
 template <typename Fx>
+void CafFlanger::prepare (const juce::dsp::ProcessSpec& spec)
+{
+    taxa = spec.sampleRate > 0.0 ? spec.sampleRate : 44100.0;
+
+    // Espaco para o atraso maximo e mais uma folga para a interpolacao.
+    const int tamanho = (int) (taxa * (maxMs + 4.0f) * 0.001) + 8;
+
+    for (auto& l : linha)
+    {
+        l.resize (tamanho);
+        l.fill (0.0f);
+    }
+
+    reset();
+}
+
+void CafFlanger::reset()
+{
+    for (auto& l : linha)
+        l.fill (0.0f);
+
+    escrita[0] = escrita[1] = 0;
+    fase = 0.0f;
+}
+
+float CafFlanger::delayMsAt (float lfoPhase) const
+{
+    // Triangulo: sobe na primeira metade do ciclo, desce na segunda. Mais parelho que o seno, que
+    // passa correndo pelo meio e se demora nos extremos.
+    const float t = lfoPhase < 0.5f ? lfoPhase * 2.0f : (1.0f - lfoPhase) * 2.0f;
+
+    // Varredura em escala logaritmica: de 0,15 ms ate 6 ms. Em frequencia, os pentes do flanger se
+    // afastam assim, entao o movimento soa parelho do grave ao agudo.
+    return minMs * std::pow (maxMs / minMs, t * depth);
+}
+
+float CafFlanger::leInterpolado (int canal, float atraso) const
+{
+    const auto& l = linha[canal];
+    const int tamanho = l.size();
+
+    if (tamanho == 0)
+        return 0.0f;
+
+    const float pos = (float) escrita[canal] - atraso;
+    int i0 = (int) std::floor (pos);
+    const float frac = pos - (float) i0;
+
+    i0 = ((i0 % tamanho) + tamanho) % tamanho;
+    const int i1 = (i0 + 1) % tamanho;
+
+    return l.getUnchecked (i0) * (1.0f - frac) + l.getUnchecked (i1) * frac;
+}
+
+void CafFlanger::escreve (int canal, float v)
+{
+    auto& l = linha[canal];
+    const int tamanho = l.size();
+
+    if (tamanho == 0)
+        return;
+
+    escrita[canal] = (escrita[canal] + 1) % tamanho;
+    l.set (escrita[canal], std::isfinite (v) ? juce::jlimit (-4.0f, 4.0f, v) : 0.0f);
+}
+
 void DeckEffects::processModulation (Fx& fx, juce::SmoothedValue<float>& mix, Effect which, float level,
                                      juce::AudioBuffer<float>& buffer, int start, int n, int channels)
 {
