@@ -1052,7 +1052,7 @@ ShowMeWindow::PhotoPreview::~PhotoPreview()
     stopThread (2000);
 }
 
-void ShowMeWindow::PhotoPreview::show (const ShowMe::Photo& p)
+void ShowMeWindow::PhotoPreview::show (const Photo& p)
 {
     if (p.file == mostrando && p.extraQuarters == mostrandoQuartos && imagem.isValid())
         return;                 // ja esta na tela
@@ -1086,7 +1086,7 @@ void ShowMeWindow::PhotoPreview::resized()
 {
     if (mostrando != juce::File())
     {
-        auto p = ShowMe::Photo();
+        auto p = Photo();
         {
             const juce::ScopedLock sl (trava);
             p = pedida;
@@ -1102,7 +1102,7 @@ void ShowMeWindow::PhotoPreview::run()
 {
     while (! threadShouldExit())
     {
-        ShowMe::Photo p;
+        Photo p;
         juce::Rectangle<int> area;
         bool tem = false;
 

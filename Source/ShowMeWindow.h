@@ -147,7 +147,7 @@ namespace cafdj
             ~PhotoPreview() override;
 
             /** Pede a foto. Chamar de novo troca o pedido: so a ultima interessa. */
-            void show (const ShowMe::Photo& p);
+            void show (const Photo& p);
             void clear();
 
             void paint (juce::Graphics&) override;
@@ -157,7 +157,7 @@ namespace cafdj
             void run() override;
 
             juce::CriticalSection trava;
-            ShowMe::Photo pedida;                   // sob a trava
+            Photo pedida;                   // sob a trava
             juce::Rectangle<int> areaPedida;        // sob a trava
             bool temPedido = false;                 // sob a trava
 
