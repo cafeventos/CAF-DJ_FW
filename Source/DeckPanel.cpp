@@ -1007,13 +1007,21 @@ void DeckPanel::alignBeatsWith (const DeckEngine& other, double scale, double wa
     double offset = beatPhaseOffset (other, scale) - wantedOffset;
     const double periodo = engine.getBeats().period();
 
-    // Com o deck PARADO, o encaixe nunca anda para frente. Andar para frente passa por cima do som
-    // que esta debaixo da agulha: cueado no primeiro kick da faixa, o Play comia o kick e a faixa
-    // entrava no meio do primeiro compasso. Recuando o resto da batida, o kick sobrevive e cai em
-    // cima da batida do outro deck - e entra aquele instantinho de silencio antes, que e exatamente
-    // o que o DJ faz na mao. Tocando nada muda: ali o programa alcanca esticando o tempo, e um pulo
-    // para tras repetiria musica no ar.
-    if (! engine.isPlaying() && offset > 0.0 && periodo > 0.0)
+    // O encaixe nunca anda para frente enquanto ninguem na pista estiver ouvindo este deck - parado,
+    // ou tocando so no fone. Andar para frente passa por cima do som que esta debaixo da agulha:
+    // cueado no primeiro kick, o Play comia o kick e a faixa entrava no meio do primeiro compasso.
+    // Recuando o resto da batida, o kick sobrevive e cai em cima da batida do outro deck, com aquele
+    // instantinho antes - que e exatamente o que o DJ faz na mao.
+    //
+    // A primeira versao disto olhava so para "parado", e nao resolveu: o togglePlay chama o play()
+    // ANTES de encaixar, entao no caminho "cue, Sync, Play" o deck ja estava tocando e a regra nunca
+    // valia. Quem manda e quem esta ouvindo, nao se o motor esta girando.
+    //
+    // Com o deck no ar a regra nao vale: ali um pulo para tras repetiria musica para a pista, e de
+    // qualquer forma o programa prefere alcancar esticando o tempo, sem pular.
+    const bool noAr = engine.isPlaying() && engine.isOnAir();
+
+    if (! noAr && offset > 0.0 && periodo > 0.0)
         offset -= periodo;
 
     // Parado, ou tocando so no fone (volume ou crossfader fechado): ja vai para o ponto certo, na hora

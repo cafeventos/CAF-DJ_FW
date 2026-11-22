@@ -818,6 +818,18 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão de teste 0.73-teste22 (em preparação):
+- O encaixe do Sync não come mais o primeiro kick, agora de verdade. Na teste21
+  a regra só valia com o deck parado — e no caminho "cue no kick, Sync, Play" o
+  programa chama o play antes de encaixar, então o deck já estava tocando e a
+  regra nunca valia. O que manda agora é quem está ouvindo: enquanto a pista não
+  ouve este deck (parado, ou tocando só no fone), o encaixe nunca anda para
+  frente. Por isso o defeito aparecia mais em faixas vindas de vinil: elas saem
+  do compasso com mais frequência, e cada correção era uma chance de cortar.
+- O Show Me fala "Projeto salvo" ao guardar, sem o nome do arquivo.
+- A caixa do Config chama-se "Tempo da faixa" (era "Tempo da faixa nova", que
+  dava a entender que a palavra "nova" falava da caixa).
+
 Versão de teste 0.73-teste21:
 - Show Me, página Fotos: a foto escolhida na lista aparece numa prévia, numa
   coluna à direita. Serve para quem enxerga — muitas vezes o próprio contratante

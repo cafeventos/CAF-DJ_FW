@@ -806,8 +806,7 @@ void ShowMeWindow::saveProject()
     {
         applyFromControls();
         Settings::setLastShowMeProject (projectFile.getFullPathName());
-        announce (proj.save (projectFile) ? tr (Txt::ShowMeSavedIn, projectFile.getFileName())
-                                          : tr (Txt::ShowMeSaveFailed), false);
+        announce (tr (proj.save (projectFile) ? Txt::ShowMeSaved : Txt::ShowMeSaveFailed), false);
         return;
     }
 

@@ -3125,6 +3125,27 @@ public:
                         "mesmo recuando, as batidas ficam encaixadas: "
                             + juce::String (deckA.beatPhaseOffset (b) * 1000.0, 1) + " ms");
 
+                // O caso de verdade do DJ: "cue no kick, Sync, Play". O togglePlay chama o play()
+                // ANTES de encaixar, entao o deck ja esta TOCANDO quando o encaixe acontece - so que
+                // no fone, com a pista sem ouvir nada. A primeira versao desta regra olhava para
+                // "parado" e por isso nao resolvia nada neste caminho, que e justamente o reclamado.
+                a.setVolume (0.0f);
+                if (! a.isPlaying())
+                    deckA.togglePlay();
+
+                a.setPosition (0.4);
+                expect (a.isPlaying() && ! a.isOnAir(), "tocando so no fone, que e como o DJ testa a entrada");
+                expect (deckA.beatPhaseOffset (b) > 0.0, "de novo o caso em que o caminho curto e para frente");
+
+                deckA.alignBeatsWith (b);
+                expect (a.getPosition() <= 0.4 + 1.0e-6,
+                        "tocando no fone, tambem nao pode comer o kick: foi para "
+                            + juce::String (a.getPosition(), 3) + " s");
+                expect (std::abs (deckA.beatPhaseOffset (b)) < 0.002, "e fica encaixado");
+
+                a.stop();
+                a.setVolume (0.8f);
+
                 // Perto demais do comeco do arquivo para recuar: ai nao ha alternativa, vai para frente.
                 a.setPosition (0.05);
                 deckA.alignBeatsWith (b);
