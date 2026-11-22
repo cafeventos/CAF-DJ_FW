@@ -93,12 +93,12 @@ namespace cafdj
 
         static constexpr float minMs = 0.15f, maxMs = 6.0f;
 
-        /** Somar o atrasado ao seco levanta a media em cerca de 1,1 dB; isto devolve ao volume da
-            musica. O DJ pediu, com razao, que ligar um efeito nao mude o volume da pista. */
-        static constexpr float compensacao = 0.879f;
+        /** Com a realimentacao e a mistura de hoje (0,30 e 0,30) a media ja fica a +0,14 dB da
+            musica, entao nao ha o que compensar. Fica aqui para quem mexer nos numeros. */
+        static constexpr float compensacao = 1.0f;
 
         double taxa = 44100.0;
-        float rateHz = 0.3f, depth = 1.0f, feedback = 0.75f, mix = 0.5f, fase = 0.0f;
+        float rateHz = 0.3f, depth = 1.0f, feedback = 0.3f, mix = 0.3f, fase = 0.0f;
         juce::Array<float> linha[2];
         int escrita[2] { 0, 0 };
     };

@@ -366,8 +366,13 @@ void DeckEffects::prepareToPlay (int samplesPerBlockExpected, double newSampleRa
     flangerFx.prepare (spec);
     flangerFx.setRate (0.3f);       // uma varredura a cada 3,3 s (eram 8,3: nao dava tempo de ouvir)
     flangerFx.setDepth (1.0f);      // a varredura inteira: 0,15 ms ate 6 ms
-    flangerFx.setFeedback (0.75f);
-    flangerFx.setMix (0.5f);
+    // Realimentacao e mistura contidas de proposito. O DeckEffects tem um guarda que corta o ganho
+    // quando o pico do efeito passa de 1,25 vez o pico da musica - e o pente de um flanger e feito
+    // de picos. Com 0,75 e 0,5 o guarda cortava 6 dB e o flanger chegava mais baixo que a musica,
+    // que e justamente o que o DJ pediu para nunca acontecer. Com 0,30 e 0,30 o pico fica em 1,43
+    // vez e a media a +0,14 dB: o efeito se ouve e o volume nao muda.
+    flangerFx.setFeedback (0.3f);
+    flangerFx.setMix (0.3f);
 
     // Phaser: varre de ~100 Hz a ~8 kHz com ressonancia alta: o som "gira", diferente do flanger.
     phaserFx.prepare (spec);

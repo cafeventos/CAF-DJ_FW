@@ -3786,8 +3786,18 @@ public:
                 for (int i = 0; i < buf.getNumSamples(); ++i)
                     buf.setSample (ch, i, (float) std::sin (2.0 * juce::MathConstants<double>::pi * 440.0 * i / 44100.0) * 0.5f);
 
-            for (int volta = 0; volta < 20; ++volta)     // varias voltas, para a realimentacao somar
+            // Som NOVO a cada volta. A primeira versao deste teste reprocessava o mesmo buffer vinte
+            // vezes, somando ganho sobre ganho: o pico chegou a 12,99 e quem estourou foi o teste,
+            // nao o flanger.
+            for (int volta = 0; volta < 20; ++volta)
             {
+                for (int ch = 0; ch < 2; ++ch)
+                    for (int i = 0; i < buf.getNumSamples(); ++i)
+                    {
+                        const int quando = volta * buf.getNumSamples() + i;
+                        buf.setSample (ch, i, (float) std::sin (2.0 * juce::MathConstants<double>::pi * 440.0 * quando / 44100.0) * 0.5f);
+                    }
+
                 juce::dsp::AudioBlock<float> bloco (buf);
                 f.process (juce::dsp::ProcessContextReplacing<float> (bloco));
             }
@@ -3804,7 +3814,7 @@ public:
                 }
 
             expect (finito, "nenhum valor invalido saiu do flanger");
-            expect (maior > 0.01f && maior < 4.0f, "pico do flanger: " + juce::String (maior, 3));
+            expect (maior > 0.01f && maior < 1.0f, "pico do flanger: " + juce::String (maior, 3));
         }
 
         beginTest ("Efeitos novos: mudam o som, sem estourar nem dar valor invalido");
