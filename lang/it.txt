@@ -1229,6 +1229,9 @@ LibSearchHintAll = "Cerca in tutta la libreria: scrivi e premi Invio. Esc annull
 ; Ctrl+F no painel de faixas; @1 = pasta
 ; original: Buscar nas faixas de @1: escreva e aperte Enter. Esc cancela
 LibSearchHintFolder = "Cerca nelle tracce di @1: scrivi e premi Invio. Esc annulla"
+; Ctrl+F no painel de pastas, numa pasta que nao e a padrao; @1 = pasta
+; original: Buscar em @1 e nas pastas de dentro: escreva e aperte Enter. Esc cancela
+LibSearchHintTree = "Cerca in @1 e nelle sue cartelle: scrivi e premi Invio. Esc annulla"
 ; resultado da busca; @1 = quantos, @2 = primeira faixa
 ; original: @1 resultados. @2
 LibSearchResults = "@1 risultati. @2"

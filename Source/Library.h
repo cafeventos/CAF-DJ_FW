@@ -64,8 +64,14 @@ namespace cafdj
         juce::String describeCurrent();
         juce::String describePane();            // "Pastas. C, aberta" / "Faixas, 23. Musica X"
 
-        /** Busca: everywhere = na biblioteca toda (a partir do painel de pastas); senao, so na pasta escolhida. */
-        juce::String search (const juce::String& text, bool everywhere);
+        /** Busca: everywhere = pelo indice da biblioteca (a partir do painel de pastas); senao, so nas
+            faixas soltas da pasta escolhida. within (so com everywhere): fica so com o que esta dentro
+            dessa pasta, nas de dentro dela tambem (Ctrl+F no painel de pastas, fora da pasta padrao). */
+        juce::String search (const juce::String& text, bool everywhere, const juce::File& within = {});
+        /** A pasta onde o Ctrl+F do painel de pastas procura: a escolhida na arvore, com as de dentro.
+            Vazio = a biblioteca inteira (na pasta padrao, em Pedidos, em Meu Computador, ou numa pasta
+            de fora da biblioteca, que o indice nao conhece). */
+        juce::File searchScope();
         juce::String clearSearch();
         bool isSearching() const                { return searching; }
 
@@ -212,6 +218,7 @@ namespace cafdj
         std::function<bool (const juce::KeyPress&)> forward;
         bool quiet = false;
         bool searchEverywhere = true;
+        juce::File searchWithin;        // Ctrl+F no painel de pastas: so dentro desta pasta (vazio = tudo)
 
         juce::Label folderLabel, foldersTitle, tracksTitle, searchLabel;
         PaneList folderList { *this, LibraryBrowser::folders };

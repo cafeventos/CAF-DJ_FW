@@ -927,7 +927,20 @@ juce::String LibraryBrowser::switchPane()
     return goToPane (currentPane == folders ? tracks : folders);
 }
 
-juce::String LibraryBrowser::search (const juce::String& text, bool everywhere)
+juce::File LibraryBrowser::searchScope()
+{
+    ensureScanned();
+
+    if (rows.empty() || showingRequests() || showingComputer())
+        return {};
+
+    // Opcao B, escolhida pelo DJ (23/11): no painel de pastas, a busca vale para a pasta escolhida e
+    // as de dentro dela (anos70 com as subpastas). Na pasta padrao, a biblioteca inteira, como antes.
+    const auto dir = folder();
+    return dir.isAChildOf (root) ? dir : juce::File();
+}
+
+juce::String LibraryBrowser::search (const juce::String& text, bool everywhere, const juce::File& within)
 {
     ensureScanned();
     const auto wanted = text.trim();
@@ -945,7 +958,25 @@ juce::String LibraryBrowser::search (const juce::String& text, bool everywhere)
             return tr (Txt::LibIndexBuilding);
         }
 
-        found = LibraryIndex::search (wanted);
+        if (within == juce::File())
+        {
+            found = LibraryIndex::search (wanted);
+        }
+        else
+        {
+            // Procura no indice inteiro e fica com o que esta dentro da pasta (o limite de 500 vale
+            // depois de filtrar, senao as faixas de outras pastas tomariam o lugar das desta).
+            for (auto& f : LibraryIndex::search (wanted, 1000000))
+            {
+                if (f.isAChildOf (within))
+                {
+                    found.add (f);
+
+                    if (found.size() >= 500)
+                        break;
+                }
+            }
+        }
     }
     else
     {
@@ -1402,8 +1433,10 @@ void LibraryPanel::focusFirst()
 
 void LibraryPanel::openSearch()
 {
-    // Do painel de pastas, busca na biblioteca inteira; do painel de faixas, so na pasta escolhida.
+    // Do painel de pastas, busca pelo indice: na pasta escolhida e nas de dentro dela, ou na biblioteca
+    // inteira se a escolhida for a pasta padrao. Do painel de faixas, so nas faixas da pasta escolhida.
     searchEverywhere = browser.pane() == LibraryBrowser::folders;
+    searchWithin = searchEverywhere ? browser.searchScope() : juce::File();
 
     // Busca na biblioteca inteira: o indice so e montado agora (enquanto o DJ escreve), fora da janela.
     if (searchEverywhere)
@@ -1414,14 +1447,17 @@ void LibraryPanel::openSearch()
     searchLabel.setVisible (true);
     resized();
     searchBox.grabKeyboardFocus();
-    say (searchEverywhere ? tr (Txt::LibSearchHintAll)
-                          : tr (Txt::LibSearchHintFolder, browser.showingRequests() ? tr (Txt::RequestsName) : browser.folder().getFileName()));
+    if (searchEverywhere)
+        say (searchWithin == juce::File() ? tr (Txt::LibSearchHintAll)
+                                          : tr (Txt::LibSearchHintTree, searchWithin.getFileName()));
+    else
+        say (tr (Txt::LibSearchHintFolder, browser.showingRequests() ? tr (Txt::RequestsName) : browser.folder().getFileName()));
 }
 
 void LibraryPanel::runSearch()
 {
     const auto text = searchBox.getText();
-    const auto result = browser.search (text, searchEverywhere);
+    const auto result = browser.search (text, searchEverywhere, searchWithin);
     searchBox.setVisible (false);
     searchLabel.setVisible (false);
     resized();

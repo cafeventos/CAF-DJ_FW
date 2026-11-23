@@ -357,8 +357,10 @@ direita as faixas da pasta escolhida. Começa na pasta padrão das músicas
   escolhida ficam guardadas para a próxima vez.
 - Seta para a direita: painel de faixas ("Faixas, 23. Primeira faixa").
   Seta para a esquerda (ou Backspace): volta para as pastas.
-- Ctrl+F: busca. No painel de pastas, busca na biblioteca inteira; no painel
-  de faixas, só nas faixas da pasta escolhida. Escreva um pedaço do nome e
+- Ctrl+F: busca. No painel de pastas, busca na pasta escolhida e em todas
+  as pastas de dentro dela (na pasta padrão, em Pedidos ou em Meu Computador,
+  na biblioteca inteira); no painel de faixas, só nas faixas soltas da pasta
+  escolhida. Escreva um pedaço do nome e
   aperte Enter: "ice" acha Ice MC, Vanilla Ice e Ice Cube. Maiúsculas e
   acentos não importam ("beyonce" acha "Beyoncé"). O resultado aparece no
   painel de faixas; Esc limpa a busca e volta para a pasta.
@@ -817,6 +819,25 @@ Visual novo (16/11/2026)
 - A mesinha do avatar ficou com as cores da interface, para o avatar parecer
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
+
+Versão de teste 0.73-teste25 (em preparação):
+- Trava do Sync sem correções falsas. A placa de som anota a posição dos dois
+  decks no fim do mesmo bloco de áudio, e a trava compara essas anotações.
+  Antes ela lia um deck e depois o outro: às vezes um já tinha andado um bloco
+  e o outro não, e ela via um desvio de 11 ms que não existia, corrigia, e na
+  conferida seguinte desfazia (as "correções aos poucos" de 11 ms, para um
+  lado e para o outro, nos diagnósticos de 23/11).
+- Desvio grande (mais de 40 ms) sem pulo de agulha: só é corrigido se aparecer
+  de novo meio segundo depois. Um desvio de verdade continua lá; uma leitura
+  errada some. Eram os pares de +60 e -60 ms, um segundo um do outro, em que a
+  trava empurrava o deck e depois tinha que desfazer. Cue e hot cue continuam
+  encaixando na hora. O diagnóstico diz "espera a próxima conferida para
+  confirmar", depois "confirmado" ou "não se repetiu (leitura errada, nada
+  corrigido)".
+- Busca dentro de uma pasta: Ctrl+F no painel de pastas procura na pasta
+  escolhida e em todas as pastas de dentro dela (anos70, com as subpastas). Na
+  pasta padrão, a busca continua na biblioteca inteira. O programa fala onde
+  vai procurar: "Buscar em anos70 e nas pastas de dentro".
 
 Versão de teste 0.73-teste24:
 - Sync na pré-escuta: o pulo no fone acabou. Com o deck tocando só no fone

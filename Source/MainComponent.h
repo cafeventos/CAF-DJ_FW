@@ -231,6 +231,10 @@ namespace cafdj
                                           bool backspin, bool scrubbing, bool looping, int extra = 0);
     private:
         double lastCallbackMs = 0.0;
+        // Relogio do audio (so a thread do audio mexe): o numero do bloco e o tempo tocado em ms,
+        // contado pelas amostras. A trava do Sync usa para saber quanto a musica andou de verdade.
+        juce::uint32 playheadBlock = 0;
+        double playheadClockMs = 0.0;
         juce::String audioDiagnosis (bool reset);
         /** Para o diagnostico.txt: o jog e o Sync, os hot cues disparados e o ultimo pulo de cada deck. */
         juce::String jogAndHotCueReport();

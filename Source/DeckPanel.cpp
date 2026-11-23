@@ -988,13 +988,18 @@ void DeckPanel::syncTo (const DeckEngine& other, const juce::String& otherLetter
 
 double DeckPanel::beatPhaseOffset (const DeckEngine& other, double scale) const
 {
+    return beatPhaseOffsetAt (engine.getPosition(), other, other.getPosition(), scale);
+}
+
+double DeckPanel::beatPhaseOffsetAt (double myPos, const DeckEngine& other, double theirPos, double scale) const
+{
     // Em que ponto da batida cada faixa esta (0 = em cima da batida, 0,5 = no meio).
     auto frac = [] (double x) { return x - std::floor (x); };
     const auto mine = engine.getBeats();
     const auto theirs = other.getBeats();
-    const double theirBeats = (other.getPosition() - theirs.anchor) / theirs.period();
+    const double theirBeats = (theirPos - theirs.anchor) / theirs.period();
     const double theirPhase = frac (theirBeats * scale);
-    const double myPhase = frac ((engine.getPosition() - mine.anchor) / mine.period());
+    const double myPhase = frac ((myPos - mine.anchor) / mine.period());
 
     // Diferenca mais curta, entre -meia e +meia batida, em segundos desta faixa.
     double diff = theirPhase - myPhase;
@@ -1005,12 +1010,14 @@ double DeckPanel::beatPhaseOffset (const DeckEngine& other, double scale) const
     return diff * mine.period();
 }
 
-void DeckPanel::alignBeatsWith (const DeckEngine& other, double scale, double wantedOffset, bool keepKick)
+void DeckPanel::alignBeatsWith (const DeckEngine& other, double scale, double wantedOffset, bool keepKick,
+                                double measuredPhase)
 {
     if (! engine.getBeats().known() || ! other.getBeats().known() || ! other.isLoaded())
         return;
 
-    double offset = beatPhaseOffset (other, scale) - wantedOffset;
+    // A trava do Sync ja mediu a fase com as posicoes anotadas juntas pela placa: usa essa medida.
+    double offset = (std::isnan (measuredPhase) ? beatPhaseOffset (other, scale) : measuredPhase) - wantedOffset;
     const double periodo = engine.getBeats().period();
     const bool tocando = engine.isPlaying(), noAr = engine.isOnAir();
 
@@ -1339,6 +1346,8 @@ void DeckPanel::togglePlay()
         syncArmedWith = nullptr;
         lockJumpPos = -1.0;
         lockTheirPos = -1.0;
+        lockClockMs = -1.0;
+        lockDoubt = 0.0;
     }
 
     updatePlayButton();
@@ -1703,6 +1712,34 @@ void DeckPanel::startSyncLock (const DeckEngine& other, double scale)
     lockOffset = 0.0;           // o Sync acabou de encaixar: a fase a guardar e a do encaixe
     lockJogAtMs = 0.0;
     lockTakeOffset = false;
+    lockClockMs = -1.0;
+    lockDoubt = 0.0;
+}
+
+DeckPanel::BothPositions DeckPanel::readBothPositions (const DeckEngine& other) const
+{
+    BothPositions p;
+    juce::uint32 meuBloco = 0, outroBloco = 0;
+    double meuRelogio = 0.0, outroRelogio = 0.0;
+
+    // As duas anotacoes sao do mesmo bloco, e de um bloco novo (a placa esta mesmo tocando)?
+    for (int tentativa = 0; tentativa < 3; ++tentativa)
+    {
+        if (! engine.notedPlayhead (meuBloco, p.mine, meuRelogio) || ! other.notedPlayhead (outroBloco, p.theirs, outroRelogio))
+            break;
+
+        if (meuBloco == outroBloco && meuBloco != lockBlock)
+        {
+            p.clockMs = meuRelogio;
+            p.block = meuBloco;
+            return p;
+        }
+    }
+
+    p.mine = engine.getPosition();
+    p.theirs = other.getPosition();
+    p.clockMs = -1.0;
+    return p;
 }
 
 void DeckPanel::updateSyncLock()
@@ -1749,6 +1786,8 @@ void DeckPanel::updateSyncLock()
         lockJumpPos = -1.0;         // o jog andou com a agulha: isso nao e um pulo de Cue
         lockTheirPos = -1.0;
         lockTakeOffset = true;
+        lockClockMs = -1.0;
+        lockDoubt = 0.0;            // a fase vai mudar pela mao do DJ: a suspeita de antes nao vale
         engine.stopCatchUp();       // o alcance que estava em curso mirava a fase antiga
     }
 
@@ -1757,6 +1796,7 @@ void DeckPanel::updateSyncLock()
     {
         lastLockCheckMs = now;
         lockJumpPos = engine.getPosition();
+        lockClockMs = -1.0;
         return;
     }
 
@@ -1765,10 +1805,15 @@ void DeckPanel::updateSyncLock()
     if (lockTakeOffset && engine.isPlaying() && other.isPlaying() && ! engine.isScrubbing())
     {
         lockTakeOffset = false;
-        const double escolhida = beatPhaseOffset (other, lockScale);
+        const auto juntas = readBothPositions (other);
+        const double escolhida = beatPhaseOffsetAt (juntas.mine, other, juntas.theirs, lockScale);
         lockOffset = juce::jlimit (-0.5, 0.5, escolhida / engine.getBeats().period()) * engine.getBeats().period();
         lastLockCheckMs = now;
-        lockJumpPos = engine.getPosition();
+        lockJumpPos = juntas.mine;
+        lockTheirPos = juntas.theirs;
+        lockClockMs = juntas.clockMs;
+        if (juntas.clockMs >= 0.0)
+            lockBlock = juntas.block;
         return;
     }
 
@@ -1779,24 +1824,43 @@ void DeckPanel::updateSyncLock()
     // A agulha pulou desde a ultima conferida (Cue, hot cue, loop, procurar)? Entao as batidas sairam
     // do lugar pelo pulo, e nao por erro do grid: encaixa de novo, mesmo no ar (e o que o Sync promete).
     // Isso e conferido mesmo com uma correcao em curso: o Cue nao pode esperar ela terminar.
-    const double pos = engine.getPosition();
-    const double elapsedSeconds = (now - lastLockCheckMs) / 1000.0;
+    //
+    // As duas posicoes vem anotadas pela placa no fim do mesmo bloco de audio (teste25). Lidas pela
+    // janela, uma logo depois da outra, as vezes um deck ja tinha andado um bloco e o outro nao: a
+    // trava via um desvio de 11 ms que nao existia, corrigia, e na conferida seguinte desfazia. Pior:
+    // se a janela parava um instante entre as duas leituras, o "desvio" era de 50 a 70 ms (os pares
+    // +60/-60 dos diagnosticos de 23/11). E quanto a musica andou entre duas conferidas vem do relogio
+    // do audio (as amostras tocadas), e nao do relogio da janela, que atrasa quando a tela para.
+    const auto juntas = readBothPositions (other);
+    const double pos = juntas.mine;
+    const double elapsedSeconds = (juntas.clockMs >= 0.0 && lockClockMs >= 0.0)
+                                      ? (juntas.clockMs - lockClockMs) / 1000.0
+                                      : (now - lastLockCheckMs) / 1000.0;
     const double expected = lockJumpPos + elapsedSeconds * engine.getTempoRatio();
     const bool jumped = lockJumpPos >= 0.0 && std::abs (pos - expected) > 0.12;
     const double theirBefore = lockTheirPos;
+    const double theirExpected = theirBefore + elapsedSeconds * other.getTempoRatio();
+    const bool theyJumped = theirBefore >= 0.0 && std::abs (juntas.theirs - theirExpected) > 0.12;
 
     lastLockCheckMs = now;
     lockJumpPos = pos;
-    lockTheirPos = other.getPosition();
+    lockTheirPos = juntas.theirs;
+    lockClockMs = juntas.clockMs;
+
+    if (juntas.clockMs >= 0.0)
+        lockBlock = juntas.block;
+
     // A diferenca que interessa e para a fase que a trava guarda (zero depois do Sync, ou a que
     // o DJ escolheu no jog).
-    const double erro = beatPhaseOffset (other, lockScale) - lockOffset;
+    const double fase = beatPhaseOffsetAt (juntas.mine, other, juntas.theirs, lockScale);
+    const double erro = fase - lockOffset;
+    const int deck = letter == "A" ? 0 : 1;
 
     // Ate 3 ms ninguem ouve. Ate 40 ms: corrige com no maximo 0,5% de velocidade (a afinacao nao muda
-    // de forma perceptivel). Mais que isso, depois de um pulo da agulha: encaixa de novo (aos poucos, ou
-    // pulando pelo caminho mais curto se estiver longe demais). Deck no ar ou so no fone, tanto faz: a
-    // pre-escuta e tratada como se estivesse no ar (decisao do DJ, 23/11). Ate a teste23, com o deck so
-    // no fone, todo desvio acima de 40 ms virava salto na hora - e, recuando sempre, quase uma batida.
+    // de forma perceptivel). Mais que isso: encaixa de novo (aos poucos, ou pulando pelo caminho mais
+    // curto se estiver longe demais). Deck no ar ou so no fone, tanto faz: a pre-escuta e tratada como
+    // se estivesse no ar (decisao do DJ, 23/11). Ate a teste23, com o deck so no fone, todo desvio acima
+    // de 40 ms virava salto na hora - e, recuando sempre, quase uma batida.
     // A folga e pequena de proposito: com um grid um tiquinho diferente da musica o erro cresce
     // sempre para o mesmo lado, e e uma folga grande que deixa a fase escorregar.
     const bool longe = std::abs (erro) > 0.040;
@@ -1805,20 +1869,45 @@ void DeckPanel::updateSyncLock()
     {
         // Para o diagnostico: quem saiu do lugar, este deck ou o outro (um MP3 que engasga no disco,
         // por exemplo, faz o outro andar menos do que devia).
-        const double theirExpected = theirBefore + elapsedSeconds * other.getTempoRatio();
         juce::String quem = jumped ? "este deck pulou" : "desvio sem pulo";
 
-        if (theirBefore >= 0.0 && std::abs (lockTheirPos - theirExpected) > 0.012)
-            quem << ", o outro deck andou " << SlowLog::decimal ((lockTheirPos - theirExpected) * 1000.0, 1)
+        if (theirBefore >= 0.0 && std::abs (juntas.theirs - theirExpected) > 0.012)
+            quem << ", o outro deck andou " << SlowLog::decimal ((juntas.theirs - theirExpected) * 1000.0, 1)
                  << " ms fora do esperado";
 
-        SlowLog::noteSync (letter == "A" ? 0 : 1, "trava fora por " + SlowLog::decimal (erro * 1000.0, 1)
-                           + " ms (" + quem + (engine.isOnAir() ? "" : ", so no fone") + ")");
+        if (! engine.isOnAir())
+            quem << ", so no fone";
+
+        // Desvio grande sem pulo de agulha em nenhum dos dois decks: so corrige se aparecer de novo na
+        // proxima conferida, meio segundo depois (decisao do DJ, 23/11). Um desvio de verdade continua
+        // la; uma leitura errada some. Um pulo (Cue, hot cue) e corrigido na hora, como sempre.
+        if (! jumped && ! theyJumped && lockDoubt == 0.0)
+        {
+            lockDoubt = erro;
+            SlowLog::noteSync (deck, "trava fora por " + SlowLog::decimal (erro * 1000.0, 1) + " ms ("
+                               + quem + "): espera a proxima conferida para confirmar");
+            return;
+        }
+
+        if (lockDoubt != 0.0 && ! jumped && ! theyJumped)
+            quem << ", confirmado";
+
+        lockDoubt = 0.0;
+        SlowLog::noteSync (deck, "trava fora por " + SlowLog::decimal (erro * 1000.0, 1) + " ms (" + quem + ")");
         engine.stopCatchUp();       // a correcao em curso mirava a fase de antes do pulo
-        alignBeatsWith (other, lockScale, lockOffset);
+        alignBeatsWith (other, lockScale, lockOffset, false, fase);
         lockJumpPos = engine.getPosition();
         lockTheirPos = other.getPosition();
+        lockClockMs = -1.0;
         return;
+    }
+
+    // O desvio grande da conferida anterior nao se repetiu: era leitura errada, e nada foi mexido.
+    if (lockDoubt != 0.0 && ! longe)
+    {
+        SlowLog::noteSync (deck, "o desvio de " + SlowLog::decimal (lockDoubt * 1000.0, 1)
+                           + " ms nao se repetiu (leitura errada, nada corrigido)");
+        lockDoubt = 0.0;
     }
 
     // Uma correcao em curso ja esta cuidando do desvio: deixa ela terminar.
@@ -1828,7 +1917,7 @@ void DeckPanel::updateSyncLock()
     if (std::abs (erro) <= 0.040)
     {
         engine.startGentleCatchUp (erro, 0.5, 1.0, 10.0);
-        SlowLog::noteSync (letter == "A" ? 0 : 1, "correcao da trava aos poucos de " + SlowLog::decimal (erro * 1000.0, 1) + " ms");
+        SlowLog::noteSync (deck, "correcao da trava aos poucos de " + SlowLog::decimal (erro * 1000.0, 1) + " ms");
     }
 }
 

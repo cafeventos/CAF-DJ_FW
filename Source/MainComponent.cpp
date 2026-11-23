@@ -398,6 +398,15 @@ void MainComponent::getNextAudioBlock (const juce::AudioSourceChannelInfo& buffe
     lastCallbackMs = startMs;
     renderAudio (bufferToFill);
 
+    // Onde a agulha dos dois decks esta no fim deste bloco, anotado junto (a trava do Sync compara
+    // estas anotacoes, e nao leituras da janela feitas no meio de um bloco).
+    if (deviceRate > 0.0)
+        playheadClockMs += bufferToFill.numSamples * 1000.0 / deviceRate;
+
+    ++playheadBlock;
+    engineA.notePlayhead (playheadBlock, playheadClockMs);
+    engineB.notePlayhead (playheadBlock, playheadClockMs);
+
     const double tookMs = juce::Time::getMillisecondCounterHiRes() - startMs;
     blockBudgetMs.store (budget);
     totalBlocks.fetch_add (1);

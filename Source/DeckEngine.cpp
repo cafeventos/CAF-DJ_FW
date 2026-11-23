@@ -201,7 +201,7 @@ void DeckEngine::stop()
 
     if (behind)
     {
-        transport.setPosition (juce::jmax (0.0, heard));
+        moveNeedle (juce::jmax (0.0, heard));
         tempoStage.flush();
     }
 
@@ -242,7 +242,7 @@ void DeckEngine::endScrub (bool atTarget)
 
     const double at = scrubber.finish (atTarget);
     scrubbing = false;
-    transport.setPosition (juce::jlimit (0.0, juce::jmax (0.0, getLength()), at));
+    moveNeedle (juce::jlimit (0.0, juce::jmax (0.0, getLength()), at));
 
     // Outro comando no meio de um backspin solto: o giro acaba ali.
     if (spinning)
@@ -454,7 +454,7 @@ void DeckEngine::updateScrub()
 
                 if (at < getLength() - 0.5)
                 {
-                    transport.setPosition (at);
+                    moveNeedle (at);
                     tempoStage.flush();
                     transport.start();
                     scrubber.handOffAt (at);
@@ -652,8 +652,55 @@ void DeckEngine::setPosition (double seconds)
 
     // Mudar a posicao da faixa sai do loop (ele fica guardado para o RELOOP).
     loop.cancel();
-    transport.setPosition (juce::jlimit (0.0, juce::jmax (0.0, getLength()), seconds));
+    moveNeedle (juce::jlimit (0.0, juce::jmax (0.0, getLength()), seconds));
     tempoStage.flush();     // com a trava de tom: o som antigo que estava no SoundTouch nao toca mais
+}
+
+void DeckEngine::moveNeedle (double seconds)
+{
+    transport.setPosition (seconds);
+    // Depois de mudar, e nao antes: uma anotacao feita no meio do caminho fica com a contagem velha
+    // e e recusada (o pior caso e a trava usar a leitura direta uma vez).
+    needleMoves.fetch_add (1);
+}
+
+void DeckEngine::notePlayhead (juce::uint32 block, double atMs)
+{
+    // So a thread do audio escreve. A contagem par/impar (noteSeq) deixa quem le saber que pegou
+    // uma anotacao inteira, e nao metade da velha com metade da nova.
+    const auto moves = needleMoves.load();
+    const double pos = getPosition();
+
+    noteSeq.fetch_add (1);
+    noteBlock.store (block);
+    notePos.store (pos);
+    noteAtMs.store (atMs);
+    noteMoves.store (moves);
+    noteSeq.fetch_add (1);
+}
+
+bool DeckEngine::notedPlayhead (juce::uint32& block, double& pos, double& atMs) const
+{
+    for (int tentativa = 0; tentativa < 4; ++tentativa)
+    {
+        const auto antes = noteSeq.load();
+
+        if ((antes & 1u) != 0)
+            continue;           // a placa esta escrevendo agora mesmo
+
+        block = noteBlock.load();
+        pos = notePos.load();
+        atMs = noteAtMs.load();
+        const auto moves = noteMoves.load();
+
+        if (noteSeq.load() != antes)
+            continue;
+
+        // A agulha pulou depois da anotacao (Cue, hot cue): ela nao vale mais.
+        return pos >= 0.0 && moves == needleMoves.load();
+    }
+
+    return false;
 }
 
 void DeckEngine::setVolume (float newVolume)

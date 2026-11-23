@@ -69,6 +69,8 @@ namespace cafdj
         void setTempoDirect (double percent);
         /** Trava do Sync ligada (este deck acompanha o outro)? */
         bool isSyncLocked() const           { return lockWith != nullptr; }
+        /** A trava viu um desvio grande uma vez e espera a proxima conferida para confirmar. */
+        bool isSyncLockDoubting() const     { return lockDoubt != 0.0; }
         /** A fase que o DJ escolheu no jog e que a trava esta guardando (segundos; 0 = em cima da batida). */
         double syncLockOffset() const       { return lockWith != nullptr ? lockOffset : 0.0; }
         /** O que falar ao mudar o tempo: "126 BPM" (ou "Tempo A +0,4%" sem BPM). */
@@ -132,12 +134,14 @@ namespace cafdj
         /** Quanto esta faixa precisa andar (segundos da faixa, entre -meia e +meia batida) para as batidas
             cairem junto com as do outro deck. scale = 2: esta faixa tem o dobro do BPM da outra. */
         double beatPhaseOffset (const DeckEngine& other, double scale = 1.0) const;
+        /** O mesmo, com as posicoes dadas (as anotadas juntas pela placa, na trava do Sync). */
+        double beatPhaseOffsetAt (double myPos, const DeckEngine& other, double theirPos, double scale = 1.0) const;
         /** Encaixa as batidas deste deck nas do outro (o BPM ja deve estar igual). wantedOffset diferente
             de zero guarda a fase que o DJ escolheu no jog, em vez de botar as batidas exatamente em cima
             das do outro. keepKick: o encaixe e o do Play a partir do cue, e por isso nunca anda para
             frente (nao come o kick do ponto onde o DJ deixou a agulha). */
         void alignBeatsWith (const DeckEngine& other, double scale = 1.0, double wantedOffset = 0.0,
-                             bool keepKick = false);
+                             bool keepKick = false, double measuredPhase = std::numeric_limits<double>::quiet_NaN());
 
         /** Ajusta o tempo para o BPM deste deck ficar igual ao do outro. */
         void syncTo (const DeckEngine& other, const juce::String& otherLetter);
@@ -237,6 +241,14 @@ namespace cafdj
         double lockJumpPos = -1.0;          // onde a agulha estava na ultima conferida (para ver um pulo do DJ)
         double lockTheirPos = -1.0;         // onde a agulha do outro deck estava (so para o diagnostico)
         double lockOffset = 0.0;            // a fase que o DJ escolheu no jog (segundos desta faixa)
+        double lockClockMs = -1.0;          // relogio do audio na ultima conferida (-1: leitura da janela)
+        juce::uint32 lockBlock = 0;         // bloco de audio da ultima anotacao usada
+        double lockDoubt = 0.0;             // desvio grande visto uma vez, esperando confirmar (0 = nenhum)
+
+        // As posicoes dos dois decks para a trava: anotadas pela placa no fim do mesmo bloco, ou, sem
+        // anotacao valida (antes do primeiro bloco, logo depois de um pulo), lidas agora pela janela.
+        struct BothPositions { double mine = 0.0, theirs = 0.0, clockMs = -1.0; juce::uint32 block = 0; };
+        BothPositions readBothPositions (const DeckEngine& other) const;
         double lockJogAtMs = 0.0;           // quando a mao mexeu no jog por ultimo
         bool lockTakeOffset = false;        // assim que a mao sair do jog, a trava adota a fase nova
         juce::File lockMyFile, lockTheirFile;

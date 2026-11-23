@@ -1904,6 +1904,44 @@ public:
             expectEquals (b.trackCount(), 1, "so a Vanilla Ice, que esta na Flashback");
             expect (b.selectedTrack().getFileName().startsWith ("Vanilla"), "carrega o resultado");
 
+            beginTest ("Biblioteca: Ctrl+F no painel de pastas busca na pasta escolhida e nas de dentro dela");
+            {
+                // Opcao B, escolhida pelo DJ (23/11): a pasta anos70 com as subpastas. Aqui, Electronic,
+                // que nao tem faixa solta: as faixas estao em Electronic/C e Electronic/I.
+                b.clearSearch();
+                b.goToPane (LibraryBrowser::folders);
+
+                auto escolhe = [&] (std::function<bool (const LibraryBrowser::FolderRow&)> qual)
+                {
+                    for (int n = 0; n < b.folderCount(); ++n)
+                        if (qual (b.folderRow (n)))
+                            b.setFolderIndex (n);
+                };
+
+                escolhe ([&] (const auto& r) { return r.dir == electronic && ! r.requests && ! r.computer; });
+                expect (b.searchScope() == electronic, "a busca vale para a Electronic");
+                b.search ("ice", true, b.searchScope());
+                expectEquals (b.trackCount(), 1, "so o Ice MC, que esta na subpasta I (a Vanilla Ice fica de fora)");
+                expect (b.selectedTrack().getFileName().startsWith ("Ice MC"), "achou dentro da subpasta");
+                b.search ("rhythm", true, juce::File (electronic));
+                expectEquals (b.trackCount(), 1, "Corona, na subpasta C");
+                b.search ("halo", true, electronic);
+                expectEquals (b.trackCount(), 0, "Beyonce esta na Flashback, fora da Electronic");
+                b.clearSearch();
+
+                b.goToPane (LibraryBrowser::folders);
+                escolhe ([&] (const auto& r) { return r.dir == music && r.level == 0 && ! r.requests && ! r.computer; });
+                expect (b.searchScope() == juce::File(), "na pasta padrao, a biblioteca inteira");
+                b.search ("ice", true, b.searchScope());
+                expectEquals (b.trackCount(), 2, "Ice MC e Vanilla Ice");
+                b.clearSearch();
+
+                b.goToPane (LibraryBrowser::folders);
+                escolhe ([&] (const auto& r) { return r.requests; });
+                expect (b.searchScope() == juce::File(), "em Pedidos, no painel de pastas, a biblioteca inteira (como antes)");
+                b.clearSearch();
+            }
+
             expectEquals (LibraryIndex::normalise (juce::String::fromUTF8 ("  Beyoncé_-_Halo  ")), juce::String ("beyonce - halo"));
 
             beginTest ("Biblioteca: a leitura das pastas nao segue atalhos de pasta (laco sem fim) e pula as do sistema");
@@ -3120,6 +3158,15 @@ public:
                 e->updateCatchUp();
             }
 
+            // Como o mixer faz no fim de cada bloco: anota a posicao dos dois decks juntas (a trava
+            // do Sync compara estas anotacoes).
+            static juce::uint32 bloco = 0;
+            static double relogioMs = 0.0;
+            ++bloco;
+            relogioMs += 512.0 * 1000.0 / 44100.0;
+            a.notePlayhead (bloco, relogioMs);
+            b.notePlayhead (bloco, relogioMs);
+
             const double due = start + (i + 1) * 512.0 * 1000.0 / 44100.0;
             const double now = juce::Time::getMillisecondCounterHiRes();
 
@@ -3379,6 +3426,67 @@ public:
                 b.setVolume (0.8f);
                 a.setPosition (5.0);
                 b.setPosition (5.0);
+                deckB.syncTo (a, "A");
+                pullLocked (1.0);
+            }
+
+            beginTest ("Trava do Sync: um desvio grande que aparece uma vez so (leitura errada) nao e corrigido");
+            {
+                // Diagnosticos de 23/11 (teste24): pares de +60 e -60 ms, um segundo um do outro. A trava
+                // corrigia uma leitura errada e depois tinha que desfazer. Agora espera confirmar.
+                expect (deckB.isSyncLocked(), "travado antes");
+                pullLocked (4.0);
+                expect (std::abs (deckB.beatPhaseOffset (a)) < 0.012, "encaixado antes: "
+                            + juce::String (deckB.beatPhaseOffset (a) * 1000.0, 1) + " ms");
+                const double certo = b.getPosition();
+                b.setPosition (b.getPosition() + 0.060);       // 60 ms fora, sem passar do limite de pulo
+
+                for (int i = 0; i < 8 && ! deckB.isSyncLockDoubting(); ++i)
+                    pullLocked (0.25);
+
+                expect (deckB.isSyncLockDoubting(), "a trava viu o desvio e ficou esperando confirmar");
+                expect (! b.isCatchingUp(), "e nao mexeu em nada ainda");
+                b.setPosition (b.getPosition() - 0.060);       // o desvio some sozinho, como uma leitura errada
+                juce::ignoreUnused (certo);
+                bool mexeu = false;
+
+                for (int i = 0; i < 8; ++i)                     // 2 segundos
+                {
+                    pullLocked (0.25);
+                    mexeu = mexeu || b.isCatchingUp();
+                }
+
+                expect (! mexeu, "corrigiu um desvio que ja tinha sumido");
+                expect (! deckB.isSyncLockDoubting(), "e esqueceu a suspeita");
+                expect (std::abs (deckB.beatPhaseOffset (a)) < 0.012, "continua encaixado: "
+                            + juce::String (deckB.beatPhaseOffset (a) * 1000.0, 1) + " ms");
+            }
+
+            beginTest ("Trava do Sync: um desvio grande que continua la e corrigido na conferida seguinte");
+            {
+                b.setPosition (b.getPosition() + 0.060);
+                pullLocked (3.0);
+                expect (! deckB.isSyncLockDoubting(), "confirmou");
+                const double depois = deckB.beatPhaseOffset (a);
+                expect (std::abs (depois) < 0.012, "corrigido: " + juce::String (depois * 1000.0, 1) + " ms");
+                expect (deckB.isSyncLocked(), "e segue travado");
+            }
+
+            beginTest ("Trava do Sync: anotacao da placa recusada depois de um pulo da agulha");
+            {
+                juce::uint32 bl = 0;
+                double p = 0.0, t = 0.0;
+                pullBoth (a, b, 0.05);
+                expect (b.notedPlayhead (bl, p, t), "anotacao valida depois de um bloco");
+                expect (std::abs (p - b.getPosition()) < 0.001, "a anotacao e a posicao do fim do bloco");
+                b.setPosition (b.getPosition() + 0.3);
+                expect (! b.notedPlayhead (bl, p, t), "depois do pulo a anotacao velha nao vale");
+                pullBoth (a, b, 0.05);
+                expect (b.notedPlayhead (bl, p, t), "o bloco seguinte anota de novo");
+                juce::uint32 blA = 0;
+                double pA = 0.0, tA = 0.0;
+                expect (a.notedPlayhead (blA, pA, tA) && blA == bl, "os dois decks anotados no mesmo bloco");
+                b.setPosition (b.getPosition() - 0.3);
                 deckB.syncTo (a, "A");
                 pullLocked (1.0);
             }

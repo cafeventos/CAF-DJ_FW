@@ -82,6 +82,15 @@ namespace cafdj
         double getRemaining() const                 { return juce::jmax (0.0, getLength() - getPosition()); }
         void setPosition (double seconds);
 
+        /** Thread do audio, no fim de cada bloco: anota onde a agulha esta. O mixer anota os dois decks
+            no fim do MESMO bloco; a trava do Sync compara essas anotacoes, e nao duas leituras feitas
+            pela janela em instantes diferentes (no meio de um bloco um deck ja andou e o outro nao:
+            era o falso desvio de 11 ms, do tamanho de um bloco, que a trava ficava corrigindo). */
+        void notePlayhead (juce::uint32 block, double atMs);
+        /** A ultima anotacao (numero do bloco, posicao e a hora em ms). false: nenhuma ainda, ou a
+            agulha pulou depois dela. */
+        bool notedPlayhead (juce::uint32& block, double& pos, double& atMs) const;
+
         double getCuePoint() const                  { return cuePoint; }
         void setCuePoint (double seconds)           { cuePoint = juce::jlimit (0.0, juce::jmax (0.0, getLength()), seconds); }
 
@@ -193,6 +202,8 @@ namespace cafdj
         void changeListenerCallback (juce::ChangeBroadcaster*) override;
         void updateGain();
         void applyRatio();
+        /** Muda a posicao do leitor e conta o pulo (a anotacao da placa feita antes dele nao vale). */
+        void moveNeedle (double seconds);
 
         juce::AudioFormatManager& formatManager;
         juce::TimeSliceThread& thread;
@@ -223,6 +234,8 @@ namespace cafdj
         std::atomic<double> playRatio { 1.0 };
         std::atomic<double> beatBpm { 0.0 }, beatAnchor { 0.0 };
         std::atomic<bool> beatFromTap { false }, metronome { false };
+        std::atomic<juce::uint32> needleMoves { 0 }, noteSeq { 0 }, noteBlock { 0 }, noteMoves { 0 };
+        std::atomic<double> notePos { -1.0 }, noteAtMs { 0.0 };
         TrackTags tags;
         juce::String detectedKey;
         bool scrubbing = false;
