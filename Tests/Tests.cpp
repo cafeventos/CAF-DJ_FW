@@ -3357,6 +3357,7 @@ public:
                 b.setVolume (0.0f);
                 pullLocked (0.6);
                 b.setPosition (b.getPosition() - 0.070);       // 70 ms atras: o caminho curto e para frente
+                pullBoth (a, b, 0.05);                          // o pulo vale no proximo bloco de audio (sem a trava olhar)
                 expect (deckB.beatPhaseOffset (a) > 0.05, "o desvio e para frente: "
                             + juce::String (deckB.beatPhaseOffset (a) * 1000.0, 1) + " ms");
                 double ultima = b.getPosition();
