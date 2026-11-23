@@ -321,6 +321,7 @@ void LibraryBrowser::ensureScanned()
     scanned = true;
     subfolderCache.clear();
     searching = false;
+    searchInRequests = false;
     currentPane = folders;
     openFolders = Settings::libraryOpenFolders();
     if (firstTime)
@@ -507,7 +508,9 @@ juce::String LibraryBrowser::removeSelectedRequest()
 {
     ensureScanned();
 
-    if (! showingRequests() || currentPane != tracks || trackList.isEmpty())
+    // Com uma busca na tela, o Delete so tira de Pedidos se a busca foi feita dentro de Pedidos:
+    // o resultado de uma busca na biblioteca inteira nao e a lista de pedidos.
+    if (! showingRequests() || currentPane != tracks || trackList.isEmpty() || (searching && ! searchInRequests))
         return {};
 
     const auto f = trackList[trackPos];
@@ -648,7 +651,23 @@ juce::String LibraryBrowser::folderText (int i, bool withLevel)
 void LibraryBrowser::setFolderIndex (int i)
 {
     ensureScanned();
+    const int before = folderPos;
     folderPos = juce::jlimit (0, juce::jmax (0, (int) rows.size() - 1), i);
+
+    // Escolher outra pasta encerra a busca: o painel de faixas passa a mostrar a pasta nova. Antes a
+    // busca continuava, e o resultado aparecia como se fosse a pasta escolhida - em Pedidos, as faixas
+    // achadas se misturavam com os pedidos ate o DJ limpar a busca (relato de 23/11).
+    if (searching && folderPos != before)
+    {
+        searching = false;
+        searchInRequests = false;
+        searchText.clear();
+        tracksOf = juce::File();
+        tracksAreRequests = false;
+        loadTracks();
+        changed();
+        return;
+    }
 
     if (! searching)
         loadTracks();
@@ -944,6 +963,7 @@ juce::String LibraryBrowser::search (const juce::String& text, bool everywhere)
                 found.add (f);
     }
 
+    searchInRequests = ! everywhere && showingRequests();
     searching = true;
     searchText = wanted;
     trackList = found;
@@ -957,6 +977,7 @@ juce::String LibraryBrowser::clearSearch()
 {
     ensureScanned();
     searching = false;
+    searchInRequests = false;
     searchText.clear();
     tracksOf = juce::File();
     tracksAreRequests = false;

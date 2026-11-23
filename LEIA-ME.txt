@@ -835,6 +835,12 @@ Versão de teste 0.73-teste24:
   devagar. A voz do NVDA fica fora do limitador. O diagnóstico (Shift+F2) diz
   quantas vezes ele agiu ("Limitador do fone agiu em ... blocos"), só quando
   agiu.
+- Busca e Pedidos: escolher outra pasta no painel de pastas encerra a busca, e
+  o painel de faixas passa a mostrar a pasta escolhida. Antes, depois de uma
+  busca, ir até Pedidos mostrava as faixas achadas misturadas com os pedidos,
+  até você apertar Ctrl+F e limpar. Com o resultado de uma busca na biblioteca
+  inteira na tela, o Delete não tira nada de Pedidos (buscando dentro de
+  Pedidos, continua tirando).
 - Diagnóstico: quando a trava do Sync encontra as batidas mais de 40 ms fora, a
   seção "Jog e Sync" diz de quanto foi, se o deck estava só no fone e se foi este
   deck que pulou ou o outro que andou diferente do esperado (um MP3 engasgando

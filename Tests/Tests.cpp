@@ -1981,6 +1981,32 @@ public:
                 later.goToPane (LibraryBrowser::folders);
                 later.setFolderIndex (0);
                 expectEquals (later.trackCount(), 0, "arquivo apagado no Explorer some dos Pedidos");
+
+                // Relato de 23/11: depois de uma busca na biblioteca inteira, Pedidos mostrava as faixas
+                // achadas misturadas com os pedidos, ate o DJ limpar a busca.
+                {
+                    LibraryBrowser mix;
+                    mix.addRequest (raiz);
+                    mix.goToPane (LibraryBrowser::folders);
+                    mix.setFolderIndex (2);
+                    mix.search ("ice", true);
+                    expectEquals (mix.trackCount(), 2, "a busca achou Ice MC e Vanilla Ice");
+                    mix.goToPane (LibraryBrowser::folders);
+                    mix.setFolderIndex (0);
+                    expect (mix.showingRequests() && ! mix.isSearching(), "escolher Pedidos encerra a busca");
+                    expectEquals (mix.trackCount(), 1, "Pedidos mostra so os pedidos");
+                    mix.goToPane (LibraryBrowser::tracks);
+                    expect (mix.selectedTrack() == raiz, "e o pedido e o de antes");
+
+                    // Com o resultado de uma busca na biblioteca inteira na tela, o Delete nao mexe em Pedidos.
+                    mix.goToPane (LibraryBrowser::folders);
+                    mix.search ("ice", true);
+                    mix.goToPane (LibraryBrowser::tracks);
+                    expect (mix.removeSelectedRequest().isEmpty(), "o Delete nao tirou nada dos Pedidos");
+                    expectEquals (Settings::libraryRequests().size(), 1, "Pedidos continua com o pedido");
+                    mix.clearSearch();
+                }
+
                 Settings::setLibraryRequests (savedRequests);
 
                 // Shift+Enter: fecha a pasta (de dentro de uma subpasta, fecha a de cima); duas vezes, todas.

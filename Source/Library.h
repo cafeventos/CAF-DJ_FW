@@ -129,6 +129,7 @@ namespace cafdj
         juce::Array<juce::File> trackList;
         juce::File tracksOf;            // pasta das faixas mostradas
         bool tracksAreRequests = false;
+        bool searchInRequests = false;  // a busca na tela foi feita dentro de Pedidos (o Delete vale)
         juce::StringArray requests;     // Pedidos (caminhos completos)
         int folderPos = 0, trackPos = 0;
         int lastSpokenLevel = -1;
