@@ -513,6 +513,9 @@ juce::String MainComponent::audioDiagnosis (bool reset)
         s << tr (Txt::DiagBlocks, ms (blockBudgetMs.load()), ms (worstBlockMs.load()), slowBlocks.load(),
                  lateCallbacks.load(), limiterBlocks.load(), invalidFixes.load());
 
+    if (totalBlocks.load() > 0 && phonesLimiterBlocks.load() > 0)
+        s << tr (Txt::DiagPhonesLimiter, phonesLimiterBlocks.load());
+
     // Um bloco que passou muito do tempo: a que horas, para cruzar com o lentidao.txt.
     if (totalBlocks.load() > 0 && worstBlockAt.load() > 0 && worstBlockMs.load() > juce::jmax (20.0, blockBudgetMs.load() * 2.0))
         s << tr (Txt::DiagWorstAt, juce::Time (worstBlockAt.load()).formatted ("%H:%M:%S"));
@@ -626,6 +629,7 @@ juce::String MainComponent::audioDiagnosis (bool reset)
         lateCallbacks.store (0);
         totalBlocks.store (0);
         limiterBlocks.store (0);
+        phonesLimiterBlocks.store (0);
         invalidFixes.store (0);
         ReadAheadSource::resetDiskMisses();
 
@@ -856,6 +860,18 @@ void MainComponent::renderAudio (const juce::AudioSourceChannelInfo& bufferToFil
 
         for (int ch = 0; ch < 2; ++ch)
             out.addFrom (h + ch, start, clickBuffer, ch, 0, n);
+
+        // Limitador do fone, igual ao das caixas. Antes o fone so cortava no maximo (o clip la embaixo),
+        // e um deck alto na pre-escuta deformava: o Phaser no maximo deu 159% depois do Trim
+        // (diagnostico de 23/11), e o DJ ouviu o som "um pouquinho deformado" no fone. Fica antes da voz
+        // do NVDA, para a fala nao abaixar a musica nem ser abaixada por ela.
+        {
+            float* phones[2] = { out.getWritePointer (h, start), out.getWritePointer (h + 1, start) };
+            juce::AudioBuffer<float> view (phones, 2, n);
+
+            if (applyLimiter (view, n, phonesLimiterGain, lastPhonesLimiterGain))
+                phonesLimiterBlocks.fetch_add (1);
+        }
 
         // A voz do NVDA (se o complemento estiver mandando): so no fone, fora do volume do fone.
         nvdaVoice.mixInto (out, h, h + 1, start, n, 1.0f);

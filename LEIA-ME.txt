@@ -828,6 +828,13 @@ Versão de teste 0.73-teste24:
   para frente voltava 418 ms, quase uma batida inteira (diagnóstico de 23/11, às
   11:35). Era o "pulo" que você ouviu no fone.
 - O Play a partir do cue não mudou: continua sem comer o primeiro kick.
+- Limitador no fone, igual ao das caixas. Antes, o som acima do máximo era só
+  cortado no fone, e um deck alto na pré-escuta deformava: com o Phaser no
+  máximo o deck B chegou a 159% depois do Trim, e você ouviu o som "um
+  pouquinho deformado" no fone. Agora o fone abaixa só o necessário e volta
+  devagar. A voz do NVDA fica fora do limitador. O diagnóstico (Shift+F2) diz
+  quantas vezes ele agiu ("Limitador do fone agiu em ... blocos"), só quando
+  agiu.
 - Diagnóstico: quando a trava do Sync encontra as batidas mais de 40 ms fora, a
   seção "Jog e Sync" diz de quanto foi, se o deck estava só no fone e se foi este
   deck que pulou ou o outro que andou diferente do esperado (um MP3 engasgando

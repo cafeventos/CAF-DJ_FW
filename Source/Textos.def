@@ -889,6 +889,7 @@ TXT (Diagnostico, DiagTitle,          "Diagnóstico do áudio. ", "começo da fa
 TXT (Diagnostico, DiagMs,             "@1 milissegundos",      "@1 = número")
 TXT (Diagnostico, DiagNotRunning,     "O áudio não está rodando. Confira o Config, seção Áudio.", "")
 TXT (Diagnostico, DiagBlocks,         "Cada bloco tem @1. O mais demorado levou @2. Blocos quase no limite: @3. Vezes que a placa ficou esperando: @4. Limitador agiu em @5 blocos. Valores inválidos corrigidos: @6.", "@1 e @2 = tempos, @3 a @6 = contagens")
+TXT (Diagnostico, DiagPhonesLimiter,  " Limitador do fone agiu em @1 blocos.", "@1 = contagem; vem depois da frase dos blocos")
 TXT (Diagnostico, DiagDiskMisses,     " Vezes que o disco atrasou a música (o deck falhou um instante): @1.", "@1 = contagem; vem depois da frase dos blocos")
 TXT (Diagnostico, DiagWorstAt,        " O bloco mais demorado foi às @1.", "@1 = hora, como 15:53:45; vem logo depois da frase dos blocos")
 TXT (Diagnostico, DiagDeckEmpty,      " Deck @1: vazio.",      "@1 = A ou B")

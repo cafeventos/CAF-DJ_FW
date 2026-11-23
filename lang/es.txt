@@ -2548,6 +2548,9 @@ DiagNotRunning = "El audio no está funcionando. Revisa Config, sección Audio."
 ; original: Cada bloco tem @1. O mais demorado levou @2. Blocos quase no limite: @3. Vezes que a placa ficou esperando: @4. Limitador agiu em @5 blocos. Valores inválidos corrigidos: @6.
 DiagBlocks = "Cada bloque tiene @1. El más lento tardó @2. Bloques casi en el límite: @3. Veces que la tarjeta quedó esperando: @4. El limitador actuó en @5 bloques. Valores inválidos corregidos: @6."
 ; @1 = contagem; vem depois da frase dos blocos
+; original:  Limitador do fone agiu em @1 blocos.
+DiagPhonesLimiter = " El limitador de los auriculares actuó en @1 bloques."
+; @1 = contagem; vem depois da frase dos blocos
 ; original:  Vezes que o disco atrasou a música (o deck falhou um instante): @1.
 DiagDiskMisses = " Veces que el disco retrasó la música (el deck falló un instante): @1."
 ; @1 = hora, como 15:53:45; vem logo depois da frase dos blocos

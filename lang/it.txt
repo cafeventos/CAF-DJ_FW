@@ -2548,6 +2548,9 @@ DiagNotRunning = "L'audio non è in funzione. Controlla Impostazioni, sezione Au
 ; original: Cada bloco tem @1. O mais demorado levou @2. Blocos quase no limite: @3. Vezes que a placa ficou esperando: @4. Limitador agiu em @5 blocos. Valores inválidos corrigidos: @6.
 DiagBlocks = "Ogni blocco dura @1. Il più lento ha impiegato @2. Blocchi quasi al limite: @3. Volte in cui la scheda è rimasta in attesa: @4. Il limitatore è intervenuto in @5 blocchi. Valori non validi corretti: @6."
 ; @1 = contagem; vem depois da frase dos blocos
+; original:  Limitador do fone agiu em @1 blocos.
+DiagPhonesLimiter = " Il limitatore della cuffia è intervenuto su @1 blocchi."
+; @1 = contagem; vem depois da frase dos blocos
 ; original:  Vezes que o disco atrasou a música (o deck falhou um instante): @1.
 DiagDiskMisses = " Volte in cui il disco ha ritardato la musica (il deck si è interrotto un attimo): @1."
 ; @1 = hora, como 15:53:45; vem logo depois da frase dos blocos
