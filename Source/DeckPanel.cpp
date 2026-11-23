@@ -1005,39 +1005,38 @@ double DeckPanel::beatPhaseOffset (const DeckEngine& other, double scale) const
     return diff * mine.period();
 }
 
-void DeckPanel::alignBeatsWith (const DeckEngine& other, double scale, double wantedOffset)
+void DeckPanel::alignBeatsWith (const DeckEngine& other, double scale, double wantedOffset, bool keepKick)
 {
     if (! engine.getBeats().known() || ! other.getBeats().known() || ! other.isLoaded())
         return;
 
     double offset = beatPhaseOffset (other, scale) - wantedOffset;
     const double periodo = engine.getBeats().period();
+    const bool tocando = engine.isPlaying(), noAr = engine.isOnAir();
 
-    // O encaixe nunca anda para frente enquanto ninguem na pista estiver ouvindo este deck - parado,
-    // ou tocando so no fone. Andar para frente passa por cima do som que esta debaixo da agulha:
-    // cueado no primeiro kick, o Play comia o kick e a faixa entrava no meio do primeiro compasso.
-    // Recuando o resto da batida, o kick sobrevive e cai em cima da batida do outro deck, com aquele
-    // instantinho antes - que e exatamente o que o DJ faz na mao.
+    // O encaixe nunca anda para frente no ponto onde o DJ deixou a agulha: com o deck parado, ou no
+    // Play a partir do cue com o deck so no fone. Andar para frente passa por cima do som que esta
+    // debaixo da agulha: cueado no primeiro kick, o Play comia o kick e a faixa entrava no meio do
+    // primeiro compasso. Recuando o resto da batida, o kick sobrevive e cai em cima da batida do outro
+    // deck, com aquele instantinho antes - que e exatamente o que o DJ faz na mao.
     //
-    // A primeira versao disto olhava so para "parado", e nao resolveu: o togglePlay chama o play()
-    // ANTES de encaixar, entao no caminho "cue, Sync, Play" o deck ja estava tocando e a regra nunca
-    // valia. Quem manda e quem esta ouvindo, nao se o motor esta girando.
-    //
-    // Com o deck no ar a regra nao vale: ali um pulo para tras repetiria musica para a pista, e de
-    // qualquer forma o programa prefere alcancar esticando o tempo, sem pular.
-    const bool noAr = engine.isPlaying() && engine.isOnAir();
+    // Essa regra e so do disparo (keepKick vem do Play). Ate a teste23 ela valia tambem para a trava
+    // do Sync com o deck tocando no fone, e transformava um avanco pequeno num recuo de quase uma
+    // batida: +70,6 ms viravam -418,2 ms, e o DJ ouvia no fone a musica voltar um pedaco (diagnostico
+    // de 23/11, 11:35). Decisao do DJ: a pre-escuta e tratada como se estivesse no ar.
+    const bool doDisparo = ! tocando || (keepKick && ! noAr);
 
-    if (! noAr && offset > 0.0 && periodo > 0.0)
+    if (doDisparo && offset > 0.0 && periodo > 0.0)
         offset -= periodo;
 
-    // Parado, ou tocando so no fone (volume ou crossfader fechado): ja vai para o ponto certo, na hora
-    // (ninguem na pista ouve o pulo). No ar: alcanca aos poucos (ou pula, se estiver longe demais).
-    const bool wasPlaying = engine.isPlaying(), wasOnAir = engine.isOnAir();
-
-    if (! wasPlaying || ! wasOnAir || ! engine.startCatchUp (offset))
+    // Parado, ou no Play do cue so no fone: ja vai para o ponto certo, na hora (o Play ja tentou
+    // alcancar aos poucos antes de chegar aqui). Tocando (no ar ou so no fone): alcanca aos poucos,
+    // esticando o andamento, e so pula se estiver longe demais - pelo caminho mais curto.
+    if (doDisparo || ! engine.startCatchUp (offset))
     {
         SlowLog::noteSync (letter == "A" ? 0 : 1, "salto de " + SlowLog::decimal (offset * 1000.0, 1) + " ms ("
-                           + (! wasPlaying ? "deck parado" : ! wasOnAir ? "deck so no fone" : "longe demais para alcancar aos poucos") + ")");
+                           + (! tocando ? "deck parado" : doDisparo ? "Play do cue, so no fone"
+                                                                    : "longe demais para alcancar aos poucos") + ")");
         double target = engine.getPosition() + offset;
 
         // Recuar cairia antes do comeco do arquivo: ai nao ha alternativa, vai para frente.
@@ -1049,7 +1048,8 @@ void DeckPanel::alignBeatsWith (const DeckEngine& other, double scale, double wa
     }
     else
     {
-        SlowLog::noteSync (letter == "A" ? 0 : 1, "alcance aos poucos de " + SlowLog::decimal (offset * 1000.0, 1) + " ms");
+        SlowLog::noteSync (letter == "A" ? 0 : 1, "alcance aos poucos de " + SlowLog::decimal (offset * 1000.0, 1) + " ms"
+                           + (noAr ? "" : " (so no fone)"));
     }
 }
 
@@ -1331,13 +1331,14 @@ void DeckPanel::togglePlay()
             const double offset = beatPhaseOffset (*with, scale) - querida;
 
             if (! engine.startCatchUp (offset))
-                alignBeatsWith (*with, scale, querida);
+                alignBeatsWith (*with, scale, querida, true);   // Play do cue: nao come o kick
             else
                 SlowLog::noteSync (letter == "A" ? 0 : 1, "no Play, alcance aos poucos de " + SlowLog::decimal (offset * 1000.0, 1) + " ms");
         }
 
         syncArmedWith = nullptr;
         lockJumpPos = -1.0;
+        lockTheirPos = -1.0;
     }
 
     updatePlayButton();
@@ -1698,6 +1699,7 @@ void DeckPanel::startSyncLock (const DeckEngine& other, double scale)
     lockMyHand = engine.handMoves();
     lastLockCheckMs = juce::Time::getMillisecondCounterHiRes();
     lockJumpPos = engine.isPlaying() ? engine.getPosition() : -1.0;
+    lockTheirPos = -1.0;
     lockOffset = 0.0;           // o Sync acabou de encaixar: a fase a guardar e a do encaixe
     lockJogAtMs = 0.0;
     lockTakeOffset = false;
@@ -1745,6 +1747,7 @@ void DeckPanel::updateSyncLock()
         lockMyHand = engine.handMoves();
         lockJogAtMs = now;
         lockJumpPos = -1.0;         // o jog andou com a agulha: isso nao e um pulo de Cue
+        lockTheirPos = -1.0;
         lockTakeOffset = true;
         engine.stopCatchUp();       // o alcance que estava em curso mirava a fase antiga
     }
@@ -1777,24 +1780,44 @@ void DeckPanel::updateSyncLock()
     // do lugar pelo pulo, e nao por erro do grid: encaixa de novo, mesmo no ar (e o que o Sync promete).
     // Isso e conferido mesmo com uma correcao em curso: o Cue nao pode esperar ela terminar.
     const double pos = engine.getPosition();
-    const double expected = lockJumpPos + (now - lastLockCheckMs) / 1000.0 * engine.getTempoRatio();
+    const double elapsedSeconds = (now - lastLockCheckMs) / 1000.0;
+    const double expected = lockJumpPos + elapsedSeconds * engine.getTempoRatio();
     const bool jumped = lockJumpPos >= 0.0 && std::abs (pos - expected) > 0.12;
+    const double theirBefore = lockTheirPos;
 
     lastLockCheckMs = now;
     lockJumpPos = pos;
+    lockTheirPos = other.getPosition();
     // A diferenca que interessa e para a fase que a trava guarda (zero depois do Sync, ou a que
     // o DJ escolheu no jog).
     const double erro = beatPhaseOffset (other, lockScale) - lockOffset;
 
     // Ate 3 ms ninguem ouve. Ate 40 ms: corrige com no maximo 0,5% de velocidade (a afinacao nao muda
-    // de forma perceptivel). Mais que isso: encaixa na hora depois de um pulo (ou com o deck so no fone).
+    // de forma perceptivel). Mais que isso, depois de um pulo da agulha: encaixa de novo (aos poucos, ou
+    // pulando pelo caminho mais curto se estiver longe demais). Deck no ar ou so no fone, tanto faz: a
+    // pre-escuta e tratada como se estivesse no ar (decisao do DJ, 23/11). Ate a teste23, com o deck so
+    // no fone, todo desvio acima de 40 ms virava salto na hora - e, recuando sempre, quase uma batida.
     // A folga e pequena de proposito: com um grid um tiquinho diferente da musica o erro cresce
     // sempre para o mesmo lado, e e uma folga grande que deixa a fase escorregar.
-    if (std::abs (erro) > 0.040 && (jumped || ! engine.isOnAir()))
+    const bool longe = std::abs (erro) > 0.040;
+
+    if (longe && (jumped || ! engine.isCatchingUp()))
     {
+        // Para o diagnostico: quem saiu do lugar, este deck ou o outro (um MP3 que engasga no disco,
+        // por exemplo, faz o outro andar menos do que devia).
+        const double theirExpected = theirBefore + elapsedSeconds * other.getTempoRatio();
+        juce::String quem = jumped ? "este deck pulou" : "desvio sem pulo";
+
+        if (theirBefore >= 0.0 && std::abs (lockTheirPos - theirExpected) > 0.012)
+            quem << ", o outro deck andou " << SlowLog::decimal ((lockTheirPos - theirExpected) * 1000.0, 1)
+                 << " ms fora do esperado";
+
+        SlowLog::noteSync (letter == "A" ? 0 : 1, "trava fora por " + SlowLog::decimal (erro * 1000.0, 1)
+                           + " ms (" + quem + (engine.isOnAir() ? "" : ", so no fone") + ")");
         engine.stopCatchUp();       // a correcao em curso mirava a fase de antes do pulo
         alignBeatsWith (other, lockScale, lockOffset);
         lockJumpPos = engine.getPosition();
+        lockTheirPos = other.getPosition();
         return;
     }
 

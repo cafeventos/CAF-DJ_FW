@@ -818,6 +818,21 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão de teste 0.73-teste24:
+- Sync na pré-escuta: o pulo no fone acabou. Com o deck tocando só no fone
+  (volume ou crossfader fechado), a trava do Sync agora trabalha como se o deck
+  estivesse nas caixas: um desvio pequeno é corrigido aos poucos, esticando o
+  andamento, e o deck só pula se estiver longe demais, e aí pelo caminho mais
+  curto (no máximo meia batida). Antes, no fone, todo desvio acima de 40 ms
+  virava um pulo na hora, e sempre para trás: um deck que precisava andar 70 ms
+  para frente voltava 418 ms, quase uma batida inteira (diagnóstico de 23/11, às
+  11:35). Era o "pulo" que você ouviu no fone.
+- O Play a partir do cue não mudou: continua sem comer o primeiro kick.
+- Diagnóstico: quando a trava do Sync encontra as batidas mais de 40 ms fora, a
+  seção "Jog e Sync" diz de quanto foi, se o deck estava só no fone e se foi este
+  deck que pulou ou o outro que andou diferente do esperado (um MP3 engasgando
+  no disco, por exemplo).
+
 Versão de teste 0.73-teste23:
 - PAD FX1 da DDJ-FLX4 funcionando. Aperte o botão PAD FX1 (o programa fala
   "Pad FX, A") e os oito pads daquele deck viram efeitos: 1 Eco, 2 Reverb,

@@ -3184,7 +3184,7 @@ public:
                 expect (a.isPlaying() && ! a.isOnAir(), "tocando so no fone, que e como o DJ testa a entrada");
                 expect (deckA.beatPhaseOffset (b) > 0.0, "de novo o caso em que o caminho curto e para frente");
 
-                deckA.alignBeatsWith (b);
+                deckA.alignBeatsWith (b, 1.0, 0.0, true);     // keepKick: o encaixe do Play a partir do cue
                 expect (a.getPosition() <= 0.4 + 1.0e-6,
                         "tocando no fone, tambem nao pode comer o kick: foi para "
                             + juce::String (a.getPosition(), 3) + " s");
@@ -3209,14 +3209,22 @@ public:
                     deckA.togglePlay();
             }
 
-            beginTest ("Deck tocando so no fone (volume fechado): encaixa na hora, sem acelerar");
+            beginTest ("Deck tocando so no fone (volume fechado): como no ar, sem recuar quase uma batida");
+            // Decisao do DJ (23/11): a pre-escuta e tratada como se estivesse no ar. Ate a teste23 o deck
+            // so no fone pulava na hora, e sempre para tras: um avanco de 70 ms virava um recuo de 418 ms.
             b.setPosition (5.13);
             pullBoth (a, b, 0.2);
             b.setVolume (0.0f);
-            deckB.syncTo (a, "A");
-            expect (! b.isCatchingUp(), "fora do ar nao precisa acelerar");
-            const double headphone = deckB.beatPhaseOffset (a);
-            expect (std::abs (headphone) < 0.012, "no fone, batidas a " + juce::String (headphone * 1000.0, 1) + " ms");
+            {
+                const double antes = b.getPosition();
+                const double meiaBatida = b.getBeats().period() / 2.0;
+                deckB.syncTo (a, "A");
+                expect (std::abs (b.getPosition() - antes) <= meiaBatida + 0.005,
+                        "no fone, andou mais que meia batida: " + juce::String ((b.getPosition() - antes) * 1000.0, 1) + " ms");
+                pullBoth (a, b, 3.5);
+                const double headphone = deckB.beatPhaseOffset (a);
+                expect (std::abs (headphone) < 0.012, "no fone, batidas a " + juce::String (headphone * 1000.0, 1) + " ms");
+            }
             b.setVolume (0.8f);
 
             beginTest ("Deck parado: ja fica no ponto certo, pronto para entrar");
@@ -3314,6 +3322,37 @@ public:
             b.setPosition (5.0);
             deckB.syncTo (a, "A");                          // volta ao encaixe de fabrica para os testes seguintes
             pullLocked (1.0);
+
+            beginTest ("Trava do Sync, deck so no fone: um desvio de 70 ms e corrigido aos poucos, sem pular para tras");
+            {
+                // O caso do diagnostico de 23/11 (11:35:05): o B, preparado no fone, precisava andar 70 ms
+                // para frente e a trava o fez recuar 418 ms. Agora corrige esticando o andamento.
+                expect (deckB.isSyncLocked(), "travado antes do desvio");
+                b.setVolume (0.0f);
+                pullLocked (0.6);
+                b.setPosition (b.getPosition() - 0.070);       // 70 ms atras: o caminho curto e para frente
+                expect (deckB.beatPhaseOffset (a) > 0.05, "o desvio e para frente: "
+                            + juce::String (deckB.beatPhaseOffset (a) * 1000.0, 1) + " ms");
+                double ultima = b.getPosition();
+                bool recuou = false;
+
+                for (int i = 0; i < 20; ++i)                    // 5 segundos
+                {
+                    pullLocked (0.25);
+                    recuou = recuou || b.getPosition() < ultima;
+                    ultima = b.getPosition();
+                }
+
+                expect (! recuou, "a agulha voltou para tras no fone (o pulo que o DJ ouviu)");
+                const double noFone = deckB.beatPhaseOffset (a);
+                expect (std::abs (noFone) < 0.012, "no fone, a trava encaixou: " + juce::String (noFone * 1000.0, 1) + " ms");
+                expect (deckB.isSyncLocked(), "e segue travado");
+                b.setVolume (0.8f);
+                a.setPosition (5.0);
+                b.setPosition (5.0);
+                deckB.syncTo (a, "A");
+                pullLocked (1.0);
+            }
 
             beginTest ("Fader de tempo da controladora: depois do Sync, so vale ao passar pela posicao do tempo");
             {
