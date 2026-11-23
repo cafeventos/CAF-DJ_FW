@@ -332,13 +332,31 @@ std::vector<MapEntry> builtIn (const juce::String& name)
     return {};
 }
 
+juce::String baseDeviceName (const juce::String& name)
+{
+    // "2- DDJ-FLX4" e "DDJ-FLX4" sao a mesma mesa: o Windows poe o numero na frente quando a mesa
+    // aparece de novo (outra porta USB, depois de religar). Sem isto, o mapeamento feito com um nome
+    // nao era apagado no outro, e "voltava" (o Smart Fader que o DJ ja tinha excluido, 23/11).
+    auto n = name.trim();
+    int i = 0;
+
+    while (i < n.length() && juce::CharacterFunctions::isDigit (n[i]))
+        ++i;
+
+    if (i > 0 && n.substring (i).startsWith ("- "))
+        return n.substring (i + 2).trim();
+
+    return n;
+}
+
 std::vector<UserEntry> userMap (const juce::String& deviceName)
 {
     std::vector<UserEntry> list;
+    const auto base = baseDeviceName (deviceName);
 
     if (auto xml = juce::XmlDocument::parse (userMapFile()))
         for (auto* dev : xml->getChildWithTagNameIterator ("device"))
-            if (dev->getStringAttribute ("name") == deviceName)
+            if (baseDeviceName (dev->getStringAttribute ("name")) == base)
                 for (auto* m : dev->getChildWithTagNameIterator ("map"))
                     list.push_back ({ m->getIntAttribute ("status"), m->getIntAttribute ("data1"), m->getStringAttribute ("action") });
 
@@ -352,11 +370,14 @@ void setUserMap (const juce::String& deviceName, const std::vector<UserEntry>& e
     if (xml == nullptr)
         xml = std::make_unique<juce::XmlElement> ("mapeamentos");
 
+    // Apaga o que estava guardado com qualquer nome desta mesa ("DDJ-FLX4", "2- DDJ-FLX4"...).
+    const auto base = baseDeviceName (deviceName);
+
     for (auto* dev = xml->getChildByName ("device"); dev != nullptr;)
     {
         auto* next = dev->getNextElementWithTagName ("device");
 
-        if (dev->getStringAttribute ("name") == deviceName)
+        if (baseDeviceName (dev->getStringAttribute ("name")) == base)
             xml->removeChildElement (dev, true);
 
         dev = next;

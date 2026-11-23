@@ -84,6 +84,8 @@ namespace cafdj
         /** Mapeamentos do usuario, guardados em %APPDATA%\CAF-DJ\mapeamentos.xml. */
         struct UserEntry { int status; int data1; juce::String actionId; };
         std::vector<UserEntry> userMap (const juce::String& deviceName);
+        /** O nome da mesa sem o numero que o Windows poe na frente ("2- DDJ-FLX4" -> "DDJ-FLX4"). */
+        juce::String baseDeviceName (const juce::String& name);
         void setUserMap (const juce::String& deviceName, const std::vector<UserEntry>&);
         bool hasUserMap (const juce::String& deviceName);
 

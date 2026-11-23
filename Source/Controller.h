@@ -11,6 +11,8 @@ namespace cafdj
     struct ControllerActions
     {
         std::function<void (int deck)> togglePlay, cue, backspin, toStart, load, brake, filterFade;
+        /** O fade com filtro esta em curso (os pads do PAD FX1 ligam e desligam). */
+        std::function<bool (int deck)> isFilterFading;
         std::function<juce::String (int deck)> toggleHeadphoneCue;
         std::function<juce::String (int deck, double value01)> setVolume;
         std::function<juce::String (int deck, double percent)> setTempo;
@@ -134,6 +136,8 @@ namespace cafdj
         static constexpr double doubleTapMs = 450.0;
         /** Quantos controles das controladoras conectadas estao com mapeamento do usuario. */
         int userMappingCount() const;
+        /** Os controles com mapeamento do usuario: "Smart Fader (nota, canal 7, 0x1E)". */
+        juce::StringArray userMappingNames() const;
         /** Para o diagnostico (Shift+F2): o que cada entrada MIDI mandou e se o CAF-DJ reconheceu. */
         juce::String midiReport() const;
 
@@ -269,7 +273,7 @@ namespace cafdj
         int ticks = 0;
         bool silentConnect = false;
         int lastLights[6] = { -1, -1, -1, -1, -1, -1 };
-        int lastPadLights[2][16];
+        int lastPadLights[2][24];                   // 0-7 hot cue, 8-15 sampler, 16-23 PAD FX1
         int lastFxLight = -1;
         int lastLoopLight[2] = { -1, -1 };
 
@@ -278,6 +282,23 @@ namespace cafdj
         bool fxCh1 = false, fxCh2 = false;          // nenhum dos dois = Master (os dois decks)
         bool samplerLoaded = false;
         int padMode[2] = { -1, -1 };                // ultimo botao de modo apertado em cada deck
+
+        // PAD FX1: oito efeitos por deck, o mesmo pad liga e desliga.
+        void handleFxPad (int deck, int pad);
+        /** O knob LEVEL/DEPTH mexe no ultimo efeito ligado: pelo pad (deck e efeito) ou pelo Beat FX
+            (knobDeck = -1: o efeito escolhido no SELECT, nos decks da chave CH SELECT). */
+        int knobDeck = -1, knobFx = -1;
+        /** Pad que parou o deck (Loop Out, freada, fade com filtro, backspin): o proximo toque nele
+            toca de novo. sawStopped: o deck ja parou depois do toque (antes disso, o efeito ainda
+            esta acontecendo). */
+        struct PadStop { int pad = -1; bool sawStopped = false; };
+        PadStop padStop[2];
+
+        /** Hora do relogio do Windows no ultimo tique: um salto grande quer dizer que o computador
+            dormiu ou hibernou (bateria no fim, tampa fechada). Ao acordar, a porta MIDI aberta antes
+            continua na lista do Windows mas nao entrega mais nada: tem que fechar e abrir de novo. */
+        juce::int64 lastTickWallMs = 0;
+        void reconnectAfterSleep();
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ControllerHub)
     };

@@ -124,6 +124,16 @@ namespace cafdj
         /** Para o "alcancar" agora (o alvo mudou: o DJ ajustou a fase no jog). */
         void stopCatchUp();
         bool isCatchingUp() const                   { return catchUp != 0.0; }
+        /** Quanto o jog esta empurrando o andamento agora (%), para o diagnostico. */
+        double jogBendPercent() const               { return pitchBend; }
+
+        /** O ultimo pulo (hot cue, Cue): quanto o deck esperou o disco entregar o ponto, em ms
+            (-1 = nao tocou depois do pulo), e se desistiu de esperar (ReadAhead.h). */
+        double lastSeekWaitMs() const               { return readAhead != nullptr ? readAhead->lastSeekWaitMs() : -1.0; }
+        bool lastSeekGaveUp() const                 { return readAhead != nullptr && readAhead->lastSeekGaveUp(); }
+        int seeksWaited() const                     { return readAhead != nullptr ? readAhead->seeksWaited() : 0; }
+        int seeksGaveUp() const                     { return readAhead != nullptr ? readAhead->seeksGaveUp() : 0; }
+        void resetSeekStats()                       { if (readAhead != nullptr) readAhead->resetSeekStats(); }
         /** Andamento do deck (1 = original), sem o empurrao do jog nem o alcance do Sync. */
         double getTempoRatio() const                { return tempoRatio; }
         /** Conta as vezes que a mao do DJ mexeu no "prato" (jog, scratch): a trava do Sync solta. */

@@ -51,6 +51,182 @@ namespace cafdj
                 items.remove (0);
         }
 
+        /** As ultimas mensagens MIDI como chegaram de qualquer controladora, reconhecidas ou nao
+            ("09:01:59 DDJ-FLX4 CC canal 5 n. 0x02, 37 vezes, de 0 a 127"). Um knob ou o jog mandam
+            dezenas de mensagens seguidas do mesmo controle: elas viram uma linha so. Servem para
+            mapear uma controladora nova (a Numark, por exemplo) sem adivinhar os numeros. */
+        struct MidiLine
+        {
+            juce::String time, device;
+            int status = 0, data1 = 0, count = 0, minValue = 127, maxValue = 0, lastValue = 0;
+        };
+
+        inline std::vector<MidiLine>& recentMidi()
+        {
+            static std::vector<MidiLine> lines;
+            return lines;
+        }
+
+        inline void noteMidi (const juce::String& device, int status, int data1, int value)
+        {
+            auto& lines = recentMidi();
+
+            if (lines.empty() || lines.back().device != device || lines.back().status != status || lines.back().data1 != data1)
+            {
+                lines.push_back ({ juce::Time::getCurrentTime().formatted ("%H:%M:%S"), device, status, data1 });
+
+                while (lines.size() > 40)
+                    lines.erase (lines.begin());
+            }
+
+            auto& l = lines.back();
+            ++l.count;
+            l.minValue = juce::jmin (l.minValue, value);
+            l.maxValue = juce::jmax (l.maxValue, value);
+            l.lastValue = value;
+        }
+
+        inline juce::String midiText()
+        {
+            juce::StringArray out;
+
+            for (auto& l : recentMidi())
+            {
+                const bool cc = (l.status & 0xF0) == 0xB0;
+                juce::String t;
+                t << l.time << " " << l.device << (cc ? " CC" : " nota") << " canal " << ((l.status & 0x0F) + 1)
+                  << " n. 0x" << juce::String::toHexString (l.data1).toUpperCase().paddedLeft ('0', 2)
+                  << " (status 0x" << juce::String::toHexString (l.status).toUpperCase() << ")";
+
+                if (l.count == 1)
+                    t << " valor " << l.lastValue;
+                else
+                    t << ", " << l.count << " vezes, de " << l.minValue << " a " << l.maxValue << ", por ultimo " << l.lastValue;
+
+                out.add (t);
+            }
+
+            return out.joinIntoString ("; ");
+        }
+
+        /** Jog e Sync, para achar a "leve distorcida" e o "pulo" que o DJ ouve: cada giro do jog vira
+            uma linha (quantos dentes, em quanto tempo, quanto empurrou o andamento ou quanto andou pela
+            faixa), e cada vez que o Sync mexeu (correcao aos poucos ou salto) tambem. */
+        struct JogGesture
+        {
+            int deck = -1, ticks = 0, messages = 0;
+            double startMs = 0.0, lastMs = 0.0, maxBendPct = 0.0, movedSeconds = 0.0;
+            juce::String time, how;
+        };
+
+        inline std::vector<juce::String>& recentJogLines()
+        {
+            static std::vector<juce::String> lines;
+            return lines;
+        }
+
+        inline JogGesture& currentJog()
+        {
+            static JogGesture g;
+            return g;
+        }
+
+        inline juce::String decimal (double v, int places)
+        {
+            return juce::String (v, places).replaceCharacter ('.', ',');
+        }
+
+        inline void addJogLine (const juce::String& line)
+        {
+            auto& lines = recentJogLines();
+            lines.push_back (line);
+
+            while (lines.size() > 40)
+                lines.erase (lines.begin());
+        }
+
+        inline void closeJog()
+        {
+            auto& g = currentJog();
+
+            if (g.deck < 0)
+                return;
+
+            juce::String t;
+            t << g.time << " Deck " << (g.deck == 0 ? "A" : "B") << " jog " << (g.ticks > 0 ? "+" : "") << g.ticks
+              << " dentes (" << g.messages << " mensagens) em " << decimal ((g.lastMs - g.startMs) / 1000.0, 2) << " s, " << g.how;
+
+            if (g.how.startsWith ("tocando"))
+                t << ": empurrou o andamento ate " << (g.maxBendPct > 0 ? "+" : "") << decimal (g.maxBendPct, 2) << "%";
+            else
+                t << ": andou " << decimal (g.movedSeconds * 1000.0, 1) << " ms pela faixa";
+
+            addJogLine (t);
+            g = {};
+        }
+
+        /** Um passo do jog. how: "tocando", "parado" ou "parado, vinyl mode" (e a sensibilidade). */
+        inline void noteJog (int deck, int delta, const juce::String& how, double bendPct, double movedSeconds)
+        {
+            const double now = juce::Time::getMillisecondCounterHiRes();
+            auto& g = currentJog();
+
+            // Outro deck, outro jeito, ou parou de girar por um quarto de segundo: e outro giro.
+            if (g.deck >= 0 && (g.deck != deck || g.how != how || now - g.lastMs > 250.0))
+                closeJog();
+
+            if (g.deck < 0)
+            {
+                g.deck = deck;
+                g.how = how;
+                g.startMs = now;
+                g.time = juce::Time::getCurrentTime().formatted ("%H:%M:%S");
+            }
+
+            g.ticks += delta;
+            ++g.messages;
+            g.lastMs = now;
+            g.movedSeconds += movedSeconds;
+
+            if (std::abs (bendPct) > std::abs (g.maxBendPct))
+                g.maxBendPct = bendPct;
+        }
+
+        /** O Sync mexeu no deck: "salto de 45,2 ms (deck no fone)", "correcao aos poucos de 12,0 ms". */
+        inline void noteSync (int deck, const juce::String& what)
+        {
+            closeJog();
+            addJogLine (juce::Time::getCurrentTime().formatted ("%H:%M:%S") + " Deck " + (deck == 0 ? "A" : "B") + " Sync: " + what);
+        }
+
+        inline juce::String jogText()
+        {
+            closeJog();
+            juce::StringArray out;
+
+            for (auto& l : recentJogLines())
+                out.add (l);
+
+            return out.joinIntoString ("; ");
+        }
+
+        /** Cada disparo de hot cue: deck, pad, o ponto marcado e o formato do arquivo. O quanto o deck
+            esperou o disco e se saiu no ponto vem do proprio deck, na hora do Shift+F2. */
+        inline juce::StringArray& recentHotCues()
+        {
+            static juce::StringArray items;
+            return items;
+        }
+
+        inline void noteHotCue (const juce::String& description)
+        {
+            auto& items = recentHotCues();
+            items.add (juce::Time::getCurrentTime().formatted ("%H:%M:%S") + " " + description);
+
+            while (items.size() > 20)
+                items.remove (0);
+        }
+
         inline void noteKey (const juce::String& description)
         {
             auto& keys = recentKeys();

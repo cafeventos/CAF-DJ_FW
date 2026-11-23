@@ -313,6 +313,7 @@ TXT (Controladora, ControllerDisconnectedName, "Controladora @1 desconectada", "
 TXT (Controladora, PadModeHotCue,   "Hot Cue, @1",           "botão de modo dos pads; @1 = A ou B")
 TXT (Controladora, PadModeBeatJump, "Beat Jump, @1",         "botão de modo dos pads; @1 = A ou B")
 TXT (Controladora, PadModeBeatLoop, "Beat Loop, @1",         "botão de modo dos pads; @1 = A ou B")
+TXT (Controladora, PadModeFx,       "Pad FX, @1",            "botão PAD FX1 dos pads (os pads ligam e desligam efeitos); @1 = A ou B")
 TXT (Controladora, SamplerNoSounds, "Sampler, @1, nenhum som na pasta Samples", "botão SAMPLER; @1 = A ou B")
 TXT (Controladora, PadModeNotAvailable, "Modo ainda não disponível no CAF-DJ, @1", "botão de modo dos pads; @1 = A ou B")
 TXT (Controladora, PadNumber,       "Pad @1",                "pad sem nome; @1 = número")

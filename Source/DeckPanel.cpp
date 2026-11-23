@@ -279,14 +279,20 @@ void DeckPanel::hotCue (int index, bool erase, bool keyboard)
         // acender - o que nao serve para um DJ cego, que foi quem pediu a mudanca.
         engine.setHotCue (index, engine.getPosition());
         announce (tr (Txt::HotCueSet, index + 1));
+        SlowLog::noteHotCue ("Deck " + letter + ", hot cue " + juce::String (index + 1) + " marcado em "
+                             + SlowLog::decimal (engine.getHotCue (index), 3) + " s");
     }
     else
     {
         // Pula para o ponto e toca dali, pelo pad ou pelo teclado. Havia uma opcao no Config para o
         // pad nao tocar, desligada de fabrica; o DJ pediu para tirar: em controladora de verdade,
         // pad de hot cue dispara, e ninguem espera o contrario.
+        SlowLog::noteHotCue ("Deck " + letter + ", hot cue " + juce::String (index + 1) + " disparado: ponto "
+                             + SlowLog::decimal (engine.getHotCue (index), 3) + " s, " + (engine.isPlaying() ? "tocando" : "parado")
+                             + ", arquivo " + engine.getFile().getFileExtension().trimCharactersAtStart (".").toUpperCase());
         engine.setPosition (engine.getHotCue (index));
         warnedThirtySeconds = engine.getRemaining() <= 30.0;
+        lockOffset = 0.0;       // disparo novo, como o Play do cue: a fase do jog guardada nao vale mais
 
         if (! engine.isPlaying())
         {
@@ -1026,8 +1032,12 @@ void DeckPanel::alignBeatsWith (const DeckEngine& other, double scale, double wa
 
     // Parado, ou tocando so no fone (volume ou crossfader fechado): ja vai para o ponto certo, na hora
     // (ninguem na pista ouve o pulo). No ar: alcanca aos poucos (ou pula, se estiver longe demais).
-    if (! engine.isPlaying() || ! engine.isOnAir() || ! engine.startCatchUp (offset))
+    const bool wasPlaying = engine.isPlaying(), wasOnAir = engine.isOnAir();
+
+    if (! wasPlaying || ! wasOnAir || ! engine.startCatchUp (offset))
     {
+        SlowLog::noteSync (letter == "A" ? 0 : 1, "salto de " + SlowLog::decimal (offset * 1000.0, 1) + " ms ("
+                           + (! wasPlaying ? "deck parado" : ! wasOnAir ? "deck so no fone" : "longe demais para alcancar aos poucos") + ")");
         double target = engine.getPosition() + offset;
 
         // Recuar cairia antes do comeco do arquivo: ai nao ha alternativa, vai para frente.
@@ -1036,6 +1046,10 @@ void DeckPanel::alignBeatsWith (const DeckEngine& other, double scale, double wa
 
         engine.setPosition (target);
         refresh();
+    }
+    else
+    {
+        SlowLog::noteSync (letter == "A" ? 0 : 1, "alcance aos poucos de " + SlowLog::decimal (offset * 1000.0, 1) + " ms");
     }
 }
 
@@ -1291,6 +1305,13 @@ void DeckPanel::togglePlay()
     {
         userStopped = false;
 
+        // Play a partir do cue: o ajuste fino que o DJ tinha feito no jog (a fase que a trava do Sync
+        // guardava) vale para aquele trecho tocado, nao para o proximo disparo. Guardado, ele fazia o
+        // Play seguinte sair fora da batida por esses milissegundos (17,6 ms no diagnostico de 23/11,
+        // o kick escapando "uma ou duas vezes"). Cada disparo comeca de novo no grid; o jog acerta de
+        // novo se o DJ quiser.
+        lockOffset = 0.0;
+
         // A musica sai na hora, do ponto onde o DJ deixou (o cue): antes, o Sync feito com o deck
         // parado pulava a agulha no instante do Play para encaixar as batidas, e o DJ sentia o Play
         // atrasado (o bumbo do cue cortado ou empurrado). Agora o encaixe vem logo depois, aos poucos,
@@ -1311,6 +1332,8 @@ void DeckPanel::togglePlay()
 
             if (! engine.startCatchUp (offset))
                 alignBeatsWith (*with, scale, querida);
+            else
+                SlowLog::noteSync (letter == "A" ? 0 : 1, "no Play, alcance aos poucos de " + SlowLog::decimal (offset * 1000.0, 1) + " ms");
         }
 
         syncArmedWith = nullptr;
@@ -1780,7 +1803,10 @@ void DeckPanel::updateSyncLock()
         return;
 
     if (std::abs (erro) <= 0.040)
+    {
         engine.startGentleCatchUp (erro, 0.5, 1.0, 10.0);
+        SlowLog::noteSync (letter == "A" ? 0 : 1, "correcao da trava aos poucos de " + SlowLog::decimal (erro * 1000.0, 1) + " ms");
+    }
 }
 
 juce::String DeckPanel::tempoSpeech()

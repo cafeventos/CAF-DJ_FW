@@ -119,7 +119,20 @@ namespace cafdj
         void allEffectsOff();
         static juce::String nameOf (Effect);
 
-        /** Intensidade de cada efeito, de 0 a 1 (knob LEVEL/DEPTH do Beat FX). Padrao: 1. */
+        /** Forca do Flanger e do Phaser para uma intensidade de 0 a 1 (o knob). Medido com o mesmo
+            "quanto o som mexe" do teste de forca, num ruido parecido com musica:
+            - Flanger, mistura do atrasado: 0 = 0,20 (0,3 dB), 0,5 = 0,72 (2,4 dB), 1 = 1,0 (3,5 dB).
+              A teste22 estava em 0,45 (1,2 dB, "leve demais"); a versao que abaixava a musica dava
+              3,5 dB. O padrao fica no meio do caminho, e o knob no maximo chega a forca antiga, sem
+              abaixar o volume (a comparacao de energia cuida disso).
+            - Phaser, ressonancia: 0 = 0,70 (0,4 dB), 0,5 = 0,90 (1,8 dB), 1 = 0,96 (3,1 dB). Era 0,85 (1,3 dB).
+              (0,92 no meio passava o volume da musica em 1,8 dB num tom puro: o teste pede menos de 1,5.) */
+        static float flangerMixFor (float intensity);
+        static float phaserFeedbackFor (float intensity);
+
+        /** Intensidade de cada efeito, de 0 a 1 (knob LEVEL/DEPTH do Beat FX). Padrao: 1.
+            No Flanger e no Phaser e a forca do proprio efeito (padrao 0,5, o meio), e nao a mistura
+            com a musica: o knob para cima deixa o efeito mais forte, e nao so "mais efeito". */
         void setDepth (Effect e, float d)       { depth[e].store (juce::jlimit (0.0f, 1.0f, d)); }
         float getDepth (Effect e) const         { return depth[e].load(); }
 
@@ -195,7 +208,8 @@ namespace cafdj
 
         juce::AudioSource& source;
         std::atomic<bool> enabled[numEffects] {};
-        std::atomic<float> depth[numEffects] { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
+        // Flanger e Phaser comecam no meio (0,5): ali o knob LEVEL/DEPTH tem para onde subir e descer.
+        std::atomic<float> depth[numEffects] { 1.0f, 1.0f, 1.0f, 1.0f, 0.5f, 0.5f, 1.0f };
         std::atomic<int> echoMs { 375 };
         std::atomic<double> beatSeconds { 0.0 };
         std::atomic<int> echoBeatIndex { 3 };          // 3/4 de batida

@@ -1074,7 +1074,7 @@ void ShowMeWindow::PhotoPreview::show (const Photo& p)
 
 void ShowMeWindow::PhotoPreview::clear()
 {
-    mostrando = {};
+    mostrando = juce::File();
     mostrandoQuartos = -1;
     imagem = {};
     abrindo = false;
@@ -1092,7 +1092,7 @@ void ShowMeWindow::PhotoPreview::resized()
         }
 
         imagem = {};            // o tamanho mudou: pede de novo, no tamanho novo
-        mostrando = {};
+        mostrando = juce::File();
         show (p);
     }
 }

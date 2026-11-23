@@ -14,7 +14,7 @@ namespace
     // Flanger e Phaser: o volume do som com efeito e acertado sozinho para ficar igual ao da musica
     // (antes, 0,6 e 0,55 fixos: o flanger abaixava o volume, e o phaser tinha picos acima da musica).
     constexpr float  flangerLevel    = 1.0f;
-    constexpr float  phaserLevel     = 1.0f;
+    constexpr float  phaserLevel     = 0.95f;
     constexpr float  echoFeedback    = 0.45f;
     constexpr float  echoLevel       = 0.55f;
     constexpr float  reverbLevel     = 0.32f;   // mais suave que antes (era 0.6)
@@ -54,6 +54,19 @@ juce::String DeckEffects::nameOf (Effect e)
 
     return {};
 }
+
+namespace
+{
+    /** De 0 a 0,5 vai de a ate b; de 0,5 a 1, de b ate c. */
+    float twoSlopes (float x, float a, float b, float c)
+    {
+        x = juce::jlimit (0.0f, 1.0f, x);
+        return x <= 0.5f ? a + (b - a) * (x / 0.5f) : b + (c - b) * ((x - 0.5f) / 0.5f);
+    }
+}
+
+float DeckEffects::flangerMixFor (float intensity)      { return twoSlopes (intensity, 0.20f, 0.72f, 1.0f); }
+float DeckEffects::phaserFeedbackFor (float intensity)  { return twoSlopes (intensity, 0.70f, 0.92f, 0.96f); }
 
 juce::String DeckEffects::nameOf (Band b)
 {
@@ -370,7 +383,7 @@ void DeckEffects::prepareToPlay (int samplesPerBlockExpected, double newSampleRa
     // umas 2,2 vezes o da musica, que e normal num pente - por isso o teto de pico do
     // processModulation e mais largo para este efeito e para o phaser.
     flangerFx.setFeedback (0.75f);
-    flangerFx.setMix (0.45f);
+    flangerFx.setMix (flangerMixFor (depth[flanger].load()));     // a mistura segue a intensidade (knob)
 
     // Phaser: varre de ~100 Hz a ~8 kHz com ressonancia alta: o som "gira", diferente do flanger.
     phaserFx.prepare (spec);
@@ -383,7 +396,7 @@ void DeckEffects::prepareToPlay (int samplesPerBlockExpected, double newSampleRa
     phaserFx.setRate (0.3f);
     phaserFx.setDepth (0.33f);
     phaserFx.setCentreFrequency (632.0f);
-    phaserFx.setFeedback (0.85f);
+    phaserFx.setFeedback (phaserFeedbackFor (depth[phaser].load()));     // a ressonancia segue a intensidade (knob)
     phaserFx.setMix (0.5f);
 
     // Rampas para ligar, desligar e mudar o EQ sem estalos.
@@ -657,7 +670,8 @@ template <typename Fx>
 void DeckEffects::processModulation (Fx& fx, juce::SmoothedValue<float>& mix, Effect which, float level,
                                      juce::AudioBuffer<float>& buffer, int start, int n, int channels)
 {
-    mix.setTargetValue (isOn (which) ? depth[which].load() : 0.0f);
+    // Ligado e o efeito inteiro: a intensidade (knob) e a forca do proprio efeito, acertada antes.
+    mix.setTargetValue (isOn (which) ? 1.0f : 0.0f);
 
     if (! mix.isSmoothing() && mix.getTargetValue() <= 0.0f)
     {
@@ -851,6 +865,8 @@ void DeckEffects::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
 
     // --- Flanger e Phaser ---
     // A realimentacao alta deixa o som mais forte em algumas notas: o nivel compensa.
+    flangerFx.setMix (flangerMixFor (depth[flanger].load()));
+    phaserFx.setFeedback (phaserFeedbackFor (depth[phaser].load()));
     processModulation (flangerFx, flangerMix, flanger, flangerLevel, buffer, start, n, channels);
     processModulation (phaserFx,  phaserMix,  phaser,  phaserLevel,  buffer, start, n, channels);
 

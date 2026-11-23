@@ -39,6 +39,19 @@ namespace cafdj
         static int diskMisses()                         { return misses().load(); }
         static void resetDiskMisses()                   { misses().store (0); }
 
+        /** O ultimo pulo (hot cue, Cue, jog parado): quanto o deck esperou o disco entregar o ponto
+            novo, em ms (-1 = ainda nao tocou depois do pulo), e se desistiu de esperar (o disco
+            demorou mais de meio segundo e a musica saiu adiantada, como era antes). */
+        double lastSeekWaitMs() const                   { return seekWaitMs.load(); }
+        bool lastSeekGaveUp() const                     { return seekGaveUp.load(); }
+        /** Quantos pulos, desde o ultimo Shift+F2, esperaram o disco (e quantos desistiram). */
+        int seeksWaited() const                         { return waitedCount.load(); }
+        int seeksGaveUp() const                         { return gaveUpCount.load(); }
+        void resetSeekStats()                           { waitedCount.store (0); gaveUpCount.store (0); }
+
+        /** Mais que isto esperando o disco depois de um pulo: desiste e anda (o deck nao fica mudo). */
+        static constexpr double maxSeekWaitSeconds = 0.5;
+
     private:
         juce::Range<int> validRange (int numSamples) const;
         bool readNextChunk();
@@ -60,6 +73,14 @@ namespace cafdj
         int missStreak = 0;     // so na thread do audio
         int sinceSeek = 0;      // amostras tocadas desde o ultimo pulo (so na thread do audio)
         std::atomic<bool> seeked { false };
+
+        // Depois de um pulo, enquanto o disco nao entregou o ponto novo, o deck espera em silencio
+        // NO PONTO, em vez de seguir andando mudo (so na thread do audio).
+        bool holding = false;
+        int heldSamples = 0;
+        std::atomic<double> seekWaitMs { -1.0 };
+        std::atomic<bool> seekGaveUp { false };
+        std::atomic<int> waitedCount { 0 }, gaveUpCount { 0 };
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ReadAheadSource)
     };

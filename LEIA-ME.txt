@@ -818,6 +818,62 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão de teste 0.73-teste23:
+- PAD FX1 da DDJ-FLX4 funcionando. Aperte o botão PAD FX1 (o programa fala
+  "Pad FX, A") e os oito pads daquele deck viram efeitos: 1 Eco, 2 Reverb,
+  3 Flanger, 4 Phaser, 5 Loop Out, 6 Freada com eco, 7 Fade com filtro e
+  8 Backspin. O mesmo pad liga e, apertado de novo, desliga. O pad fica aceso
+  enquanto o efeito está ligado. Os filtros LP e HP ficaram fora dos pads: a
+  FLX4 tem um knob de filtro em cada canal.
+- Os pads que param a música (Loop Out, Freada, Fade com filtro e Backspin):
+  depois que o efeito parou o deck, o segundo toque no mesmo pad faz a música
+  voltar a tocar do ponto onde o efeito a deixou, como o vinil solto depois do
+  giro. Com o deck parado, a Freada e o Backspin só avisam "Deck A parado." e
+  não disparam nada.
+- O knob LEVEL/DEPTH (seção Beat FX) passa a controlar a intensidade do último
+  efeito ligado pelo pad, naquele deck ("Nível do Flanger, A 60%"). Ao usar o
+  SELECT ou o ON/OFF do Beat FX, o knob volta a controlar o efeito do Beat FX,
+  como antes. O jog não mudou.
+- Flanger e Phaser mais fortes. A teste22 ficou leve demais. A intensidade
+  padrão agora fica no meio do caminho entre ela e a versão antiga, que abaixava
+  a música, e o volume continua igual ao da música. Para o Flanger e o Phaser, o
+  knob LEVEL/DEPTH muda a força do próprio efeito: no máximo ele chega à força
+  da versão antiga, sem abaixar o volume.
+- Hot cue exato. Logo depois de um pulo (hot cue, Cue), o trecho novo às vezes
+  ainda não tinha saído do disco — o MP3 precisa ser percorrido até o ponto. O
+  deck tocava silêncio e continuava andando, e quando o som chegava já estava
+  depois do ponto marcado. Por isso era intermitente: dependia do disco. Agora
+  o deck espera no ponto: o som pode sair alguns milissegundos depois, mas
+  começa exatamente onde você marcou, em MP3 ou em qualquer formato. Se o disco
+  demorar mais de meio segundo, ele desiste de esperar, como antes.
+- Sync: o ajuste fino que você faz no jog vale para o trecho que está tocando.
+  O Play a partir do cue e o disparo de um hot cue começam de novo em cima do
+  grid. Antes, o ajuste ficava guardado e o disparo seguinte saía fora da batida
+  por esses milissegundos (17,6 ms no diagnóstico de 23/11): era o kick que
+  ainda escapava às vezes. Carregar outra faixa já desfazia a trava.
+- Depois que o computador dorme ou hiberna (a bateria acabou, a tampa fechou),
+  o CAF-DJ reabre a controladora sozinho e fala "Controladora DDJ-FLX4
+  conectada". Antes, depois da bateria acabar, só o volume do fone funcionava
+  (ele é da placa de som da mesa) e nada que fosse MIDI respondia.
+- Mappers: o Windows às vezes chama a mesma mesa de "DDJ-FLX4" e às vezes de
+  "2- DDJ-FLX4" (outra porta USB, depois de religar). O mapeamento feito com um
+  nome não era apagado no outro, e "voltava" — era o Smart Fader que você já
+  tinha excluído. Agora os dois nomes são a mesma mesa.
+- Diagnóstico (Shift+F2), três registros novos no diagnostico.txt:
+  - "Mensagens da controladora como chegaram": tudo o que qualquer controladora
+    mandou, inclusive o que o CAF-DJ ainda não usa. Um knob girado vira uma
+    linha só ("CC canal 5 n. 0x02, 37 vezes, de 0 a 127"). Serve para mapear
+    controladoras novas, como a Numark, sem adivinhar números.
+  - "Jog e Sync": cada giro do jog (quantos dentes, em quanto tempo, quanto
+    empurrou o andamento ou quanto andou pela faixa) e cada vez que o Sync
+    corrigiu ou deu um salto. É para achar a "leve distorcida" e o "pulo" que
+    você ouviu em alguns pesos do jog: reproduza, aperte Shift+F2 e mande o
+    arquivo.
+  - "Hot cues": cada marcação e cada disparo (deck, pad, ponto, formato do
+    arquivo), e quanto o último pulo de cada deck esperou o disco.
+  - Os mapeamentos seus aparecem com o nome da função ("Mapeamentos seus: Smart
+    Fader..."), e não só a quantidade.
+
 Versão de teste 0.73-teste22:
 - O encaixe do Sync não come mais o primeiro kick, agora de verdade. Na teste21
   a regra só valia com o deck parado — e no caminho "cue no kick, Sync, Play" o

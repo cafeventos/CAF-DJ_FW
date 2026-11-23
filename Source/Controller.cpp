@@ -37,6 +37,15 @@ namespace
     // Pads dos dois decks: status 0x97 (Deck A) e 0x99 (Deck B); com SHIFT, 0x98 e 0x9A.
     constexpr int padStatus[2] = { 0x97, 0x99 };
     constexpr int hotCueFirst = 0x00, beatJumpFirst = 0x20, samplerFirst = 0x30, beatLoopFirst = 0x60;
+    // PAD FX1 (botao 0x1E): os pads mandam 0x10 a 0x17 (diagnostico do DJ, 23/11).
+    constexpr int fxPadFirst = 0x10;
+    constexpr int fxPadModeButton = 0x1E;
+
+    // O que cada pad do PAD FX1 faz, na ordem que o DJ escolheu (23/11). Os filtros LP e HP ficaram
+    // de fora: a FLX4 tem um knob de filtro em cada canal. -1 = nao e um efeito do DeckEffects.
+    enum FxPad { padEcho = 0, padReverb, padFlanger, padPhaser, padLoopOut, padBrake, padFilterFade, padBackspin };
+    constexpr int fxPadEffect[8] = { DeckEffects::echo, DeckEffects::reverb, DeckEffects::flanger, DeckEffects::phaser,
+                                     DeckEffects::loopOut, -1, -1, -1 };
 
     /** Pad do sampler: com "16 pads", os do Deck B tocam a pagina seguinte (pads 9 a 16). */
     // Pads do Deck B: 8 a 15 (o Sampler decide a pagina: a seguinte com "16 pads", ou a propria do Deck B).
@@ -55,7 +64,7 @@ ControllerHub::ControllerHub (ControllerActions actions, bool silentStart)
     : act (std::move (actions))
 {
     currentHub = this;
-    std::fill (&lastPadLights[0][0], &lastPadLights[0][0] + 32, -1);
+    std::fill (&lastPadLights[0][0], &lastPadLights[0][0] + 48, -1);
     silentConnect = silentStart;
     scanDevices();
     silentConnect = false;
@@ -173,7 +182,7 @@ void ControllerHub::scanDevices()
         shift[0] = shift[1] = false;
         msbValues.clear();
         std::fill (std::begin (lastLights), std::end (lastLights), -1);
-        std::fill (&lastPadLights[0][0], &lastPadLights[0][0] + 32, -1);
+        std::fill (&lastPadLights[0][0], &lastPadLights[0][0] + 48, -1);
         lastFxLight = -1;
         lastLoopLight[0] = lastLoopLight[1] = -1;
         sendKeepAlive();
@@ -205,6 +214,7 @@ void ControllerHub::disconnect (bool speak)
                 {
                     send (padStatus[deck] + layer, hotCueFirst + i, 0x00);
                     send (padStatus[deck] + layer, samplerFirst + i, 0x00);
+                    send (padStatus[deck] + layer, fxPadFirst + i, 0x00);
                 }
         }
 
@@ -262,7 +272,31 @@ void ControllerHub::notePadHit()
 
 void ControllerHub::timerCallback()
 {
+    // O computador dormiu ou hibernou (o relogio pulou mais de 20 s entre dois tiques de 10 ms).
+    // A tela parada mais longa ja vista no lentidao.txt foi de 6 s: 20 s nao confunde as duas coisas.
+    const auto wall = juce::Time::currentTimeMillis();
+
+    if (lastTickWallMs > 0 && wall - lastTickWallMs > 20000)
+        reconnectAfterSleep();
+
+    lastTickWallMs = wall;
+
     processQueue();
+
+    // Pad que parou o deck: anota quando o deck parou de fato. Se depois disso o deck voltou a tocar
+    // por outro caminho (Play, Cue), o pad deixa de ser "o que toca de novo".
+    for (int d = 0; d < 2; ++d)
+    {
+        if (padStop[d].pad < 0)
+            continue;
+
+        const bool playing = act.isPlaying && act.isPlaying (d);
+
+        if (! playing)
+            padStop[d].sawStopped = true;
+        else if (padStop[d].sawStopped)
+            padStop[d] = {};
+    }
 
     runPendingLoads();
     ++ticks;
@@ -285,6 +319,35 @@ void ControllerHub::timerCallback()
     }
 
     flushSpeech();
+}
+
+void ControllerHub::reconnectAfterSleep()
+{
+    SlowLog::noteControl ("o computador dormiu: controladoras reabertas");
+    const SlowLog::Scope slow ("reabrir as controladoras depois de o computador dormir");
+
+    // Fecha tudo sem falar e abre de novo: a DDJ-FLX4 avisa "Controladora DDJ-FLX4 conectada", e as
+    // outras que o CAF-DJ conhece tambem dizem o nome. Sem isto, depois da bateria acabar, so o volume
+    // do fone funcionava (ele e da placa de som da mesa, nao do MIDI).
+    if (input != nullptr)
+    {
+        input->stop();
+        input.reset();
+        output.reset();
+        connectedDevice.clear();
+    }
+
+    // A saida (luzes) fica sem a mensagem de apagar: depois de dormir, a porta antiga pode nao responder.
+    for (auto& o : others)
+    {
+        o->output.reset();
+        closeOther (*o, false);
+    }
+
+    others.clear();
+    failedOpen.clear();
+    const juce::ScopedValueSetter<bool> s (silentConnect, false);
+    scanDevices();
 }
 
 void ControllerHub::sendKeepAlive()
@@ -358,6 +421,19 @@ void ControllerHub::updateLights (bool force)
                 send (padStatus[deck], samplerFirst + i, smpOn);
                 send (padStatus[deck] + 1, samplerFirst + i, smpOn);
                 lastPadLights[deck][8 + i] = smpOn;
+            }
+
+            // PAD FX1: aceso enquanto o efeito do pad esta ligado.
+            const bool fxPadOn = fxPadEffect[i] >= 0 ? (act.isEffectOn && act.isEffectOn (deck, fxPadEffect[i]))
+                               : i == padFilterFade ? (act.isFilterFading && act.isFilterFading (deck))
+                               : false;
+            const int fxOnLight = fxPadOn ? 0x7F : 0x00;
+
+            if (force || lastPadLights[deck][16 + i] != fxOnLight)
+            {
+                send (padStatus[deck], fxPadFirst + i, fxOnLight);
+                send (padStatus[deck] + 1, fxPadFirst + i, fxOnLight);
+                lastPadLights[deck][16 + i] = fxOnLight;
             }
         }
     }
@@ -527,6 +603,10 @@ void ControllerHub::process (OtherDevice* other, juce::MidiInput* source, const 
     const juce::String deviceName = other != nullptr ? other->name : connectedDevice;
     auto& stats = midiStats[deviceName.isNotEmpty() ? deviceName : juce::String ("?")];
     ++stats.received;
+
+    // Como chegou (o status original, com a nota desligada 0x80 do jeito que a mesa mandou): para o
+    // diagnostico mostrar tambem o que o CAF-DJ ainda nao usa - um knob novo, uma pagina de pads.
+    SlowLog::noteMidi (deviceName.isNotEmpty() ? deviceName : juce::String ("?"), raw[0], data1, raw[2]);
     stats.lastStatus = status; stats.lastData1 = data1; stats.lastValue = value;
     stats.sourceUnknown = other == nullptr && input.get() != source;
 
@@ -712,6 +792,20 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
     {
         const float depth = (float) value / 127.0f;
 
+        // Efeito ligado pelo pad: o knob e dele (ao conectar, a mesa manda a posicao do knob, e isso
+        // nao pode mudar a forca de um efeito que o DJ nem tocou).
+        if (knobDeck >= 0)
+        {
+            if (quietTime)
+                return;
+
+            if (act.setEffectDepth)
+                act.setEffectDepth (knobDeck, knobFx, depth);
+
+            say ("fxlevel", tr (Txt::EffectLevelDeck, fxName (knobFx), deckLetter (knobDeck), juce::roundToInt (depth * 100.0f)));
+            return;
+        }
+
         if (act.setEffectDepth)
             for (int d : beatFxDecks())
                 act.setEffectDepth (d, fxSelected, depth);
@@ -842,6 +936,7 @@ void ControllerHub::handlePadMode (int deck, int note)
         case 0x1B: announce (tr (Txt::PadModeHotCue, L)); break;
         case 0x20: announce (tr (Txt::PadModeBeatJump, L)); break;
         case 0x6D: announce (tr (Txt::PadModeBeatLoop, L)); break;
+        case fxPadModeButton: announce (tr (Txt::PadModeFx, L)); break;
 
         case 0x22:
         {
@@ -887,6 +982,13 @@ void ControllerHub::handlePad (int deck, int note, bool shifted)
 {
     // Pad de uma pagina que o CAF-DJ ainda nao conhece: nao faz nada, mas deixa o numero no
     // diagnostico. Sem isto, descobrir a faixa de notas de uma pagina nova exigia adivinhacao.
+    if (note >= fxPadFirst && note < fxPadFirst + 8)
+    {
+        handleFxPad (deck, note - fxPadFirst);
+        updateLights (false);
+        return;
+    }
+
     if (! ((note >= hotCueFirst   && note < hotCueFirst + 8)
         || (note >= beatJumpFirst && note < beatJumpFirst + 8)
         || (note >= samplerFirst  && note < samplerFirst + 8)
@@ -930,6 +1032,91 @@ void ControllerHub::handlePad (int deck, int note, bool shifted)
     }
 
     updateLights (false);
+}
+
+void ControllerHub::handleFxPad (int deck, int pad)
+{
+    const juce::String L = deckLetter (deck);
+    const bool playing = act.isPlaying && act.isPlaying (deck);
+    const int fx = fxPadEffect[pad];
+
+    // O pad que parou o deck (backspin, freada, fade com filtro, Loop Out): o proximo toque nele toca
+    // de novo, do ponto onde o efeito deixou a musica - como o vinil que o DJ solta depois do giro.
+    // (O deck estava tocando quando o pad disparou; se agora esta parado, foi o efeito que parou. Se o
+    // DJ tocou e parou por outro caminho no meio, o relogio ja esqueceu o pad - timerCallback.)
+    if (! playing && padStop[deck].pad == pad)
+    {
+        padStop[deck] = {};
+        if (act.togglePlay) act.togglePlay (deck);
+        SlowLog::noteControl ("pad FX, deck " + L + ", pad " + juce::String (pad + 1) + ": toca de novo");
+        return;
+    }
+
+    juce::String what;
+
+    if (fx >= 0)
+    {
+        // Eco, Reverb, Flanger, Phaser e Loop Out: o mesmo pad liga e desliga.
+        if (! act.setEffect || ! act.isEffectOn)
+            return;
+
+        const bool on = ! act.isEffectOn (deck, fx);
+        act.setEffect (deck, fx, on);
+
+        // O Loop Out so liga com a musica tocando (o proprio deck avisa "parado").
+        if (act.isEffectOn (deck, fx) != on)
+            return;
+
+        announce (tr (on ? Txt::EffectOn : Txt::EffectOff, fxName (fx), L));
+        what = fxName (fx) + (on ? " ligado" : " desligado");
+
+        // O knob LEVEL/DEPTH passa a mexer neste efeito (o Loop Out nao tem intensidade).
+        if (on && fx != DeckEffects::loopOut)
+        {
+            knobDeck = deck;
+            knobFx = fx;
+        }
+        else if (! on && knobDeck == deck && knobFx == fx)
+        {
+            knobDeck = knobFx = -1;
+        }
+
+        if (fx == DeckEffects::loopOut)
+            padStop[deck] = on ? PadStop { pad, false } : PadStop {};
+    }
+    else if (pad == padFilterFade)
+    {
+        // O proprio fade com filtro ja liga e cancela no mesmo comando (e avisa).
+        const bool wasFading = act.isFilterFading && act.isFilterFading (deck);
+        if (act.filterFade) act.filterFade (deck);
+        const bool fading = act.isFilterFading && act.isFilterFading (deck);
+        padStop[deck] = fading ? PadStop { pad, false } : PadStop {};
+        what = juce::String ("fade com filtro ") + (fading ? "ligado" : (wasFading ? "cancelado" : "sem efeito"));
+    }
+    else
+    {
+        // Freada com eco e backspin: so com a musica tocando. Sem aviso falado ao disparar: o som diz tudo.
+        if (! playing)
+        {
+            announce (tr (Txt::DeckIdle, L));
+            return;
+        }
+
+        if (pad == padBrake)
+        {
+            if (act.brake) act.brake (deck);
+            what = "freada";
+        }
+        else
+        {
+            if (act.backspin) act.backspin (deck);
+            what = "backspin";
+        }
+
+        padStop[deck] = { pad, false };
+    }
+
+    SlowLog::noteControl ("pad FX, deck " + L + ", pad " + juce::String (pad + 1) + ": " + what);
 }
 
 juce::Array<int> ControllerHub::beatFxDecks() const
@@ -984,6 +1171,7 @@ void ControllerHub::handleBeatFx (int status, int note, int value)
         case 0x64:      // SHIFT + SELECT: efeito anterior
         {
             fxSelected = (fxSelected + (note == 0x63 ? 1 : numFx - 1)) % numFx;
+            knobDeck = knobFx = -1;     // o knob volta a mexer no efeito do Beat FX
             const bool on = act.isEffectOn && act.isEffectOn (beatFxDecks()[0], fxSelected);
             announce (tr (on ? Txt::BeatFxSelectOn : Txt::BeatFxSelectOff, fxName (fxSelected)));
             break;
@@ -1028,6 +1216,8 @@ void ControllerHub::handleBeatFx (int status, int note, int value)
 
             for (int d : decks)
                 act.setEffect (d, fxSelected, on);
+
+            knobDeck = knobFx = -1;     // o knob volta a mexer no efeito do Beat FX
 
             announce (tr (on ? Txt::EffectOn : Txt::EffectOff, selectedName, beatFxTarget()));
             break;
@@ -1130,6 +1320,21 @@ int ControllerHub::userMappingCount() const
                 ++n;
 
     return n;
+}
+
+juce::StringArray ControllerHub::userMappingNames() const
+{
+    juce::StringArray names;
+
+    for (auto& e : flx4UserMap)
+        names.add (ControllerMap::labelFor (e.act, e.deck, e.param) + " (" + ControllerMap::describeMidi (e.status, e.data1) + ")");
+
+    for (auto& o : others)
+        for (auto& e : o->map)
+            if (e.user)
+                names.add (ControllerMap::labelFor (e.act, e.deck, e.param) + " (" + o->model + ", " + ControllerMap::describeMidi (e.status, e.data1) + ")");
+
+    return names;
 }
 
 juce::StringArray ControllerHub::availableDevices()

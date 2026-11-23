@@ -232,6 +232,17 @@ public:
 
     void runTest() override
     {
+        beginTest ("Mapeamento do usuario: \"2- DDJ-FLX4\" e \"DDJ-FLX4\" sao a mesma mesa");
+        {
+            expectEquals (ControllerMap::baseDeviceName ("2- DDJ-FLX4"), juce::String ("DDJ-FLX4"));
+            expectEquals (ControllerMap::baseDeviceName ("DDJ-FLX4"), juce::String ("DDJ-FLX4"));
+            expectEquals (ControllerMap::baseDeviceName ("loopMIDI Port 2"), juce::String ("loopMIDI Port 2"));
+            ControllerMap::setUserMap ("DDJ-FLX4", { { 0x96, 0x1E, "smartfader" } });
+            expect (ControllerMap::userMap ("2- DDJ-FLX4").size() == 1, "o mapeamento feito com um nome vale no outro");
+            ControllerMap::setUserMap ("2- DDJ-FLX4", {});      // o DJ apagou com a mesa na outra porta
+            expect (ControllerMap::userMap ("DDJ-FLX4").empty(), "apagado com um nome, nao volta pelo outro (Smart Fader, 23/11)");
+        }
+
         beginTest ("Reconhece as controladoras pelo nome que o Windows da");
         expectEquals (ControllerMap::knownModel ("MixTrack Pro"), juce::String ("Numark Mixtrack Pro"));
         expectEquals (ControllerMap::knownModel ("2- MixTrack Pro"), juce::String ("Numark Mixtrack Pro"));
@@ -3115,7 +3126,7 @@ public:
 
             beginTest ("Deck tocando: alcanca o outro aos poucos, sem pular");
             deckA.togglePlay();
-            b.setPosition (3.37);       // fora da batida de proposito
+            b.setPosition (3.40);       // fora da batida de proposito (era 3,37: o deck agora espera o disco no ponto do pulo, e um bloco de espera ja passava do alcance de 3 s)
             deckB.togglePlay();
             pullBoth (a, b, 0.4);
             const double before = deckB.beatPhaseOffset (a);
@@ -3441,6 +3452,118 @@ public:
 
 static MapTests mapTests;
 static ControllerTests controllerTests;
+
+//==============================================================================
+// PAD FX1 da DDJ-FLX4: oito efeitos por deck (pedido do DJ, 23/11)
+//==============================================================================
+class PadFxTests : public juce::UnitTest
+{
+public:
+    PadFxTests() : juce::UnitTest ("PAD FX1 da FLX4", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        ActionRecorder rec;
+        auto acts = rec.actions();
+        auto* r = &rec;
+        bool on[2][DeckEffects::numEffects] = {};
+        float depth[2][DeckEffects::numEffects] = {};
+        bool fading[2] = { false, false };
+        auto* onp = &on;
+        auto* dp = &depth;
+        auto* fp = &fading;
+        acts.setEffect = [onp, r] (int d, int fx, bool v) { (*onp)[d][fx] = v; r->add ("efeito " + juce::String (d) + " " + juce::String (fx) + (v ? " on" : " off")); };
+        acts.isEffectOn = [onp] (int d, int fx) { return (*onp)[d][fx]; };
+        acts.setEffectDepth = [dp, r] (int d, int fx, float v) { (*dp)[d][fx] = v; r->add ("nivel " + juce::String (d) + " " + juce::String (fx) + " " + juce::String (v, 2)); };
+        acts.brake = [r] (int d) { r->add ("freada " + juce::String (d)); };
+        acts.filterFade = [fp, r] (int d) { (*fp)[d] = ! (*fp)[d]; r->add ("fade " + juce::String (d)); };
+        acts.isFilterFading = [fp] (int d) { return (*fp)[d]; };
+        ControllerHub hub (acts, true);
+        const juce::String flx = "DDJ-FLX4";
+
+        beginTest ("O botao PAD FX1 fala o modo (antes: modo nao disponivel)");
+        spoken().clear();
+        hub.simulateMessage (flx, note (0x90, 0x1E));
+        expect (spoken().contains ("Pad FX, A"), "falou: " + spokenText());
+
+        beginTest ("Pads 1 a 4: Eco, Reverb, Flanger e Phaser; o mesmo pad liga e desliga");
+        rec.calls.clear();
+        spoken().clear();
+        hub.simulateMessage (flx, note (0x97, 0x10));      // Deck A, pad 1
+        hub.simulateMessage (flx, note (0x97, 0x11));      // pad 2
+        hub.simulateMessage (flx, note (0x99, 0x12));      // Deck B, pad 3
+        hub.simulateMessage (flx, note (0x99, 0x13));      // pad 4
+        hub.simulateMessage (flx, note (0x97, 0x10));      // pad 1 de novo: desliga
+        expect (rec.calls == juce::StringArray ({ "efeito 0 1 on", "efeito 0 2 on", "efeito 1 4 on", "efeito 1 5 on", "efeito 0 1 off" }),
+                "pads fizeram: " + rec.text());
+        expect (spoken().contains ("Flanger, B, On") && spoken().contains ("Eco, A, Off"), "falou: " + spokenText());
+
+        beginTest ("O knob LEVEL/DEPTH mexe no ultimo efeito ligado pelo pad");
+        rec.calls.clear();
+        hub.simulateMessage (flx, note (0xB4, 0x02, 127));
+        expect (rec.calls == juce::StringArray ({ "nivel 1 5 1.00" }), "knob fez: " + rec.text());
+        spoken().clear();
+        hub.flushSpeechForTests();
+        expect (spokenText().contains ("Phaser, B 100%"), "falou: " + spokenText());
+
+        beginTest ("SELECT do Beat FX: o knob volta para o efeito do Beat FX");
+        rec.calls.clear();
+        hub.simulateMessage (flx, note (0x94, 0x63));          // SELECT: proximo efeito (do Eco para o Reverb)
+        hub.simulateMessage (flx, note (0xB4, 0x02, 0));
+        expect (rec.has ("nivel 0 2 0.00") && rec.has ("nivel 1 2 0.00"), "knob depois do SELECT: " + rec.text());
+
+        beginTest ("Pad 5: Loop Out liga e desliga; quando ele termina (deck parado), o pad toca de novo");
+        rec.calls.clear();
+        rec.playing = true;
+        hub.simulateMessage (flx, note (0x97, 0x14));
+        hub.simulateMessage (flx, note (0x97, 0x14));
+        hub.simulateMessage (flx, note (0x97, 0x14));
+        rec.playing = false;                                    // o Loop Out chegou ao silencio e parou o deck
+        on[0][DeckEffects::loopOut] = false;
+        hub.simulateMessage (flx, note (0x97, 0x14));
+        expect (rec.calls == juce::StringArray ({ "efeito 0 6 on", "efeito 0 6 off", "efeito 0 6 on", "play 0" }), "Loop Out: " + rec.text());
+
+        beginTest ("Pad 8: backspin; o segundo toque, com o deck parado, toca de novo");
+        rec.calls.clear();
+        rec.playing = true;
+        hub.simulateMessage (flx, note (0x97, 0x17));
+        rec.playing = false;                                    // o backspin parou o deck
+        hub.simulateMessage (flx, note (0x97, 0x17));
+        expect (rec.calls == juce::StringArray ({ "backspin 0", "play 0" }), "backspin: " + rec.text());
+
+        beginTest ("Pad 6: freada; parado, so avisa (nao dispara do nada)");
+        rec.calls.clear();
+        spoken().clear();
+        rec.playing = false;
+        hub.simulateMessage (flx, note (0x97, 0x15));
+        expect (rec.calls.isEmpty(), "parado, a freada nao fez nada: " + rec.text());
+        expect (spoken().contains ("Deck A parado."), "falou: " + spokenText());
+        rec.playing = true;
+        hub.simulateMessage (flx, note (0x97, 0x15));
+        rec.playing = false;
+        hub.simulateMessage (flx, note (0x97, 0x15));
+        expect (rec.calls == juce::StringArray ({ "freada 0", "play 0" }), "freada: " + rec.text());
+
+        beginTest ("Pad 7: fade com filtro liga e cancela no mesmo pad");
+        rec.calls.clear();
+        rec.playing = true;
+        hub.simulateMessage (flx, note (0x99, 0x16));
+        hub.simulateMessage (flx, note (0x99, 0x16));
+        expect (rec.calls == juce::StringArray ({ "fade 1", "fade 1" }) && ! fading[1], "fade: " + rec.text());
+        rec.playing = false;
+
+        beginTest ("Diagnostico: as mensagens chegam como vieram, um knob vira uma linha so");
+        SlowLog::recentMidi().clear();
+        for (int v : { 10, 60, 127 })
+            hub.simulateMessage (flx, note (0xB4, 0x02, v));
+        hub.simulateMessage (flx, note (0x80, 0x0B, 0));
+        const auto midi = SlowLog::midiText();
+        expect (midi.contains ("DDJ-FLX4 CC canal 5 n. 0x02 (status 0xB4), 3 vezes, de 10 a 127"), "registro: " + midi);
+        expect (midi.contains ("nota canal 1 n. 0x0B (status 0x80) valor 0"), "nota desligada como veio: " + midi);
+    }
+};
+
+static PadFxTests padFxTests;
 static DeckSpeechTests deckSpeechTests;
 static LoopTests loopTests;
 static BeatTests beatTests;
@@ -5332,10 +5455,12 @@ public:
         }
     };
 
-    static juce::AudioBuffer<float> render (int fx)
+    static juce::AudioBuffer<float> render (int fx, float depth = -1.0f)
     {
         Noise noise;
         DeckEffects effects (noise);
+        if (fx >= 0 && depth >= 0.0f)
+            effects.setDepth ((DeckEffects::Effect) fx, depth);
         effects.prepareToPlay (512, 44100.0);
         if (fx >= 0)
             effects.setOn ((DeckEffects::Effect) fx, true);
@@ -5405,6 +5530,32 @@ public:
             // Pedido do DJ: o efeito ficou leve demais (0,4 a 0,5 dB). Antes de igualar o volume, o Phaser dava 1,1.
             expect (moves > 1.0, name + " leve demais: " + juce::String (moves, 2));
             expect (std::abs (db) < 1.5, name + ": volume " + juce::String (db, 1) + " dB");
+        }
+
+        // 23/11: o DJ achou a teste22 "leve demais" (o Flanger mexia 1,3 dB). O padrao subiu para o
+        // meio do caminho entre ela e a versao antiga (3,5 dB, que abaixava a musica).
+        beginTest ("Flanger e Phaser: padrao no meio do caminho, e o knob LEVEL/DEPTH muda a forca");
+        {
+            Noise quiet;
+            DeckEffects fresh (quiet);
+            expectWithinAbsoluteError (fresh.getDepth (DeckEffects::flanger), 0.5f, 1.0e-6f, "Flanger comeca no meio do knob");
+            expectWithinAbsoluteError (fresh.getDepth (DeckEffects::phaser), 0.5f, 1.0e-6f, "Phaser comeca no meio do knob");
+        }
+
+        for (int fx : { (int) DeckEffects::flanger, (int) DeckEffects::phaser })
+        {
+            const auto name = DeckEffects::nameOf ((DeckEffects::Effect) fx);
+            const double low = measure (render (fx, 0.0f)).first - dry.first;
+            const double mid = measure (render (fx)).first - dry.first;
+            const double high = measure (render (fx, 1.0f)).first - dry.first;
+            const auto all = measure (render (fx, 1.0f));
+            const double dbHigh = 10.0 * std::log10 (all.second / dry.second);
+            logMessage (name + ": knob no minimo " + juce::String (low, 2) + ", no meio " + juce::String (mid, 2)
+                        + ", no maximo " + juce::String (high, 2) + " dB (volume no maximo " + juce::String (dbHigh, 1) + " dB)");
+            expect (mid > 1.7, name + ": o padrao deveria ser mais forte que a teste22: " + juce::String (mid, 2));
+            expect (low < mid && mid < high, name + ": o knob deveria subir a forca: " + juce::String (low, 2) + ", "
+                                                 + juce::String (mid, 2) + ", " + juce::String (high, 2));
+            expect (std::abs (dbHigh) < 1.5, name + ": no maximo o volume mudou " + juce::String (dbHigh, 1) + " dB");
         }
     }
 };
@@ -5744,6 +5895,45 @@ struct ReadAheadTests : public juce::UnitTest
 
             expect (ok, "as amostras saem na ordem do arquivo");
             expectEquals ((int) ra.getNextReadPosition(), 1000 + 50 * 480);
+            ra.releaseResources();
+            thread.stopThread (2000);
+        }
+
+        beginTest ("Hot cue: depois do pulo, o som comeca exatamente no ponto (mesmo com o disco atrasado)");
+        {
+            juce::TimeSliceThread thread ("teste pulo");
+            thread.startThread();
+            SlowRamp ramp;
+            ReadAheadSource ra (&ramp, thread, 44100 * 4, 2);
+            ra.prepareToPlay (480, 44100.0);
+
+            ramp.delayMs = 60;                      // o MP3 sendo percorrido ate o ponto: 60 ms
+            ra.setNextReadPosition (700000);        // o hot cue
+            juce::AudioBuffer<float> out (2, 480);
+            float first = -1.0f;
+            int silentBlocks = 0;
+
+            for (int b = 0; b < 40 && first < 0.0f; ++b)
+            {
+                out.clear();
+                ra.getNextAudioBlock (juce::AudioSourceChannelInfo (out));
+
+                for (int i = 0; i < 480 && first < 0.0f; ++i)
+                    if (out.getSample (1, i) != 0.0f)
+                        first = out.getSample (1, i);
+
+                if (first < 0.0f)
+                    ++silentBlocks;
+
+                juce::Thread::sleep (10);
+            }
+
+            // Antes: o deck andava em silencio e o som saia uns milissegundos DEPOIS do ponto.
+            expectWithinAbsoluteError (first, 700000.0f / 1.0e6f, 1.0e-6f, "a primeira amostra tocada e a do ponto marcado");
+            expectGreaterThan (silentBlocks, 0, "o disco atrasou de verdade (o teste mediu a espera)");
+            expectGreaterThan (ra.lastSeekWaitMs(), 0.0, "a espera fica anotada para o Shift+F2");
+            expect (! ra.lastSeekGaveUp(), "nao desistiu de esperar");
+            ramp.delayMs = 0;
             ra.releaseResources();
             thread.stopThread (2000);
         }

@@ -103,7 +103,49 @@ void ReadAheadSource::getNextAudioBlock (const juce::AudioSourceChannelInfo& inf
     // Logo depois de um pulo (Cue, hot cue, jog) e normal o primeiro pedaco demorar um pouco: so
     // conta o que falta com a musica ja correndo (mais de 0,3 s depois do pulo), que e o disco lento.
     if (seeked.exchange (false))
+    {
         sinceSeek = 0;
+        holding = true;
+        heldSamples = 0;
+    }
+
+    // Logo depois de um pulo (hot cue, Cue), o trecho novo pode ainda nao ter saido do disco: o MP3
+    // precisa ser percorrido ate o ponto, e num HD ocupado isso leva de alguns a dezenas de ms.
+    // Antes, o deck tocava silencio e ANDAVA: quando o som chegava, ja estava depois do ponto marcado
+    // - o comeco do kick ficava para tras, e so as vezes (dependia do disco), que era o "hot cue um
+    // pouco fora do ponto, intermitente" do DJ. Agora o deck espera no ponto: o som sai uns
+    // milissegundos depois, mas comeca exatamente onde o DJ marcou.
+    if (holding)
+    {
+        if (start == 0 && end > 0)
+        {
+            holding = false;
+            seekWaitMs.store (rate > 0.0 ? heldSamples * 1000.0 / rate : 0.0);
+            seekGaveUp.store (false);
+
+            if (heldSamples > 0)
+                waitedCount.fetch_add (1);
+
+            // Mais de 0,2 s mudo depois do pulo o DJ ouve: conta como falha do disco no diagnostico.
+            if (rate > 0.0 && heldSamples > (int) (rate * 0.2))
+                misses().fetch_add (1);
+        }
+        else if (rate > 0.0 && heldSamples < (int) (rate * maxSeekWaitSeconds) && nextPlayPos.load() < getTotalLength())
+        {
+            info.clearActiveBufferRegion();
+            heldSamples += info.numSamples;
+            return;     // nao anda: o proximo bloco pede o mesmo ponto
+        }
+        else
+        {
+            // O disco demorou demais: segue andando, como antes (o deck nao fica mudo para sempre).
+            holding = false;
+            seekWaitMs.store (rate > 0.0 ? heldSamples * 1000.0 / rate : 0.0);
+            seekGaveUp.store (true);
+            gaveUpCount.fetch_add (1);
+            misses().fetch_add (1);
+        }
+    }
 
     sinceSeek = juce::jmin (sinceSeek + info.numSamples, 1 << 30);
     const bool settled = rate > 0.0 && sinceSeek > (int) (rate * 0.3);

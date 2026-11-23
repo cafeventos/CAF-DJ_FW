@@ -471,6 +471,36 @@ void MainComponent::renderClicks (int d, double pos0, double pos1, int n)
     }
 }
 
+juce::String MainComponent::jogAndHotCueReport()
+{
+    juce::String s;
+    const auto jog = SlowLog::jogText();
+
+    if (jog.isNotEmpty())
+        s << T ("  Jog e Sync: ") << jog << ".";
+
+    if (! SlowLog::recentHotCues().isEmpty())
+        s << T ("  Hot cues: ") << SlowLog::recentHotCues().joinIntoString (", ") << ".";
+
+    // Cada deck: o ultimo pulo (hot cue, Cue) esperou o disco? Saiu no ponto?
+    DeckEngine* engines[2] = { &engineA, &engineB };
+
+    for (int d = 0; d < 2; ++d)
+    {
+        auto& e = *engines[d];
+
+        if (! e.isLoaded() || e.lastSeekWaitMs() < 0.0)
+            continue;
+
+        s << T ("  Último pulo do deck ") << (d == 0 ? "A" : "B") << T (": esperou o disco ")
+          << SlowLog::decimal (e.lastSeekWaitMs(), 1) << " ms"
+          << (e.lastSeekGaveUp() ? T (" e desistiu (saiu depois do ponto)") : T (", saiu no ponto"))
+          << T ("; pulos que esperaram o disco: ") << e.seeksWaited() << T (", que desistiram: ") << e.seeksGaveUp() << ".";
+    }
+
+    return s;
+}
+
 juce::String MainComponent::audioDiagnosis (bool reset)
 {
     auto ms = [] (double v) { return tr (Txt::DiagMs, juce::String (v, 1).replaceCharacter ('.', ',')); };
@@ -581,6 +611,11 @@ juce::String MainComponent::audioDiagnosis (bool reset)
                     + (controller != nullptr ? controller->midiReport() : juce::String())
                     + (SlowLog::recentControls().isEmpty() ? juce::String()
                                                             : T ("  Últimos comandos da controladora: ") + SlowLog::recentControls().joinIntoString (", ") + ".")
+                    + (SlowLog::recentMidi().empty() ? juce::String()
+                                                     : T ("  Mensagens da controladora como chegaram: ") + SlowLog::midiText() + ".")
+                    + jogAndHotCueReport()
+                    + (controller != nullptr && controller->userMappingCount() > 0
+                           ? T ("  Mapeamentos seus: ") + controller->userMappingNames().joinIntoString (", ") + "." : juce::String())
                     + T ("  Últimas teclas recebidas: ") + SlowLog::recentKeys().joinIntoString (", ") + ".\r\n");
 
     if (reset)
@@ -1914,6 +1949,7 @@ void MainComponent::setupController()
     a.backspin   = [deck] (int d) { deck (d).backspin(); };
     a.brake      = [deck] (int d) { deck (d).brake(); };
     a.filterFade = [deck] (int d) { deck (d).filterFade(); };
+    a.isFilterFading = [eng] (int d) { return eng (d).getEffects().isFilterFading(); };
     a.toStart    = [deck] (int d) { deck (d).jumpToStart(); };
     a.load       = [this] (int d) { loadFromLibrary (d); };
     a.unload     = [deck] (int d) { deck (d).unload(); };
@@ -1942,14 +1978,24 @@ void MainComponent::setupController()
             return;
 
         if (e.isPlaying())
+        {
             // Empurra ou segura o "prato". Cada dente valia 0,15% fixo, e na FLX4 sao 720 dentes por
             // volta: um toquinho ja estourava o limite de 10%, e o DJ nao conseguia acertar fino o
             // disparo numa faixa digital. Agora a mao dele escolhe o peso, no Config.
             e.nudge (delta * 0.15 * Settings::jogSensitivityFactor());
+            SlowLog::noteJog (d, delta, "tocando, sensibilidade " + juce::String (Settings::jogSensitivity() + 1) + " de 5",
+                              e.jogBendPercent(), 0.0);
+        }
         else if (Settings::vinylMode())
+        {
             e.scrubBy (delta * secondsPerTick);                      // vinyl mode: o som "arrasta" ate o ponto, como num CDJ
+            SlowLog::noteJog (d, delta, "parado, vinyl mode", 0.0, delta * secondsPerTick);
+        }
         else
+        {
             e.setPosition (e.getPosition() + delta * 0.01);          // parado: so anda pela faixa
+            SlowLog::noteJog (d, delta, "parado", 0.0, delta * 0.01);
+        }
     };
 
     a.scratch = [eng] (int d, int delta, double secondsPerTick)
