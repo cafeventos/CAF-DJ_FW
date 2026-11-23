@@ -3355,7 +3355,9 @@ public:
                 // para frente e a trava o fez recuar 418 ms. Agora corrige esticando o andamento.
                 expect (deckB.isSyncLocked(), "travado antes do desvio");
                 b.setVolume (0.0f);
-                pullLocked (0.6);
+                pullLocked (4.0);       // o Sync de antes (agulhas em 5,0 s) ainda pode estar alcancando por ate 3 s
+                expect (std::abs (deckB.beatPhaseOffset (a)) < 0.012, "encaixado antes do desvio: "
+                            + juce::String (deckB.beatPhaseOffset (a) * 1000.0, 1) + " ms");
                 b.setPosition (b.getPosition() - 0.070);       // 70 ms atras: o caminho curto e para frente
                 pullBoth (a, b, 0.05);                          // o pulo vale no proximo bloco de audio (sem a trava olhar)
                 expect (deckB.beatPhaseOffset (a) > 0.05, "o desvio e para frente: "
