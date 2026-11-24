@@ -840,6 +840,9 @@ Versão de teste 0.73-teste29:
     chegada já cai no tempo do outro deck.
   - Deck parado: o Sync não mexe mais na agulha. O tempo é igualado na hora e
     as batidas encaixam no Play.
+  - Deck tocando: ao apertar o Sync, a agulha pula na hora para o tempo do
+    outro deck, pelo caminho mais curto (no máximo meia batida). Antes, o
+    encaixe vinha aos poucos, em até 3 segundos.
   - Jog: só conta como ajuste o empurrão na borda do jog com a música
     tocando, nos dois decks. O jog com o deck parado (procurando o ponto de
     entrada), a mão em cima do prato (scratch) e o toque sem girar não contam.

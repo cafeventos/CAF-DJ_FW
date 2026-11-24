@@ -3307,18 +3307,22 @@ public:
             a.setBeats (ga);
             b.setBeats (gb);
 
-            beginTest ("Deck tocando: alcanca o outro aos poucos, sem pular");
+            beginTest ("Deck tocando: o Sync pula na hora para o tempo do outro (como no Mixxx, teste29)");
             deckA.togglePlay();
-            b.setPosition (3.40);       // fora da batida de proposito (era 3,37: o deck agora espera o disco no ponto do pulo, e um bloco de espera ja passava do alcance de 3 s)
+            b.setPosition (3.40);       // fora da batida de proposito
             deckB.togglePlay();
             pullBoth (a, b, 0.4);
             const double before = deckB.beatPhaseOffset (a);
+            const double ondeAntes = b.getPosition();
             deckB.syncTo (a, "A");
-            expect (b.isCatchingUp() || std::abs (before) < 0.002, "nao comecou a alcancar (estava a " + juce::String (before, 3) + " s)");
+            expect (std::abs (b.getPosition() - ondeAntes) <= b.getBeats().period() / 2.0 + 0.001,
+                    "pulou mais que meia batida: " + juce::String ((b.getPosition() - ondeAntes) * 1000.0, 1) + " ms");
+            expect (std::abs (deckB.beatPhaseOffset (a)) < 0.003, "logo no Sync, batidas a "
+                        + juce::String (deckB.beatPhaseOffset (a) * 1000.0, 1) + " ms (antes " + juce::String (before * 1000.0, 1) + " ms)");
             // O BPM do fader (o "alcancar" acelera so por um instante, por cima disso).
             const double faderBpm = b.getBeats().bpm * (1.0 + deckB.tempoPercent() / 100.0);
             expect (std::abs (faderBpm - a.currentBpm()) < 0.05, "BPM do fader depois do Sync: " + juce::String (faderBpm, 2));
-            pullBoth (a, b, 3.5);       // sem Key Lock, alcanca mais devagar (ate 3 s), sem desafinar
+            pullBoth (a, b, 3.5);       // e continua junto (mesmo BPM)
             const double after = deckB.beatPhaseOffset (a);
             expect (std::abs (after) < 0.012, "batidas a " + juce::String (after * 1000.0, 1) + " ms (antes " + juce::String (before * 1000.0, 1) + " ms)");
             expect (std::abs (b.currentBpm() - a.currentBpm()) < 0.05, "BPM nao voltou ao do Sync: " + juce::String (b.currentBpm(), 2));

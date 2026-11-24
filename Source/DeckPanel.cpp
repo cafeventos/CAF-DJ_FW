@@ -951,6 +951,25 @@ void DeckPanel::toggleMetronome (bool hasHeadphoneOutput)
     announce (s);
 }
 
+namespace
+{
+    /** A distancia mais curta ate a batida: entre -meia e +meia batida (o Mixxx faz o mesmo). Ate a
+        teste28 a trava subtraia o ajuste do jog sem dar a volta: com um ajuste guardado perto de meia
+        batida, ela escolhia o caminho longo (+406,9 ms em vez de uns -62 ms, 24/11 as 17:40:22). */
+    double caminhoCurto (double x, double periodo)
+    {
+        if (periodo <= 0.0)
+            return x;
+
+        x = std::fmod (x, periodo);
+
+        if (x > periodo / 2.0)   x -= periodo;
+        if (x < -periodo / 2.0)  x += periodo;
+
+        return x;
+    }
+}
+
 void DeckPanel::syncTo (const DeckEngine& other, const juce::String& otherLetter)
 {
     glideStartMs = -1.0;
@@ -987,8 +1006,23 @@ void DeckPanel::syncTo (const DeckEngine& other, const juce::String& otherLetter
     // o Sync com o deck parado ja recuava a agulha (as 17:39:31 de 24/11, -188,8 ms com o B no inicio).
     const double scale = other.currentBpm() > 0.0 ? target / other.currentBpm() : 1.0;   // 2 = esta faixa no dobro do BPM da outra
 
-    if (engine.isPlaying())
-        alignBeatsWith (other, scale);
+    // Tocando, com o outro tocando: pula na hora para o tempo do outro, pelo caminho mais curto (no
+    // maximo meia batida), como o Mixxx faz ao ligar o Sync (decisao do DJ, 24/11, teste29). Ate a
+    // teste28 alcancava aos poucos, em ate 3 s, com as batidas desencontradas nesse tempo.
+    if (engine.isPlaying() && ! engine.isStartPending() && other.isPlaying() && ! other.isStartPending())
+    {
+        const double periodo = mine.period();
+        const double shift = caminhoCurto (beatPhaseOffset (other, scale), periodo);
+        double onde = engine.getPosition() + shift;
+
+        if (onde < 0.0)
+            onde += periodo;
+
+        engine.stopCatchUp();
+        engine.setPosition (onde);
+        SlowLog::noteSync (letter == "A" ? 0 : 1, "Sync ligado: pulou " + SlowLog::decimal (shift * 1000.0, 1)
+                           + " ms para o tempo do outro deck");
+    }
 
     // Parado: o encaixe e refeito na hora do Play (o melhor jeito: Sync antes de soltar a faixa).
     syncArmedWith = engine.isPlaying() ? nullptr : &other;
@@ -1753,25 +1787,6 @@ DeckPanel::BothPositions DeckPanel::readBothPositions (const DeckEngine& other) 
     p.theirs = other.getPosition();
     p.clockMs = -1.0;
     return p;
-}
-
-namespace
-{
-    /** A distancia mais curta ate a batida: entre -meia e +meia batida (o Mixxx faz o mesmo). Ate a
-        teste28 a trava subtraia o ajuste do jog sem dar a volta: com um ajuste guardado perto de meia
-        batida, ela escolhia o caminho longo (+406,9 ms em vez de uns -62 ms, 24/11 as 17:40:22). */
-    double caminhoCurto (double x, double periodo)
-    {
-        if (periodo <= 0.0)
-            return x;
-
-        x = std::fmod (x, periodo);
-
-        if (x > periodo / 2.0)   x -= periodo;
-        if (x < -periodo / 2.0)  x += periodo;
-
-        return x;
-    }
 }
 
 double DeckPanel::inTimeShift (double myPos, bool* manda) const
