@@ -822,7 +822,7 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
-Versão de teste 0.74-teste1 (começa a série 0.74; continua da 0.73-teste28):
+Versão 0.74 Alpha 1 (começa a série 0.74; continua da 0.73-teste28):
 - Sync refeito no modelo do Mixxx (software livre, GPL 2 ou posterior). A
   trava antiga tentava adivinhar, a cada meio segundo, se a agulha tinha
   pulado, e cada adivinhação errada virava um salto. Agora:
