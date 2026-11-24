@@ -69,8 +69,6 @@ namespace cafdj
         void setTempoDirect (double percent);
         /** Trava do Sync ligada (este deck acompanha o outro)? */
         bool isSyncLocked() const           { return lockWith != nullptr; }
-        /** A trava viu um desvio grande uma vez e espera a proxima conferida para confirmar. */
-        bool isSyncLockDoubting() const     { return lockDoubt != 0.0; }
         /** A fase que o DJ escolheu no jog e que a trava esta guardando (segundos; 0 = em cima da batida). */
         double syncLockOffset() const       { return lockWith != nullptr ? lockOffset : 0.0; }
         /** O que falar ao mudar o tempo: "126 BPM" (ou "Tempo A +0,4%" sem BPM). */
@@ -241,15 +239,23 @@ namespace cafdj
         // juntas com correcoes que ninguem ouve. Solta quando o DJ mexe no tempo, no jog ou troca a faixa.
         const DeckEngine* lockWith = nullptr;
         DeckPanel* outroPainel = nullptr;   // o painel do outro deck (Play do deck que manda, teste28)
-        /** Play deste deck com o outro travado nele pelo Sync: sai no tempo do outro (ate 100 ms). true = tratou. */
-        bool playInTimeWithFollower();
         double lockScale = 1.0, lockMyPct = 0.0, lockTheirRatio = 1.0, lastLockCheckMs = 0.0;
-        double lockJumpPos = -1.0;          // onde a agulha estava na ultima conferida (para ver um pulo do DJ)
-        double lockTheirPos = -1.0;         // onde a agulha do outro deck estava (so para o diagnostico)
         double lockOffset = 0.0;            // a fase que o DJ escolheu no jog (segundos desta faixa)
-        double lockClockMs = -1.0;          // relogio do audio na ultima conferida (-1: leitura da janela)
         juce::uint32 lockBlock = 0;         // bloco de audio da ultima anotacao usada
-        double lockDoubt = 0.0;             // desvio grande visto uma vez, esperando confirmar (0 = nenhum)
+        double lockFixStartMs = -1.0;       // quando comecou a correcao pela velocidade (-1 = em tempo)
+        double lockFixMaxPct = 0.0;         // o maior ajuste dessa correcao (para o diagnostico)
+
+        /** Modelo do Mixxx (teste29): quanto este deck precisa andar (segundos desta faixa, entre -meia
+            e +meia batida) para, na posicao myPos, cair no tempo do deck com que tem Sync - seja ele o
+            que segue (trava) ou o que manda. NaN: sem Sync com um deck tocando. */
+        double inTimeShift (double myPos, bool* manda = nullptr) const;
+        /** Play (e a previa do Cue) no tempo do outro deck: cedo, a musica espera; tarde, a agulha
+            avanca (no maximo meia batida, o caminho mais curto). Sem Sync, toca na hora. */
+        void startInTime (const char* what);
+        /** Pulo com o deck tocando (hot cue, Cue Play, procurar): o ponto de chegada ja cai no tempo. */
+        void setPositionInTime (double target, const char* what);
+        /** Solta a trava e tira o ajuste de velocidade que ela estava fazendo. */
+        void dropSyncLock();
 
         // As posicoes dos dois decks para a trava: anotadas pela placa no fim do mesmo bloco, ou, sem
         // anotacao valida (antes do primeiro bloco, logo depois de um pulo), lidas agora pela janela.
@@ -259,14 +265,15 @@ namespace cafdj
         bool lockTakeOffset = false;        // assim que a mao sair do jog, a trava adota a fase nova
         bool lockJogLa = false;             // o ultimo jog foi no outro deck (so para o diagnostico)
         juce::File lockMyFile, lockTheirFile;
-        juce::uint32 lockMyHand = 0;
-        juce::uint32 lockTheirHand = 0;     // jog do deck que este segue (teste27: tambem vale como ajuste do DJ)
+        juce::uint32 lockMyNudge = 0;
+        juce::uint32 lockTheirNudge = 0;    // jog do deck que este segue (teste27: tambem vale como ajuste do DJ)
+        double lockMyTravel = 0.0, lockTheirTravel = 0.0;   // soma dos empurroes no comeco do gesto
         void startSyncLock (const DeckEngine& other, double scale);
         void updateSyncLock();
     public:
         /** O outro deck fez Sync com este: a trava deste (com aquele) solta, para nao um seguir o outro em roda. */
-        void releaseSyncLockWith (const DeckEngine& other)  { if (lockWith == &other) lockWith = nullptr; }
-        void releaseSyncLock()                              { lockWith = nullptr; }
+        void releaseSyncLockWith (const DeckEngine& other)  { if (lockWith == &other) dropSyncLock(); }
+        void releaseSyncLock()                              { dropSyncLock(); }
     private:
         // Fader de tempo da controladora (soft takeover): depois que o Sync ou o teclado mudam o tempo,
         // o fader so volta a valer quando passa pela posicao do tempo atual (um esbarrao nao desfaz o Sync).

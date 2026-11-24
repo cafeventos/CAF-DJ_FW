@@ -822,6 +822,39 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão de teste 0.73-teste29:
+- Sync refeito no modelo do Mixxx (software livre, GPL 2 ou posterior). A
+  trava antiga tentava adivinhar, a cada meio segundo, se a agulha tinha
+  pulado, e cada adivinhação errada virava um salto. Agora:
+  - Com os dois decks tocando, a trava nunca pula a agulha. Ela só mexe na
+    velocidade, de leve: abaixo de 1% de uma batida (uns 5 ms) não faz nada;
+    acima disso, no máximo 5% mais rápido ou mais lento, sempre pelo caminho
+    mais curto, até as batidas voltarem juntas.
+  - O Play com Sync sempre sai no tempo do outro deck, por qualquer distância
+    até meia batida (antes, só até 100 ms): apertou cedo, a música espera;
+    apertou tarde, a agulha avança. Vale para o deck que segue e para o deck
+    que manda (neste caso, o outro não é mexido).
+  - A prévia do Cue (segurar o Cue com o deck parado) também sai no tempo. Ao
+    soltar, a agulha volta exatamente ao ponto do Cue, sem correção.
+  - Hot cue, Cue Play, procurar e Beat Jump com o deck tocando: o ponto de
+    chegada já cai no tempo do outro deck.
+  - Deck parado: o Sync não mexe mais na agulha. O tempo é igualado na hora e
+    as batidas encaixam no Play.
+  - Jog: só conta como ajuste o empurrão na borda do jog com a música
+    tocando, nos dois decks. O jog com o deck parado (procurando o ponto de
+    entrada), a mão em cima do prato (scratch) e o toque sem girar não contam.
+  - Desligar o Sync apaga o ajuste do jog guardado.
+  Era isso que cortava o começo da faixa no diagnóstico de 24/11, às 17:40: a
+  trava tinha guardado como "seu ajuste" a procura no jog com o deck parado
+  (quase meia batida) e, um segundo depois do Play, saltou 407 ms para frente.
+- Corrigido: o Play com Sync às vezes não saía. Quando a espera pela batida
+  terminava entre meio e um bloco de áudio, o deck parava de esperar e não
+  tocava (24/11, 17:39:38: "esperou 72,0 ms", e o B continuou parado).
+- Diagnóstico (Shift+F2), em "Jog e Sync": "fora do tempo por X ms: corrige
+  pela velocidade, sem pular", "de volta ao tempo em X s", "toque no jog sem
+  girar: nada guardado", e o tempo certo também na prévia do Cue e nos hot
+  cues.
+
 Versão de teste 0.73-teste28:
 - Sync: o Play do deck que manda agora sai no tempo do deck que segue. Com o
   Sync ligado no outro deck e ele tocando, um Play até 100 ms fora das
@@ -2137,3 +2170,7 @@ LICENÇA
 CAF-DJ é software livre, sob a licença GNU AGPL versão 3.
 Usa o JUCE (AGPLv3), o NVDA Controller Client, da NV Access (LGPL 2.1), e a
 SoundTouch, de Olli Parviainen (LGPL 2.1), para mudar o tom do sampler.
+Do Mixxx (Mixxx Development Team, GPL 2 ou posterior, https://mixxx.org) vêm os
+códigos MIDI das controladoras prontas e, desde a 0.73-teste29, a lógica do
+Sync: a correção das batidas pela velocidade (bpmcontrol.cpp) e o Play, a
+prévia do Cue e os hot cues no tempo do outro deck.

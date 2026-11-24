@@ -45,7 +45,7 @@ namespace cafdj
         /** Thread do audio, no comeco de cada bloco: solta o Play que estava esperando, no bloco mais
             perto da hora certa (erro de no maximo meio bloco, uns 5 ms, que a trava acerta depois). */
         void audioBlockStarting (double blockSeconds);
-        /** O Play esta esperando a batida (no maximo 0,1 s). */
+        /** O Play esta esperando a batida (com Sync, no maximo meia batida). */
         bool isStartPending() const                 { return startWait.load() > 0.0; }
         void stop();
         /** Tocando de verdade (o "vinil empurrado" com a faixa parada nao conta). */
@@ -144,6 +144,13 @@ namespace cafdj
         /** Para o "alcancar" agora (o alvo mudou: o DJ ajustou a fase no jog). */
         void stopCatchUp();
         bool isCatchingUp() const                   { return catchUp != 0.0; }
+        /** Trava do Sync no modelo do Mixxx (teste29): o ajuste de velocidade que segura as batidas
+            juntas, em %, recalculado a cada passada da janela (sem prazo para acabar). 0 = nenhum. */
+        void setSyncAdjust (double percent);
+        /** Um "alcancar" com hora para acabar (o do botao Sync) esta em curso. */
+        bool isTimedCatchUp() const                 { return catchUp != 0.0 && catchUpEndMs > 0.0; }
+        /** O ajuste de velocidade do Sync agora (%), para o diagnostico. */
+        double syncAdjustPercent() const            { return catchUp; }
         /** Quanto o jog esta empurrando o andamento agora (%), para o diagnostico. */
         double jogBendPercent() const               { return pitchBend; }
 
@@ -158,6 +165,11 @@ namespace cafdj
         double getTempoRatio() const                { return tempoRatio; }
         /** Conta as vezes que a mao do DJ mexeu no "prato" (jog, scratch): a trava do Sync solta. */
         juce::uint32 handMoves() const              { return handMoveCount; }
+        /** So os empurroes na borda do jog com a faixa tocando (o ajuste fino do DJ com o Sync, como no
+            Mixxx). O scratch com a mao em cima e o jog com a faixa parada nao contam (teste29). */
+        juce::uint32 nudgeMoves() const             { return nudgeCount; }
+        /** A soma dos empurroes (com sinal): um toque de +1 e -1 dente soma zero, e nao e ajuste. */
+        double nudgeTravel() const                  { return nudgeSum; }
 
         /** Backspin: o deck para e o que acabou de tocar volta girando ao contrario. */
         void backspin();
@@ -240,6 +252,8 @@ namespace cafdj
         std::atomic<bool> headphoneCue { false };
         double pitchBend = 0.0;
         juce::uint32 handMoveCount = 0;
+        juce::uint32 nudgeCount = 0;
+        double nudgeSum = 0.0;
         double catchUp = 0.0, catchUpEndMs = 0.0;        // Sync tocando: % a mais (ou a menos) por um instante
         double tempoRatio = 1.0;
         std::atomic<double> playRatio { 1.0 };

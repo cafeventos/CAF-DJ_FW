@@ -189,7 +189,12 @@ void DeckEngine::audioBlockStarting (double blockSeconds)
     }
     else
     {
-        startWait.compare_exchange_strong (falta, falta - blockSeconds);
+        // Nunca chega a zero ou abaixo sem soltar o Play. Ate a teste28, quando a espera que faltava
+        // ficava entre meio e um bloco, a conta passava para baixo de zero: o deck deixava de esperar
+        // e o Play nao saia mais (24/11, 17:39:38: "esperou 72,0 ms", e dois segundos depois o B
+        // ainda estava parado). Agora o Play sai no bloco seguinte, que e o mais perto da hora certa.
+        const double resto = falta - blockSeconds;
+        startWait.compare_exchange_strong (falta, resto > 0.0 ? resto : 1.0e-9);
     }
 }
 
@@ -783,7 +788,16 @@ void DeckEngine::nudge (double percent)
 
     // Jog da controladora: acelera ou freia um pouquinho, como empurrar o prato do vinil.
     if (percent != 0.0)
+    {
         ++handMoveCount;
+
+        // Para a trava do Sync: so o empurrao com a faixa tocando e ajuste fino (teste29).
+        if (isPlaying() && ! scrubbing)
+        {
+            ++nudgeCount;
+            nudgeSum += percent;
+        }
+    }
 
     pitchBend = juce::jlimit (-10.0, 10.0, pitchBend + percent);
     applyRatio();
@@ -846,9 +860,22 @@ void DeckEngine::stopCatchUp()
     applyRatio();
 }
 
+void DeckEngine::setSyncAdjust (double percent)
+{
+    if (catchUpEndMs > 0.0 && catchUp != 0.0)
+        return;     // o "alcancar" do botao Sync termina primeiro
+
+    if (std::abs (percent - catchUp) < 1.0e-9)
+        return;
+
+    catchUp = percent;
+    catchUpEndMs = 0.0;
+    applyRatio();
+}
+
 void DeckEngine::updateCatchUp()
 {
-    if (catchUp != 0.0 && juce::Time::getMillisecondCounterHiRes() >= catchUpEndMs)
+    if (catchUp != 0.0 && catchUpEndMs > 0.0 && juce::Time::getMillisecondCounterHiRes() >= catchUpEndMs)
     {
         catchUp = 0.0;
         applyRatio();
