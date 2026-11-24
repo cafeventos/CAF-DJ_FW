@@ -822,6 +822,17 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão de teste 0.73-teste28:
+- Sync: o Play do deck que manda agora sai no tempo do deck que segue. Com o
+  Sync ligado no outro deck e ele tocando, um Play até 100 ms fora das
+  batidas é acertado na hora: cedo, a música espera; tarde, a agulha avança.
+  O deck que segue, que pode estar no ar, não é mexido. Antes, ele ficava
+  uns 50 ms fora a cada Play e voltava aos poucos, acelerando ou freando.
+- Sync: o Cue do deck que manda não espera mais uma correção em curso no
+  outro deck terminar.
+- Diagnóstico (Shift+F2): quando quem pulou foi o outro deck, a linha diz "o
+  outro deck pulou", e não mais "desvio sem pulo".
+
 Versão de teste 0.73-teste27:
 - Sync: o jog dos dois decks vale como ajuste. Com o Sync ligado, você pode
   mexer no jog da música que quiser encaixar, seja ela a do deck que manda ou

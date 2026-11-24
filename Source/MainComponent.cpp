@@ -183,6 +183,8 @@ MainComponent::MainComponent()
     // Cada deck sabe do outro, para a opcao "igualar ao deck que esta tocando" do Config.
     deckA.setOtherDeck (&engineB);
     deckB.setOtherDeck (&engineA);
+    deckA.setOtherPanel (&deckB);
+    deckB.setOtherPanel (&deckA);
 
     helpButton.setButtonText (tr (Txt::HelpButton));
     helpButton.setHelpText (tr (Txt::HelpButtonHint));

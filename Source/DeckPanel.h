@@ -148,6 +148,8 @@ namespace cafdj
 
         /** O outro deck, so para a opcao "igualar ao deck que esta tocando" do Config. */
         void setOtherDeck (const DeckEngine* other)     { outroDeck = other; }
+        /** O painel do outro deck: para o Play deste sair no tempo do outro quando o outro esta travado neste. */
+        void setOtherPanel (DeckPanel* other)           { outroPainel = other; }
         /** So para os testes: refaz a decisao do tempo sem precisar carregar o arquivo de novo. */
         void applyTempoOnLoadForTests()                 { applyTempoOnLoad(); }
 
@@ -238,6 +240,9 @@ namespace cafdj
         // Trava do Sync: enquanto ligada, este deck segue o tempo do outro e as batidas sao mantidas
         // juntas com correcoes que ninguem ouve. Solta quando o DJ mexe no tempo, no jog ou troca a faixa.
         const DeckEngine* lockWith = nullptr;
+        DeckPanel* outroPainel = nullptr;   // o painel do outro deck (Play do deck que manda, teste28)
+        /** Play deste deck com o outro travado nele pelo Sync: sai no tempo do outro (ate 100 ms). true = tratou. */
+        bool playInTimeWithFollower();
         double lockScale = 1.0, lockMyPct = 0.0, lockTheirRatio = 1.0, lastLockCheckMs = 0.0;
         double lockJumpPos = -1.0;          // onde a agulha estava na ultima conferida (para ver um pulo do DJ)
         double lockTheirPos = -1.0;         // onde a agulha do outro deck estava (so para o diagnostico)

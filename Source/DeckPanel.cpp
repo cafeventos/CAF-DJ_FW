@@ -1382,7 +1382,7 @@ void DeckPanel::togglePlay()
                     SlowLog::noteSync (deck, "no Play, alcance aos poucos de " + SlowLog::decimal (offset * 1000.0, 1) + " ms");
             }
         }
-        else
+        else if (! playInTimeWithFollower())
         {
             engine.play();     // sem Sync: a musica sai na hora, do ponto onde o DJ deixou
         }
@@ -1395,6 +1395,68 @@ void DeckPanel::togglePlay()
     }
 
     updatePlayButton();
+}
+
+bool DeckPanel::playInTimeWithFollower()
+{
+    // Play do deck que MANDA, com o outro deck tocando travado neste pelo Sync (decisao do DJ, 24/11,
+    // teste28, alternativa A). Ate a teste27, o Play deste deck saia na hora e quem acertava era o
+    // outro: no diagnostico das 15:59 o deck que segue ficava 47 a 55 ms fora a cada Play do cue e
+    // encaixava aos poucos, com empurroes de ate 6% de velocidade - e ele estava no ar. Agora e o Play
+    // deste deck que sai no tempo das batidas do outro, com a mesma regra do Play com Sync: ate 100 ms,
+    // cedo a musica espera, tarde a agulha avanca. O deck que segue nao e mexido.
+    if (outroPainel == nullptr || outroPainel->lockWith != &engine)
+        return false;
+
+    auto& seguidor = *outroPainel;
+    const auto& outro = seguidor.engine;
+
+    if (! outro.isPlaying() || outro.isStartPending() || ! engine.getBeats().known() || ! outro.getBeats().known())
+        return false;
+
+    // Uma correcao em curso no outro deck mirava a fase de antes: ele fica onde esta, e este se acerta nele.
+    seguidor.engine.stopCatchUp();
+
+    // A fase do outro em relacao a este, menos a que o DJ escolheu no jog: e o que ele teria de andar
+    // (em segundos da faixa dele). Este anda o mesmo tanto ao contrario, em batidas.
+    const double erro = seguidor.beatPhaseOffset (engine, seguidor.lockScale) - seguidor.lockOffset;
+    const double periodoDele = outro.getBeats().period();
+    const double escala = seguidor.lockScale > 0.0 ? seguidor.lockScale : 1.0;
+    const double offset = -(erro / periodoDele) / escala * engine.getBeats().period();
+    const int deck = letter == "A" ? 0 : 1;
+
+    // A trava do outro recomeca as conferidas do zero (as posicoes de antes do Play nao valem mais).
+    seguidor.lockJumpPos = -1.0;
+    seguidor.lockTheirPos = -1.0;
+    seguidor.lockClockMs = -1.0;
+    seguidor.lockDoubt = 0.0;
+
+    if (std::abs (offset) > 0.100)
+    {
+        // Mais longe que isso: a musica sai na hora e a trava do outro encaixa, como antes.
+        SlowLog::noteSync (deck, "no Play do deck que manda: " + SlowLog::decimal (offset * 1000.0, 1)
+                           + " ms fora das batidas do outro, mais que 100 ms: saiu na hora e o outro encaixa");
+        return false;
+    }
+
+    if (offset < 0.0)
+    {
+        const double ratio = juce::jmax (0.01, engine.getTempoRatio());
+        engine.playAfter (-offset / ratio);
+        SlowLog::noteSync (deck, "no Play do deck que manda, tempo certo: esperou " + SlowLog::decimal (-offset * 1000.0, 1)
+                           + " ms pela batida do outro deck (o outro nao foi mexido)");
+    }
+    else
+    {
+        if (offset >= 0.0005)
+            engine.setPosition (engine.getPosition() + offset);
+
+        engine.play();
+        SlowLog::noteSync (deck, "no Play do deck que manda, tempo certo: avancou " + SlowLog::decimal (offset * 1000.0, 1)
+                           + " ms para alcancar a batida do outro deck (o outro nao foi mexido)");
+    }
+
+    return true;
 }
 
 void DeckPanel::cue()
@@ -1924,11 +1986,14 @@ void DeckPanel::updateSyncLock()
     // sempre para o mesmo lado, e e uma folga grande que deixa a fase escorregar.
     const bool longe = std::abs (erro) > 0.040;
 
-    if (longe && (jumped || ! engine.isCatchingUp()))
+    // O pulo do OUTRO deck (o Cue do deck que manda) tambem interrompe a correcao em curso. Ate a
+    // teste27 so o pulo deste deck contava: com uma correcao andando, o Cue do outro esperava ela
+    // terminar e ainda mais meio segundo para "confirmar" (diagnostico de 24/11, 15:58:33 a 15:58:38).
+    if (longe && (jumped || theyJumped || ! engine.isCatchingUp()))
     {
         // Para o diagnostico: quem saiu do lugar, este deck ou o outro (um MP3 que engasga no disco,
         // por exemplo, faz o outro andar menos do que devia).
-        juce::String quem = jumped ? "este deck pulou" : "desvio sem pulo";
+        juce::String quem = jumped ? "este deck pulou" : theyJumped ? "o outro deck pulou" : "desvio sem pulo";
 
         if (theirBefore >= 0.0 && std::abs (juntas.theirs - theirExpected) > 0.012)
             quem << ", o outro deck andou " << SlowLog::decimal ((juntas.theirs - theirExpected) * 1000.0, 1)
