@@ -52,6 +52,10 @@ namespace cafdj
         /** Chamado varias vezes por segundo pela janela principal. */
         void update();
 
+        /** F7: a proxima faixa da lista entra agora, ja com Play. So depois que a primeira faixa
+            comecou a tocar. Modo Desfile (Config): corte seco ou fade out de 3 s da que sai. */
+        void playNextNow();
+
         /** Texto do Shift+F4: em que faixa esta e quanto falta para a lista acabar. */
         juce::String describeRemaining();
 
@@ -73,7 +77,7 @@ namespace cafdj
         static double sideOf (int d)        { return d == 0 ? -1.0 : 1.0; }
 
         bool prepareNext();
-        void beginTransition (double now);
+        void beginTransition (double now, double seconds = -1.0);
         void finishFade();
         void announceTrack (int index);
         void shufflePlaylist (const juce::File& avoidFirst);

@@ -163,6 +163,12 @@ void setAutoCafShuffle (bool on)            { file()->setValue ("autoCafShuffle"
 bool autoCafRepeat()                        { return file()->getBoolValue ("autoCafRepeat", false); }
 void setAutoCafRepeat (bool on)             { file()->setValue ("autoCafRepeat", on); file()->saveIfNeeded(); }
 
+int autoCafNextMode()                       { return juce::jlimit (0, 1, file()->getIntValue ("autoCafNextMode", 0)); }
+void setAutoCafNextMode (int m)             { file()->setValue ("autoCafNextMode", juce::jlimit (0, 1, m)); file()->saveIfNeeded(); }
+
+bool loadSetsPhonesCue()                    { return file()->getBoolValue ("loadSetsPhonesCue", false); }
+void setLoadSetsPhonesCue (bool on)         { file()->setValue ("loadSetsPhonesCue", on); file()->saveIfNeeded(); }
+
 bool autoCafRememberFolder()                { return file()->getBoolValue ("autoCafRememberFolder", true); }
 void setAutoCafRememberFolder (bool on)     { file()->setValue ("autoCafRememberFolder", on); file()->saveIfNeeded(); }
 

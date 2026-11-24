@@ -237,6 +237,8 @@ AUTO-CAF (CONFIG, F3, SEÇÃO AUTO-CAF): MIXAGEM AUTOMÁTICA
 5. Abrindo o Auto-CAF de novo, o botão Play começa a mixagem. Ou, sem abrir
    nada, Ctrl+F4 dá Play (e, tocando, Stop).
 Enquanto a mixagem automática estiver ligada, o botão se chama "Auto-CAF On".
+F7 põe a próxima faixa da lista no ar agora (corte seco ou fade out de 3
+segundos, conforme o "Modo Desfile" em Config, Opções do Auto-CAF).
 Shift+F4 fala a faixa que está tocando e quanto falta para a lista acabar;
 com o Auto-CAF desligado, fala apenas "Função Off". Com a repetição ligada,
 ele avisa "Lista em Loop".
@@ -820,7 +822,7 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
-Versão de teste 0.73-teste25 (em preparação):
+Versão de teste 0.73-teste25:
 - Trava do Sync sem correções falsas. A placa de som anota a posição dos dois
   decks no fim do mesmo bloco de áudio, e a trava compara essas anotações.
   Antes ela lia um deck e depois o outro: às vezes um já tinha andado um bloco
@@ -838,6 +840,17 @@ Versão de teste 0.73-teste25 (em preparação):
   escolhida e em todas as pastas de dentro dela (anos70, com as subpastas). Na
   pasta padrão, a busca continua na biblioteca inteira. O programa fala onde
   vai procurar: "Buscar em anos70 e nas pastas de dentro".
+- Auto-CAF, F7: a próxima faixa da lista entra agora, já com Play. Vale depois
+  que a primeira faixa da lista começou a tocar. Em Config, Opções do Auto-CAF,
+  o "Modo Desfile" escolhe o que acontece com a faixa que sai: "Corte seco"
+  (padrão: ela para na hora) ou "Fade out de 3 segundos". Feito para trechos
+  editados, como num desfile, que muitas vezes já têm o fade out no arquivo.
+  Na última faixa da lista, o F7 avisa e não corta a música.
+- Config, seção Controladora: caixa "Carregou Faixa, Liga Cue do Fone e
+  Desliga do Outro". Marcada, ao carregar uma faixa num deck (pela Biblioteca,
+  pelo Explorer ou copiando do outro deck), a pré-escuta liga nele e desliga no
+  outro, sem falar nada. Quando quem carrega é o Auto-CAF, nada muda no fone.
+  Vem desmarcada.
 
 Versão de teste 0.73-teste24:
 - Sync na pré-escuta: o pulo no fone acabou. Com o deck tocando só no fone

@@ -166,6 +166,12 @@ MainComponent::MainComponent()
             }
         };
 
+    // "Carregou Faixa, Liga Cue do Fone e Desliga do Outro" (Config, Controladora): a pre-escuta
+    // passa para o deck que o DJ acabou de carregar. Calado: o DJ ja escolheu a opcao. O Auto-CAF
+    // carrega por outro caminho e nao mexe no fone.
+    deckA.onDjLoaded = [this] { if (Settings::loadSetsPhonesCue()) { engineA.setHeadphoneCue (true);  engineB.setHeadphoneCue (false); } };
+    deckB.onDjLoaded = [this] { if (Settings::loadSetsPhonesCue()) { engineB.setHeadphoneCue (true);  engineA.setHeadphoneCue (false); } };
+
     deckA.volumeTextProvider = [this] { return mixerPanel.volumeText (0); };
     deckB.volumeTextProvider = [this] { return mixerPanel.volumeText (1); };
     mixerPanel.onCrossfaderMoved = [this] (double t) { smartFaderFollow (t); };
@@ -1020,6 +1026,11 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     if (key.getKeyCode() == juce::KeyPress::F3Key)  { showConfig();        return true; }
     if (key.getKeyCode() == juce::KeyPress::F5Key)  { showLibrary();       return true; }
     if (key.getKeyCode() == juce::KeyPress::F6Key)  { showShowMe();        return true; }
+    if (key.getKeyCode() == juce::KeyPress::F7Key && ! mods.isAnyModifierKeyDown())
+    {
+        autoCaf.playNextNow();      // F7: Auto-CAF, proxima faixa ja (Modo Desfile no Config)
+        return true;
+    }
     if (key.getKeyCode() == juce::KeyPress::F4Key)
     {
         if (mods.isShiftDown())

@@ -2699,6 +2699,99 @@ public:
             a.stop();
             b.stop();
         }
+
+        beginTest ("Auto-CAF: F7 poe a proxima faixa ja (Modo Desfile: corte seco e fade out de 3 s)");
+        {
+            juce::AudioFormatManager formats;
+            registerAudioFormats (formats);
+            juce::TimeSliceThread thread ("auto-caf f7");
+            DeckEngine a (formats, thread), b (formats, thread);
+            const DeckKeys keys { "Q", "W", "Ctrl+L", "modo BPM" };
+            DeckPanel deckA ("A", a, keys, Palette::deckA()), deckB ("B", b, keys, Palette::deckB());
+            AudioMeter meter;
+            MixerPanel mixer (a, b, meter);
+            AutoCaf autoCaf (deckA, deckB, a, b, mixer);
+            autoCaf.shuffle = false;
+            const int savedMode = Settings::autoCafNextMode();
+            const bool savedRepeat = Settings::autoCafRepeat();
+            Settings::setAutoCafRepeat (false);
+
+            for (int i = 0; i < 3; ++i)
+                autoCaf.playlist.add (writeTone ("desfile" + juce::String (i) + ".wav", 20.0));
+
+            spoken().clear();
+            autoCaf.playNextNow();
+            expect (spokenText().contains ("F7"), "com o Auto-CAF parado o F7 so avisa: " + spokenText());
+
+            // Espera a proxima faixa ficar pronta no outro deck, como o relogio da tela faz.
+            auto esperaPronta = [&] (DeckEngine& outro, const juce::File& qual)
+            {
+                for (int i = 0; i < 300 && outro.getFile() != qual; ++i)
+                {
+                    autoCaf.update();
+                    juce::Thread::sleep (10);
+                }
+
+                return outro.getFile() == qual;
+            };
+
+            autoCaf.created = true;
+            autoCaf.start();
+            expect (a.isPlaying() && autoCaf.currentTrack() == 0, "comecou pela primeira");
+            expect (esperaPronta (b, autoCaf.playlist[1]), "a segunda ficou pronta no deck B");
+
+            Settings::setAutoCafNextMode (0);           // corte seco
+            autoCaf.playNextNow();
+            expect (b.isPlaying() && ! a.isPlaying(), "corte seco: a proxima tocando e a que saiu parada na hora");
+            expectEquals (autoCaf.currentTrack(), 1, "a lista andou");
+            expect (autoCaf.isRunning(), "o Auto-CAF segue ligado");
+
+            expect (esperaPronta (a, autoCaf.playlist[2]), "a terceira ficou pronta no deck A");
+            Settings::setAutoCafNextMode (1);           // fade out de 3 s
+            autoCaf.playNextNow();
+            expect (a.isPlaying() && b.isPlaying(), "fade out: as duas tocam enquanto a que sai abaixa");
+            juce::Thread::sleep (1000);
+            autoCaf.update();
+            expect (b.isPlaying(), "com 1 segundo a que sai ainda toca");
+
+            for (int i = 0; i < 300 && b.isPlaying(); ++i)
+            {
+                autoCaf.update();
+                juce::Thread::sleep (10);
+            }
+
+            expect (a.isPlaying() && ! b.isPlaying(), "depois de 3 segundos so a nova");
+            expectEquals (autoCaf.currentTrack(), 2, "terceira faixa no ar");
+
+            spoken().clear();
+            autoCaf.playNextNow();
+            expect (spokenText().contains (tr (Txt::AutoCafNextLast)), "na ultima faixa avisa: " + spokenText());
+            expect (a.isPlaying(), "e nao corta a musica");
+
+            autoCaf.stop (false);
+            a.stop();
+            b.stop();
+            Settings::setAutoCafNextMode (savedMode);
+            Settings::setAutoCafRepeat (savedRepeat);
+        }
+
+        beginTest ("Carregou Faixa, Liga Cue do Fone e Desliga do Outro");
+        {
+            juce::AudioFormatManager formats;
+            registerAudioFormats (formats);
+            juce::TimeSliceThread thread ("carregou liga cue");
+            DeckEngine a (formats, thread), b (formats, thread);
+            const DeckKeys keys { "Q", "W", "Ctrl+L", "modo BPM" };
+            DeckPanel deckA ("A", a, keys, Palette::deckA()), deckB ("B", b, keys, Palette::deckB());
+            int chamadas = 0;
+            deckB.onDjLoaded = [&] { ++chamadas; };
+            const auto faixa = writeTone ("carregou.wav", 5.0);
+
+            deckB.loadFromLibrary (faixa);
+            expectEquals (chamadas, 1, "o DJ carregou pela biblioteca: avisa");
+            deckB.loadFile (faixa);
+            expectEquals (chamadas, 1, "carregar por dentro (como o Auto-CAF faz) nao avisa");
+        }
     }
 };
 

@@ -1078,6 +1078,15 @@ ListSaveFailed = ". Could not save the list in @1"
 ; Ctrl+F4 sem lista
 ; original: Nenhuma lista do Auto-CAF. Monte a lista em Config, seção Auto-CAF
 AutoCafNoList = "No Auto-CAF list. Build the list in Settings, Auto-CAF section"
+; F7 com o Auto-CAF parado ou antes da primeira faixa tocar
+; original: F7: a próxima faixa só entra com o Auto-CAF tocando a lista
+AutoCafNextOff = "F7: the next track only comes in while Auto-CAF is playing the list"
+; F7 com a próxima faixa ainda carregando
+; original: A próxima faixa ainda não está pronta. Tente de novo em instantes
+AutoCafNextNotReady = "The next track is not ready yet. Try again in a moment"
+; F7 na última faixa do Auto-CAF
+; original: Esta é a última faixa da lista
+AutoCafNextLast = "This is the last track on the list"
 ; caixa de marcar da seção Avançado
 ; original: Dar Play na lista do Auto-CAF ao criar
 PlayOnCreateBox = "Play the Auto-CAF list when it is created"
@@ -1755,6 +1764,15 @@ NvdaButtonHint = "Tells whether NVDA lowers the CAF-DJ sound while speaking, and
 ; caixa do Config, seção Opções do Auto-CAF
 ; original: Mesclar playlists (a lista aberta entra junto com a que já está)
 MergeListsBox = "Merge playlists (the opened list is added to the current one)"
+; seletor do Config, seção Opções do Auto-CAF
+; original: Modo Desfile (F7, próxima faixa)
+ModoDesfile = "Parade Mode (F7, next track)"
+; opção do Modo Desfile: a faixa que sai para na hora
+; original: Corte seco
+DesfileCorteSeco = "Hard cut"
+; opção do Modo Desfile: a faixa que sai abaixa em 3 segundos
+; original: Fade out de 3 segundos
+DesfileFadeOut = "3-second fade out"
 ; dica da caixa Mesclar playlists
 ; original: Desmarcada, abrir uma lista troca a lista atual por ela
 MergeListsHint = "Unchecked, opening a list replaces the current list"
@@ -2001,6 +2019,9 @@ FalarLoopInLoopOut = "Speak Loop In and Loop Out"
 ; janelas do Config, Áudio e Ajuda; texto da tela ou falado
 ; original: Vinyl mode: com a faixa parada, o jog toca o som enquanto gira
 VinylModeFaixaParadaJog = "Vinyl mode: with the track stopped, the jog plays the sound while it turns"
+; caixa do Config, seção Controladora (texto escolhido pelo DJ)
+; original: Carregou Faixa, Liga Cue do Fone e Desliga do Outro
+CarregouLigaCueFone = "Track Loaded, Turns On Its Headphone Cue and Turns Off the Other"
 ; caixa do Config, seção Controladora
 ; original: Key Lock ligado ao abrir o CAF-DJ: mudar o tempo não muda o tom
 KeyLockOnStartBox = "Key Lock on when CAF-DJ opens: changing the tempo does not change the key"

@@ -254,6 +254,9 @@ void DeckPanel::loadFromLibrary (const juce::File& file)
             s << keyText();
 
         announce (s);
+
+        if (onDjLoaded)
+            onDjLoaded();
     }
 }
 
@@ -2038,6 +2041,9 @@ void DeckPanel::cloneFrom (const DeckEngine& other, double otherTempoPercent, co
     updatePlayButton();
     refresh();
     announce (tr (Txt::CopiedFrom, name, otherLetter));
+
+    if (onDjLoaded)
+        onDjLoaded();
 }
 
 void DeckPanel::jumpToStart()

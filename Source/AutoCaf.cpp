@@ -231,10 +231,10 @@ bool AutoCaf::prepareNext()
     return false;
 }
 
-void AutoCaf::beginTransition (double now)
+void AutoCaf::beginTransition (double now, double seconds)
 {
     const int incoming = 1 - active;
-    fadeSeconds = (double) Settings::autoCafFadeSeconds();
+    fadeSeconds = seconds >= 0.0 ? seconds : (double) Settings::autoCafFadeSeconds();
 
     panel (incoming).autoPlay();
     announceTrack (preloaded);
@@ -269,6 +269,44 @@ void AutoCaf::finishFade()
         nowPlaying = playlist[current].getFileNameWithoutExtension();
 
     prepareNext();
+}
+
+void AutoCaf::playNextNow()
+{
+    // Uso: trechos editados pelo DJ (desfile), que podem ja ter fade out no proprio arquivo.
+    // So depois que a primeira faixa da lista comecou a tocar (decisao do DJ, 23/11).
+    if (! running || ! juce::isPositiveAndBelow (current, playlist.size()))
+    {
+        announce (tr (Txt::AutoCafNextOff));
+        return;
+    }
+
+    if (fading)
+    {
+        // A proxima ja esta entrando: o F7 so termina a troca agora.
+        mixer.setCrossfaderSilently (sideOf (1 - active));
+        finishFade();
+        return;
+    }
+
+    if (preloaded < 0)
+        prepareNext();
+
+    if (preloaded < 0)
+    {
+        announce (tr (current + 1 >= playlist.size() && ! Settings::autoCafRepeat() ? Txt::AutoCafNextLast
+                                                                                   : Txt::AutoCafNextNotReady));
+        return;
+    }
+
+    if (Settings::autoCafNextMode() == 1)
+    {
+        beginTransition (juce::Time::getMillisecondCounterHiRes(), 3.0);   // a que sai abaixa em 3 s
+        return;
+    }
+
+    // Corte seco: a proxima recebe o Play e vai sozinha para o ar; a que sai para na hora.
+    beginTransition (juce::Time::getMillisecondCounterHiRes(), 0.0);
 }
 
 void AutoCaf::update()

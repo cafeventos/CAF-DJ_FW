@@ -203,6 +203,8 @@ namespace cafdj
             juce::Label infoLabel;
             CafNumberField fadeField { tr (Txt::FadeInterval), 0, 60, tr (Txt::Segundo), tr (Txt::Segundos) };
             CafCheckBox shuffleBox, repeatBox, folderBox, cueBox, mergeBox;
+            juce::Label nextModeLabel;
+            CafSelector nextModeBox;    // Modo Desfile: o que o F7 faz com a faixa que sai
         };
 
         /** Secao Gravacao: pasta das gravacoes e esperar o Play para comecar. */
@@ -279,7 +281,7 @@ namespace cafdj
         private:
             void timerCallback() override;
             juce::Label statusLabel, infoLabel;
-            CafCheckBox speechBox, tempoBpmBox, invertTempoBox, keyLockBox, durationBox, keyBox, folderBox, faderStartBox, quantizeLoopBox, trackEndBox, thirtyBox, bpmBox, loopBox, vinylBox, jogPosBox, backspinBox;
+            CafCheckBox speechBox, tempoBpmBox, invertTempoBox, keyLockBox, durationBox, keyBox, folderBox, faderStartBox, quantizeLoopBox, trackEndBox, thirtyBox, bpmBox, loopBox, vinylBox, jogPosBox, backspinBox, loadCueBox;
             juce::Label curveLabel, tailLabel, jogLabel;
             CafSelector curveBox, tailBox, jogBox;   // tailBox: eco no backspin e na freada; jogBox: peso do pitch bend
         };

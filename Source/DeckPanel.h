@@ -162,6 +162,7 @@ namespace cafdj
         void autoStop();
         bool automixing = false;
         /** Chamado quando o usuario para o deck com Play, Cue ou backspin (o Auto-CAF se desliga). */
+        std::function<void()> onDjLoaded;   // o DJ carregou uma faixa (biblioteca, Explorer, copia do outro deck); o Auto-CAF nao
         std::function<void()> onUserStop;   // durante o Auto-CAF, sem avisos de 30 segundos e de fim de faixa
         void announceStatus();
         /** "Restando 3 minutos e 20 segundos" (teclas S e K). */

@@ -1314,12 +1314,25 @@ ConfigPanel::AutoCafPage::AutoCafPage()
     mergeBox.onClick = [this] { Settings::setAutoCafMergeLists (mergeBox.getToggleState()); };
     addAndMakeVisible (mergeBox);
 
+    nextModeLabel.setText (tr (Txt::ModoDesfile), juce::dontSendNotification);
+    nextModeLabel.setColour (juce::Label::textColourId, Tema::gelo);
+    addAndMakeVisible (nextModeLabel);
+    nextModeBox.setTitle (tr (Txt::ModoDesfile));
+    nextModeBox.setOptions ({ tr (Txt::DesfileCorteSeco), tr (Txt::DesfileFadeOut) }, Settings::autoCafNextMode());
+    nextModeBox.onChange = [this]
+    {
+        Settings::setAutoCafNextMode (nextModeBox.getSelectedIndex());
+        announce (nextModeBox.describe());
+    };
+    addAndMakeVisible (nextModeBox);
+
     fadeField.setExplicitFocusOrder (1);
     shuffleBox.setExplicitFocusOrder (2);
     repeatBox.setExplicitFocusOrder (3);
     cueBox.setExplicitFocusOrder (4);
     folderBox.setExplicitFocusOrder (5);
     mergeBox.setExplicitFocusOrder (6);
+    nextModeBox.setExplicitFocusOrder (7);
 }
 
 void ConfigPanel::AutoCafPage::paint (juce::Graphics& g)
@@ -1342,6 +1355,11 @@ void ConfigPanel::AutoCafPage::resized()
         c->setBounds (r.removeFromTop (34));
         r.removeFromTop (4);
     }
+
+    r.removeFromTop (6);
+    auto nextRow = r.removeFromTop (34);
+    nextModeLabel.setBounds (nextRow.removeFromLeft (290));
+    nextModeBox.setBounds (nextRow.withWidth (juce::jmin (nextRow.getWidth(), 300)));
 
     r.removeFromTop (10);
     infoLabel.setBounds (r.removeFromTop (50));
@@ -1384,6 +1402,7 @@ ConfigPanel::ControllerPage::ControllerPage()
     option (vinylBox,    tr (Txt::VinylModeFaixaParadaJog), Settings::vinylMode(), [] (bool v) { Settings::setVinylMode (v); });
     option (jogPosBox,   tr (Txt::FalarPosicaoAoGirarJog), Settings::speakJogPosition(), [] (bool v) { Settings::setSpeakJogPosition (v); });
     option (backspinBox, tr (Txt::BackspinAoSoltarJog), Settings::jogBackspin(), [] (bool v) { Settings::setJogBackspin (v); });
+    option (loadCueBox,  tr (Txt::CarregouLigaCueFone), Settings::loadSetsPhonesCue(), [] (bool v) { Settings::setLoadSetsPhonesCue (v); });
 
     curveLabel.setText (tr (Txt::CurvaCrossfader), juce::dontSendNotification);
     curveLabel.setColour (juce::Label::textColourId, Tema::gelo);
@@ -1431,7 +1450,7 @@ ConfigPanel::ControllerPage::ControllerPage()
     int order = 1;
 
     for (juce::Component* c : std::initializer_list<juce::Component*> { &curveBox, &tailBox, &jogBox, &speechBox, &tempoBpmBox, &invertTempoBox, &keyLockBox, &vinylBox, &jogPosBox, &backspinBox,
-                                                                        &durationBox, &bpmBox, &keyBox, &folderBox, &faderStartBox, &quantizeLoopBox, &trackEndBox, &thirtyBox, &loopBox })
+                                                                        &loadCueBox, &durationBox, &bpmBox, &keyBox, &folderBox, &faderStartBox, &quantizeLoopBox, &trackEndBox, &thirtyBox, &loopBox })
         c->setExplicitFocusOrder (order++);
 
     invertTempoBox.setButtonText (tr (Txt::InverterSentidoFaderTempo));
@@ -1479,7 +1498,7 @@ void ConfigPanel::ControllerPage::resized()
     jogBox.setBounds (jogRow);
     r.removeFromTop (6);
 
-    for (auto* box : { &speechBox, &tempoBpmBox, &invertTempoBox, &keyLockBox, &vinylBox, &jogPosBox, &backspinBox, &durationBox, &bpmBox, &keyBox, &folderBox, &faderStartBox, &quantizeLoopBox, &trackEndBox, &thirtyBox, &loopBox })
+    for (auto* box : { &speechBox, &tempoBpmBox, &invertTempoBox, &keyLockBox, &vinylBox, &jogPosBox, &backspinBox, &loadCueBox, &durationBox, &bpmBox, &keyBox, &folderBox, &faderStartBox, &quantizeLoopBox, &trackEndBox, &thirtyBox, &loopBox })
     {
         box->setBounds (r.removeFromTop (29));
         r.removeFromTop (1);

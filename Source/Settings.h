@@ -75,6 +75,15 @@ namespace cafdj
         bool autoCafRepeat();
         void setAutoCafRepeat (bool);
 
+        /** Modo Desfile, F7 (proxima faixa): 0 = corte seco (padrao), 1 = fade out de 3 segundos. */
+        int autoCafNextMode();
+        void setAutoCafNextMode (int);
+
+        /** Carregou Faixa, Liga Cue do Fone e Desliga do Outro: o DJ carrega uma faixa num deck e a
+            pre-escuta passa para ele (nao vale quando quem carrega e o Auto-CAF). Padrao: nao. */
+        bool loadSetsPhonesCue();
+        void setLoadSetsPhonesCue (bool);
+
         /** Abrir o Explorer do Auto-CAF na ultima pasta usada. Padrao: sim. */
         bool autoCafRememberFolder();
         void setAutoCafRememberFolder (bool);
