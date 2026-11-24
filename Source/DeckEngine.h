@@ -38,10 +38,21 @@ namespace cafdj
         juce::String getTrackName() const           { return trackName; }
 
         void play();
+        /** Play no tempo certo (Quantize do Play com Sync, teste26): o DJ apertou um pouquinho antes da
+            batida do outro deck, e a musica sai daqui a 'seconds' (tempo real). Quem conta e a placa,
+            bloco a bloco (audioBlockStarting), e nao a janela, que atrasa quando a tela para. */
+        void playAfter (double seconds);
+        /** Thread do audio, no comeco de cada bloco: solta o Play que estava esperando, no bloco mais
+            perto da hora certa (erro de no maximo meio bloco, uns 5 ms, que a trava acerta depois). */
+        void audioBlockStarting (double blockSeconds);
+        /** O Play esta esperando a batida (no maximo 0,1 s). */
+        bool isStartPending() const                 { return startWait.load() > 0.0; }
         void stop();
         /** Tocando de verdade (o "vinil empurrado" com a faixa parada nao conta). */
         /** Segurando o disco num scratch (vinyl mode), a faixa conta como tocando: ao soltar, segue. */
-        bool isPlaying() const                      { return (transport.isPlaying() && ! scrubbing) || scratchResume; }
+        /** O Play esperando a batida (playAfter) ja conta como tocando: apertar Play de novo pausa. */
+        bool isPlaying() const                      { return (transport.isPlaying() && ! scrubbing) || scratchResume
+                                                             || startWait.load() > 0.0; }
 
         /** Scratch com o deck tocando (vinyl mode): a mao em cima do jog segura o disco, girar arrasta o
             som como num vinil; ao soltar, a musica segue dali. Sem sensor de toque (RMX, Numark), o
@@ -232,6 +243,7 @@ namespace cafdj
         double catchUp = 0.0, catchUpEndMs = 0.0;        // Sync tocando: % a mais (ou a menos) por um instante
         double tempoRatio = 1.0;
         std::atomic<double> playRatio { 1.0 };
+        std::atomic<double> startWait { 0.0 };     // segundos ate o Play que espera a batida (playAfter)
         std::atomic<double> beatBpm { 0.0 }, beatAnchor { 0.0 };
         std::atomic<bool> beatFromTap { false }, metronome { false };
         std::atomic<juce::uint32> needleMoves { 0 }, noteSeq { 0 }, noteBlock { 0 }, noteMoves { 0 };

@@ -47,7 +47,7 @@ namespace cafdj
             auto& items = recentControls();
             items.add (juce::Time::getCurrentTime().formatted ("%H:%M:%S") + " " + description);
 
-            while (items.size() > 30)
+            while (items.size() > 50)
                 items.remove (0);
         }
 
@@ -70,16 +70,29 @@ namespace cafdj
         inline void noteMidi (const juce::String& device, int status, int data1, int value)
         {
             auto& lines = recentMidi();
+            auto same = [&] (const MidiLine& l) { return l.device == device && l.status == status && l.data1 == data1; };
 
-            if (lines.empty() || lines.back().device != device || lines.back().status != status || lines.back().data1 != data1)
+            // Crossfader, faders e knobs de alta resolucao mandam duas mensagens alternadas (a parte
+            // grossa e a fina do mesmo controle: 0x1F e 0x3F no crossfader da FLX4). Antes cada uma virava
+            // uma linha e o crossfader enchia a lista sozinho (teste25); agora o par vira duas linhas so.
+            MidiLine* line = nullptr;
+
+            if (! lines.empty() && same (lines.back()))
+                line = &lines.back();
+            else if (lines.size() >= 2 && same (lines[lines.size() - 2]))
+                line = &lines[lines.size() - 2];
+
+            if (line == nullptr)
             {
                 lines.push_back ({ juce::Time::getCurrentTime().formatted ("%H:%M:%S"), device, status, data1 });
 
                 while (lines.size() > 40)
                     lines.erase (lines.begin());
+
+                line = &lines.back();
             }
 
-            auto& l = lines.back();
+            auto& l = *line;
             ++l.count;
             l.minValue = juce::jmin (l.minValue, value);
             l.maxValue = juce::jmax (l.maxValue, value);
@@ -141,7 +154,7 @@ namespace cafdj
             auto& lines = recentJogLines();
             lines.push_back (line);
 
-            while (lines.size() > 40)
+            while (lines.size() > 60)
                 lines.erase (lines.begin());
         }
 

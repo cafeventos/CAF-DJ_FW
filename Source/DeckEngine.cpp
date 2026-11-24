@@ -36,6 +36,7 @@ bool DeckEngine::load (const juce::File& file)
     const double sourceRate = reader->sampleRate;
 
     endScrub();
+    startWait.store (0.0);
     transport.stop();
     transport.setSource (nullptr);
     readAhead.reset();
@@ -78,6 +79,7 @@ bool DeckEngine::load (const juce::File& file)
 void DeckEngine::unload()
 {
     endScrub();
+    startWait.store (0.0);
     transport.stop();
     transport.setSource (nullptr);
     loop.setFile ({});
@@ -150,6 +152,47 @@ void DeckEngine::play()
     transport.start();
 }
 
+void DeckEngine::playAfter (double seconds)
+{
+    endScrub();
+
+    if (! isLoaded())
+        return;
+
+    if (hasFinished())
+        setPosition (restartPoint());
+
+    // Menos de meio milissegundo nao vale a espera.
+    if (seconds < 0.0005)
+    {
+        startWait.store (0.0);
+        transport.start();
+        return;
+    }
+
+    startWait.store (seconds);
+}
+
+void DeckEngine::audioBlockStarting (double blockSeconds)
+{
+    double falta = startWait.load();
+
+    if (falta <= 0.0 || blockSeconds <= 0.0)
+        return;
+
+    // Solta no bloco cujo comeco cai mais perto da hora certa. compare_exchange: se a janela parou o
+    // deck no meio da espera (stop zera a espera), a placa nao ressuscita o Play.
+    if (falta <= blockSeconds * 0.5)
+    {
+        if (startWait.compare_exchange_strong (falta, 0.0))
+            transport.start();
+    }
+    else
+    {
+        startWait.compare_exchange_strong (falta, falta - blockSeconds);
+    }
+}
+
 void DeckEngine::backspin()
 {
     if (! isPlaying() || effects.isBackspinning())
@@ -189,6 +232,8 @@ void DeckEngine::stop()
     // exatamente no ponto que se ouviu (antes, parado, a posicao descontava esse atraso de novo:
     // cada passo do jog andava para tras e o Cue marcava antes do ponto escolhido).
     // Parar no meio de um scratch: o disco nao "solta" depois.
+    // Parar durante o Play que esperava a batida: ele nao sai mais.
+    startWait.store (0.0);
     scratchHold = scratchTouchDown = scratchResume = spinning = motorOnly = handoffArmed = false;
     scratchPulses.clear();
 

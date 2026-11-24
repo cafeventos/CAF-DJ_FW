@@ -3242,6 +3242,10 @@ public:
 
         for (int i = 0; i < blocks; ++i)
         {
+            // Como o mixer faz no comeco de cada bloco: solta o Play que esperava a batida (teste26).
+            a.audioBlockStarting (512.0 / 44100.0);
+            b.audioBlockStarting (512.0 / 44100.0);
+
             for (auto* e : { &a, &b })
             {
                 buf.clear();
@@ -3400,12 +3404,17 @@ public:
             const double paused = deckB.beatPhaseOffset (a);
             expect (std::abs (paused) < 0.012, "parado, batidas a " + juce::String (paused * 1000.0, 1) + " ms");
 
-            beginTest ("Sync com o deck parado: o Play sai na hora, do cue, e as batidas encaixam logo depois");
+            beginTest ("Sync com o deck parado: o Play sai do cue (ou no tempo certo, ate 100 ms) e as batidas encaixam");
             pullBoth (a, b, 1.3);         // o A continua tocando enquanto o B espera (as batidas se afastam)
             expect (std::abs (deckB.beatPhaseOffset (a)) > 0.02, "o A andou: o encaixe de antes nao vale mais");
             const double cueSpot = b.getPosition();
+            const double erroDaMao = deckB.beatPhaseOffset (a);
             deckB.togglePlay();
-            expect (std::abs (b.getPosition() - cueSpot) < 0.001, "o Play pulou a agulha (o DJ sente o Play atrasado)");
+            // Ate 100 ms de erro, o Play no tempo certo (teste26) espera ou avanca a agulha aquele tanto;
+            // mais longe que isso, a musica sai do cue e o encaixe vem aos poucos.
+            const double andou = b.getPosition() - cueSpot;
+            expect (std::abs (erroDaMao) <= 0.100 ? andou >= -0.001 && andou <= 0.101 : std::abs (andou) < 0.001,
+                    "erro da mao " + juce::String (erroDaMao * 1000.0, 1) + " ms, a agulha andou " + juce::String (andou * 1000.0, 1) + " ms");
             pullBoth (a, b, 3.5);
             const double atPlay = deckB.beatPhaseOffset (a);
             expect (std::abs (atPlay) < 0.012, "depois do Play, batidas a " + juce::String (atPlay * 1000.0, 1) + " ms");
@@ -3580,6 +3589,100 @@ public:
                 double pA = 0.0, tA = 0.0;
                 expect (a.notedPlayhead (blA, pA, tA) && blA == bl, "os dois decks anotados no mesmo bloco");
                 b.setPosition (b.getPosition() - 0.3);
+                deckB.syncTo (a, "A");
+                pullLocked (1.0);
+            }
+
+            beginTest ("Play no tempo certo (Sync): apertou cedo, espera; apertou tarde, avanca; ate 100 ms");
+            {
+                // Decisao do DJ (24/11, teste26): o erro da mao no Play com Sync, ate 100 ms, e acertado
+                // na hora, e o bumbo sai junto com o do outro deck.
+                a.setPosition (5.0);
+                b.setPosition (5.0);
+                deckB.syncTo (a, "A");
+                pullLocked (1.0);
+
+                // Para o B e o deixa com a fase 'erro' em relacao ao A (+ = o B precisa andar para frente,
+                // ou seja, o DJ apertou tarde). Sem puxar blocos, nenhum deck anda ate o Play.
+                auto parado = [&] (double erro)
+                {
+                    if (b.isPlaying())
+                        deckB.togglePlay();
+
+                    pullBoth (a, b, 0.05);
+                    b.setPosition (b.getPosition() + deckB.beatPhaseOffset (a) - erro);
+                    juce::Thread::sleep (150);      // o leitor de disco ja buscou o trecho
+                };
+
+                parado (0.060);
+                const double tarde = b.getPosition();
+                deckB.togglePlay();
+                expect (b.isPlaying() && ! b.isStartPending(), "tarde: tocou na hora");
+                expect (std::abs (b.getPosition() - (tarde + 0.060)) < 0.002,
+                        "tarde: a agulha avancou " + juce::String ((b.getPosition() - tarde) * 1000.0, 1) + " ms (devia 60)");
+                expect (std::abs (deckB.beatPhaseOffset (a)) < 0.002,
+                        "tarde: batidas a " + juce::String (deckB.beatPhaseOffset (a) * 1000.0, 1) + " ms logo no Play");
+
+                parado (-0.060);
+                const double cedo = b.getPosition();
+                deckB.togglePlay();
+                expect (b.isStartPending(), "cedo: o Play espera a batida");
+                expect (std::abs (b.getPosition() - cedo) < 0.001, "cedo: a agulha nao saiu do cue");
+
+                for (int i = 0; i < 20 && b.isStartPending(); ++i)
+                    pullBoth (a, b, 0.0117);        // um bloco por vez
+
+                expect (! b.isStartPending(), "cedo: o Play saiu");
+                const double cedoFase = deckB.beatPhaseOffset (a);
+                expect (std::abs (cedoFase) < 0.008, "cedo: batidas a " + juce::String (cedoFase * 1000.0, 1)
+                                                         + " ms quando a musica saiu (no maximo meio bloco)");
+
+                parado (0.150);
+                const double longe = b.getPosition();
+                deckB.togglePlay();
+                expect (std::abs (b.getPosition() - longe) < 0.001 && ! b.isStartPending(),
+                        "150 ms: sai do cue na hora, como antes");
+                expect (b.isCatchingUp(), "150 ms: e encaixa aos poucos");
+                pullLocked (3.5);
+                expect (std::abs (deckB.beatPhaseOffset (a)) < 0.012, "150 ms: encaixou depois: "
+                            + juce::String (deckB.beatPhaseOffset (a) * 1000.0, 1) + " ms");
+
+                // Parar durante a espera: o Play nao sai depois.
+                parado (-0.080);
+                deckB.togglePlay();
+                expect (b.isStartPending(), "esperando");
+                deckB.togglePlay();
+                pullBoth (a, b, 0.2);
+                expect (! b.isPlaying(), "parou durante a espera e o Play nao saiu sozinho");
+                deckB.togglePlay();
+                pullLocked (1.0);
+            }
+
+            beginTest ("Trava do Sync: o Play guarda o ajuste que o DJ fez no jog (teste26)");
+            {
+                // Ate a teste25 o Play zerava o ajuste do jog, e cada entrada saia fora de novo (faixas de
+                // vinil, em que o grid fica uns milissegundos fora do bumbo). Decisao do DJ, 24/11.
+                pullLocked (3.0);
+                b.nudge (0.5);
+                b.setPosition (b.getPosition() + 0.025);
+                const double escolhida = deckB.beatPhaseOffset (a);
+                pullLocked (1.5);
+                const double guardada = deckB.syncLockOffset();
+                expect (std::abs (guardada - escolhida) < 0.012, "a trava guardou o jog: "
+                            + juce::String (guardada * 1000.0, 1) + " ms (escolhido " + juce::String (escolhida * 1000.0, 1) + ")");
+
+                deckB.togglePlay();                         // pausa
+                pullBoth (a, b, 0.05);
+                b.setPosition (b.getPosition() + deckB.beatPhaseOffset (a) - guardada - 0.030);   // apertou 30 ms tarde
+                juce::Thread::sleep (150);
+                deckB.togglePlay();
+                expect (std::abs (deckB.syncLockOffset() - guardada) < 0.001, "o Play nao zerou o ajuste");
+                const double noPlay = deckB.beatPhaseOffset (a);
+                expect (std::abs (noPlay - guardada) < 0.003, "o Play saiu na fase do DJ: "
+                            + juce::String (noPlay * 1000.0, 1) + " ms (guardada " + juce::String (guardada * 1000.0, 1) + ")");
+
+                a.setPosition (5.0);
+                b.setPosition (5.0);
                 deckB.syncTo (a, "A");
                 pullLocked (1.0);
             }
@@ -3829,6 +3932,26 @@ public:
         const auto midi = SlowLog::midiText();
         expect (midi.contains ("DDJ-FLX4 CC canal 5 n. 0x02 (status 0xB4), 3 vezes, de 10 a 127"), "registro: " + midi);
         expect (midi.contains ("nota canal 1 n. 0x0B (status 0x80) valor 0"), "nota desligada como veio: " + midi);
+
+        beginTest ("Diagnostico: botoes dos decks anotados; o crossfader (duas mensagens alternadas) nao enche a lista");
+        SlowLog::recentControls().clear();
+        SlowLog::recentMidi().clear();
+        rec.playing = false;
+        hub.simulateMessage (flx, note (0x90, 0x58));       // BEAT SYNC A
+        hub.simulateMessage (flx, note (0x91, 0x0C));       // CUE B apertado
+        hub.simulateMessage (flx, note (0x91, 0x0C, 0));    // CUE B solto
+        const auto feitos = SlowLog::recentControls().joinIntoString (" / ");
+        expect (feitos.contains ("BEAT SYNC, deck A (estava parado)"), "Sync anotado: " + feitos);
+        expect (feitos.contains ("CUE apertado, deck B") && feitos.contains ("CUE solto, deck B"), "Cue anotado: " + feitos);
+
+        SlowLog::recentMidi().clear();
+        for (int v = 0; v < 20; ++v)
+        {
+            hub.simulateMessage (flx, note (0xB6, 0x1F, 60 + v / 4));
+            hub.simulateMessage (flx, note (0xB6, 0x3F, (v * 37) % 128));
+        }
+        expectEquals ((int) SlowLog::recentMidi().size(), 2, "o crossfader virou duas linhas: " + SlowLog::midiText());
+        rec.calls.clear();
     }
 };
 

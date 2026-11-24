@@ -822,6 +822,24 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão de teste 0.73-teste26:
+- Play no tempo certo com o Sync. Se você apertar o Play um pouquinho antes da
+  batida do outro deck (até 100 milissegundos), a música espera esse tantinho
+  e o bumbo sai junto com o do outro deck. Se apertar um pouquinho depois, a
+  agulha avança esse tanto. Antes, a música saía na hora e o encaixe vinha aos
+  poucos, em até 3 segundos, com as batidas desencontradas nesse tempo. Erros
+  maiores que 100 ms continuam encaixando aos poucos. Não é uma opção nova:
+  vale sempre que o Sync estiver ligado.
+- O Play e o hot cue não apagam mais o ajuste que você fez no jog com o Sync
+  ligado. Nas faixas de vinil o grid pode ficar uns milissegundos fora do
+  bumbo; você corrige de ouvido uma vez, e a correção continua valendo nas
+  próximas entradas.
+- Diagnóstico (Shift+F2) mais completo: os botões dos decks da controladora
+  (Play, Cue apertado e solto, Beat Sync, Shift+Play, loops, Load, Browse e
+  Beat FX) aparecem em "Últimos comandos da controladora", com o deck tocando
+  ou parado. O crossfader não enche mais a lista de mensagens. Cada pulo da
+  trava do Sync mostra as posições que ela usou para decidir.
+
 Versão de teste 0.73-teste25:
 - Trava do Sync sem correções falsas. A placa de som anota a posição dos dois
   decks no fim do mesmo bloco de áudio, e a trava compara essas anotações.

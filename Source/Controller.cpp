@@ -707,6 +707,7 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
         // Soltou o CUE: como no CDJ, a musica volta ao cue e pausa (se nao apertou Play junto).
         if (data1 == 0x0C && ! pressed && ! quietTime)
         {
+            SlowLog::noteControl ("CUE solto, deck " + deckLetter (deck));
             if (act.cueRelease) act.cueRelease (deck);
             updateLights (false);
             return;
@@ -714,6 +715,35 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
 
         if (! pressed || quietTime)
             return;
+
+        // Para o diagnostico (Shift+F2): os botoes dos decks, com o deck tocando ou parado no instante
+        // do aperto. Ate a teste25 so os pads apareciam, e o Play, o Cue e o Sync da controladora eram
+        // invisiveis (diagnostico de 24/11, 11:09: o deck tocou sem nenhum Play registrado).
+        {
+            juce::String nome;
+
+            switch (data1)
+            {
+                case 0x0B: nome = "PLAY"; break;
+                case 0x0E: nome = "SHIFT+PLAY (backspin)"; break;
+                case 0x0C: nome = "CUE apertado"; break;
+                case 0x48: nome = "SHIFT+CUE (inicio da faixa)"; break;
+                case 0x54: nome = "CUE do fone"; break;
+                case 0x10: nome = "LOOP IN"; break;
+                case 0x11: nome = "LOOP OUT"; break;
+                case 0x4D: nome = "RELOOP/EXIT"; break;
+                case 0x50: nome = "SHIFT+RELOOP"; break;
+                case 0x51: nome = "CUE/LOOP CALL esquerda"; break;
+                case 0x53: nome = "CUE/LOOP CALL direita"; break;
+                case 0x58: nome = "BEAT SYNC"; break;
+                case 0x60: nome = "SHIFT+BEAT SYNC (tempo original)"; break;
+                default: break;
+            }
+
+            if (nome.isNotEmpty())
+                SlowLog::noteControl (nome + ", deck " + deckLetter (deck)
+                                      + (act.isPlaying && act.isPlaying (deck) ? " (estava tocando)" : " (estava parado)"));
+        }
 
         switch (data1)
         {
@@ -758,6 +788,8 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
         // LOAD: rapido carrega; segurado por meio segundo, tira a faixa do deck.
         if (data1 == 0x46 || data1 == 0x47)
         {
+            SlowLog::noteControl (juce::String ("LOAD ") + (pressed ? "apertado" : "solto") + ", deck "
+                                  + deckLetter (data1 == 0x46 ? 0 : 1));
             loadButton (data1 == 0x46 ? 0 : 1, pressed, flx4State);
             return;
         }
@@ -765,6 +797,8 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
         if (! pressed)
             return;
 
+        if (data1 == 0x41) SlowLog::noteControl ("BROWSE apertado (entra na pasta)");
+        if (data1 == 0x42) SlowLog::noteControl ("SHIFT+BROWSE (volta uma pasta)");
         if (data1 == 0x41 && act.browseEnter) announce (act.browseEnter());   // entra na pasta
         if (data1 == 0x42 && act.browseUp) announce (act.browseUp());         // SHIFT: volta uma pasta
         return;
@@ -783,6 +817,9 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
     // ----- Beat FX (botoes) -----
     if (type == 0x90 && (chan == 4 || chan == 5))
     {
+        if (pressed && ! quietTime)
+            SlowLog::noteControl ("Beat FX, canal " + juce::String (chan + 1) + ", nota 0x"
+                                  + juce::String::toHexString (data1).toUpperCase());
         handleBeatFx (status, data1, value);
         return;
     }

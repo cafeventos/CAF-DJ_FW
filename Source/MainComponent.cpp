@@ -402,6 +402,14 @@ void MainComponent::getNextAudioBlock (const juce::AudioSourceChannelInfo& buffe
         lateCallbacks.fetch_add (1);
 
     lastCallbackMs = startMs;
+
+    // Play no tempo certo (Sync): o deck que espera a batida sai no comeco do bloco certo.
+    if (budget > 0.0)
+    {
+        engineA.audioBlockStarting (budget / 1000.0);
+        engineB.audioBlockStarting (budget / 1000.0);
+    }
+
     renderAudio (bufferToFill);
 
     // Onde a agulha dos dois decks esta no fim deste bloco, anotado junto (a trava do Sync compara
