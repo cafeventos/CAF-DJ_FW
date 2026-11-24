@@ -85,6 +85,9 @@ namespace cafdj
         int trackCount()                        { ensureScanned(); return trackList.size(); }
         juce::File trackAt (int i) const        { return trackList[i]; }
         juce::String trackName (int i) const    { return trackList[i].getFileNameWithoutExtension(); }
+        /** O nome e, se a faixa ja tem BPM guardado (ja foi carregada alguma vez), o BPM original:
+            "Corona - Rhythm of the Night, 122,8 BPM" (teste27, como as setas do VirtualDJ). */
+        juce::String trackLabel (int i) const;
         int trackIndex()                        { ensureScanned(); return trackPos; }
         void setTrackIndex (int i);
 

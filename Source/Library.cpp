@@ -5,6 +5,7 @@
 #include "Settings.h"
 #include "Theme.h"
 #include "SlowLog.h"
+#include "Beats.h"
 
 namespace cafdj
 {
@@ -691,7 +692,20 @@ juce::String LibraryBrowser::describeCurrent()
                          : tr (Txt::LibTracksEmpty, showingRequests() ? tr (Txt::RequestsName)
                                                     : showingComputer() ? tr (Txt::ComputerName) : folder().getFileName());
 
-    return trackName (trackPos);
+    return trackLabel (trackPos);
+}
+
+juce::String LibraryBrowser::trackLabel (int i) const
+{
+    // So o BPM ja guardado (a leitura e da memoria, nada de disco): analisar ou ler as tags de cada
+    // faixa enquanto o DJ passa pelas setas pesaria no HD. Faixa nunca carregada: so o nome.
+    juce::String s = trackName (i);
+    TrackBeats b;
+
+    if (juce::isPositiveAndBelow (i, trackList.size()) && Beats::load (trackList[i], b) && b.known())
+        s << ", " << Beats::bpmText (b.bpm);
+
+    return s;
 }
 
 juce::String LibraryBrowser::describePane()
@@ -708,11 +722,11 @@ juce::String LibraryBrowser::describePane()
         return describeCurrent();
 
     if (searching)
-        return trackList.size() == 1 ? tr (Txt::LibSearchOne, trackName (trackPos))
-                                     : tr (Txt::LibSearchResults, trackList.size(), trackName (trackPos));
+        return trackList.size() == 1 ? tr (Txt::LibSearchOne, trackLabel (trackPos))
+                                     : tr (Txt::LibSearchResults, trackList.size(), trackLabel (trackPos));
 
-    return Settings::speakFolderCount() ? tr (Txt::LibTracksPane, trackList.size(), trackName (trackPos))
-                                        : tr (Txt::LibTracksPaneShort, trackName (trackPos));
+    return Settings::speakFolderCount() ? tr (Txt::LibTracksPane, trackList.size(), trackLabel (trackPos))
+                                        : tr (Txt::LibTracksPaneShort, trackLabel (trackPos));
 }
 
 juce::String LibraryBrowser::move (int delta)
@@ -731,7 +745,7 @@ juce::String LibraryBrowser::move (int delta)
 
     trackPos = juce::jlimit (0, trackList.size() - 1, trackPos + delta);
     changed();
-    return trackName (trackPos);
+    return trackLabel (trackPos);
 }
 
 juce::String LibraryBrowser::enter()
@@ -1051,7 +1065,7 @@ int LibraryPanel::PaneList::getNumRows()
 juce::String LibraryPanel::PaneList::getNameForRow (int row)
 {
     if (which == LibraryBrowser::tracks)
-        return owner.browser.trackName (row);
+        return owner.browser.trackLabel (row);
 
     const auto& r = owner.browser.folderRow (row);
 

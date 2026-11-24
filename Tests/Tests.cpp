@@ -1829,6 +1829,19 @@ public:
             expect (lib.selectedTrack() == c.getChildFile ("Calvin Harris - Summer.wav"), "a faixa escolhida");
             expectEquals (lib.move (1), juce::String ("Corona - Rhythm of the Night"));
 
+            // Teste27: faixa que ja tem BPM guardado fala o BPM original junto, como as setas do VirtualDJ.
+            {
+                TrackBeats guardado;
+                guardado.bpm = 122.75;
+                guardado.anchor = 0.1;
+                Beats::save (c.getChildFile ("Corona - Rhythm of the Night.wav"), guardado);
+                lib.move (-1);
+                expectEquals (lib.move (1), juce::String ("Corona - Rhythm of the Night, 122,8 BPM"),
+                              "BPM guardado falado junto com o nome");
+                expectEquals (lib.move (-1), juce::String ("Calvin Harris - Summer"), "sem BPM guardado: so o nome");
+                lib.move (1);
+            }
+
             // Shift + BROWSE (ou Backspace nas faixas) volta para as pastas; no painel de pastas, nao ha faixa para carregar.
             said = lib.switchPane();
             expect (said.startsWith ("Pastas. C"), "falou: " + said);
@@ -3680,6 +3693,31 @@ public:
                 const double noPlay = deckB.beatPhaseOffset (a);
                 expect (std::abs (noPlay - guardada) < 0.003, "o Play saiu na fase do DJ: "
                             + juce::String (noPlay * 1000.0, 1) + " ms (guardada " + juce::String (guardada * 1000.0, 1) + ")");
+
+                a.setPosition (5.0);
+                b.setPosition (5.0);
+                deckB.syncTo (a, "A");
+                pullLocked (1.0);
+            }
+
+            beginTest ("Trava do Sync: o jog do deck que manda tambem e ajuste do DJ, e o outro nao desfaz (teste27)");
+            {
+                // Relato de 24/11: com a mesma faixa nos dois decks, o DJ mexeu no jog do Deck A (o que
+                // manda) e o B ia atras, desfazendo o ajuste a cada empurrao. O DJ mexe no prato da musica
+                // que quer encaixar, seja ela qual for: a trava guarda a fase nova.
+                pullLocked (3.0);
+                a.nudge (0.5);                              // a mao no jog do Deck A
+                a.setPosition (a.getPosition() + 0.025);    // o tanto que o empurrao andou com a faixa
+                const double escolhida = deckB.beatPhaseOffset (a);
+                expect (std::abs (escolhida) > 0.015, "o empurrao no A mudou a fase: " + juce::String (escolhida * 1000.0, 1) + " ms");
+                pullLocked (1.5);
+                expect (deckB.isSyncLocked(), "o jog do A nao solta a trava do B");
+                expect (std::abs (deckB.syncLockOffset() - escolhida) < 0.012, "a trava guardou o jog do A: "
+                            + juce::String (deckB.syncLockOffset() * 1000.0, 1) + " ms (escolhido " + juce::String (escolhida * 1000.0, 1) + ")");
+                pullLocked (5.0);
+                const double depois = deckB.beatPhaseOffset (a);
+                expect (std::abs (depois - escolhida) < 0.012, "o B nao foi atras para desfazer: "
+                            + juce::String (depois * 1000.0, 1) + " ms (escolhido " + juce::String (escolhida * 1000.0, 1) + ")");
 
                 a.setPosition (5.0);
                 b.setPosition (5.0);

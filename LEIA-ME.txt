@@ -822,6 +822,26 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão de teste 0.73-teste27:
+- Sync: o jog dos dois decks vale como ajuste. Com o Sync ligado, você pode
+  mexer no jog da música que quiser encaixar, seja ela a do deck que manda ou
+  a do deck que segue. A trava guarda o encaixe que você escolheu. Antes, só o
+  jog do deck que segue contava: mexer no jog do outro fazia o deck que segue
+  ir atrás e desfazer o seu ajuste em 1 a 3 segundos.
+- A tecla L fala só o BPM. Sumiram o "ajustado por você" e o "da tag do
+  arquivo". O "ajustado por você" estava errado: qualquer ajuste fino do grid
+  (Ctrl ou Alt com as setas, ou mudar o 1 do compasso), até sem querer,
+  marcava a música para sempre, mesmo com o BPM vindo da análise.
+- Biblioteca: nas faixas, as setas falam o nome e, se a música já foi
+  carregada alguma vez, o BPM original dela ("Corona - Rhythm of the Night,
+  122,8 BPM"). Música nunca carregada: só o nome. Nada é lido do disco
+  enquanto você passa pelas faixas.
+- Diagnóstico (Shift+F2): em "Jog e Sync" aparece cada mudança no grid (tap,
+  metade, dobro, ajuste fino, o 1 do compasso, analisar de novo), com a
+  música e o BPM, e também quando uma música carrega com um grid que já tinha
+  sido mexido antes. E quando a trava do Sync guarda o encaixe escolhido no
+  jog, ela diz de qual deck foi o jog.
+
 Versão de teste 0.73-teste26:
 - Play no tempo certo com o Sync. Se você apertar o Play um pouquinho antes da
   batida do outro deck (até 100 milissegundos), a música espera esse tantinho

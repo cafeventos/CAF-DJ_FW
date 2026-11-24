@@ -212,6 +212,14 @@ namespace cafdj
             addJogLine (juce::Time::getCurrentTime().formatted ("%H:%M:%S") + " Deck " + (deck == 0 ? "A" : "B") + " Sync: " + what);
         }
 
+        /** Alguem mexeu no grid guardado da faixa (teste27): tap, metade/dobro, ajuste fino, o 1 do
+            compasso, analise de novo. Para descobrir de onde vem um grid marcado como do DJ. */
+        inline void noteGrid (int deck, const juce::String& what)
+        {
+            closeJog();
+            addJogLine (juce::Time::getCurrentTime().formatted ("%H:%M:%S") + " Deck " + (deck == 0 ? "A" : "B") + " grid: " + what);
+        }
+
         inline juce::String jogText()
         {
             closeJog();

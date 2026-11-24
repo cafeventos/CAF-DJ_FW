@@ -252,8 +252,10 @@ namespace cafdj
         BothPositions readBothPositions (const DeckEngine& other) const;
         double lockJogAtMs = 0.0;           // quando a mao mexeu no jog por ultimo
         bool lockTakeOffset = false;        // assim que a mao sair do jog, a trava adota a fase nova
+        bool lockJogLa = false;             // o ultimo jog foi no outro deck (so para o diagnostico)
         juce::File lockMyFile, lockTheirFile;
         juce::uint32 lockMyHand = 0;
+        juce::uint32 lockTheirHand = 0;     // jog do deck que este segue (teste27: tambem vale como ajuste do DJ)
         void startSyncLock (const DeckEngine& other, double scale);
         void updateSyncLock();
     public:

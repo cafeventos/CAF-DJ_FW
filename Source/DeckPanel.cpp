@@ -735,11 +735,9 @@ void DeckPanel::speakBpm()
     if (std::abs (engine.getPlayRatio() - 1.0) > 0.0005)
         s << tr (Txt::BpmOriginal, Beats::bpmText (b.bpm));
 
-    if (b.fromTap)
-        s << tr (Txt::BpmByYou);
-    else if (engine.getTags().bpm > 0.0 && std::abs (engine.getTags().bpm - b.bpm) < 0.05)
-        s << tr (Txt::BpmFromTag);
-
+    // So o numero (decisao do DJ, 24/11, teste27): sem "ajustado por voce" nem "da tag do arquivo".
+    // O "ajustado por voce" mentia: qualquer ajuste fino do grid (Ctrl/Alt+setas, o 1 do compasso)
+    // marcava a faixa para sempre, mesmo com o BPM vindo da analise.
     s << keyText();
     announce (s);
 }
@@ -807,6 +805,8 @@ void DeckPanel::tap()
     }
 
     engine.setBeats (b);
+    SlowLog::noteGrid (letter == "A" ? 0 : 1, "tap, " + juce::String (tapTimes.size()) + " batidas: BPM "
+                       + SlowLog::decimal (b.bpm, 2) + " (" + engine.getFile().getFileName() + ")");
     engine.setMetronome (true);
     gridShiftMs = 0.0;
 
@@ -824,9 +824,12 @@ void DeckPanel::scaleBpm (double factor)
         return;
     }
 
+    const double antes = b.bpm;
     b.bpm *= factor;
     b.fromTap = true;
     engine.setBeats (b);
+    SlowLog::noteGrid (letter == "A" ? 0 : 1, juce::String (factor > 1.0 ? "dobro" : "metade") + " do BPM: de "
+                       + SlowLog::decimal (antes, 2) + " para " + SlowLog::decimal (b.bpm, 2) + " (" + engine.getFile().getFileName() + ")");
     announce (tr (factor > 1.0 ? Txt::BpmDouble : Txt::BpmHalf, letter, Beats::bpmText (engine.currentBpm())));
 }
 
@@ -844,6 +847,8 @@ void DeckPanel::shiftDownbeat (int beatsToMove)
     b.anchor += beatsToMove * b.period();
     b.fromTap = true;
     engine.setBeats (b);
+    SlowLog::noteGrid (letter == "A" ? 0 : 1, juce::String ("o 1 do compasso ") + (beatsToMove < 0 ? "uma batida antes" : "uma batida depois")
+                       + ", BPM continua " + SlowLog::decimal (b.bpm, 2) + " (" + engine.getFile().getFileName() + ")");
     refresh();
     announce (tr (beatsToMove < 0 ? Txt::DownbeatEarlier : Txt::DownbeatLater, letter));
 }
@@ -867,6 +872,8 @@ void DeckPanel::downbeatHere()
     b.anchor = here;
     b.fromTap = true;
     engine.setBeats (b);
+    SlowLog::noteGrid (letter == "A" ? 0 : 1, "o 1 do compasso aqui (" + SlowLog::decimal (here, 3) + " s), BPM continua "
+                       + SlowLog::decimal (b.bpm, 2) + " (" + engine.getFile().getFileName() + ")");
     gridShiftMs = 0.0;
     refresh();
     announce (tr (Txt::DownbeatHere, letter));
@@ -906,6 +913,9 @@ void DeckPanel::nudgeGrid (double milliseconds)
     b.fromTap = true;
     engine.setBeats (b);
     gridShiftMs += milliseconds;
+    SlowLog::noteGrid (letter == "A" ? 0 : 1, "ajuste fino de " + SlowLog::decimal (milliseconds, 0) + " ms (total "
+                       + SlowLog::decimal (gridShiftMs, 0) + " ms), BPM continua " + SlowLog::decimal (b.bpm, 2)
+                       + " (" + engine.getFile().getFileName() + ")");
 
     const int total = juce::roundToInt (gridShiftMs);
     if (total == 0)
@@ -1234,6 +1244,12 @@ bool DeckPanel::loadFile (const juce::File& file)
         }
 
         applyTempoOnLoad();
+
+        // Diagnostico (teste27): a faixa chegou com um grid que um dia foi mexido pelo DJ (ou por uma
+        // tecla escapada). Fica anotado para descobrir de onde vem essa marca.
+        if (engine.getBeats().known() && engine.getBeats().fromTap)
+            SlowLog::noteGrid (letter == "A" ? 0 : 1, "carregada com grid mexido antes (guardado): BPM "
+                               + SlowLog::decimal (engine.getBeats().bpm, 2) + " (" + file.getFileName() + ")");
 
         // BPM e grid: se a faixa ainda nao foi analisada, analisa sem travar nada.
         // Com BPM na tag do arquivo, a analise so procura onde caem as batidas (o BPM e o da tag).
@@ -1734,6 +1750,7 @@ void DeckPanel::startSyncLock (const DeckEngine& other, double scale)
     lockMyFile = engine.getFile();
     lockTheirFile = other.getFile();
     lockMyHand = engine.handMoves();
+    lockTheirHand = other.handMoves();
     lastLockCheckMs = juce::Time::getMillisecondCounterHiRes();
     lockJumpPos = engine.isPlaying() ? engine.getPosition() : -1.0;
     lockTheirPos = -1.0;
@@ -1807,9 +1824,17 @@ void DeckPanel::updateSyncLock()
     // O DJ mexeu no jog. Isso NAO solta a trava: no mundo real o Sync nao salva o DJ que erra a
     // hora do disparo, e o jog e justamente como ele acerta isso. Quando a mao sai do jog, a trava
     // passa a guardar a fase que ele escolheu, em vez de desfazer o ajuste dele.
-    if (engine.handMoves() != lockMyHand)
+    // Vale o jog dos DOIS decks (decisao do DJ, 24/11, teste27): ele mexe no prato da musica que quer
+    // encaixar, seja qual for o deck que manda. Ate a teste26 so o jog deste deck contava; o jog do
+    // deck que manda era tratado como desvio, e este deck ia atras e desfazia o ajuste dele.
+    const bool jogAqui = engine.handMoves() != lockMyHand;
+    const bool jogLa = other.handMoves() != lockTheirHand;
+
+    if (jogAqui || jogLa)
     {
         lockMyHand = engine.handMoves();
+        lockTheirHand = other.handMoves();
+        lockJogLa = jogLa && ! jogAqui;
         lockJogAtMs = now;
         lockJumpPos = -1.0;         // o jog andou com a agulha: isso nao e um pulo de Cue
         lockTheirPos = -1.0;
@@ -1836,6 +1861,9 @@ void DeckPanel::updateSyncLock()
         const auto juntas = readBothPositions (other);
         const double escolhida = beatPhaseOffsetAt (juntas.mine, other, juntas.theirs, lockScale);
         lockOffset = juce::jlimit (-0.5, 0.5, escolhida / engine.getBeats().period()) * engine.getBeats().period();
+        SlowLog::noteSync (letter == "A" ? 0 : 1, juce::String ("guardou o encaixe escolhido no jog ")
+                           + (lockJogLa ? "do outro deck" : "deste deck") + ": "
+                           + SlowLog::decimal (lockOffset * 1000.0, 1) + " ms");
         lastLockCheckMs = now;
         lockJumpPos = juntas.mine;
         lockTheirPos = juntas.theirs;
@@ -2028,6 +2056,8 @@ void DeckPanel::reanalyseBpm (bool waitForResult, bool speakStart)
         }
 
         panel.engine.setBeats (result);       // guarda no lugar do antigo
+        SlowLog::noteGrid (panel.letter == "A" ? 0 : 1, "analisado de novo: BPM " + SlowLog::decimal (result.bpm, 2)
+                           + " (" + panel.engine.getFile().getFileName() + ")");
         announce (tr (Txt::DeckBpm, panel.name, Beats::bpmText (result.bpm)));
     };
 
