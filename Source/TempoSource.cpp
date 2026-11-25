@@ -17,12 +17,18 @@ TempoSource::TempoSource (juce::AudioSource* in)
 
 TempoSource::~TempoSource() = default;
 
+void TempoSource::clearStretch()
+{
+    st->clear();
+    fedFrames = playedFrames = 0.0;
+}
+
 void TempoSource::prepareToPlay (int samplesPerBlockExpected, double sampleRate)
 {
     rate = sampleRate > 0.0 ? sampleRate : 44100.0;
     resampler.prepareToPlay (samplesPerBlockExpected, rate);
     st->setSampleRate ((unsigned int) juce::roundToInt (rate));
-    st->clear();
+    clearStretch();
     appliedTempo = appliedPitch = -1.0;
     inBuffer.setSize (2, pullFrames);
     interleavedIn.assign ((size_t) pullFrames * 2, 0.0f);
@@ -89,7 +95,7 @@ void TempoSource::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
         input->getNextAudioBlock (info);
         info.clearActiveBufferRegion();
         resampler.flushBuffers();
-        st->clear();
+        clearStretch();
         return;
     }
 
@@ -107,7 +113,7 @@ void TempoSource::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
     {
         if (wasStretching)
         {
-            st->clear();        // ao voltar a ligar, comeca limpo
+            clearStretch();        // ao voltar a ligar, comeca limpo
             wasStretching = false;
             latency.store (0.0);
         }
@@ -120,7 +126,7 @@ void TempoSource::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
     if (! wasStretching)
     {
         // O reamostrador guarda um pouquinho de som: nao importa, o SoundTouch comeca do ponto atual.
-        st->clear();
+        clearStretch();
         wasStretching = true;
     }
 
@@ -151,7 +157,7 @@ void TempoSource::brakeBlock (const juce::AudioSourceChannelInfo& info, double b
 void TempoSource::stretchBlock (const juce::AudioSourceChannelInfo& info, bool keepSettings)
 {
     if (flushRequested.exchange (false))
-        st->clear();
+        clearStretch();
 
     // Com trava: so a velocidade muda (o tom fica). Sem trava, mas com o tom mudado: a velocidade
     // muda o tom tambem (como um toca-discos), mais os semitons escolhidos.
@@ -185,6 +191,7 @@ void TempoSource::stretchBlock (const juce::AudioSourceChannelInfo& info, bool k
         }
 
         st->putSamples (interleavedIn.data(), (unsigned int) pullFrames);
+        fedFrames += (double) pullFrames;
     }
 
     const auto got = (int) st->receiveSamples (interleavedOut.data(), (unsigned int) n);
@@ -201,10 +208,13 @@ void TempoSource::stretchBlock (const juce::AudioSourceChannelInfo& info, bool k
             out[i] = 0.0f;
     }
 
-    // O que ainda esta la dentro, em segundos da faixa: o que entrou e nao foi processado, mais o que
-    // ja saiu processado e espera (contado na velocidade da faixa).
-    const double waitingIn = (double) st->numUnprocessedSamples();
-    const double waitingOut = (double) st->numSamples() * tempo;
-    latency.store ((waitingIn + waitingOut) / rate);
+    // O que ainda esta la dentro, em segundos da faixa. 0.74-alpha2: a conta antiga (numUnprocessedSamples + numSamples) esquecia o pedaco que o
+    // SoundTouch guarda para emendar os trechos (overlap, 8 ms, e a janela de busca). Com Key Lock, a
+    // agulha parecia 9 a 13 ms a frente do que se ouvia, e a trava corrigia um erro que nao existia
+    // (testes da alpha2, 25/11). Agora conta direto: o que entrou menos o que ja saiu (em frames da
+    // faixa), desde a ultima limpeza. O som que saiu comeca no ponto de entrada (o SoundTouch 2.3
+    // compensa o comeco), entao isso e exatamente o que ainda nao foi ouvido.
+    playedFrames += (double) got * tempo;
+    latency.store (juce::jmax (0.0, fedFrames - playedFrames) / rate);
 }
 }

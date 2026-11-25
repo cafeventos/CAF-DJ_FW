@@ -3768,7 +3768,7 @@ public:
                     parado (erro);
                     const double cedo = b.getPosition();
                     deckB.togglePlay();
-                    const juce::String ms = juce::String (-erro * 1000.0, 0) + " ms cedo: ";
+                    const juce::String ms = juce::String (-erro * 1000.0, 0) + " ms cedo" + (lock ? " (Key Lock)" : "") + ": ";
                     expect (b.isStartPending(), ms + "o Play espera a batida");
                     expect (std::abs (b.getPosition() - cedo) < 0.001, ms + "a agulha nao saiu do cue");
                     ateSair (b);
@@ -3778,7 +3778,7 @@ public:
                                                              + " ms quando a musica saiu (no maximo meio bloco)");
                     pullBoth (a, b, 0.1);
                     const double depois = deckB.beatPhaseOffset (a);
-                    expect (std::abs (depois) < 0.008, ms + (lock ? "(Key Lock) " : "") + "e logo depois: "
+                    expect (std::abs (depois) < 0.008, ms + "e logo depois: "
                                                            + juce::String (depois * 1000.0, 1) + " ms");
                 }
 

@@ -53,6 +53,8 @@ namespace cafdj
     private:
         void stretchBlock (const juce::AudioSourceChannelInfo&, bool keepSettings = false);
         void brakeBlock (const juce::AudioSourceChannelInfo&, double brake);
+        /** Limpa o SoundTouch e zera a contagem do que entrou e saiu (so a thread de audio). */
+        void clearStretch();
 
         juce::AudioSource* input;
         juce::ResamplingAudioSource resampler;
@@ -73,6 +75,7 @@ namespace cafdj
 
         double rate = 44100.0, appliedTempo = -1.0, appliedPitch = -1.0;
         bool wasStretching = false;
+        double fedFrames = 0.0, playedFrames = 0.0;   // so a thread de audio: entrou e saiu do SoundTouch desde a limpeza
         juce::AudioBuffer<float> inBuffer;
         std::vector<float> interleavedIn, interleavedOut;
 
