@@ -585,6 +585,9 @@ juce::String MainComponent::audioDiagnosis (bool reset)
                      tr (e.getBeats().fromTap ? Txt::DiagGridByYou : Txt::DiagGridAnalysis),
                      juce::String ((d == 0 ? deckA : deckB).tempoPercent(), 2));
 
+        // Key Lock: muda como o Play sai (com ele, o som passa pelo SoundTouch). 0.74-alpha2.
+        s << tr (e.keyLock() ? Txt::DiagKeyLockOn : Txt::DiagKeyLockOff);
+
         s << peakCause (d);
     }
 

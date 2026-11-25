@@ -2603,6 +2603,12 @@ DiagGridAnalysis = "from the analysis"
 ; de onde veio o grid: tap, dobro, metade
 ; original: ajustado por você
 DiagGridByYou = "adjusted by you"
+; no diagnostico, depois do grid do deck
+; original:  Key Lock ligado.
+DiagKeyLockOn = " Key Lock on."
+; no diagnostico, depois do grid do deck
+; original:  Key Lock desligado.
+DiagKeyLockOff = " Key Lock off."
 ; @1 = número (negativo: o B está atrás), @2 = trava do Sync ou nada
 ; original:  Batidas do Deck B a @1 milissegundos das do A@2.
 DiagBeatsApart = " Deck B beats @1 milliseconds from deck A@2."

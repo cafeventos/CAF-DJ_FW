@@ -42,6 +42,11 @@ namespace cafdj
             batida do outro deck, e a musica sai daqui a 'seconds' (tempo real). Quem conta e a placa,
             bloco a bloco (audioBlockStarting), e nao a janela, que atrasa quando a tela para. */
         void playAfter (double seconds);
+        /** Como playAfter, mas a placa solta o Play quando a agulha do outro deck chega em 'theirTarget'
+            (segundos da faixa dele), conferindo no comeco de cada bloco (0.74-alpha2). Na alpha1 a espera
+            era contada em tempo, a partir de uma leitura da janela, e todo Play que esperava saia 13 a
+            97 ms fora. Se o outro deck parar no meio, segue a contagem por tempo ('seconds'). */
+        void playWhenOtherAt (const DeckEngine& other, double theirTarget, double seconds);
         /** Liga o transporte com o SoundTouch limpo (sem o silencio guardado com o deck parado). */
         void startFresh();
         /** Thread do audio, no comeco de cada bloco: solta o Play que estava esperando, no bloco mais
@@ -260,6 +265,8 @@ namespace cafdj
         double tempoRatio = 1.0;
         std::atomic<double> playRatio { 1.0 };
         std::atomic<double> startWait { 0.0 };     // segundos ate o Play que espera a batida (playAfter)
+        std::atomic<const DeckEngine*> waitOther { nullptr };   // playWhenOtherAt: o deck que a espera olha
+        std::atomic<double> waitTheirTarget { 0.0 };            // ...e onde a agulha dele solta o Play
         std::atomic<double> beatBpm { 0.0 }, beatAnchor { 0.0 };
         std::atomic<bool> beatFromTap { false }, metronome { false };
         std::atomic<juce::uint32> needleMoves { 0 }, noteSeq { 0 }, noteBlock { 0 }, noteMoves { 0 };

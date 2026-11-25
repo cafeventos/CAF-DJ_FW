@@ -248,7 +248,7 @@ namespace cafdj
         /** Modelo do Mixxx (teste29): quanto este deck precisa andar (segundos desta faixa, entre -meia
             e +meia batida) para, na posicao myPos, cair no tempo do deck com que tem Sync - seja ele o
             que segue (trava) ou o que manda. NaN: sem Sync com um deck tocando. */
-        double inTimeShift (double myPos, bool* manda = nullptr) const;
+        double inTimeShift (double myPos, bool* manda = nullptr, double* theirPos = nullptr) const;
         /** Play (e a previa do Cue) no tempo do outro deck: cedo, a musica espera; tarde, a agulha
             avanca (no maximo meia batida, o caminho mais curto). Sem Sync, toca na hora. */
         void startInTime (const char* what);

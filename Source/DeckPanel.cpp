@@ -1794,7 +1794,7 @@ DeckPanel::BothPositions DeckPanel::readBothPositions (const DeckEngine& other) 
     return p;
 }
 
-double DeckPanel::inTimeShift (double myPos, bool* manda) const
+double DeckPanel::inTimeShift (double myPos, bool* manda, double* theirPos) const
 {
     if (manda != nullptr)
         *manda = false;
@@ -1816,7 +1816,12 @@ double DeckPanel::inTimeShift (double myPos, bool* manda) const
 
         const double scale = lockWith != nullptr ? lockScale : syncArmedScale;
         const double querida = lockWith != nullptr ? lockOffset : 0.0;
-        return caminhoCurto (beatPhaseOffsetAt (myPos, *with, with->getPosition(), scale) - querida, periodo);
+        const double la = with->getPosition();
+
+        if (theirPos != nullptr)
+            *theirPos = la;
+
+        return caminhoCurto (beatPhaseOffsetAt (myPos, *with, la, scale) - querida, periodo);
     }
 
     // Este deck e o que manda, e o outro esta tocando travado nele (alternativa A, teste28): quem se
@@ -1829,7 +1834,12 @@ double DeckPanel::inTimeShift (double myPos, bool* manda) const
         if (! outro.isPlaying() || outro.isStartPending() || ! outro.getBeats().known())
             return nada;
 
-        const double erro = seguidor.beatPhaseOffsetAt (outro.getPosition(), engine, myPos, seguidor.lockScale)
+        const double la = outro.getPosition();
+
+        if (theirPos != nullptr)
+            *theirPos = la;
+
+        const double erro = seguidor.beatPhaseOffsetAt (la, engine, myPos, seguidor.lockScale)
                             - seguidor.lockOffset;
         const double escala = seguidor.lockScale > 0.0 ? seguidor.lockScale : 1.0;
 
@@ -1857,7 +1867,8 @@ void DeckPanel::startInTime (const char* what)
     // seguinte do outro deck. Ate 1% de batida tarde (uns 5 ms) sai na hora: e menos do que a trava
     // corrige, e esperar uma batida inteira por isso seria pior.
     bool manda = false;
-    double shift = inTimeShift (engine.getPosition(), &manda);
+    double la = 0.0;       // onde estava a agulha do outro deck na mesma leitura
+    double shift = inTimeShift (engine.getPosition(), &manda, &la);
     engine.stopCatchUp();
     lockFixStartMs = -1.0;
 
@@ -1887,7 +1898,14 @@ void DeckPanel::startInTime (const char* what)
     if (shift < 0.0)
     {
         const double ratio = juce::jmax (0.01, engine.getTempoRatio());
-        engine.playAfter (-shift / ratio);
+        const double espera = -shift / ratio;
+        const DeckEngine* outro = manda ? &outroPainel->engine : (lockWith != nullptr ? lockWith : syncArmedWith);
+
+        // A placa solta o Play quando a agulha do outro deck chega ao ponto certo (0.74-alpha2).
+        if (outro != nullptr)
+            engine.playWhenOtherAt (*outro, la + espera * outro->getPlayRatio(), espera);
+        else
+            engine.playAfter (espera);
         SlowLog::noteSync (deck, juce::String (what) + ", tempo certo: esperou " + SlowLog::decimal (-shift * 1000.0, 1)
                            + " ms pela batida do outro deck" + quem);
     }

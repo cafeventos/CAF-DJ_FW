@@ -186,12 +186,50 @@ void DeckEngine::playAfter (double seconds)
     startWait.store (seconds);
 }
 
+void DeckEngine::playWhenOtherAt (const DeckEngine& other, double theirTarget, double seconds)
+{
+    waitTheirTarget.store (theirTarget);
+    waitOther.store (&other);
+    playAfter (seconds);
+
+    if (startWait.load() <= 0.0)
+        waitOther.store (nullptr);      // saiu na hora
+}
+
 void DeckEngine::audioBlockStarting (double blockSeconds)
 {
     double falta = startWait.load();
 
     if (falta <= 0.0 || blockSeconds <= 0.0)
         return;
+
+    // Esperando a agulha do outro deck (playWhenOtherAt): a conta e feita aqui, na thread do audio,
+    // com a posicao do outro no comeco deste mesmo bloco - nada depende de quando a janela leu.
+    if (const auto* o = waitOther.load())
+    {
+        if (o->transport.isPlaying())
+        {
+            const double resto = (waitTheirTarget.load() - o->getPosition()) / juce::jmax (0.01, o->getPlayRatio());
+
+            // Chegou (ate meio bloco antes), ou o outro pulou para longe (mais de 2 s de espera): sai agora.
+            if (resto <= blockSeconds * 0.5 || resto > 2.0)
+            {
+                if (startWait.compare_exchange_strong (falta, 0.0))
+                {
+                    waitOther.store (nullptr);
+                    startFresh();
+                }
+            }
+            else
+            {
+                startWait.compare_exchange_strong (falta, resto);   // so para contar quanto falta
+            }
+
+            return;
+        }
+
+        waitOther.store (nullptr);      // o outro parou: segue a contagem por tempo
+    }
 
     // Solta no bloco cujo comeco cai mais perto da hora certa. compare_exchange: se a janela parou o
     // deck no meio da espera (stop zera a espera), a placa nao ressuscita o Play.
@@ -252,6 +290,7 @@ void DeckEngine::stop()
     // Parar no meio de um scratch: o disco nao "solta" depois.
     // Parar durante o Play que esperava a batida: ele nao sai mais.
     startWait.store (0.0);
+    waitOther.store (nullptr);
     scratchHold = scratchTouchDown = scratchResume = spinning = motorOnly = handoffArmed = false;
     scratchPulses.clear();
 
