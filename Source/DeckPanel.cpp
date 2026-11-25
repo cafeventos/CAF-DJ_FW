@@ -1441,9 +1441,14 @@ void DeckPanel::cue()
         cuePreviewing = true;
         playDuringPreview = false;
         userStopped = false;
-        // A previa do Cue e um Play (como no Mixxx): com Sync, sai no tempo do outro deck. Ao soltar,
-        // volta exatamente ao ponto do Cue, sem nenhuma correcao (deck parado nao e mexido).
-        startInTime ("na previa do Cue");
+        // A previa do Cue serve para ouvir o ponto: sai na hora, do ponto exato, mesmo com Sync
+        // (decisao do DJ, 24/11 a noite, 0.74-alpha2; na alpha1 ela esperava ou avancava ate meia
+        // batida). Ao soltar, volta exatamente ao ponto do Cue, sem nenhuma correcao.
+        engine.stopCatchUp();
+        lockFixStartMs = -1.0;
+        engine.play();
+        if (lockWith != nullptr || syncArmedWith != nullptr)
+            SlowLog::noteSync (letter == "A" ? 0 : 1, "previa do Cue: saiu na hora, do ponto exato");
     }
 
     updatePlayButton();
@@ -1844,8 +1849,15 @@ void DeckPanel::startInTime (const char* what)
     // (o Mixxx toca um pedacinho de silencio antes do ponto; aqui o Play espera). Apertou tarde: a
     // agulha avanca. Ate a teste28 isso valia so ate 100 ms; mais longe, a musica saia fora do tempo
     // e a trava encaixava depois, aos poucos ou com um salto.
+    //
+    // Decisao do DJ em 24/11 a noite (0.74-alpha2, opcao 1): o ponto que o DJ escolheu nunca e cortado.
+    // Na alpha1, apertando tarde, a agulha avancava ate meia batida (como o Mixxx com o Quantize
+    // ligado) e o comeco escolhido no jog e marcado no Cue sumia ("o Play esta se adiantando
+    // sempre"). Agora o Play so espera: apertou tarde, a musica sai do ponto exato na batida
+    // seguinte do outro deck. Ate 1% de batida tarde (uns 5 ms) sai na hora: e menos do que a trava
+    // corrige, e esperar uma batida inteira por isso seria pior.
     bool manda = false;
-    const double shift = inTimeShift (engine.getPosition(), &manda);
+    double shift = inTimeShift (engine.getPosition(), &manda);
     engine.stopCatchUp();
     lockFixStartMs = -1.0;
 
@@ -1854,6 +1866,13 @@ void DeckPanel::startInTime (const char* what)
         engine.play();     // sem Sync com um deck tocando: a musica sai na hora, do ponto onde o DJ deixou
         return;
     }
+
+    const double periodo = engine.getBeats().period();
+
+    if (shift > periodo * 0.01)
+        shift -= periodo;      // tarde: espera a batida seguinte, em vez de avancar a agulha
+    else if (shift > 0.0)
+        shift = 0.0;           // um tiquinho tarde: sai na hora, do ponto exato
 
     if (manda)
     {
@@ -1874,12 +1893,9 @@ void DeckPanel::startInTime (const char* what)
     }
     else
     {
-        if (shift >= 0.0005)
-            engine.setPosition (engine.getPosition() + shift);
-
+        // Nunca avanca a agulha (opcao 1): sai na hora, do ponto exato.
         engine.play();
-        SlowLog::noteSync (deck, juce::String (what) + ", tempo certo: avancou " + SlowLog::decimal (shift * 1000.0, 1)
-                           + " ms para alcancar a batida do outro deck" + quem);
+        SlowLog::noteSync (deck, juce::String (what) + ", tempo certo: saiu na hora, do ponto exato" + quem);
     }
 }
 

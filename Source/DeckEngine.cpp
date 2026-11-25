@@ -149,6 +149,19 @@ void DeckEngine::play()
     if (hasFinished())
         setPosition (restartPoint());
 
+    startFresh();
+}
+
+void DeckEngine::startFresh()
+{
+    // Com a trava de tom, o SoundTouch continua sendo alimentado com o deck parado (silencio). Esse
+    // silencio guardado saia antes da musica no Play: uns 40 a 55 ms de atraso (diagnosticos de
+    // 24/11, 0.74-alpha1: todo Play que esperava a batida saia fora do tempo e a trava corrigia em
+    // 2 s). O Play que avancava a agulha nao tinha o defeito porque o pulo limpava o SoundTouch.
+    // Agora todo Play a partir do deck parado comeca limpo.
+    if (! transport.isPlaying())
+        tempoStage.flush();
+
     transport.start();
 }
 
@@ -166,7 +179,7 @@ void DeckEngine::playAfter (double seconds)
     if (seconds < 0.0005)
     {
         startWait.store (0.0);
-        transport.start();
+        startFresh();
         return;
     }
 
@@ -185,7 +198,7 @@ void DeckEngine::audioBlockStarting (double blockSeconds)
     if (falta <= blockSeconds * 0.5)
     {
         if (startWait.compare_exchange_strong (falta, 0.0))
-            transport.start();
+            startFresh();
     }
     else
     {

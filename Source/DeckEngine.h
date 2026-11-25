@@ -42,6 +42,8 @@ namespace cafdj
             batida do outro deck, e a musica sai daqui a 'seconds' (tempo real). Quem conta e a placa,
             bloco a bloco (audioBlockStarting), e nao a janela, que atrasa quando a tela para. */
         void playAfter (double seconds);
+        /** Liga o transporte com o SoundTouch limpo (sem o silencio guardado com o deck parado). */
+        void startFresh();
         /** Thread do audio, no comeco de cada bloco: solta o Play que estava esperando, no bloco mais
             perto da hora certa (erro de no maximo meio bloco, uns 5 ms, que a trava acerta depois). */
         void audioBlockStarting (double blockSeconds);
