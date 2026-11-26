@@ -22,4 +22,9 @@ namespace cafdj::platform
 
     /** Abre de novo o que stopLoopMidi fechou (ao sair do CAF-DJ, ou ao desmarcar a opcao). */
     void restartLoopMidi();
+
+    /** Numero do disco fisico onde fica o arquivo (pela letra da unidade), ou -1 se nao der para
+        saber. C: e D: podem ser particoes do mesmo HD: a letra nao diz se a gravacao disputa o
+        disco com a leitura das musicas (o DJ grava em outra particao do mesmo HD, 26/11). */
+    int physicalDiskOf (const wchar_t* path);
 }

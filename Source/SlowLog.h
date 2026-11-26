@@ -231,6 +231,22 @@ namespace cafdj
             return out.joinIntoString ("; ");
         }
 
+        /** Cada faixa carregada (alpha4): deck, arquivo, BPM e o que aconteceu com o Sync. */
+        inline juce::StringArray& recentLoads()
+        {
+            static juce::StringArray items;
+            return items;
+        }
+
+        inline void noteLoad (const juce::String& description)
+        {
+            auto& items = recentLoads();
+            items.add (juce::Time::getCurrentTime().formatted ("%H:%M:%S") + " " + description);
+
+            while (items.size() > 20)
+                items.remove (0);
+        }
+
         /** Cada disparo de hot cue: deck, pad, o ponto marcado e o formato do arquivo. O quanto o deck
             esperou o disco e se saiu no ponto vem do proprio deck, na hora do Shift+F2. */
         inline juce::StringArray& recentHotCues()

@@ -263,7 +263,8 @@ namespace cafdj
         /** Pulo com o deck tocando (hot cue, Cue Play, procurar): o ponto de chegada ja cai no tempo. */
         void setPositionInTime (double target, const char* what);
         /** Solta a trava e tira o ajuste de velocidade que ela estava fazendo. */
-        void dropSyncLock();
+        /** Solta a trava do Sync. why ("faixa nova neste deck"...) vai para o Shift+F2, se havia trava. */
+        void dropSyncLock (const juce::String& why = {});
 
         // As posicoes dos dois decks para a trava: anotadas pela placa no fim do mesmo bloco, ou, sem
         // anotacao valida (antes do primeiro bloco, logo depois de um pulo), lidas agora pela janela.
@@ -280,7 +281,7 @@ namespace cafdj
         void updateSyncLock();
     public:
         /** O outro deck fez Sync com este: a trava deste (com aquele) solta, para nao um seguir o outro em roda. */
-        void releaseSyncLockWith (const DeckEngine& other)  { if (lockWith == &other) dropSyncLock(); }
+        void releaseSyncLockWith (const DeckEngine& other)  { if (lockWith == &other) dropSyncLock ("o outro deck ligou o Sync seguindo este"); }
         void releaseSyncLock()                              { dropSyncLock(); }
     private:
         // Fader de tempo da controladora (soft takeover): depois que o Sync ou o teclado mudam o tempo,

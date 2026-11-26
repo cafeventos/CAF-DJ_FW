@@ -69,6 +69,25 @@ namespace cafdj
         int musicAt = 0;            // qual musica da trilha esta no deck
         bool musicOver = false;     // a trilha acabou antes das fotos, e o DJ ja foi avisado
         bool musicPending = false;  // pedida, esperando o carregamento acabar para dar Play
+        double lastAlpha = 0.0;     // a mensagem final, na ultima vez que o telao foi desenhado
+
+       #if JUCE_MODULE_AVAILABLE_juce_opengl
+        // Zoom lento (0.74-beta1): a foto muda de tamanho a cada quadro, entao o telao e redesenhado
+        // 30 vezes por segundo. Desenhar isso no processador ja travou a janela do CAF-DJ (73 s, com
+        // a foto parada redesenhada sem parar). Com o zoom ligado, quem desenha e a placa de video
+        // (OpenGL). Se ela nao abrir em 2 s, o zoom desliga nesta exibicao e tudo volta como antes.
+        struct VigiaDoVideo : juce::OpenGLRenderer
+        {
+            void newOpenGLContextCreated() override   { abriu = true; }
+            void renderOpenGL() override              {}
+            void openGLContextClosing() override      {}
+            std::atomic<bool> abriu { false };
+        };
+
+        VigiaDoVideo vigiaDoVideo;
+        std::unique_ptr<juce::OpenGLContext> video;
+        double videoDesde = 0.0;
+       #endif
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ShowMeScreen)
     };
@@ -189,9 +208,10 @@ namespace cafdj
         Page page = Page::fotos;
 
         CafSelector pageBox { {} }, screenBox { {} }, timeBox { {} }, fadeBox { {} }, endBox { {} },
-                     outBox { {} }, deckBox { {} };
-        CafCheckBox namesBox;
-        juce::Label folderLabel, warningLabel, previewLabel;
+                     outBox { {} }, deckBox { {} }, styleBox { {} };
+        CafCheckBox namesBox, zoomBox;
+        juce::TextEditor messageEditor;     // mensagem final, por cima da ultima foto (0.74-beta1)
+        juce::Label folderLabel, warningLabel, previewLabel, messageLabel, styleLabel;
         PhotoPreview preview;
         juce::OwnedArray<juce::Label> rotulos;      // o nome de cada caixa, para quem enxerga
         juce::ListBox list { {}, this };

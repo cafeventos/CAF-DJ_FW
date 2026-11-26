@@ -507,6 +507,12 @@ juce::String MainComponent::jogAndHotCueReport()
     if (! SlowLog::recentHotCues().isEmpty())
         s << T ("  Hot cues: ") << SlowLog::recentHotCues().joinIntoString (", ") << ".";
 
+    // Cada faixa carregada, com o que aconteceu com o Sync (alpha4).
+    if (! SlowLog::recentLoads().isEmpty())
+        s << T ("  Faixas carregadas: ") << SlowLog::recentLoads().joinIntoString ("; ") << ".";
+
+    s << recordingReport();
+
     // Cada deck: o ultimo pulo (hot cue, Cue) esperou o disco? Saiu no ponto?
     DeckEngine* engines[2] = { &engineA, &engineB };
 
@@ -523,6 +529,66 @@ juce::String MainComponent::jogAndHotCueReport()
           << T ("; pulos que esperaram o disco: ") << e.seeksWaited() << T (", que desistiram: ") << e.seeksGaveUp() << ".";
     }
 
+    return s;
+}
+
+juce::String MainComponent::recordingContext() const
+{
+    // Para o lentidao.txt: a gravacao em WAV escreve no disco o tempo todo e pode disputar a cabeca
+    // do HD com a leitura das musicas (26/11: o DJ gravava com o proprio CAF-DJ em 25/11 a noite).
+    return recorder.getState() == Recorder::State::recording ? juce::String ("; gravando em WAV") : juce::String();
+}
+
+juce::String MainComponent::recordingReport()
+{
+    // A gravacao, no Shift+F2 (alpha4): ligada ou nao, ha quanto tempo, em que disco, e se o disco
+    // deixou de receber algum pedaco. Musica e gravacao no mesmo HD disputam a mesma cabeca de leitura.
+    juce::String s (T ("  Gravação: "));
+    const auto rs = recorder.getState();
+
+    if (rs == Recorder::State::idle)
+        return s + T ("desligada.");
+
+    if (rs == Recorder::State::waiting)
+        s << T ("esperando o Play");
+    else
+        s << T ("gravando em WAV há ") << SlowLog::decimal (recorder.seconds() / 60.0, 1) << " min";
+
+    const auto destino = recorder.currentFile().getFullPathName();
+    s << T (", em ") << destino;
+
+    // O mesmo HD fisico, e nao so a mesma letra: o DJ grava no D: e as musicas ficam em outra
+    // particao do mesmo HD (26/11). Pela letra, o diagnostico diria "outro disco", e seria mentira.
+    auto letra = [] (const juce::String& path) { return path.substring (0, 2).toUpperCase(); };
+    auto fisico = [] (const juce::String& path) { return platform::physicalDiskOf (path.toWideCharPointer()); };
+    const int discoGravacao = fisico (destino);
+    juce::StringArray mesmo;
+    bool outraParticao = false;
+
+    for (int d = 0; d < 2; ++d)
+    {
+        const auto& e = d == 0 ? engineA : engineB;
+
+        if (! e.isLoaded())
+            continue;
+
+        const auto musica = e.getFile().getFullPathName();
+        const bool mesmaLetra = letra (musica) == letra (destino);
+        const int discoMusica = fisico (musica);
+        const bool mesmoHd = mesmaLetra || (discoGravacao >= 0 && discoMusica == discoGravacao);
+
+        if (mesmoHd)
+        {
+            mesmo.add (d == 0 ? "A" : "B");
+            outraParticao = outraParticao || ! mesmaLetra;
+        }
+    }
+
+    if (! mesmo.isEmpty())
+        s << T (" (mesmo HD da música do deck ") << mesmo.joinIntoString (T (" e do "))
+          << (outraParticao ? T (", em outra partição") : juce::String()) << ")";
+
+    s << T ("; pedaços que o disco não recebeu a tempo: ") << recorder.droppedBlocks() << ".";
     return s;
 }
 
@@ -1651,7 +1717,7 @@ void MainComponent::timerCallback()
         if (lastTimerMs > 0.0 && now - lastTimerMs > 1500.0)
         {
             const double ms = now - lastTimerMs;
-            SlowLog::write ("tela parada (a janela nao respondeu)", ms);
+            SlowLog::write ("tela parada (a janela nao respondeu)" + recordingContext(), ms);
             SlowLog::last() = tr (Txt::ScreenFrozenAt, juce::Time::getCurrentTime().formatted ("%H:%M"),
                                   juce::String (ms / 1000.0, 1).replaceCharacter ('.', ','));
         }
@@ -1689,7 +1755,8 @@ void MainComponent::timerCallback()
     {
         const auto background = SlowLog::backgroundAround();
         SlowLog::write ("disco lento (ler um trecho da musica demorou)"
-                            + (background.isNotEmpty() ? "; em segundo plano: " + background : juce::String()), read);
+                            + (background.isNotEmpty() ? "; em segundo plano: " + background : juce::String())
+                            + recordingContext(), read);
     }
 
     // Transicao do DJ: a outra faixa passou a ser a que mais se ouve (e ficou assim por 1,5 s).

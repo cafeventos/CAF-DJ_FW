@@ -1,5 +1,6 @@
 #include "ShowMeWindow.h"
 #include "Watchdog.h"
+#include "SlowLog.h"
 #include "Settings.h"
 #include "Speech.h"
 #include "Tema.h"
@@ -61,11 +62,19 @@ ShowMeScreen::ShowMeScreen (const ShowMe::Project& project, const juce::Array<Ph
     setWantsKeyboardFocus (true);
     setTitle (tr (Txt::ShowMeTitle));
     addAndMakeVisible (tela);
+    relogio.setZoom (proj.slowZoom ? 0.10 : 0.0);      // 10%: so a beiradinha da foto sai da tela no fim
+    tela.setEndMessage (proj.endMessage, proj.cardStyle);
 }
 
 ShowMeScreen::~ShowMeScreen()
 {
     stopTimer();
+
+   #if JUCE_MODULE_AVAILABLE_juce_opengl
+    if (video != nullptr)
+        video->detach();
+   #endif
+
     carregador.stop();
 }
 
@@ -92,6 +101,24 @@ void ShowMeScreen::begin()
 
     relogio.begin (fotos, proj.secondsPerPhoto, proj.transitionSeconds,
                    juce::Time::getMillisecondCounterHiRes() / 1000.0);
+
+   #if JUCE_MODULE_AVAILABLE_juce_opengl
+    if (relogio.hasZoom())
+    {
+        video = std::make_unique<juce::OpenGLContext>();
+        video->setRenderer (&vigiaDoVideo);
+        video->setComponentPaintingEnabled (true);
+        video->setContinuousRepainting (false);     // so quando o timer pede (repaint)
+        // A foto vira textura na placa uma vez so. O padrao do JUCE guarda 8 MB, e uma foto de
+        // 1920 por 1080 tem 8,3 MB: sem isto, cada quadro mandaria a foto inteira de novo.
+        video->setImageCacheSize ((size_t) 64 * 1024 * 1024);
+        video->attachTo (tela);
+        videoDesde = juce::Time::getMillisecondCounterHiRes();
+    }
+   #else
+    relogio.setZoom (0.0);      // sem a placa de video, nada de redesenhar o telao sem parar
+   #endif
+
     startTimerHz (30);
     announce (tr (Txt::ShowMeKeysHelp), false);
     speakPhoto();
@@ -195,8 +222,28 @@ void ShowMeScreen::timerCallback()
     const bool dissolvendo = relogio.fade() < 1.0;
     const bool chegou = carregador.ready (relogio.index()) != lastReady;
 
-    if (relogio.index() != lastPainted || dissolvendo || chegou)
+   #if JUCE_MODULE_AVAILABLE_juce_opengl
+    // A placa de video nao abriu: desliga o zoom nesta exibicao (o telao volta a ser desenhado so
+    // na troca de foto, como antes) e anota, para o DJ saber por que o zoom sumiu.
+    if (video != nullptr && ! vigiaDoVideo.abriu.load()
+        && juce::Time::getMillisecondCounterHiRes() - videoDesde > 2000.0)
     {
+        video->detach();
+        video.reset();
+        relogio.setZoom (0.0);
+        SlowLog::write ("Show Me: a placa de video (OpenGL) nao abriu; zoom lento desligado nesta exibicao", 2000.0);
+        tela.repaint();
+    }
+   #endif
+
+    // O zoom anda o tempo todo enquanto a foto esta no ar; a mensagem final surge aos poucos.
+    const bool zoomAndando = relogio.hasZoom() && ! relogio.isPaused() && ! tela.isBlack() && ! relogio.finished();
+    const double alfa = proj.endMessage.trim().isNotEmpty() ? relogio.endMessageAlpha() : 0.0;
+    const bool mensagemMudou = alfa != lastAlpha;
+
+    if (relogio.index() != lastPainted || dissolvendo || chegou || zoomAndando || mensagemMudou)
+    {
+        lastAlpha = alfa;
         lastPainted = relogio.index();
         lastReady = carregador.ready (relogio.index());
         tela.repaint();
@@ -291,8 +338,8 @@ ShowMeWindow::ShowMeWindow (ShowMeHost* host)
       pageBox (tr (Txt::ShowMePage)), screenBox (tr (Txt::ShowMeScreenBox)),
       timeBox (tr (Txt::ShowMeTimeBox)), fadeBox (tr (Txt::ShowMeFadeBox)),
       endBox (tr (Txt::ShowMeAtEndBox)), outBox (tr (Txt::ShowMeFadeBoxOut)),
-      deckBox (tr (Txt::ShowMeDeckBox)),
-      namesBox (tr (Txt::ShowMeSpeakNames)),
+      deckBox (tr (Txt::ShowMeDeckBox)), styleBox (tr (Txt::ShowMeCardStyle)),
+      namesBox (tr (Txt::ShowMeSpeakNames)), zoomBox (tr (Txt::ShowMeSlowZoom)),
       folderButton (tr (Txt::ShowMeFolderButton)), addButton (tr (Txt::ShowMeAddMusic)),
       fitButton (tr (Txt::ShowMeFitButton)), extendButton (tr (Txt::ShowMeExtendButton)),
       openButton (tr (Txt::ShowMeOpenProject)), saveButton (tr (Txt::ShowMeSaveProject)),
@@ -300,7 +347,7 @@ ShowMeWindow::ShowMeWindow (ShowMeHost* host)
 {
     setTitle (tr (Txt::ShowMeTitle));
     setFocusContainerType (FocusContainerType::keyboardFocusContainer);
-    setSize (760, 560);
+    setSize (760, 650);     // 650 (beta1): a pagina Exibicao ganhou o zoom, a mensagem final e o estilo dela
 
     pageBox.setOptions ({ tr (Txt::ShowMePagePhotos), tr (Txt::ShowMePageShow), tr (Txt::ShowMePageMusic) }, 0);
     pageBox.onChange = [this] { showPage ((Page) pageBox.getSelectedIndex(), true); };
@@ -342,6 +389,40 @@ ShowMeWindow::ShowMeWindow (ShowMeHost* host)
     namesBox.setTitle (tr (Txt::ShowMeSpeakNames));
     namesBox.onClick = [this] { applyFromControls(); };
     addChildComponent (namesBox);
+
+    // Zoom lento e mensagem final (0.74-beta1).
+    zoomBox.setTitle (tr (Txt::ShowMeSlowZoom));
+    zoomBox.setToggleState (proj.slowZoom, juce::dontSendNotification);
+    zoomBox.onClick = [this] { applyFromControls(); };
+    addChildComponent (zoomBox);
+
+    messageLabel.setText (tr (Txt::ShowMeEndMessage), juce::dontSendNotification);
+    messageLabel.setColour (juce::Label::textColourId, Tema::nevoa);
+    messageLabel.setFont (Tema::fonte (15.0f));
+    messageLabel.setJustificationType (juce::Justification::centredRight);
+    addChildComponent (messageLabel);
+    messageEditor.setTitle (tr (Txt::ShowMeEndMessage));
+    messageEditor.setFont (Tema::fonte (17.0f));
+    messageEditor.setColour (juce::TextEditor::backgroundColourId, Tema::fundoCtrl);
+    messageEditor.setColour (juce::TextEditor::textColourId, Tema::gelo);
+    messageEditor.setColour (juce::TextEditor::outlineColourId, Tema::linha);
+    messageEditor.setColour (juce::TextEditor::focusedOutlineColourId, Tema::amarelo);
+    messageEditor.setColour (juce::TextEditor::highlightColourId, Tema::amarelo);
+    messageEditor.setText (proj.endMessage, juce::dontSendNotification);
+    messageEditor.onTextChange = [this] { applyFromControls(); };
+    addChildComponent (messageEditor);
+
+    // Estilo da mensagem final: a cor da faixa e os enfeites (na ordem de ShowMe::CardStyle).
+    styleBox.setOptions ({ tr (Txt::ShowMeCardSimple), tr (Txt::ShowMeCardHearts), tr (Txt::ShowMeCardStars),
+                           tr (Txt::ShowMeCardBalloons), tr (Txt::ShowMeCardGraduation), tr (Txt::ShowMeCardWedding) },
+                         proj.cardStyle);
+    styleBox.onChange = [this] { applyFromControls(); };
+    addChildComponent (styleBox);
+    styleLabel.setText (tr (Txt::ShowMeCardStyle), juce::dontSendNotification);
+    styleLabel.setColour (juce::Label::textColourId, Tema::nevoa);
+    styleLabel.setFont (Tema::fonte (15.0f));
+    styleLabel.setJustificationType (juce::Justification::centredRight);
+    addChildComponent (styleLabel);
 
     folderLabel.setText (tr (Txt::ShowMeFolderNone), juce::dontSendNotification);
     folderLabel.setColour (juce::Label::textColourId, Tema::gelo);
@@ -392,8 +473,11 @@ ShowMeWindow::ShowMeWindow (ShowMeHost* host)
 
     // O NVDA le o titulo de cada caixa, mas quem enxerga via uma coluna de caixas sem nome
     // nenhum: cada uma ganha o seu rotulo na tela, com o mesmo texto que o NVDA fala.
-    for (auto* caixa : { &pageBox, &screenBox, &timeBox, &fadeBox, &endBox, &outBox, &deckBox })
+    for (auto* caixa : { &pageBox, &screenBox, &timeBox, &fadeBox, &endBox, &outBox, &deckBox, &styleBox })
     {
+        if (caixa == &styleBox)
+            continue;       // o rotulo dela e o styleLabel (os 7 daqui tem posicao fixa)
+
         auto* r = rotulos.add (new juce::Label ({}, caixa->getTitle()));
         r->setColour (juce::Label::textColourId, Tema::nevoa);
         r->setFont (Tema::fonte (15.0f));
@@ -405,7 +489,7 @@ ShowMeWindow::ShowMeWindow (ShowMeHost* host)
     // pagina do momento fica invisivel, e o Tab passa por cima.
     int ordem = 1;
     for (juce::Component* c : std::initializer_list<juce::Component*> { &pageBox, &folderButton, &screenBox, &timeBox,
-                                                                        &fadeBox, &endBox, &outBox, &namesBox, &fitButton, &extendButton,
+                                                                        &fadeBox, &endBox, &outBox, &namesBox, &zoomBox, &messageEditor, &styleBox, &fitButton, &extendButton,
                                                                         &addButton, &deckBox, &list,
                                                                         &openButton, &saveButton, &saveAsButton, &startButton, &closeButton })
         c->setExplicitFocusOrder (ordem++);
@@ -540,6 +624,20 @@ void ShowMeWindow::resized()
         comRotulo (endBox, 4);
         comRotulo (outBox, 5);
         namesBox.setBounds (area.removeFromTop (30));
+        area.removeFromTop (Tema::gap1);
+        zoomBox.setBounds (area.removeFromTop (30));
+        area.removeFromTop (Tema::gap1);
+        // O rotulo da mensagem e comprido: fica numa linha so dele, em cima do campo, que ocupa a
+        // largura toda (num rotulo de 200 pontos a letra encolhia ate ficar dificil de ler).
+        messageLabel.setJustificationType (juce::Justification::centredLeft);
+        messageLabel.setBounds (area.removeFromTop (22));
+        messageEditor.setBounds (area.removeFromTop (34));
+        area.removeFromTop (Tema::gap1);
+        {
+            auto linha = area.removeFromTop (34);
+            styleLabel.setBounds (linha.removeFromLeft (200).withTrimmedRight (Tema::gap1));
+            styleBox.setBounds (linha);
+        }
         area.removeFromTop (Tema::gap2);
         fitButton.setBounds (area.removeFromTop (36));
         area.removeFromTop (Tema::gap1);
@@ -586,6 +684,11 @@ void ShowMeWindow::showPage (Page p, bool speak)
     }
 
     namesBox.setVisible (showPg);
+    zoomBox.setVisible (showPg);
+    messageLabel.setVisible (showPg);
+    messageEditor.setVisible (showPg);
+    styleLabel.setVisible (showPg);
+    styleBox.setVisible (showPg);
     fitButton.setVisible (showPg);
     extendButton.setVisible (showPg);
     addButton.setVisible (musicPg);
@@ -792,6 +895,9 @@ void ShowMeWindow::applyFromControls()
     proj.transitionSeconds = temposDaTransicao[juce::jmax (0, fadeBox.getSelectedIndex())];
     proj.deck = juce::jmax (0, deckBox.getSelectedIndex());
     proj.speakNames = namesBox.getToggleState();
+    proj.slowZoom = zoomBox.getToggleState();
+    proj.endMessage = messageEditor.getText().trim();
+    proj.cardStyle = juce::jmax (0, styleBox.getSelectedIndex());
     proj.atEnd = juce::jmax (0, endBox.getSelectedIndex());
     const int qualSaida = outBox.getSelectedIndex();
     proj.fadeOutSeconds = qualSaida <= 0 ? 0.0 : temposDeSaida[juce::jmin (qualSaida - 1, temposDeSaida.size() - 1)];
@@ -876,6 +982,9 @@ void ShowMeWindow::fillFromProject (const juce::File& f)
     endBox.setOptions (fins, proj.atEnd);
     outBox.setOptions (saidas, maisPerto (temposDeSaida, proj.fadeOutSeconds) + (proj.fadeOutSeconds > 0.0 ? 1 : 0));
     namesBox.setToggleState (proj.speakNames, juce::dontSendNotification);
+    zoomBox.setToggleState (proj.slowZoom, juce::dontSendNotification);
+    messageEditor.setText (proj.endMessage, juce::dontSendNotification);
+    styleBox.setOptions (juce::StringArray (styleBox.getItems()), proj.cardStyle);
     rescanFolder();
 }
 

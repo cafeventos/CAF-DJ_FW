@@ -822,6 +822,37 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.74 Beta 1 (o Sync validado na Alpha 3, e o Show Me com zoom e mensagem):
+- Show Me, página Exibição:
+  - "Zoom lento nas fotos" (ligado no padrão): cada foto se aproxima devagar,
+    10% do começo ao fim, e dissolve na próxima ainda crescendo. Só a
+    beiradinha da foto sai da tela no fim. O telão é desenhado pela placa de
+    vídeo; se ela não responder em 2 segundos, o zoom desliga sozinho naquela
+    exibição e o lentidao.txt anota.
+  - "Mensagem final, por cima da última foto": o texto que você digitar (por
+    exemplo, "Feliz 15 anos, Maria!") surge um segundo depois de a última foto
+    entrar, em letras grandes e brancas numa faixa escura no terço de baixo da
+    tela, e fica até o fim. Vazio, não aparece nada.
+  - "Estilo da mensagem final": simples (só a faixa escura), corações,
+    estrelas, balões, formatura (capelos e diplomas) ou bodas (alianças).
+    Cada estilo tem a sua cor de faixa e três enfeites de cada lado do texto.
+  - As duas opções ficam salvas no projeto.
+- Sync: carregar uma faixa desliga o Sync, sem opção no Config. Vale para o
+  deck que recebeu a faixa e para o outro deck, se ele seguia a música que
+  saiu. Antes já era assim, mas calado; agora o diagnóstico conta.
+- Diagnóstico (Shift+F2):
+  - "Faixas carregadas": cada faixa que entrou num deck, com a hora, o BPM, o
+    tempo do deck e o que aconteceu com o Sync.
+  - Em "Jog e Sync", toda vez que o Sync desliga, o motivo: faixa nova, o
+    tempo do deck mexido, desligado por você, etc.
+  - "Gravação": se a gravação em WAV está ligada, há quanto tempo, em que
+    pasta, se está no mesmo HD das músicas (mesmo em outra partição, como C: e D:)
+    e se algum pedaço se perdeu.
+- lentidao.txt:
+  - "disco lento" e "tela parada" dizem se a gravação estava ligada.
+  - Tela parada a partir de 1,2 segundo: o programa anota onde a janela estava
+    esperando, para descobrir a causa. Isso não mexe no som.
+
 Versão 0.74 Alpha 1 (começa a série 0.74; continua da 0.73-teste28):
 - Sync refeito no modelo do Mixxx (software livre, GPL 2 ou posterior). A
   trava antiga tentava adivinhar, a cada meio segundo, se a agulha tinha

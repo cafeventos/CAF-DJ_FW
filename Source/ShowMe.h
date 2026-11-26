@@ -60,7 +60,10 @@ namespace cafdj
 
         /** O projeto: a pasta, as fotos tiradas da lista, o tempo por foto e as musicas.
             Monta em casa, na festa so abre e toca. */
-        struct Project
+        /** Estilo da mensagem final (0.74-beta1): a cor da faixa e os enfeites dos dois lados do texto. */
+    enum class CardStyle { simples = 0, coracoes, estrelas, baloes, formatura, bodas, count };
+
+    struct Project
         {
             juce::File folder;
             juce::StringArray removed;          // nomes de arquivos que o DJ tirou da lista
@@ -73,6 +76,9 @@ namespace cafdj
             int atEnd = 0;                      // 0 = parar na ultima foto, 1 = repetir, 2 = tela preta
             double fadeOutSeconds = 0.0;        // baixar a musica para acabar junto com a ultima foto (0 = nao)
             juce::String screenName;            // tela de saida (vazio = a segunda tela, qualquer uma)
+            bool slowZoom = true;               // zoom lento em cada foto (0.74-beta1)
+            juce::String endMessage;            // texto por cima da ultima foto ("Feliz 15 anos, Maria!")
+            int cardStyle = 0;                  // estilo da mensagem: ver ShowMe::CardStyle
 
             bool save (const juce::File& toFile) const;
             static Project load (const juce::File& fromFile);

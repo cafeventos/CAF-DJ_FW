@@ -40,6 +40,19 @@ namespace cafdj
             /** Quanto da foto nova ja apareceu, de 0 a 1. Em 1 a foto antiga nao aparece mais. */
             double fade() const;
 
+            /** Zoom lento (0.74-beta1): cada foto se aproxima devagar enquanto esta no ar, do momento
+                em que entra ate sair de vez. amount = quanto ela cresce no total (0,10 = 10%; 0 = sem). */
+            void setZoom (double amount)    { zoomAmount = juce::jlimit (0.0, 0.5, amount); }
+            bool hasZoom() const            { return zoomAmount > 0.0; }
+
+            /** O tamanho da foto agora: 1 = a foto inteira, sem corte; 1,1 = 10% maior. leavingPhoto:
+                a que esta saindo na dissolvida (ela continua crescendo enquanto some). */
+            double zoomOf (bool leavingPhoto) const;
+
+            /** A mensagem final por cima da ultima foto: 0 = nao aparece, 1 = inteira. Surge 1 s
+                depois de a ultima foto entrar, em 1 s. */
+            double endMessageAlpha() const;
+
             /** Quantos segundos faltam para o fim da ultima foto. */
             double remainingSeconds() const;
 
@@ -52,6 +65,8 @@ namespace cafdj
             int total = 0, at = 0, from = -1;
             double perPhoto = 6.0, transition = 1.0;
             double elapsedIn = 0.0;      // segundos dentro da foto atual
+            double leavingElapsed = 0.0; // quanto a foto que esta saindo ficou no ar (para o zoom dela)
+            double zoomAmount = 0.0;
             double sinceChange = 0.0;    // segundos desde a troca (para a dissolvida)
             double lastNow = 0.0;
             bool paused = false;
@@ -164,10 +179,25 @@ namespace cafdj
             void setBlack (bool shouldBeBlack);
             bool isBlack() const            { return black; }
 
+            /** A mensagem final, por cima da ultima foto (vazia = nenhuma). */
+            void setEndMessage (const juce::String& text, int style = 0)   { endMessage = text.trim(); cardStyle = style; }
+
+            /** Desenha um quadro do telao: a foto que sai, a que entra (cada uma com o seu zoom) e a
+                mensagem final. Separado do paint para os testes e para as imagens de conferencia. */
+            static void paintFrame (juce::Graphics& g, juce::Rectangle<int> area, const Show& show,
+                                    const juce::Image& leaving, const juce::Image& entering,
+                                    const juce::String& message, int style = 0);
+
+            /** So a faixa da mensagem final (alpha de 0 a 1), no estilo escolhido (ShowMe::CardStyle). */
+            static void paintMessage (juce::Graphics& g, juce::Rectangle<int> area, const juce::String& message,
+                                      float alpha, int style = 0);
+
         private:
             Show& show;
             PhotoLoader& loader;
             bool black = false;
+            juce::String endMessage;
+            int cardStyle = 0;
         };
     }
 }

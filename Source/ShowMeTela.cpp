@@ -51,6 +51,7 @@ namespace cafdj
                 goTo (at + 1, now, true);
                 elapsedIn = sobra;
                 sinceChange = sobra;
+                leavingElapsed = perPhoto;  // a sobra ja conta em sinceChange
             }
 
             if (at >= total - 1 && elapsedIn > perPhoto)
@@ -84,6 +85,7 @@ namespace cafdj
 
         void Show::goTo (int newIndex, double now, bool withTransition)
         {
+            leavingElapsed = elapsedIn;
             from = at;
             at = juce::jlimit (0, juce::jmax (0, total - 1), newIndex);
             elapsedIn = 0.0;
@@ -97,6 +99,26 @@ namespace cafdj
                 return 1.0;
 
             return juce::jlimit (0.0, 1.0, sinceChange / transition);
+        }
+
+        double Show::zoomOf (bool leavingPhoto) const
+        {
+            if (zoomAmount <= 0.0 || total <= 0)
+                return 1.0;
+
+            // O zoom dura o tempo inteiro em que a foto aparece: do comeco da entrada ao fim da saida.
+            // Assim ela nunca para de crescer no meio da dissolvida (pareceria um tranco).
+            const double vida = perPhoto + transition;
+            const double t = leavingPhoto ? leavingElapsed + sinceChange : elapsedIn;
+            return 1.0 + zoomAmount * juce::jlimit (0.0, 1.0, t / vida);
+        }
+
+        double Show::endMessageAlpha() const
+        {
+            if (total <= 0 || at < total - 1)
+                return 0.0;
+
+            return juce::jlimit (0.0, 1.0, elapsedIn - 1.0);
         }
 
         double Show::remainingSeconds() const
@@ -499,17 +521,239 @@ namespace cafdj
             const double quanto = show.fade();
             const auto saindo = quanto < 1.0 ? loader.imageFor (show.leaving()) : juce::Image();
             const auto entrando = loader.imageFor (show.index());
+            paintFrame (g, getLocalBounds(), show, saindo, entrando, endMessage, cardStyle);
+        }
+
+        void ShowView::paintFrame (juce::Graphics& g, juce::Rectangle<int> area, const Show& show,
+                                   const juce::Image& saindo, const juce::Image& entrando,
+                                   const juce::String& message, int style)
+        {
+            const double quanto = show.fade();
+
+            // A foto com o zoom dela, crescendo a partir do centro da tela. Sem zoom, o desenho de
+            // sempre (copia direta, o mais barato).
+            auto desenha = [&] (const juce::Image& img, double zoom)
+            {
+                if (zoom <= 1.0001)
+                {
+                    g.drawImageAt (img, area.getX(), area.getY());
+                    return;
+                }
+
+                const float cx = (float) area.getCentreX(), cy = (float) area.getCentreY();
+                g.drawImageTransformed (img, juce::AffineTransform::translation ((float) area.getX(), (float) area.getY())
+                                                 .scaled ((float) zoom, (float) zoom, cx, cy));
+            };
 
             if (saindo.isValid())
-                g.drawImageAt (saindo, 0, 0);
+                desenha (saindo, show.zoomOf (true));
 
-            if (! entrando.isValid())
+            if (entrando.isValid())
+            {
+                // Dissolvida: a foto nova vai aparecendo por cima da antiga.
+                g.setOpacity (saindo.isValid() ? (float) quanto : 1.0f);
+                desenha (entrando, show.zoomOf (false));
+                g.setOpacity (1.0f);
+            }
+
+            if (message.isNotEmpty())
+                paintMessage (g, area, message, (float) show.endMessageAlpha(), style);
+        }
+
+        namespace
+        {
+            // Os enfeites da mensagem final. Cada um desenhado num quadrado "c" (centro e tamanho),
+            // so com formas simples: nada de imagem de fora (direito autoral) e nada que dependa
+            // de fonte instalada no computador do DJ.
+            juce::Path coracao (juce::Point<float> c, float t)
+            {
+                juce::Path p;
+                const float x = c.x, y = c.y - t * 0.15f, w = t * 0.5f;
+                p.startNewSubPath (x, y + t * 0.45f);
+                p.cubicTo (x - w * 1.9f, y - t * 0.05f, x - w * 0.9f, y - t * 0.55f, x, y - t * 0.18f);
+                p.cubicTo (x + w * 0.9f, y - t * 0.55f, x + w * 1.9f, y - t * 0.05f, x, y + t * 0.45f);
+                p.closeSubPath();
+                return p;
+            }
+
+            juce::Path estrela (juce::Point<float> c, float t)
+            {
+                juce::Path p;
+                p.addStar (c, 5, t * 0.22f, t * 0.5f, -juce::MathConstants<float>::pi / 2.0f);
+                return p;
+            }
+
+            void balao (juce::Graphics& g, juce::Point<float> c, float t, juce::Colour cor)
+            {
+                const float w = t * 0.62f, h = t * 0.78f;
+                const auto corpo = juce::Rectangle<float> (w, h).withCentre ({ c.x, c.y - t * 0.12f });
+                g.setColour (juce::Colours::white.withAlpha (cor.getFloatAlpha() * 0.8f));
+                juce::Path fio;
+                fio.startNewSubPath (c.x, corpo.getBottom());
+                fio.quadraticTo (c.x - t * 0.12f, corpo.getBottom() + t * 0.2f, c.x + t * 0.04f, corpo.getBottom() + t * 0.42f);
+                g.strokePath (fio, juce::PathStrokeType (juce::jmax (1.0f, t * 0.025f)));
+                g.setColour (cor);
+                g.fillEllipse (corpo);
+                juce::Path no;
+                no.addTriangle (c.x, corpo.getBottom() - t * 0.02f, c.x - t * 0.06f, corpo.getBottom() + t * 0.07f,
+                                c.x + t * 0.06f, corpo.getBottom() + t * 0.07f);
+                g.fillPath (no);
+                g.setColour (juce::Colours::white.withAlpha (cor.getFloatAlpha() * 0.45f));      // o brilho
+                g.fillEllipse (corpo.getX() + w * 0.22f, corpo.getY() + h * 0.14f, w * 0.2f, h * 0.24f);
+            }
+
+            void capelo (juce::Graphics& g, juce::Point<float> c, float t, juce::Colour cor, juce::Colour borla)
+            {
+                // O chapeu de formatura: o quadrado de cima visto de lado (um losango) e a copa.
+                juce::Path topo;
+                topo.addQuadrilateral (c.x - t * 0.5f, c.y - t * 0.12f, c.x, c.y - t * 0.34f,
+                                       c.x + t * 0.5f, c.y - t * 0.12f, c.x, c.y + t * 0.1f);
+                juce::Path copa;
+                copa.addQuadrilateral (c.x - t * 0.3f, c.y, c.x + t * 0.3f, c.y,
+                                       c.x + t * 0.28f, c.y + t * 0.3f, c.x - t * 0.28f, c.y + t * 0.3f);
+                g.setColour (cor);
+                g.fillPath (copa);
+                g.fillPath (topo);
+                g.setColour (borla);
+                juce::Path cordao;
+                cordao.startNewSubPath (c.x, c.y - t * 0.12f);
+                cordao.lineTo (c.x + t * 0.36f, c.y - t * 0.06f);
+                cordao.lineTo (c.x + t * 0.36f, c.y + t * 0.26f);
+                g.strokePath (cordao, juce::PathStrokeType (juce::jmax (1.0f, t * 0.04f)));
+                g.fillEllipse (c.x + t * 0.31f, c.y + t * 0.24f, t * 0.1f, t * 0.14f);
+            }
+
+            void diploma (juce::Graphics& g, juce::Point<float> c, float t, juce::Colour papel, juce::Colour fita)
+            {
+                // O canudo: um rolo de papel deitado, com a fita no meio.
+                const auto rolo = juce::Rectangle<float> (t * 0.9f, t * 0.24f).withCentre (c);
+                g.setColour (papel);
+                g.fillRoundedRectangle (rolo, t * 0.12f);
+                g.setColour (papel.darker (0.25f));
+                g.drawEllipse (rolo.getRight() - t * 0.14f, rolo.getY(), t * 0.14f, rolo.getHeight(), juce::jmax (1.0f, t * 0.02f));
+                g.setColour (fita);
+                g.fillRect (juce::Rectangle<float> (t * 0.1f, rolo.getHeight() + t * 0.04f).withCentre (c));
+                juce::Path pontas;
+                pontas.addTriangle (c.x - t * 0.05f, rolo.getBottom(), c.x - t * 0.16f, rolo.getBottom() + t * 0.2f, c.x, rolo.getBottom() + t * 0.14f);
+                pontas.addTriangle (c.x + t * 0.05f, rolo.getBottom(), c.x + t * 0.16f, rolo.getBottom() + t * 0.2f, c.x, rolo.getBottom() + t * 0.14f);
+                g.fillPath (pontas);
+            }
+
+            void aliancas (juce::Graphics& g, juce::Point<float> c, float t, juce::Colour ouro)
+            {
+                // Duas aliancas entrelacadas.
+                const float r = t * 0.26f, grossura = juce::jmax (1.5f, t * 0.075f);
+                g.setColour (ouro);
+                g.drawEllipse (c.x - r * 1.55f, c.y - r, r * 2.0f, r * 2.0f, grossura);
+                g.drawEllipse (c.x - r * 0.45f, c.y - r * 0.85f, r * 2.0f, r * 2.0f, grossura);
+                g.setColour (juce::Colours::white.withAlpha (ouro.getFloatAlpha() * 0.6f));     // o brilho
+                g.fillEllipse (c.x - r * 1.2f, c.y - r * 0.95f, grossura, grossura);
+                g.fillEllipse (c.x + r * 0.85f, c.y - r * 0.8f, grossura, grossura);
+            }
+
+            // Desenha o enfeite de um estilo; n = qual dos enfeites do lado (0, 1, 2), para variar cor.
+            void enfeite (juce::Graphics& g, int style, juce::Point<float> c, float t, int n, float a)
+            {
+                using S = ShowMe::CardStyle;
+
+                switch ((S) style)
+                {
+                    case S::coracoes:
+                    {
+                        const juce::Colour cores[] { juce::Colour (0xffff5c8a), juce::Colour (0xffffb3c8), juce::Colour (0xffe8174f) };
+                        g.setColour (cores[n % 3].withAlpha (a));
+                        g.fillPath (coracao (c, t));
+                        break;
+                    }
+                    case S::estrelas:
+                    {
+                        const juce::Colour cores[] { juce::Colour (0xffffd34d), juce::Colours::white, juce::Colour (0xff8fd3ff) };
+                        g.setColour (cores[n % 3].withAlpha (a));
+                        g.fillPath (estrela (c, t));
+                        break;
+                    }
+                    case S::baloes:
+                    {
+                        const juce::Colour cores[] { juce::Colour (0xffff4d4d), juce::Colour (0xffffd23f), juce::Colour (0xff3fa7ff), juce::Colour (0xff4cd964) };
+                        balao (g, c, t, cores[n % 4].withAlpha (a));
+                        break;
+                    }
+                    case S::formatura:
+                        if (n % 2 == 0)
+                            capelo (g, c, t, juce::Colour (0xffe9e4d4).withAlpha (a), juce::Colour (0xffd4af37).withAlpha (a));
+                        else
+                            diploma (g, c, t, juce::Colour (0xfff5efe0).withAlpha (a), juce::Colour (0xffc0392b).withAlpha (a));
+                        break;
+                    case S::bodas:
+                        aliancas (g, c, t, juce::Colour (n % 2 == 0 ? 0xffe6be5a : 0xffd9d9e0).withAlpha (a));
+                        break;
+                    default:
+                        break;
+                }
+            }
+
+            // A cor da faixa de cada estilo (com a transparencia de base).
+            juce::Colour corDaFaixa (int style)
+            {
+                using S = ShowMe::CardStyle;
+
+                switch ((S) style)
+                {
+                    case S::coracoes:   return juce::Colour (0xff7a1438).withAlpha (0.72f);    // vinho rosado
+                    case S::estrelas:   return juce::Colour (0xff0b1a4a).withAlpha (0.74f);    // azul-marinho
+                    case S::baloes:     return juce::Colour (0xff17202c).withAlpha (0.68f);    // grafite
+                    case S::formatura:  return juce::Colour (0xff0d1630).withAlpha (0.78f);    // azul quase preto
+                    case S::bodas:      return juce::Colour (0xff3d2410).withAlpha (0.74f);    // marrom dourado
+                    default:            return juce::Colours::black.withAlpha (0.55f);
+                }
+            }
+        }
+
+        void ShowView::paintMessage (juce::Graphics& g, juce::Rectangle<int> area, const juce::String& message,
+                                     float alpha, int style)
+        {
+            if (alpha <= 0.0f || message.trim().isEmpty())
                 return;
 
-            // Dissolvida: a foto nova vai aparecendo por cima da antiga.
-            g.setOpacity (saindo.isValid() ? (float) quanto : 1.0f);
-            g.drawImageAt (entrando, 0, 0);
-            g.setOpacity (1.0f);
+            // Uma faixa transparente no terco de baixo, com letras grandes e brancas: da para ler em
+            // qualquer foto, clara ou escura, e o rosto de quem esta na foto (quase sempre no meio ou
+            // em cima) continua aparecendo. Os enfeites ficam dos dois lados do texto, dentro da faixa.
+            const auto r = area.toFloat();
+            const float altura = r.getHeight() * 0.20f;
+            const auto faixa = juce::Rectangle<float> (r.getX(), r.getY() + r.getHeight() * 0.72f, r.getWidth(), altura);
+            const auto cor = corDaFaixa (style);
+            g.setColour (cor.withMultipliedAlpha (alpha));
+            g.fillRect (faixa);
+
+            auto texto = faixa.reduced (r.getWidth() * 0.05f, altura * 0.08f);
+            const bool comEnfeite = style > 0 && style < (int) ShowMe::CardStyle::count;
+
+            if (comEnfeite)
+            {
+                // Um filete claro em cima e em baixo da faixa, e tres enfeites de cada lado.
+                g.setColour (juce::Colours::white.withAlpha (0.35f * alpha));
+                g.fillRect (faixa.withHeight (juce::jmax (1.0f, altura * 0.02f)));
+                g.fillRect (faixa.withTop (faixa.getBottom() - juce::jmax (1.0f, altura * 0.02f)));
+
+                const float lado = altura * 1.5f;      // a largura reservada para os enfeites de cada lado
+                const float cy = faixa.getCentreY();
+                const float tamanhos[] { 0.62f, 0.42f, 0.32f };
+                const float xs[] { 0.5f, 1.0f, 1.3f };       // em alturas, a partir da borda da tela
+                const float ys[] { 0.02f, -0.22f, 0.24f };
+
+                for (int n = 0; n < 3; ++n)
+                {
+                    const float t = altura * tamanhos[n];
+                    enfeite (g, style, { faixa.getX() + altura * xs[n], cy + altura * ys[n] }, t, n, alpha);
+                    enfeite (g, style, { faixa.getRight() - altura * xs[n], cy + altura * ys[n] }, t, n + 1, alpha);
+                }
+
+                texto = faixa.reduced (lado, altura * 0.08f);
+            }
+
+            g.setColour (juce::Colours::white.withAlpha (alpha));
+            g.setFont (juce::FontOptions (altura * 0.42f, juce::Font::bold));
+            g.drawFittedText (message.trim(), texto.toNearestInt(), juce::Justification::centred, 2, 0.6f);
         }
     }
 }

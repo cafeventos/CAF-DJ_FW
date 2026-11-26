@@ -15,11 +15,12 @@ namespace cafdj
     {
     public:
         /** onHang recebe quantos ms a janela esta parada; vazio = o padrao (lentidao.txt e a foto). */
-        explicit Watchdog (int limitMs = 8000, std::function<void (int)> onHang = {});
+        explicit Watchdog (int limitMs = 8000, std::function<void (int)> onHang = {}, int shortLimitMs = 0,
+                           std::function<void (int)> onShort = {});
         ~Watchdog() override;
 
         /** Chamado pelo timer da janela: estou vivo. */
-        void beat()     { lastBeat.store (now()); }
+        void beat()     { lastBeat.store (now()); noteWindowThread(); }
 
         /** Relogio em ms que nao anda com o computador suspenso ou hibernado (no Windows). */
         static juce::uint32 now();
@@ -30,8 +31,21 @@ namespace cafdj
 
         int hangsSeen() const     { return hangs.load(); }
 
-        /** Grava a foto do programa (Windows). Devolve o arquivo, ou nada se nao deu. */
-        static juce::File writeDump();
+        /** Grava a foto do programa (Windows). Devolve o arquivo, ou nada se nao deu. Guarda so as 3
+            mais novas de cada prefixo. */
+        static juce::File writeDump (const juce::String& prefix = "travou");
+
+        /** Tela parada curta (alpha4): as de 1,5 a 2 s nunca chegavam aos 8 s do vigia e ficavam sem
+            explicacao. Com shortLimitMs > 0, quando a janela fica calada por esse tempo o vigia olha
+            onde ela esta parada (uma amostra da pilha, ver sampleWindowStack) e anota no lentidao.txt.
+            Uma por parada. onShort substitui a anotacao (testes). */
+        int shortSamples() const     { return shorts.load(); }
+
+        /** Onde a thread da janela esta agora: o modulo da instrucao atual e os enderecos da pilha
+            que caem dentro de modulos (CAF-DJ.exe+0x1234, ntdll.dll+0x...). Com o CAF-DJ.pdb da mesma
+            versao, os do CAF-DJ.exe viram nomes de funcao. Pausa a janela por alguns microssegundos
+            (nao o som, ao contrario do .dmp, que pausa todas as threads). Vazio fora do Windows. */
+        static juce::String sampleWindowStack();
 
         /** Enquanto uma caixa do proprio Windows estiver aberta (escolher arquivo, escolher pasta),
             o timer da janela nao roda: quem esta rodando e o laco da caixa, dentro do Windows. Para
@@ -50,9 +64,13 @@ namespace cafdj
 
     private:
         void run() override;
+        static void noteWindowThread();
+        static std::atomic<unsigned long> windowThreadId;
 
         const int limit;
-        std::function<void (int)> onHang;
+        const int shortLimit;
+        std::function<void (int)> onHang, onShort;
+        std::atomic<int> shorts { 0 };
         std::atomic<juce::uint32> lastBeat { 0 };
         std::atomic<int> hangs { 0 };
 

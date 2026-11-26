@@ -85,7 +85,8 @@ namespace cafdj
                 mainWindow = std::make_unique<MainWindow> (getApplicationName());
 
                 // Vigia: se a janela parar de responder de vez, anota e grava a foto do programa.
-                watchdog = std::make_unique<Watchdog>();
+                // Parada curta (1,2 s, alpha4): anota onde a janela estava, sem foto e sem pausar o som.
+                watchdog = std::make_unique<Watchdog> (8000, std::function<void (int)>(), 1200);
                 Watchdog::running.store (watchdog.get());
             });
         }

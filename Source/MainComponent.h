@@ -238,6 +238,8 @@ namespace cafdj
         juce::String audioDiagnosis (bool reset);
         /** Para o diagnostico.txt: o jog e o Sync, os hot cues disparados e o ultimo pulo de cada deck. */
         juce::String jogAndHotCueReport();
+        juce::String recordingReport();
+        juce::String recordingContext() const;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainComponent)
     };

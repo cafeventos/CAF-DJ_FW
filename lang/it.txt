@@ -2964,6 +2964,33 @@ ShowMeDeckOption = "Deck @1"
 ; janela Show Me, página Exibição
 ; original: Falar o nome de cada foto durante a exibição
 ShowMeSpeakNames = "Dire il nome di ogni foto durante la proiezione"
+; janela Show Me, página Exibição
+; original: Zoom lento nas fotos
+ShowMeSlowZoom = "Zoom lento sulle foto"
+; janela Show Me, página Exibição; campo de texto
+; original: Mensagem final, por cima da última foto
+ShowMeEndMessage = "Messaggio finale, sopra l'ultima foto"
+; janela Show Me, página Exibição; caixa de escolha
+; original: Estilo da mensagem final
+ShowMeCardStyle = "Stile del messaggio finale"
+; estilo da mensagem final: só o texto numa faixa escura
+; original: simples
+ShowMeCardSimple = "semplice"
+; estilo da mensagem final
+; original: corações
+ShowMeCardHearts = "cuori"
+; estilo da mensagem final
+; original: estrelas
+ShowMeCardStars = "stelle"
+; estilo da mensagem final
+; original: balões
+ShowMeCardBalloons = "palloncini"
+; estilo da mensagem final: capelo e diploma
+; original: formatura
+ShowMeCardGraduation = "laurea"
+; estilo da mensagem final: alianças
+; original: bodas (aniversário de casamento)
+ShowMeCardWedding = "anniversario di matrimonio"
 ; botão da janela Show Me
 ; original: Adicionar músicas
 ShowMeAddMusic = "Aggiungere musiche"

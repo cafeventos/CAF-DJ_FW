@@ -319,6 +319,9 @@ bool Project::save (const juce::File& toFile) const
     xml.setAttribute ("noFim", atEnd);
     xml.setAttribute ("baixarMusica", fadeOutSeconds);
     xml.setAttribute ("tela", screenName);
+    xml.setAttribute ("zoomLento", slowZoom);
+    xml.setAttribute ("mensagemFinal", endMessage);
+    xml.setAttribute ("estiloMensagem", cardStyle);
     xml.setAttribute ("tiradas", removed.joinIntoString ("|"));
 
     for (auto& nome : turns.getAllKeys())
@@ -349,6 +352,9 @@ Project Project::load (const juce::File& fromFile)
         p.atEnd = juce::jlimit (0, 2, xml->getIntAttribute ("noFim"));
         p.fadeOutSeconds = juce::jlimit (0.0, 30.0, xml->getDoubleAttribute ("baixarMusica"));
         p.screenName = xml->getStringAttribute ("tela");
+        p.slowZoom = xml->getBoolAttribute ("zoomLento", true);     // projeto antigo: zoom ligado, o padrao
+        p.endMessage = xml->getStringAttribute ("mensagemFinal");
+        p.cardStyle = juce::jlimit (0, (int) CardStyle::count - 1, xml->getIntAttribute ("estiloMensagem", 0));
         p.removed.addTokens (xml->getStringAttribute ("tiradas"), "|", {});
         p.removed.removeEmptyStrings();
 

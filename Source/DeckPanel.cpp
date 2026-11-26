@@ -1033,7 +1033,7 @@ void DeckPanel::syncTo (const DeckEngine& other, const juce::String& otherLetter
     if (std::abs (pct) <= 8.0)
         startSyncLock (other, scale);
     else
-        dropSyncLock();
+        dropSyncLock ("o outro deck esta fora da faixa do fader");
 
     // So "Sync A, On": o DJ pediu para nao falar de que BPM foi para qual (o F2 ou o modo BPM dizem).
     juce::ignoreUnused (before);
@@ -1211,7 +1211,27 @@ bool DeckPanel::loadFile (const juce::File& file)
 {
     const SlowLog::Scope slow ("carregar a faixa no " + name);
     {
-        syncArmedWith = nullptr;     // faixa nova: o Sync de antes nao vale mais
+        // Faixa nova desliga o Sync, sem opcao no Config (decisao do DJ, 26/11, 0.74-alpha4). Antes a
+        // trava ja caia na conferida seguinte, mas calada: em 26/11 as 13:11 o DJ percebeu so pelo
+        // BPM, e o Shift+F2 nao dizia nada. Vale para os dois lados: o deck que seguia esta faixa
+        // tambem solta (ela nao e mais a musica que ele seguia).
+        juce::String syncAntes;
+
+        if (lockWith != nullptr || syncArmedWith != nullptr)
+        {
+            syncAntes = "Sync deste deck desligado";
+            dropSyncLock ("faixa nova neste deck");
+        }
+
+        syncArmedWith = nullptr;
+
+        if (outroPainel != nullptr && (outroPainel->lockWith == &engine || outroPainel->syncArmedWith == &engine))
+        {
+            const auto outra = outroPainel->letter;
+            outroPainel->dropSyncLock ("faixa nova no deck " + letter + ", que ele seguia");
+            outroPainel->syncArmedWith = nullptr;
+            syncAntes << (syncAntes.isEmpty() ? "" : "; ") << "Sync do deck " << outra << " desligado";
+        }
 
         if (! engine.load (file))
         {
@@ -1289,6 +1309,23 @@ bool DeckPanel::loadFile (const juce::File& file)
         }
 
         applyTempoOnLoad();
+
+        // Toda faixa carregada fica no Shift+F2 (alpha4): sem isso, no diagnostico de 26/11 nao dava
+        // para saber qual faixa estava em cada deck na hora de cada Play com Sync.
+        {
+            juce::String t;
+            t << "Deck " << letter << ": " << file.getFileName() << ", ";
+
+            if (engine.getBeats().known())
+                t << "BPM " << SlowLog::decimal (engine.getBeats().bpm, 2)
+                  << (engine.getBeats().fromTap ? " (ajustado)" : " (da analise)");
+            else
+                t << "BPM ainda sem analise";
+
+            t << ", tempo em " << SlowLog::decimal (tempoSlider.getValue(), 2) << "%, "
+              << (syncAntes.isNotEmpty() ? syncAntes : juce::String ("Sync nao estava ligado"));
+            SlowLog::noteLoad (t);
+        }
 
         // Diagnostico (teste27): a faixa chegou com um grid que um dia foi mexido pelo DJ (ou por uma
         // tecla escapada). Fica anotado para descobrir de onde vem essa marca.
@@ -1746,8 +1783,13 @@ void DeckPanel::setTempoDirect (double percent)
     setSliderQuietly (tempoSlider, percent);
 }
 
-void DeckPanel::dropSyncLock()
+void DeckPanel::dropSyncLock (const juce::String& why)
 {
+    // O Sync caindo sozinho tem que aparecer no Shift+F2 (alpha4). Em 26/11 as 13:11 o diagnostico
+    // dizia "nenhum deck travado" e nada contava quando nem por que a trava tinha soltado.
+    if (lockWith != nullptr && why.isNotEmpty())
+        SlowLog::noteSync (letter == "A" ? 0 : 1, "desligado: " + why);
+
     stopLeaderFix();
     lockWith = nullptr;
     lockTakeOffset = false;
@@ -1966,11 +2008,21 @@ void DeckPanel::updateSyncLock()
     const auto& other = *lockWith;
 
     // Solta: o DJ mexeu no tempo deste deck; uma das faixas mudou.
-    if (std::abs (tempoSlider.getValue() - lockMyPct) > 0.02
-        || engine.getFile() != lockMyFile || other.getFile() != lockTheirFile
-        || ! engine.getBeats().known() || ! other.getBeats().known())
+    if (std::abs (tempoSlider.getValue() - lockMyPct) > 0.02)
     {
-        dropSyncLock();
+        dropSyncLock ("o tempo deste deck foi mexido");
+        return;
+    }
+
+    if (engine.getFile() != lockMyFile || other.getFile() != lockTheirFile)
+    {
+        dropSyncLock ("uma das faixas mudou");
+        return;
+    }
+
+    if (! engine.getBeats().known() || ! other.getBeats().known())
+    {
+        dropSyncLock ("o grid de uma das faixas sumiu");
         return;
     }
 
@@ -1981,7 +2033,7 @@ void DeckPanel::updateSyncLock()
 
         if (std::abs (pct) > 8.0)
         {
-            dropSyncLock();     // fora da faixa do fader: nao da para acompanhar
+            dropSyncLock ("o outro deck foi para um tempo fora da faixa do fader");     // nao da para acompanhar
             return;
         }
 
@@ -2299,7 +2351,7 @@ void DeckPanel::cuePlay()
 
 void DeckPanel::syncOff()
 {
-    dropSyncLock();     // como no Mixxx: desligar o Sync apaga o ajuste do jog guardado
+    dropSyncLock ("pelo DJ");     // como no Mixxx: desligar o Sync apaga o ajuste do jog guardado
 
     // "Desliga o sync": o tempo volta ao original devagar (sem tranco na musica que esta no ar).
     if (! engine.isLoaded())

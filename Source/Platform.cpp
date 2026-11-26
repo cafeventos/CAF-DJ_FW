@@ -8,6 +8,7 @@
   #define WIN32_LEAN_AND_MEAN
  #endif
  #include <windows.h>
+ #include <winioctl.h>
  #include <tlhelp32.h>
  #include <shellapi.h>
  #include <string>
@@ -260,5 +261,28 @@ void restartLoopMidi()
     stoppedPrograms.clear();
    #endif
 }
-}
 
+int physicalDiskOf (const wchar_t* path)
+{
+   #if defined (_WIN32)
+    if (path == nullptr || path[0] == 0 || path[1] != L':')
+        return -1;
+
+    // \\.\D: com acesso 0: o Windows responde o numero do disco sem pedir administrador.
+    const wchar_t volume[] = { L'\\', L'\\', L'.', L'\\', path[0], L':', 0 };
+    HANDLE h = CreateFileW (volume, 0, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+
+    if (h == INVALID_HANDLE_VALUE)
+        return -1;
+
+    STORAGE_DEVICE_NUMBER n {};
+    DWORD bytes = 0;
+    const BOOL ok = DeviceIoControl (h, IOCTL_STORAGE_GET_DEVICE_NUMBER, nullptr, 0, &n, sizeof (n), &bytes, nullptr);
+    CloseHandle (h);
+    return ok ? (int) n.DeviceNumber : -1;
+   #else
+    (void) path;
+    return -1;
+   #endif
+}
+}

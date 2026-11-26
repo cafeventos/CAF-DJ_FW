@@ -38,7 +38,7 @@ endif()
 
 # Versao de teste (ramo de uma novidade grande): CAF-DJ-teste.exe, com numero proprio.
 option(CAFDJ_TESTE "Compilar a versao de teste" OFF)
-set(CAFDJ_ROTULO_TESTE "0.74-alpha3" CACHE STRING "Numero da versao de teste")
+set(CAFDJ_ROTULO_TESTE "0.74-beta1" CACHE STRING "Numero da versao de teste")
 
 if(CAFDJ_TESTE)
     set(CAFDJ_PRODUTO "CAF-DJ-teste")
@@ -122,6 +122,12 @@ if(MSVC)
     target_link_options(CAFDJ PRIVATE $<$<CONFIG:Release>:/DEBUG /OPT:REF /OPT:ICF>)
 endif()
 
+# Show Me com zoom lento (0.74-beta1): o telao desenhado pela placa de video. So no Windows (a
+# compilacao de conferencia no Linux nao tem os cabecalhos do OpenGL; la o zoom fica desligado).
+if(WIN32)
+    target_link_libraries(CAFDJ PRIVATE juce::juce_opengl)
+endif()
+
 target_link_libraries(CAFDJ
     PRIVATE
         soundtouch
@@ -163,6 +169,10 @@ target_compile_definitions(CAFDJTests PRIVATE
 
 if(MSVC)
     target_compile_options(CAFDJTests PRIVATE /utf-8)
+endif()
+
+if(WIN32)
+    target_link_libraries(CAFDJTests PRIVATE juce::juce_opengl)
 endif()
 
 target_link_libraries(CAFDJTests

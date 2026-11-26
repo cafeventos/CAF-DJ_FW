@@ -3892,6 +3892,46 @@ public:
             expect (b.keyLock() != lockBefore, "a trava continua como estava");
             deckB.toggleKeyLock();
 
+            beginTest ("Faixa nova desliga o Sync, nos dois sentidos, e fica no Shift+F2 (alpha4)");
+            {
+                // Decisao do DJ em 26/11: carregar faixa desliga o Sync, sem opcao no Config. Antes a
+                // trava ja caia, mas calada: as 13:11 o diagnostico so dizia "nenhum deck travado".
+                DeckEngine c (formats, thread), d (formats, thread);
+                c.output().prepareToPlay (512, 44100.0);
+                d.output().prepareToPlay (512, 44100.0);
+                DeckPanel pc ("A", c, keys, Palette::deckA()), pd ("B", d, keys, Palette::deckB());
+                pc.setOtherPanel (&pd);
+                pd.setOtherPanel (&pc);
+                pc.loadFromLibrary (writeKick ("carga128.wav", 128.0, 0.1, 20.0));
+                pd.loadFromLibrary (writeKick ("carga124.wav", 124.0, 0.25, 20.0));
+                TrackBeats g128, g124;
+                g128.bpm = 128.0; g128.anchor = 0.1;
+                g124.bpm = 124.0; g124.anchor = 0.25;
+                c.setBeats (g128);
+                d.setBeats (g124);
+                auto ultimaCarga = [] { auto& l = SlowLog::recentLoads(); return l.isEmpty() ? juce::String() : l[l.size() - 1]; };
+
+                pd.syncTo (c, "A");
+                expect (pd.isSyncLocked(), "o B segue o A");
+                pd.loadFromLibrary (writeKick ("carga124b.wav", 124.0, 0.25, 20.0));
+                expect (! pd.isSyncLocked(), "faixa nova no B: o Sync do B desligou");
+                expect (ultimaCarga().contains ("Deck B: carga124b.wav") && ultimaCarga().contains ("Sync deste deck desligado"),
+                        "a carga ficou anotada: " + ultimaCarga());
+                expect (SlowLog::jogText().contains ("Deck B Sync: desligado: faixa nova neste deck"), "e o motivo tambem");
+
+                d.setBeats (g124);
+                pd.syncTo (c, "A");
+                expect (pd.isSyncLocked(), "o B segue o A de novo");
+                pc.loadFromLibrary (writeKick ("carga128b.wav", 128.0, 0.1, 20.0));
+                expect (! pd.isSyncLocked(), "faixa nova no A: o B, que seguia o A, soltou");
+                expect (ultimaCarga().contains ("Deck A: carga128b.wav") && ultimaCarga().contains ("Sync do deck B desligado"),
+                        "anotado: " + ultimaCarga());
+                expect (SlowLog::jogText().contains ("Deck B Sync: desligado: faixa nova no deck A, que ele seguia"), "com o motivo");
+
+                pd.loadFromLibrary (writeKick ("carga124c.wav", 124.0, 0.25, 20.0));
+                expect (ultimaCarga().contains ("Sync nao estava ligado"), "sem Sync: diz que nao estava ligado: " + ultimaCarga());
+            }
+
             beginTest ("Play dispara na hora, com e sem Key Lock (o bumbo sai no primeiro bloco)");
             // "parado": o deck fica uns blocos parado no ponto antes do Play (o Cue solto e o Play que
             // espera a batida). Com Key Lock, o SoundTouch guardava o silencio desses blocos e a musica
@@ -5463,6 +5503,61 @@ public:
             expect (! SlowLog::backgroundAround (-1.0).contains ("teste.mp3"), "fora da janela: nao conta");
         }
 
+        beginTest ("Tela parada curta: o vigia olha uma vez por parada (alpha4)");
+        {
+            // As telas paradas de 1,5 a 2 s nunca chegavam aos 8 s do vigia: ficavam sem explicacao.
+            std::atomic<int> curtas { 0 }, hangs { 0 };
+            Watchdog w (5000, [&] (int) { hangs.fetch_add (1); }, 300, [&] (int ms) { curtas.fetch_add (1); expect (ms >= 300); });
+
+            for (int i = 0; i < 100 && curtas.load() < 1; ++i)
+                juce::Thread::sleep (20);
+
+            expectEquals (curtas.load(), 1, "a janela calada por 300 ms: o vigia olhou");
+            juce::Thread::sleep (400);
+            expectEquals (curtas.load(), 1, "a mesma parada so e olhada uma vez");
+
+            for (int i = 0; i < 10; ++i)        // viva por meio segundo
+            {
+                w.beat();
+                juce::Thread::sleep (50);
+            }
+
+            for (int i = 0; i < 100 && curtas.load() < 2; ++i)
+                juce::Thread::sleep (20);
+
+            expectEquals (curtas.load(), 2, "parou de novo: olha de novo");
+            expectEquals (hangs.load(), 0, "parada curta nao e janela travada");
+        }
+
+       #if JUCE_WINDOWS && (defined (_M_X64) || defined (__x86_64__))
+        beginTest ("Onde a janela esta parada (amostra da pilha, sem pausar o som)");
+        {
+            // A "janela" aqui e esta thread de teste (o vigia anotou a thread no beat do construtor).
+            Watchdog w (60000);
+            w.beat();
+            juce::String visto;
+            std::atomic<bool> pronto { false };
+
+            struct Olhador : juce::Thread
+            {
+                Olhador (juce::String& v, std::atomic<bool>& p) : juce::Thread ("olhador"), visto (v), pronto (p) {}
+                void run() override     { visto = Watchdog::sampleWindowStack(); pronto = true; }
+                juce::String& visto;
+                std::atomic<bool>& pronto;
+            } olhador (visto, pronto);
+
+            olhador.startThread();
+
+            for (int i = 0; i < 200 && ! pronto.load(); ++i)
+                juce::Thread::sleep (10);
+
+            olhador.stopThread (2000);
+            expect (visto.startsWith ("a janela estava em "), "a amostra diz onde a janela estava: " + visto);
+            expect (visto.contains (".dll+0x") || visto.contains (".exe+0x"), "com modulo e deslocamento: " + visto);
+            expect (Watchdog::sampleWindowStack().isEmpty(), "a propria janela nao se pausa");
+        }
+       #endif
+
        #if JUCE_WINDOWS
         beginTest ("Foto do programa (travou-*.dmp)");
         {
@@ -7018,6 +7113,9 @@ public:
         p.atEnd = 1;                            // repetir desde o comeco
         p.fadeOutSeconds = 6.0;                 // a musica desce nos ultimos 6 segundos
         p.screenName = "TV da sala";
+        p.slowZoom = false;
+        p.endMessage = "Feliz 15 anos, Maria!";
+        p.cardStyle = (int) ShowMe::CardStyle::bodas;
         p.removed.add ("foto3.jpg");
         p.music.add (folder.getChildFile ("musica.mp3"));
         const auto file = folder.getParentDirectory().getChildFile ("cafdj-festa.showme");
@@ -7032,6 +7130,10 @@ public:
         expectEquals (back.atEnd, 1, "o que fazer no fim das fotos tambem fica guardado");
         expectEquals (back.fadeOutSeconds, 6.0, "e a descida da musica no fim");
         expectEquals (back.screenName, juce::String ("TV da sala"));
+        expect (! back.slowZoom, "o zoom lento desligado fica guardado");
+        expectEquals (back.endMessage, juce::String ("Feliz 15 anos, Maria!"), "e a mensagem final, com acento");
+        expect (ShowMe::Project().slowZoom, "projeto novo: zoom lento ligado");
+        expectEquals (back.cardStyle, (int) ShowMe::CardStyle::bodas, "o estilo da mensagem fica guardado");
         expectEquals (back.music.size(), 1);
         expect (back.removed.contains ("foto3.jpg"));
 
@@ -7388,6 +7490,183 @@ public:
         }
         expect (parecida (desenho.getPixelAt (320, 180), juce::Colours::black), "o telao apagou");
         tela.setBlack (false);
+
+        beginTest ("Zoom lento: a foto cresce devagar, sem tranco na dissolvida (0.74-beta1)");
+        {
+            ShowMe::Show z;
+            z.setZoom (0.10);
+            z.begin (tres, 6.0, 1.0, 0.0);
+            expect (std::abs (z.zoomOf (false) - 1.0) < 1.0e-9, "entra inteira, sem corte");
+            z.update (3.5);
+            expect (std::abs (z.zoomOf (false) - (1.0 + 0.10 * 3.5 / 7.0)) < 1.0e-6, juce::String (z.zoomOf (false), 4));
+            z.update (5.99);
+            const double antes = z.zoomOf (false);
+            z.update (6.5);
+            expectEquals (z.index(), 1);
+            const double saindo = z.zoomOf (true);
+            expect (saindo > antes && saindo < antes + 0.01, "a que sai continua crescendo de onde estava: "
+                        + juce::String (antes, 4) + " -> " + juce::String (saindo, 4));
+            expect (z.zoomOf (false) < 1.01, "a que entra comeca quase inteira: " + juce::String (z.zoomOf (false), 4));
+
+            z.next (8.0);           // o DJ adianta na mao, no meio da foto
+            expect (std::abs (z.zoomOf (true) - (1.0 + 0.10 * 2.0 / 7.0)) < 1.0e-6, "adiantada na mao (2 s no ar): sem salto no zoom, "
+                        + juce::String (z.zoomOf (true), 4));
+
+            ShowMe::Show sem;
+            sem.begin (tres, 6.0, 1.0, 0.0);
+            sem.update (3.0);
+            expect (! sem.hasZoom() && sem.zoomOf (false) == 1.0, "zoom desligado: a foto fica parada, como antes");
+        }
+
+        beginTest ("Mensagem final: surge por cima da ultima foto e fica ate o fim");
+        {
+            ShowMe::Show m;
+            m.begin (tres, 6.0, 1.0, 0.0);
+            m.update (6.5);
+            expectEquals (m.endMessageAlpha(), 0.0, "fora da ultima foto, nada");
+            m.update (12.2);
+            expectEquals (m.index(), 2);
+            expectEquals (m.endMessageAlpha(), 0.0, "a ultima acabou de entrar: ainda nao");
+            m.update (13.5);
+            expect (std::abs (m.endMessageAlpha() - 0.5) < 0.01, "a ultima entrou aos 12 s; aos 13,5, metade: " + juce::String (m.endMessageAlpha()));
+            m.update (40.0);
+            expectEquals (m.endMessageAlpha(), 1.0, "e fica inteira ate o fim");
+
+            ShowMe::Show r;
+            r.begin (tres, 6.0, 1.0, 0.0);
+            r.update (40.0);
+            r.restart (41.0);
+            expectEquals (r.endMessageAlpha(), 0.0, "repetir desde o comeco: a mensagem sai");
+
+            // Desenhada: a faixa escura escurece a foto em baixo, e o meio da foto fica como esta.
+            relogio.begin (tres, 6.0, 1.0, 0.0);
+            relogio.update (40.0);
+            loader.wantIndex (2);       // a ultima foto pronta antes de desenhar
+
+            for (int i = 0; i < 500 && ! loader.ready (2); ++i)
+                juce::Thread::sleep (20);
+
+            tela.setEndMessage ("Feliz 15 anos, Maria!");
+            desenho.clear (desenho.getBounds());
+            {
+                juce::Graphics g (desenho);
+                tela.paint (g);
+            }
+            const auto faixa = desenho.getPixelAt (8, (int) (360 * 0.90));
+            expect (! parecida (faixa, juce::Colours::orange, 20) && ! parecida (faixa, juce::Colours::black, 20),
+                    "a faixa escura por cima da foto laranja: " + faixa.toDisplayString (false));
+            expect (parecida (desenho.getPixelAt (160, 120), juce::Colours::orange), "o alto da foto continua limpo");
+            tela.setEndMessage ({});
+        }
+
+        // Imagens para o DJ conferir (CAFDJ_IMAGENS=pasta): o telao com o zoom no comeco e no fim de
+        // uma foto, e a ultima foto com a mensagem final.
+        if (const auto onde = juce::SystemStats::getEnvironmentVariable ("CAFDJ_IMAGENS", {}); onde.isNotEmpty())
+        {
+            const juce::Rectangle<int> tv (0, 0, 1280, 720);
+            juce::Image foto (juce::Image::ARGB, tv.getWidth(), tv.getHeight(), true);
+            {
+                // Uma "foto" de mentira: ceu, chao, um bolo no meio e uma moldura fina rente as bordas
+                // (para ver o que o zoom tira das beiradas). Sem bandeirinhas: pareciam festa junina.
+                juce::Graphics g (foto);
+                g.setGradientFill (juce::ColourGradient (juce::Colour (0xff8ec5ff), 0, 0, juce::Colour (0xfff7d9a8), 0, 720, false));
+                g.fillAll();
+                g.setColour (juce::Colour (0xff6b8e23));
+                g.fillRect (0, 520, 1280, 200);
+                g.setColour (juce::Colour (0xfff4a6c0));
+                g.fillRoundedRectangle (490.0f, 330.0f, 300.0f, 190.0f, 18.0f);
+                g.setColour (juce::Colours::white);
+                g.fillRoundedRectangle (520.0f, 300.0f, 240.0f, 40.0f, 10.0f);
+                g.setColour (juce::Colours::orange);
+                for (int i = 0; i < 5; ++i)
+                    g.fillRect (550 + i * 45, 255, 10, 45);
+
+                g.setColour (juce::Colours::white);
+                g.drawRect (juce::Rectangle<int> (0, 0, 1280, 720).reduced (12), 6);
+            }
+
+            // A foto de mentira das bodas: bolo de casamento de tres andares, branco, com fitas e rosas
+            // vermelhas e sem velas (pedido do DJ: bolo de casamento e mais elaborado).
+            juce::Image fotoBodas (juce::Image::ARGB, tv.getWidth(), tv.getHeight(), true);
+            {
+                juce::Graphics g (fotoBodas);
+                g.setGradientFill (juce::ColourGradient (juce::Colour (0xff8ec5ff), 0, 0, juce::Colour (0xfff7d9a8), 0, 720, false));
+                g.fillAll();
+                g.setColour (juce::Colour (0xff6b8e23));
+                g.fillRect (0, 520, 1280, 200);
+                g.setColour (juce::Colours::white);
+                g.drawRect (juce::Rectangle<int> (0, 0, 1280, 720).reduced (12), 6);
+
+                const juce::Colour vermelho (0xffc8102e), branco (0xfffdfdf8), sombra (0xffe6e2d6);
+                struct Andar { float largura, topo, base; };
+                const Andar andares[] { { 380.0f, 380.0f, 520.0f }, { 290.0f, 270.0f, 380.0f }, { 200.0f, 180.0f, 270.0f } };
+
+                for (const auto& a : andares)
+                {
+                    const auto r = juce::Rectangle<float> (640.0f - a.largura / 2.0f, a.topo, a.largura, a.base - a.topo);
+                    g.setColour (branco);
+                    g.fillRoundedRectangle (r, 10.0f);
+                    g.setColour (sombra);
+                    g.drawRoundedRectangle (r, 10.0f, 2.0f);
+                    g.setColour (vermelho);                       // a fita na base do andar
+                    g.fillRect (r.withTop (r.getBottom() - 16.0f).reduced (2.0f, 0.0f));
+
+                    const int rosas = (int) (a.largura / 48.0f);  // rosas na borda de cima
+                    for (int i = 0; i < rosas; ++i)
+                    {
+                        const float x = r.getX() + 24.0f + i * (r.getWidth() - 48.0f) / juce::jmax (1, rosas - 1);
+                        g.setColour (vermelho);
+                        g.fillEllipse (x - 11.0f, a.topo - 9.0f, 22.0f, 22.0f);
+                        g.setColour (vermelho.darker (0.35f));
+                        g.drawEllipse (x - 6.0f, a.topo - 4.0f, 12.0f, 12.0f, 2.0f);
+                    }
+
+                    g.setColour (vermelho.withAlpha (0.8f));      // gotinhas na lateral
+                    for (float x = r.getX() + 30.0f; x < r.getRight() - 20.0f; x += 40.0f)
+                        g.fillEllipse (x - 4.0f, r.getCentreY() - 4.0f, 8.0f, 8.0f);
+                }
+
+                // No alto, um coracao vermelho no lugar das velas.
+                juce::Path c;
+                c.startNewSubPath (640.0f, 172.0f);
+                c.cubicTo (590.0f, 140.0f, 610.0f, 100.0f, 640.0f, 122.0f);
+                c.cubicTo (670.0f, 100.0f, 690.0f, 140.0f, 640.0f, 172.0f);
+                c.closeSubPath();
+                g.setColour (vermelho);
+                g.fillPath (c);
+            }
+
+            auto grava = [&] (const juce::String& nome, const ShowMe::Show& estado, const juce::String& mensagem, int estilo = 0,
+                              const juce::Image* outra = nullptr)
+            {
+                juce::Image quadro (juce::Image::ARGB, tv.getWidth(), tv.getHeight(), true);
+                {
+                    juce::Graphics g (quadro);
+                    g.fillAll (juce::Colours::black);
+                    ShowMe::ShowView::paintFrame (g, tv, estado, {}, outra != nullptr ? *outra : foto, mensagem, estilo);
+                }
+                juce::File (onde).getChildFile (nome).deleteFile();
+                juce::FileOutputStream out (juce::File (onde).getChildFile (nome));
+                juce::PNGImageFormat().writeImageToStream (quadro, out);
+            };
+
+            juce::Array<Photo> duas;
+            duas.add (p1);
+            duas.add (p1);
+            ShowMe::Show s;
+            s.setZoom (0.10);
+            s.begin (duas, 6.0, 1.0, 0.0);
+            grava ("1-zoom-comeco-da-foto.png", s, {});
+            s.update (5.99);
+            grava ("2-zoom-fim-da-foto.png", s, {});
+            s.update (40.0);
+            grava ("3-mensagem-simples.png", s, juce::CharPointer_UTF8 ("Feliz aniversário!"), (int) ShowMe::CardStyle::simples);
+            grava ("4-mensagem-coracoes.png", s, "Feliz 15 anos, Maria!", (int) ShowMe::CardStyle::coracoes);
+            grava ("5-mensagem-estrelas.png", s, "Feliz 10 anos, Pedro!", (int) ShowMe::CardStyle::estrelas);
+            grava ("6-mensagem-baloes.png", s, juce::CharPointer_UTF8 ("Parabéns, Lucas! 5 aninhos"), (int) ShowMe::CardStyle::baloes);
+            grava ("7-mensagem-formatura.png", s, juce::CharPointer_UTF8 ("Formandos 2026 - Parabéns, Júlia!"), (int) ShowMe::CardStyle::formatura);
+            grava ("8-mensagem-bodas.png", s, juce::CharPointer_UTF8 ("Bodas de Prata - João e Ana, 25 anos"), (int) ShowMe::CardStyle::bodas, &fotoBodas);
+        }
 
         loader.stop();
         pasta.deleteRecursively();
