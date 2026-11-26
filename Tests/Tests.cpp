@@ -3718,9 +3718,10 @@ public:
                     if (b.isPlaying())
                         deckB.togglePlay();
 
-                    a.setPosition (5.0);            // o A longe do fim da faixa dele
+                    a.setPosition (5.0);            // os dois longe do fim das faixas (40 s; cada caso toca 8 s)
                     pullBoth (a, b, 0.05);
-                    b.setPosition (b.getPosition() + deckB.beatPhaseOffset (a) - erro);
+                    b.setPosition (5.0);
+                    b.setPosition (5.0 + deckB.beatPhaseOffset (a) - erro);
                     juce::Thread::sleep (150);      // o leitor de disco ja buscou o trecho
                 };
 

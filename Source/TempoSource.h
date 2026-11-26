@@ -29,7 +29,10 @@ namespace cafdj
         int semitones() const                   { return semitones_.load(); }
 
         /** Depois de pular para outro ponto da faixa: esquece o som que estava no meio do caminho. */
-        void flush()                            { flushRequested.store (true); }
+        /** Limpa o som guardado no proximo bloco. O atraso ja vale 0 agora (0.74-alpha3): o que estava
+            guardado nao vai ser ouvido. Ate a alpha2, logo depois do Play com Key Lock, a agulha parecia
+            uns 55 ms atras ate o primeiro bloco de audio (o atraso do silencio guardado com o deck parado). */
+        void flush()                            { flushRequested.store (true); latency.store (0.0); }
 
         /** Quanto do som (em segundos da faixa) ainda esta dentro do SoundTouch: a agulha "de verdade"
             esta esse tanto atras do que foi lido. 0 sem trava. */
