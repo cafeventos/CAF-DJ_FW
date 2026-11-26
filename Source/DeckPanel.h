@@ -244,13 +244,21 @@ namespace cafdj
         juce::uint32 lockBlock = 0;         // bloco de audio da ultima anotacao usada
         double lockFixStartMs = -1.0;       // quando comecou a correcao pela velocidade (-1 = em tempo)
         double lockFixMaxPct = 0.0;         // o maior ajuste dessa correcao (para o diagnostico)
+        // Alpha3 (decisao do DJ, 25/11): o Play foi dado no deck que manda, com este (o que segue)
+        // tocando. Quem se acerta pela velocidade e o deck que manda; este, que pode estar no ar, nao
+        // e mexido. A trava deste painel faz a conta e aplica a correcao no outro deck ate encaixar.
+        bool lockLeaderFixes = false;
+        /** Para a correcao do deck que manda (lockLeaderFixes) e tira o ajuste de velocidade dele. */
+        void stopLeaderFix();
+        /** O deck que manda acabou de sair (Play, previa do Cue): ele se acerta, este nao e mexido. */
+        void beginLeaderFix();
 
         /** Modelo do Mixxx (teste29): quanto este deck precisa andar (segundos desta faixa, entre -meia
             e +meia batida) para, na posicao myPos, cair no tempo do deck com que tem Sync - seja ele o
             que segue (trava) ou o que manda. NaN: sem Sync com um deck tocando. */
         double inTimeShift (double myPos, bool* manda = nullptr, double* theirPos = nullptr) const;
-        /** Play (e a previa do Cue) no tempo do outro deck: cedo, a musica espera; tarde, a agulha
-            avanca (no maximo meia batida, o caminho mais curto). Sem Sync, toca na hora. */
+        /** Play com o deck parado (alpha3): sai sempre na hora, do ponto exato, sem esperar e sem pular.
+            Com Sync, o deck que recebeu o Play se acerta pela velocidade; o outro nao e mexido. */
         void startInTime (const char* what);
         /** Pulo com o deck tocando (hot cue, Cue Play, procurar): o ponto de chegada ja cai no tempo. */
         void setPositionInTime (double target, const char* what);

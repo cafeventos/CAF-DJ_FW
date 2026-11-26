@@ -1446,7 +1446,13 @@ void DeckPanel::cue()
         // batida). Ao soltar, volta exatamente ao ponto do Cue, sem nenhuma correcao.
         engine.stopCatchUp();
         lockFixStartMs = -1.0;
+        stopLeaderFix();
         engine.play();
+
+        // Previa no deck que manda, com o outro tocando travado nele: quem se acerta e este (alpha3).
+        if (outroPainel != nullptr && outroPainel->lockWith == &engine)
+            outroPainel->beginLeaderFix();
+
         if (lockWith != nullptr || syncArmedWith != nullptr)
             SlowLog::noteSync (letter == "A" ? 0 : 1, "previa do Cue: saiu na hora, do ponto exato");
     }
@@ -1742,6 +1748,7 @@ void DeckPanel::setTempoDirect (double percent)
 
 void DeckPanel::dropSyncLock()
 {
+    stopLeaderFix();
     lockWith = nullptr;
     lockTakeOffset = false;
     lockFixStartMs = -1.0;
@@ -1854,67 +1861,65 @@ double DeckPanel::inTimeShift (double myPos, bool* manda, double* theirPos) cons
 
 void DeckPanel::startInTime (const char* what)
 {
-    // Modelo do Mixxx (teste29, decisao do DJ em 24/11): o Play com Sync sempre sai no tempo das
-    // batidas do outro deck, pelo caminho mais curto, ate meia batida. Apertou cedo: a musica espera
-    // (o Mixxx toca um pedacinho de silencio antes do ponto; aqui o Play espera). Apertou tarde: a
-    // agulha avanca. Ate a teste28 isso valia so ate 100 ms; mais longe, a musica saia fora do tempo
-    // e a trava encaixava depois, aos poucos ou com um salto.
+    // Historia: na teste29 (modelo do Mixxx) o Play com Sync saia no tempo do outro deck, avancando a
+    // agulha ate meia batida; na alpha2 (opcao 1) ele esperava a batida seguinte do outro deck.
     //
-    // Decisao do DJ em 24/11 a noite (0.74-alpha2, opcao 1): o ponto que o DJ escolheu nunca e cortado.
-    // Na alpha1, apertando tarde, a agulha avancava ate meia batida (como o Mixxx com o Quantize
-    // ligado) e o comeco escolhido no jog e marcado no Cue sumia ("o Play esta se adiantando
-    // sempre"). Agora o Play so espera: apertou tarde, a musica sai do ponto exato na batida
-    // seguinte do outro deck. Ate 1% de batida tarde (uns 5 ms) sai na hora: e menos do que a trava
-    // corrige, e esperar uma batida inteira por isso seria pior.
+    // Decisao do DJ em 25/11 (0.74-alpha3), com base no CAF-DJ para celular: o Play nunca espera e
+    // nunca pula. A musica sai na hora, do ponto exato que o DJ escolheu no jog e marcou no Cue, e o
+    // deck que recebeu o Play se acerta so pela velocidade (no maximo 5%, a mesma conta da trava). O
+    // deck que ja estava tocando, que pode estar no ar, nunca e mexido. Pequenos deslizes o DJ corrige
+    // no jog, e a trava guarda o que ele escolher. Na alpha2, apertando 5 a 35 ms depois da batida, o
+    // Play ficava quase meio segundo mudo (25/11, 21:19 a 21:26: "esperou 482,6 ms"), e o Play duplo
+    // que o DJ usa para chegar ao bumbo deixava de funcionar.
     bool manda = false;
-    double la = 0.0;       // onde estava a agulha do outro deck na mesma leitura
-    double shift = inTimeShift (engine.getPosition(), &manda, &la);
+    const double shift = inTimeShift (engine.getPosition(), &manda);
     engine.stopCatchUp();
     lockFixStartMs = -1.0;
+    stopLeaderFix();
+    engine.play();
 
     if (std::isnan (shift))
-    {
-        engine.play();     // sem Sync com um deck tocando: a musica sai na hora, do ponto onde o DJ deixou
-        return;
-    }
+        return;            // sem Sync com um deck tocando: nada a acertar
 
-    const double periodo = engine.getBeats().period();
-
-    if (shift > periodo * 0.01)
-        shift -= periodo;      // tarde: espera a batida seguinte, em vez de avancar a agulha
-    else if (shift > 0.0)
-        shift = 0.0;           // um tiquinho tarde: sai na hora, do ponto exato
+    const int deck = letter == "A" ? 0 : 1;
 
     if (manda)
     {
-        // O outro deck fica onde esta; uma correcao dele em curso mirava a fase de antes.
-        outroPainel->engine.stopCatchUp();
-        outroPainel->lockFixStartMs = -1.0;
-    }
-
-    const int deck = letter == "A" ? 0 : 1;
-    const juce::String quem = manda ? " (deck que manda; o outro nao foi mexido)" : "";
-
-    if (shift < 0.0)
-    {
-        const double ratio = juce::jmax (0.01, engine.getTempoRatio());
-        const double espera = -shift / ratio;
-        const DeckEngine* outro = manda ? &outroPainel->engine : (lockWith != nullptr ? lockWith : syncArmedWith);
-
-        // A placa solta o Play quando a agulha do outro deck chega ao ponto certo (0.74-alpha2).
-        if (outro != nullptr)
-            engine.playWhenOtherAt (*outro, la + espera * outro->getPlayRatio(), espera);
-        else
-            engine.playAfter (espera);
-        SlowLog::noteSync (deck, juce::String (what) + ", tempo certo: esperou " + SlowLog::decimal (-shift * 1000.0, 1)
-                           + " ms pela batida do outro deck" + quem);
+        // O outro deck fica como esta; quem se acerta e este (a trava do outro faz a conta).
+        outroPainel->beginLeaderFix();
+        SlowLog::noteSync (deck, juce::String (what) + ": saiu na hora, do ponto exato, "
+                           + SlowLog::decimal (shift * 1000.0, 1)
+                           + " ms fora; este deck (o que manda) se acerta pela velocidade, o outro nao e mexido");
     }
     else
     {
-        // Nunca avanca a agulha (opcao 1): sai na hora, do ponto exato.
-        engine.play();
-        SlowLog::noteSync (deck, juce::String (what) + ", tempo certo: saiu na hora, do ponto exato" + quem);
+        SlowLog::noteSync (deck, juce::String (what) + ": saiu na hora, do ponto exato, "
+                           + SlowLog::decimal (shift * 1000.0, 1) + " ms fora"
+                           + (lockWith != nullptr ? "; acerta pela velocidade" : "; sem trava (fora da faixa do fader)"));
     }
+}
+
+void DeckPanel::stopLeaderFix()
+{
+    if (! lockLeaderFixes)
+        return;
+
+    lockLeaderFixes = false;
+
+    if (outroPainel != nullptr)
+        outroPainel->engine.setSyncAdjust (0.0);
+}
+
+void DeckPanel::beginLeaderFix()
+{
+    // Chamado no painel do deck que segue, quando o deck que manda acabou de sair.
+    if (lockWith == nullptr || outroPainel == nullptr || lockWith != &outroPainel->engine)
+        return;
+
+    engine.stopCatchUp();
+    engine.setSyncAdjust (0.0);     // este deck (o que segue, talvez no ar) fica como esta
+    lockFixStartMs = -1.0;
+    lockLeaderFixes = true;
 }
 
 void DeckPanel::setPositionInTime (double target, const char* what)
@@ -1938,9 +1943,11 @@ void DeckPanel::setPositionInTime (double target, const char* what)
 
     engine.stopCatchUp();
     lockFixStartMs = -1.0;
+    stopLeaderFix();
 
     if (manda)
     {
+        outroPainel->stopLeaderFix();       // este deck ja chega no tempo: nada a corrigir nele
         outroPainel->engine.stopCatchUp();
         outroPainel->lockFixStartMs = -1.0;
     }
@@ -2004,6 +2011,7 @@ void DeckPanel::updateSyncLock()
         lockTakeOffset = true;
         engine.stopCatchUp();       // nada de corrigir no meio do ajuste do DJ
         engine.setSyncAdjust (0.0);
+        stopLeaderFix();            // nem o deck que manda: a mao do DJ manda sobre a correcao
         lockFixStartMs = -1.0;
     }
 
@@ -2057,6 +2065,7 @@ void DeckPanel::updateSyncLock()
     if (! tocando)
     {
         engine.setSyncAdjust (0.0);
+        stopLeaderFix();
         lockFixStartMs = -1.0;
         return;
     }
@@ -2079,18 +2088,26 @@ void DeckPanel::updateSyncLock()
     const double erro = caminhoCurto (beatPhaseOffsetAt (juntas.mine, other, juntas.theirs, lockScale) - lockOffset, periodo);
     const double fracao = periodo > 0.0 ? erro / periodo : 0.0;
 
+    // Quem corrige: este deck, ou o que manda quando foi ele que recebeu o Play (alpha3).
+    const bool mandaCorrige = lockLeaderFixes && outroPainel != nullptr && lockWith == &outroPainel->engine;
+    const int deckCorrige = mandaCorrige ? 1 - deck : deck;
+    const juce::String quemCorrigiu = mandaCorrige ? " (o deck que manda se acertou; este nao foi mexido)" : "";
+
     if (std::abs (fracao) < 0.01)
     {
         if (lockFixStartMs >= 0.0 && lockFixMaxPct >= 0.5)
-            SlowLog::noteSync (deck, "de volta ao tempo em " + SlowLog::decimal ((now - lockFixStartMs) / 1000.0, 1)
-                               + " s, so pela velocidade (no maximo " + SlowLog::decimal (lockFixMaxPct, 1) + "%)");
+            SlowLog::noteSync (deckCorrige, "de volta ao tempo em " + SlowLog::decimal ((now - lockFixStartMs) / 1000.0, 1)
+                               + " s, so pela velocidade (no maximo " + SlowLog::decimal (lockFixMaxPct, 1) + "%)"
+                               + quemCorrigiu);
 
         lockFixStartMs = -1.0;
         engine.setSyncAdjust (0.0);
+        stopLeaderFix();            // encaixou: daqui em diante a trava volta a cuidar deste deck
         return;
     }
 
-    const double pct = juce::jlimit (-5.0, 5.0, 70.0 * fracao);
+    // A conta e a do deck que segue; se quem corrige e o que manda, ele anda ao contrario.
+    const double pct = juce::jlimit (-5.0, 5.0, (mandaCorrige ? -70.0 : 70.0) * fracao);
 
     if (lockFixStartMs < 0.0)
     {
@@ -2099,13 +2116,25 @@ void DeckPanel::updateSyncLock()
 
         // No diagnostico, so os desvios que valem a pena olhar (mais de 2% da batida, uns 9 ms).
         if (std::abs (fracao) >= 0.02)
-            SlowLog::noteSync (deck, "fora do tempo por " + SlowLog::decimal (erro * 1000.0, 1)
-                               + " ms" + (engine.isOnAir() ? "" : " (so no fone)")
-                               + ": corrige pela velocidade, sem pular");
+        {
+            const DeckEngine& quem = mandaCorrige ? outroPainel->engine : engine;
+            SlowLog::noteSync (deckCorrige, "fora do tempo por " + SlowLog::decimal ((mandaCorrige ? -erro : erro) * 1000.0, 1)
+                               + " ms" + (quem.isOnAir() ? "" : " (so no fone)")
+                               + ": corrige pela velocidade, sem pular" + quemCorrigiu);
+        }
     }
 
     lockFixMaxPct = juce::jmax (lockFixMaxPct, std::abs (pct));
-    engine.setSyncAdjust (pct);
+
+    if (mandaCorrige)
+    {
+        engine.setSyncAdjust (0.0);
+        outroPainel->engine.setSyncAdjust (pct);
+    }
+    else
+    {
+        engine.setSyncAdjust (pct);
+    }
 }
 
 juce::String DeckPanel::tempoSpeech()
