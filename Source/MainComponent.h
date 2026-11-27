@@ -141,6 +141,7 @@ namespace cafdj
         DeckEngine engineB { formatManager, readAheadThread };
 
         AudioMeter meter;
+        JanelaDasDicas dicas;       // o nome inteiro de um texto cortado, quando o mouse para em cima (beta2)
         DeckPanel deckA, deckB;
         MixerPanel mixerPanel;
         AutoCaf autoCaf { deckA, deckB, engineA, engineB, mixerPanel };

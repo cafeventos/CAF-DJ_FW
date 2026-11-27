@@ -2635,4 +2635,15 @@ void DeckPanel::resized()
     area.removeFromTop (6);
     eqLabel.setBounds (area.removeFromTop (24));
 }
+
+juce::String DeckPanel::dicaEm (juce::Point<int> ponto)
+{
+    // So para quem enxerga: o leitor de tela ja recebe o nome inteiro do rotulo.
+    if (! trackLabel.getBounds().contains (ponto))
+        return {};
+
+    const auto texto = trackLabel.getText();
+    const int largura = trackLabel.getWidth() - trackLabel.getBorderSize().getLeftAndRight();
+    return DicaDoMouse::naoCabe (trackLabel.getFont(), texto, largura) ? texto : juce::String();
+}
 }

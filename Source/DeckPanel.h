@@ -5,6 +5,7 @@
 #include "Widgets.h"
 #include "WaveformView.h"
 #include "GridView.h"
+#include "DicaDoMouse.h"
 
 namespace cafdj
 {
@@ -15,9 +16,13 @@ namespace cafdj
     };
 
     /** Um deck: carregar, Play, Cue, tempo e as falas. O volume fica no mixer. */
-    class DeckPanel : public juce::Component
+    class DeckPanel : public juce::Component,
+                      public DicaDoMouse
     {
     public:
+        /** O nome inteiro da faixa quando o mouse para em cima dele e ele nao coube (beta2). */
+        juce::String dicaEm (juce::Point<int> ponto) override;
+
         DeckPanel (const juce::String& letter, DeckEngine& engine, const DeckKeys& keys, const Palette& palette);
 
         // Acoes chamadas pelos botoes e pelos atalhos de teclado.

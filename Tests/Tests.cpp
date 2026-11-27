@@ -47,6 +47,7 @@
 #include "Watchdog.h"
 #include "SlowLog.h"
 #include "Interface.h"
+#include "DicaDoMouse.h"
 #include <set>
 
 using namespace cafdj;
@@ -7443,6 +7444,15 @@ public:
         expectWithinAbsoluteError (Interface::factorFor (3), 1.5, 0.001, "a opcao 3 e 150%");
         expectEquals (Interface::optionNames ("Automatica").joinIntoString ("|"),
                       juce::String ("Automatica|100%|125%|150%|175%"));
+
+        beginTest ("Caixinha do mouse: so aparece quando o texto foi cortado");
+        {
+            const juce::Font fonte (juce::FontOptions (18.0f));
+            expect (! DicaDoMouse::naoCabe (fonte, "Chic - Le Freak", 400), "cabe: nada de caixa");
+            expect (DicaDoMouse::naoCabe (fonte, "Earth, Wind & Fire - September (Extended 12 inch Disco Mix)", 200),
+                    "nao cabe: a caixa mostra o nome inteiro");
+            expect (! DicaDoMouse::naoCabe (fonte, {}, 0), "texto vazio nunca tem caixa");
+        }
 
         beginTest ("Telao com a interface ampliada: as fotos sao preparadas em pixels da TV");
         {

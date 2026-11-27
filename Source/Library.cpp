@@ -1085,6 +1085,38 @@ void LibraryPanel::PaneList::deleteKeyPressed (int)
     }
 }
 
+namespace
+{
+    /** Como uma linha da biblioteca aparece na tela: o texto, onde comeca e a fonte. O desenho e a
+        caixinha do mouse (beta2) usam a mesma conta, para a caixa sair exatamente quando o texto
+        foi cortado com reticencias. */
+    struct LinhaDesenhada
+    {
+        juce::String text;
+        int x = 10;
+        juce::Font font { juce::FontOptions (18.0f) };
+    };
+}
+
+static LinhaDesenhada linhaDesenhada (LibraryBrowser& browser, LibraryBrowser::Pane which, const juce::String& nome, int row)
+{
+    LinhaDesenhada l;
+    l.text = nome;
+
+    if (which == LibraryBrowser::folders)
+    {
+        const auto& r = browser.folderRow (row);
+        l.x += r.level * 20;
+
+        if (r.hasSubfolders && r.level > 0)
+            l.text = (r.open ? "- " : "+ ") + l.text;
+
+        l.font = juce::Font (juce::FontOptions (18.0f, juce::Font::bold));
+    }
+
+    return l;
+}
+
 void LibraryPanel::PaneList::paintListBoxItem (int row, juce::Graphics& g, int width, int height, bool selected)
 {
     if (! juce::isPositiveAndBelow (row, getNumRows()))
@@ -1094,25 +1126,22 @@ void LibraryPanel::PaneList::paintListBoxItem (int row, juce::Graphics& g, int w
         g.fillAll (Tema::selecao);
 
     g.setColour (Tema::gelo);
-    int x = 10;
-    juce::String text = getNameForRow (row);
+    const auto l = linhaDesenhada (owner.browser, which, getNameForRow (row), row);
+    g.setFont (l.font);
+    g.drawText (l.text, l.x, 0, width - l.x - 10, height, juce::Justification::centredLeft, true);
+}
 
-    if (which == LibraryBrowser::folders)
-    {
-        const auto& r = owner.browser.folderRow (row);
-        x += r.level * 20;
+juce::String LibraryPanel::PaneList::dicaEm (juce::Point<int> ponto)
+{
+    // So para quem enxerga: o leitor de tela ja recebe a linha inteira (getNameForRow).
+    const int row = getRowContainingPosition (ponto.x, ponto.y);
 
-        if (r.hasSubfolders && r.level > 0)
-            text = (r.open ? "- " : "+ ") + text;
+    if (! juce::isPositiveAndBelow (row, getNumRows()))
+        return {};
 
-        g.setFont (juce::FontOptions (18.0f, juce::Font::bold));
-    }
-    else
-    {
-        g.setFont (juce::FontOptions (18.0f));
-    }
-
-    g.drawText (text, x, 0, width - x - 10, height, juce::Justification::centredLeft, true);
+    const auto l = linhaDesenhada (owner.browser, which, getNameForRow (row), row);
+    const int largura = getVisibleRowWidth() - l.x - 10;
+    return DicaDoMouse::naoCabe (l.font, l.text, largura) ? l.text : juce::String();
 }
 
 void LibraryPanel::PaneList::selectedRowsChanged (int row)

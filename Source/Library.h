@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Widgets.h"
+#include "DicaDoMouse.h"
 
 namespace cafdj
 {
@@ -177,10 +178,12 @@ namespace cafdj
 
     private:
         /** Lista de um dos paineis: setas direita e esquerda trocam de painel. */
-        class PaneList : public juce::ListBox, public juce::ListBoxModel
+        class PaneList : public juce::ListBox, public juce::ListBoxModel, public DicaDoMouse
         {
         public:
             PaneList (LibraryPanel& o, LibraryBrowser::Pane p);
+            /** A linha inteira quando o mouse para em cima de uma linha cortada (beta2). */
+            juce::String dicaEm (juce::Point<int> ponto) override;
             int getNumRows() override;
             juce::String getNameForRow (int row) override;
             void paintListBoxItem (int row, juce::Graphics&, int width, int height, bool selected) override;
