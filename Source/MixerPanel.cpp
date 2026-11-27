@@ -10,7 +10,7 @@ namespace cafdj
 namespace { MixerPanel* currentMixer = nullptr; }
 
 MixerPanel::MixerPanel (DeckEngine& engineA, DeckEngine& engineB, const AudioMeter& meter)
-    : a (engineA), b (engineB), avatar (meter)
+    : a (engineA), b (engineB), avatar (meter), nivelA (meter.deck[0]), nivelB (meter.deck[1])
 {
     addAndMakeVisible (avatar);
     addAndMakeVisible (clock);
@@ -70,11 +70,69 @@ MixerPanel::MixerPanel (DeckEngine& engineA, DeckEngine& engineB, const AudioMet
     crossfader.updateText();
     addAndMakeVisible (crossfader);
 
+    // --- Tela para o mouse (fase 1, beta2) ---
+    auto preparaMouse = [this] (juce::Slider& s)
+    {
+        TelaMouse::soMouse (s);
+        s.setAccessible (false);        // o NVDA nao ganha nada novo: o teclado tem os modos
+        s.setTextBoxStyle (juce::Slider::NoTextBox, true, 0, 0);
+        addAndMakeVisible (s);
+    };
+
+    for (int d = 0; d < 2; ++d)
+    {
+        const auto cor = d == 0 ? Palette::deckA().accent : Palette::deckB().accent;
+
+        for (int band = 0; band < 3; ++band)
+        {
+            auto& k = eqKnob[d][band];
+            k.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+            k.setRange (0.0, 1.0, 0.001);
+            k.setValue (0.5, juce::dontSendNotification);
+            k.setDoubleClickReturnValue (true, 0.5);
+            k.setColour (juce::Slider::rotarySliderFillColourId, cor);
+            k.onValueChange = [this, d, band, &k] { if (onEq) onEq (d, band, k.getValue()); };
+            preparaMouse (k);
+        }
+
+        auto& f = filterKnob[d];
+        f.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+        f.setRange (-1.0, 1.0, 0.001);
+        f.setValue (0.0, juce::dontSendNotification);
+        f.setDoubleClickReturnValue (true, 0.0);
+        f.setColour (juce::Slider::rotarySliderFillColourId, cor);
+        f.onValueChange = [this, d, &f] { if (onFilter) onFilter (d, f.getValue()); };
+        preparaMouse (f);
+    }
+
+    for (auto* s : { &masterFader, &phonesFader })
+    {
+        s->setSliderStyle (juce::Slider::LinearVertical);
+        s->setRange (0.0, 1.0, 0.001);
+        s->setValue (1.0, juce::dontSendNotification);
+        preparaMouse (*s);
+    }
+
+    masterFader.onValueChange = [this] { if (onMaster) onMaster (masterFader.getValue()); };
+    phonesFader.onValueChange = [this] { if (onPhones) onPhones (phonesFader.getValue()); };
+
+    addAndMakeVisible (nivelA);
+    addAndMakeVisible (nivelB);
+
+    // Os volumes A e B tinham uma caixa de numero larga embaixo; na fileira de seis faders ela fica estreita.
+    volumeA.setTextBoxStyle (juce::Slider::TextBoxBelow, true, 48, 20);
+    volumeB.setTextBoxStyle (juce::Slider::TextBoxBelow, true, 48, 20);
+
     volumeA.setExplicitFocusOrder (1);
     volumeB.setExplicitFocusOrder (2);
     crossfader.setExplicitFocusOrder (3);
 
     applyPalette (*this, palette);
+
+    // Os trilhos dos faders bem marcados, mais escuros que o painel (beta2): na fileira de seis,
+    // com a cor da paleta, so os botoes apareciam.
+    for (auto* s : { &volumeA, &volumeB, &masterFader, &phonesFader, &crossfader })
+        s->setColour (juce::Slider::backgroundColourId, Tema::fundoCtrl);
     applyCrossfader();
     currentMixer = this;
 }
@@ -163,37 +221,144 @@ juce::String MixerPanel::crossfaderText()
     return crossfader.getTextFromValue (crossfader.getValue());
 }
 
+double MixerPanel::knobDoEq (float db)
+{
+    // O contrario de DeckEffects::setEqKnob: onde o botao fica para este dB.
+    if (std::abs (db) < 0.05f)
+        return 0.5;
+
+    if (db > 0.0f)
+        return juce::jlimit (0.5, 1.0, 0.52 + 0.48 * db / 6.0);
+
+    if (db <= -40.0f)
+        return 0.0;
+
+    return juce::jlimit (0.0, 0.5, 0.48 - 0.45 * (-db) / 26.0);
+}
+
+void MixerPanel::atualizaTelaMouse()
+{
+    // A controladora e o teclado tambem mexem no EQ, no filtro, no master e no fone: os botoes
+    // acompanham, menos o que esta na mao do mouse agora.
+    for (int d = 0; d < 2; ++d)
+    {
+        auto& fx = (d == 0 ? a : b).getEffects();
+
+        for (int band = 0; band < 3; ++band)
+            if (! eqKnob[d][band].isMouseButtonDown())
+                eqKnob[d][band].setValue (knobDoEq (fx.getEqDb ((DeckEffects::Band) band)), juce::dontSendNotification);
+
+        if (! filterKnob[d].isMouseButtonDown())
+            filterKnob[d].setValue (fx.getFilterSweep(), juce::dontSendNotification);
+    }
+
+    if (masterAgora && ! masterFader.isMouseButtonDown())
+        masterFader.setValue (masterAgora(), juce::dontSendNotification);
+
+    if (phonesAgora && ! phonesFader.isMouseButtonDown())
+        phonesFader.setValue (phonesAgora(), juce::dontSendNotification);
+}
+
 void MixerPanel::paint (juce::Graphics& g)
 {
-    auto r = getLocalBounds().toFloat().reduced (6.0f);
+    auto r = getLocalBounds().toFloat().reduced (3.0f);
     g.setColour (palette.background);
-    g.fillRoundedRectangle (r, 14.0f);
+    g.fillRoundedRectangle (r, 10.0f);
+
+    // Os nomes dos botoes giratorios e dos faders, escritos no painel (so desenho: o NVDA ja tem
+    // os modos e os nomes dos controles dele).
+    g.setFont (juce::FontOptions (12.0f));
+
+    for (int d = 0; d < 2; ++d)
+    {
+        auto linha = rotulosEq[d];
+
+        if (linha.isEmpty())
+            continue;
+
+        g.setColour (d == 0 ? Palette::deckA().accent : Palette::deckB().accent);
+        g.setFont (juce::FontOptions (14.0f, juce::Font::bold));
+        g.drawText (d == 0 ? "A" : "B", linha.removeFromLeft (16), juce::Justification::centred);
+
+        g.setColour (Tema::gelo.withAlpha (0.75f));
+        g.setFont (juce::FontOptions (12.0f));
+        const int w = linha.getWidth() / 4;
+        const juce::String nomes[] = { DeckEffects::nameOf (DeckEffects::high), DeckEffects::nameOf (DeckEffects::mid),
+                                       DeckEffects::nameOf (DeckEffects::low), tr (Txt::MouseFilter) };
+
+        for (auto& n : nomes)
+            g.drawText (n, linha.removeFromLeft (w), juce::Justification::centred, true);
+    }
+
+    if (! rotulosFaders.isEmpty())
+    {
+        auto linha = rotulosFaders;
+        const int w = linha.getWidth() / 6;
+        g.setColour (Tema::gelo.withAlpha (0.75f));
+        const juce::String nomes[] = { tr (Txt::MouseLevel, "A"), {}, tr (Txt::Master), tr (Txt::MousePhones), {}, tr (Txt::MouseLevel, "B") };
+
+        for (auto& n : nomes)
+            g.drawText (n, linha.removeFromLeft (w), juce::Justification::centred, true);
+    }
 
     // Risco separando volumes e crossfader.
     g.setColour (Tema::linha);
-    g.fillRect (juce::Rectangle<float> (r.getX() + 20.0f, (float) crossfaderLabel.getY() - 10.0f, r.getWidth() - 40.0f, 2.0f));
+    g.fillRect (juce::Rectangle<float> (r.getX() + 14.0f, (float) crossfaderLabel.getY() - 5.0f, r.getWidth() - 28.0f, 1.5f));
 }
 
 void MixerPanel::resized()
 {
-    auto area = getLocalBounds().reduced (20);
+    // Tela nova (fase 1 do mouse, beta2): relogio e o DJ no alto, as duas fileiras de botoes
+    // giratorios (A e B), os seis faders e o crossfader.
+    auto area = getLocalBounds().reduced (10, 8);
 
-    titleLabel.setBounds (area.removeFromTop (36));
-    clock.setBounds (area.removeFromTop (38).withSizeKeepingCentre (juce::jmin (140, area.getWidth()), 38));
-    area.removeFromTop (4);
-    avatar.setBounds (area.removeFromTop (juce::jlimit (90, 160, area.getHeight() / 3)));
+    auto topo = area.removeFromTop (52);
+    titleLabel.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+    auto esquerda = topo.removeFromLeft (70);
+    titleLabel.setBounds (esquerda.removeFromTop (18));
+    clock.setBounds (esquerda.withSizeKeepingCentre (70, 30));
+    topo.removeFromLeft (6);
+    avatar.setBounds (topo);
     area.removeFromTop (6);
 
-    auto bottom = area.removeFromBottom (90);
-    crossfaderLabel.setBounds (bottom.removeFromTop (26));
-    crossfader.setBounds (bottom);
-    area.removeFromBottom (16);
+    for (int d = 0; d < 2; ++d)
+    {
+        auto linha = area.removeFromTop (50);
+        rotulosEq[d] = linha.removeFromBottom (16);
+        linha.removeFromLeft (16);      // a letra do deck
+        const int w = linha.getWidth() / 4;
 
-    auto left = area.removeFromLeft (area.getWidth() / 2);
-    volumeALabel.setBounds (left.removeFromTop (24));
-    volumeA.setBounds (left.reduced (10, 0));
+        for (int band = 0; band < 3; ++band)
+            eqKnob[d][band].setBounds (linha.removeFromLeft (w).withSizeKeepingCentre (34, 34));
 
-    volumeBLabel.setBounds (area.removeFromTop (24));
-    volumeB.setBounds (area.reduced (10, 0));
+        filterKnob[d].setBounds (linha.withSizeKeepingCentre (34, 34));
+        rotulosEq[d].removeFromLeft (0);
+        area.removeFromTop (2);
+    }
+
+    auto baixo = area.removeFromBottom (50);
+    crossfaderLabel.setBounds (baixo.removeFromTop (18));
+    crossfader.setBounds (baixo);
+    area.removeFromBottom (10);
+
+    // Seis colunas: Nivel A, Vol. A, Master, Fone, Vol. B, Nivel B.
+    rotulosFaders = area.removeFromTop (16);
+    const int w = area.getWidth() / 6;
+    auto coluna = [&area, w] { return area.removeFromLeft (w); };
+
+    nivelA.setBounds (coluna().withSizeKeepingCentre (12, area.getHeight() - 22).withY (area.getY()));
+    auto colA = coluna();
+    volumeA.setBounds (colA);
+    masterFader.setBounds (coluna().withTrimmedBottom (22));
+    phonesFader.setBounds (coluna().withTrimmedBottom (22));
+    auto colB = coluna();
+    volumeB.setBounds (colB);
+    nivelB.setBounds (area.withSizeKeepingCentre (12, area.getHeight() - 22).withY (area.getY()));
+
+    // Os nomes "Vol. A" e "Vol. B" ficam na fileira dos nomes, em cima de cada fader.
+    volumeALabel.setBounds (rotulosFaders.withX (colA.getX()).withWidth (w));
+    volumeBLabel.setBounds (rotulosFaders.withX (colB.getX()).withWidth (w));
+    volumeALabel.setFont (juce::FontOptions (12.0f));
+    volumeBLabel.setFont (juce::FontOptions (12.0f));
 }
 }

@@ -4,6 +4,7 @@
 #include "Theme.h"
 #include "Tema.h"
 #include "AvatarView.h"
+#include "TelaMouse.h"
 
 namespace cafdj
 {
@@ -76,8 +77,21 @@ namespace cafdj
         void paint (juce::Graphics&) override;
         void resized() override;
 
+        // --- Tela para o mouse (fase 1, beta2): fora do Tab e fora do NVDA ---
+        // (quem usa teclado tem os modos Equalizador, Efeitos e Volume, como sempre)
+        /** Botao giratorio do EQ: deck (0 = A), banda (DeckEffects::Band), posicao de 0 a 1 (0,5 = 0 dB). */
+        std::function<void (int deck, int band, double value01)> onEq;
+        /** Botao giratorio do filtro: -1 abafa, 0 desligado, +1 afina. */
+        std::function<void (int deck, double value)> onFilter;
+        /** Faders Master e Fone: posicao do knob, de 0 a 1 (a mesma curva do knob da controladora). */
+        std::function<void (double)> onMaster, onPhones;
+        std::function<double()> masterAgora, phonesAgora;
+        /** Poe os botoes e faders do mouse em dia (a controladora e o teclado tambem mexem nisso). */
+        void atualizaTelaMouse();
+
     private:
         void applyCrossfader();
+        static double knobDoEq (float db);
         juce::Slider& volume (int deck)    { return deck == 0 ? volumeA : volumeB; }
 
         DeckEngine& a;
@@ -88,6 +102,11 @@ namespace cafdj
         juce::Slider volumeA, volumeB, crossfader;
         AvatarView avatar;
         ClockView clock;
+
+        juce::Slider eqKnob[2][3], filterKnob[2], masterFader, phonesFader;
+        NivelView nivelA, nivelB;
+        juce::Rectangle<int> rotulosEq[2];      // onde escrever "Agudo, Medio, Grave, Filtro" de cada fileira
+        juce::Rectangle<int> rotulosFaders;     // onde escrever o nome de cada fader
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MixerPanel)
     };

@@ -8,6 +8,8 @@ namespace cafdj
     struct AudioMeter
     {
         std::atomic<float> level { 0.0f };
+        /** O nivel de cada deck (0 = A, 1 = B), para os medidores do mixer (beta2). */
+        std::atomic<float> deck[2] { 0.0f, 0.0f };
         /** Conta as transicoes do DJ (a outra faixa assumiu o som): o avatar comemora. */
         std::atomic<int> transitions { 0 };
     };

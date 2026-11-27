@@ -140,10 +140,21 @@ namespace cafdj
             // Marca do meio: o zero do tempo e do EQ, e o centro do crossfader.
             if (s.getMinimum() < 0.0 && s.getMaximum() > 0.0)
             {
-                g.setColour (Tema::linha.brighter (0.35f));
-                const auto meio = vertical ? juce::Rectangle<float> (trilho.getCentreX() - 7.0f, trilho.getCentreY() - 1.0f, 14.0f, 2.0f)
-                                           : juce::Rectangle<float> (trilho.getCentreX() - 1.0f, trilho.getCentreY() - 7.0f, 2.0f, 14.0f);
+                // O tempo em pe (beta2) tem o zero em verde, grosso e com o "0" escrito: quem enxerga
+                // acha o tempo original de longe (pedido do Be My Eyes, 27/11).
+                const bool zeroVerde = (bool) s.getProperties()["zeroVerde"];
+                const float largo = zeroVerde ? 26.0f : 14.0f, grosso = zeroVerde ? 3.0f : 2.0f;
+                g.setColour (zeroVerde ? Tema::verde : Tema::linha.brighter (0.35f));
+                const auto meio = vertical ? juce::Rectangle<float> (trilho.getCentreX() - largo * 0.5f, trilho.getCentreY() - grosso * 0.5f, largo, grosso)
+                                           : juce::Rectangle<float> (trilho.getCentreX() - grosso * 0.5f, trilho.getCentreY() - largo * 0.5f, grosso, largo);
                 g.fillRect (meio);
+
+                if (zeroVerde && vertical)
+                {
+                    g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+                    g.drawText ("0", juce::Rectangle<float> (meio.getX() - 14.0f, meio.getCentreY() - 8.0f, 12.0f, 16.0f),
+                                juce::Justification::centredRight, false);
+                }
             }
 
             juce::ignoreUnused (min, max);
@@ -151,6 +162,37 @@ namespace cafdj
             const auto botao = vertical ? juce::Rectangle<float> (trilho.getCentreX() - 9.0f, sliderPos - 2.5f, 18.0f, 5.0f)
                                         : juce::Rectangle<float> (sliderPos - 2.5f, trilho.getCentreY() - 9.0f, 5.0f, 18.0f);
             g.fillRoundedRectangle (botao, 2.5f);
+            desenhaFoco (g, s);
+        }
+
+        /** Botao giratorio (EQ e filtro no mixer, beta2): anel no fundo, arco do centro ate o valor
+            na cor do deck, e o risco branco apontando para onde ele esta. */
+        void drawRotarySlider (juce::Graphics& g, int x, int y, int width, int height, float pos,
+                               float inicio, float fim, juce::Slider& s) override
+        {
+            const auto area = juce::Rectangle<int> (x, y, width, height).toFloat().reduced (2.0f);
+            const float raio = juce::jmin (area.getWidth(), area.getHeight()) * 0.5f;
+            const auto c = area.getCentre();
+            const float angulo = inicio + pos * (fim - inicio);
+            const float meio = (inicio + fim) * 0.5f;
+            const auto cor = s.findColour (juce::Slider::rotarySliderFillColourId);
+
+            g.setColour (Tema::botao.brighter (0.25f));
+            g.fillEllipse (juce::Rectangle<float> (raio * 2.0f - 8.0f, raio * 2.0f - 8.0f).withCentre (c));
+
+            juce::Path fundo, valor;
+            fundo.addCentredArc (c.x, c.y, raio - 2.0f, raio - 2.0f, 0.0f, inicio, fim, true);
+            g.setColour (Tema::linha);
+            g.strokePath (fundo, juce::PathStrokeType (3.0f));
+
+            valor.addCentredArc (c.x, c.y, raio - 2.0f, raio - 2.0f, 0.0f, meio, angulo, true);
+            g.setColour (cor);
+            g.strokePath (valor, juce::PathStrokeType (3.0f));
+
+            const auto ponta = c.getPointOnCircumference (raio - 6.0f, angulo);
+            const auto base  = c.getPointOnCircumference (raio * 0.15f, angulo);
+            g.setColour (Tema::gelo);
+            g.drawLine ({ base, ponta }, 2.0f);
             desenhaFoco (g, s);
         }
 

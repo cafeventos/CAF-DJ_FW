@@ -219,6 +219,52 @@ MainComponent::MainComponent()
             safe->libraryPanel->activate();
     });
 
+    // --- Tela para o mouse (fase 1, beta2) ---
+    // As duas ondas com zoom ficam no alto, uma em cima da outra: quem enxerga ve se as batidas
+    // estao juntas. Continuam sendo dos decks (eles redesenham); so o lugar na tela mudou.
+    addAndMakeVisible (deckA.gradeDoAlto());
+    addAndMakeVisible (deckB.gradeDoAlto());
+
+    // Sync pelo mouse: o mesmo da tecla S do modo Sync.
+    deckA.onSyncClicked = [this] { KeyModes::Command c; c.kind = KeyModes::Command::syncDeck; c.deck = 0; handleModeCommand (c); };
+    deckB.onSyncClicked = [this] { KeyModes::Command c; c.kind = KeyModes::Command::syncDeck; c.deck = 1; handleModeCommand (c); };
+
+    // EQ, filtro, master e fone do mixer pelo mouse: os mesmos caminhos dos knobs da controladora,
+    // calados (quem usa o mouse esta vendo o botao girar).
+    mixerPanel.onEq = [this] (int d, int band, double v) { (d == 0 ? deckA : deckB).setEqFromController ((DeckEffects::Band) band, v); };
+    mixerPanel.onFilter = [this] (int d, double v) { (d == 0 ? deckA : deckB).setFilterFromController (v); };
+    mixerPanel.onMaster = [this] (double knob) { masterVolume.store ((float) (knob * knob)); };
+    mixerPanel.onPhones = [this] (double knob) { phonesVolume.store ((float) (knob * knob)); };
+    mixerPanel.masterAgora = [this] { return std::sqrt ((double) masterVolume.load()); };
+    mixerPanel.phonesAgora = [this] { return std::sqrt ((double) phonesVolume.load()); };
+
+    showMeButton.setButtonText ("Show Me");
+    showMeButton.onClick = [this] { showShowMe(); };
+    recordButton.setButtonText (tr (Txt::MouseRecord));
+    recordButton.setToggleable (true);
+    recordButton.onClick = [this]
+    {
+        if (recorder.getState() == Recorder::State::idle)
+            recordStart();
+        else
+            recordStop();
+
+        atualizaBarraDeCima();
+    };
+
+    for (auto* b : { &showMeButton, &recordButton })
+    {
+        TelaMouse::soMouse (*b);
+        b->setColour (juce::TextButton::buttonColourId, Tema::botao);
+        b->setColour (juce::TextButton::textColourOffId, Tema::gelo);
+        addAndMakeVisible (*b);
+    }
+
+    tituloDaTela.setText ("CAF-DJ", juce::dontSendNotification);
+    tituloDaTela.setFont (juce::FontOptions (18.0f, juce::Font::bold));
+    tituloDaTela.setAccessible (false);     // a barra de titulo do Windows ja diz o nome
+    addAndMakeVisible (tituloDaTela);
+
     // Ordem do Tab: Deck A, Mixer, Deck B, Ajuda, Biblioteca, Configuracoes.
     deckA.setExplicitFocusOrder (1);
     mixerPanel.setExplicitFocusOrder (2);
@@ -231,7 +277,9 @@ MainComponent::MainComponent()
     Loudness::setMasterLevelDb (Settings::masterLevelDb());
     lastMasterLevel = Loudness::masterLevelGain();
 
-    setSize (1180, 680);     // 680: cabe o grid com zoom (notebook de 768 de altura ainda cabe)
+    // 1280 por 690 (beta2): no notebook de 1366 por 768 do DJ a janela cabe inteira com a barra de
+    // titulo e a barra de tarefas. A tela foi desenhada para caber tambem em 1180 por 680.
+    setSize (1280, 690);
 
     // Sons do sampler (pasta Samples dentro da pasta das musicas).
     // Os sons que vem com o CAF-DJ vao para Samples\CAF-DJ (cada um uma vez); os do DJ ficam em Samples\User.
@@ -987,6 +1035,10 @@ void MainComponent::renderAudio (const juce::AudioSourceChannelInfo& bufferToFil
         peak = juce::jmax (peak, masterBuffer.getRMSLevel (ch, 0, n));
 
     meter.level.store (peak);
+
+    // O nivel de cada deck, para os medidores "Nivel A" e "Nivel B" do mixer (beta2).
+    for (int d = 0; d < 2; ++d)
+        meter.deck[d].store (juce::jmax (deckBuffers[d].getRMSLevel (0, 0, n), deckBuffers[d].getRMSLevel (1, 0, n)));
 }
 
 bool MainComponent::applyLimiter (juce::AudioBuffer<float>& buffer, int n, float& gain, float& lastGain)
@@ -1384,8 +1436,14 @@ void MainComponent::changeKeyMode (int direction)
 
 bool MainComponent::handleModeKey (int key, const juce::ModifierKeys& mods)
 {
+    return handleModeCommand (KeyModes::resolveKey (keyMode, key, mods.isCtrlDown(), mods.isAltDown(), mods.isShiftDown()));
+}
+
+bool MainComponent::handleModeCommand (const KeyModes::Command& cmd)
+{
+    // O que a tecla do modo faz. Os botoes da tela para o mouse (beta2) chamam por aqui tambem,
+    // para o clique fazer exatamente o mesmo que a tecla.
     using C = KeyModes::Command;
-    const auto cmd = KeyModes::resolveKey (keyMode, key, mods.isCtrlDown(), mods.isAltDown(), mods.isShiftDown());
     auto& deck = cmd.deck == 0 ? deckA : deckB;
 
     switch (cmd.kind)
@@ -1778,6 +1836,9 @@ void MainComponent::timerCallback()
             onAirDeck = dominant;
         }
     }
+
+    mixerPanel.atualizaTelaMouse();
+    atualizaBarraDeCima();
 
     // A gravacao estava esperando o Play e comecou de verdade.
     {
@@ -2458,23 +2519,47 @@ void MainComponent::paint (juce::Graphics& g)
 
 void MainComponent::resized()
 {
-    auto area = getLocalBounds().reduced (10);
+    // Tela nova (fase 1 do mouse, beta2), pensada para 1366 por 768 (Config, Avancado, Interface
+    // aumenta tudo em telas maiores). De cima para baixo: barra com os botoes, as duas ondas
+    // empilhadas, os decks com o mixer no meio, e a biblioteca na parte de baixo.
+    // A ordem do Tab nao mudou: Deck A, Mixer, Deck B, Ajuda, Biblioteca, Config.
+    auto area = getLocalBounds().reduced (6);
 
-    // Embaixo: Ajuda | Biblioteca (pastas e faixas) | Config.
-    auto bottom = area.removeFromBottom (56);
-    const int buttonWidth = juce::jlimit (120, 200, bottom.getWidth() / 7);
-    helpButton.setBounds (bottom.removeFromLeft (buttonWidth).reduced (6));
-    configButton.setBounds (bottom.removeFromRight (buttonWidth).reduced (6));
+    auto barra = area.removeFromTop (34);
+    tituloDaTela.setBounds (barra.removeFromLeft (120));
+    configButton.setBounds (barra.removeFromRight (100).reduced (2));
+    helpButton.setBounds (barra.removeFromRight (100).reduced (2));
+    recordButton.setBounds (barra.removeFromRight (110).reduced (2));
+    showMeButton.setBounds (barra.removeFromRight (110).reduced (2));
+    area.removeFromTop (4);
+
+    // As ondas: a altura cresce um pouco em telas altas, sem roubar a biblioteca.
+    auto ondas = area.removeFromTop (juce::jlimit (64, 110, area.getHeight() / 9));
+    deckA.gradeDoAlto().setBounds (ondas.removeFromTop (ondas.getHeight() / 2).reduced (0, 1));
+    deckB.gradeDoAlto().setBounds (ondas.reduced (0, 1));
+    area.removeFromTop (4);
+
+    auto meio = area.removeFromTop (juce::jmax (348, juce::roundToInt (area.getHeight() * 0.6)));
+    const int mixerWidth = juce::jlimit (280, 340, meio.getWidth() / 4);
+    const int deckWidth = (meio.getWidth() - mixerWidth - 8) / 2;
+    deckA.setBounds (meio.removeFromLeft (deckWidth));
+    deckB.setBounds (meio.removeFromRight (deckWidth));
+    mixerPanel.setBounds (meio.reduced (4, 0));
+    area.removeFromTop (4);
 
     if (libraryPanel != nullptr)
-        libraryPanel->setBounds (bottom);
+        libraryPanel->setBounds (area);
+}
 
-    const int mixerWidth = juce::jlimit (240, 320, area.getWidth() / 4);
-    const int deckWidth = (area.getWidth() - mixerWidth) / 2;
+void MainComponent::atualizaBarraDeCima()
+{
+    const bool gravando = recorder.getState() != Recorder::State::idle;
 
-    deckA.setBounds (area.removeFromLeft (deckWidth));
-    deckB.setBounds (area.removeFromRight (deckWidth));
-    mixerPanel.setBounds (area);
+    if (recordButton.getToggleState() != gravando)
+    {
+        recordButton.setToggleState (gravando, juce::dontSendNotification);
+        recordButton.setButtonText (tr (gravando ? Txt::MouseRecording : Txt::MouseRecord));
+    }
 }
 //==============================================================================
 // Smart Fader

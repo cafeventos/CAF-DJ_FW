@@ -6,6 +6,7 @@
 #include "Theme.h"
 #include "SlowLog.h"
 #include "Beats.h"
+#include "TelaMouse.h"
 
 namespace cafdj
 {
@@ -1087,34 +1088,70 @@ void LibraryPanel::PaneList::deleteKeyPressed (int)
 
 namespace
 {
-    /** Como uma linha da biblioteca aparece na tela: o texto, onde comeca e a fonte. O desenho e a
+    /** Um pedaco de uma linha da biblioteca na tela: o texto, onde ele fica e a fonte. O desenho e a
         caixinha do mouse (beta2) usam a mesma conta, para a caixa sair exatamente quando o texto
         foi cortado com reticencias. */
-    struct LinhaDesenhada
+    struct Celula
     {
         juce::String text;
-        int x = 10;
-        juce::Font font { juce::FontOptions (18.0f) };
+        juce::Rectangle<int> area;
+        juce::Font font { juce::FontOptions (17.0f) };
     };
+
+    /** "Artista - Musica" vira as duas colunas. Sem o " - " no nome, tudo fica em Musica. */
+    std::pair<juce::String, juce::String> artistaEMusica (const juce::String& nome)
+    {
+        if (nome.contains (" - "))
+            return { nome.upToFirstOccurrenceOf (" - ", false, false).trim(),
+                     nome.fromFirstOccurrenceOf (" - ", false, false).trim() };
+
+        return { {}, nome };
+    }
 }
 
-static LinhaDesenhada linhaDesenhada (LibraryBrowser& browser, LibraryBrowser::Pane which, const juce::String& nome, int row)
+juce::Array<juce::Rectangle<int>> LibraryPanel::colunasDasFaixas (juce::Rectangle<int> linha)
 {
-    LinhaDesenhada l;
-    l.text = nome;
+    // Artista 40%, Musica o resto, BPM 70 pontos (o "122,8" cabe com folga).
+    linha.removeFromLeft (10);
+    linha.removeFromRight (10);
+    auto bpm = linha.removeFromRight (70);
+    auto artista = linha.removeFromLeft (linha.getWidth() * 4 / 9);
+    artista.removeFromRight (10);
+    return { artista, linha, bpm };
+}
+
+static juce::Array<Celula> celulas (LibraryBrowser& browser, LibraryBrowser::Pane which, const juce::String& nome,
+                                    int row, juce::Rectangle<int> linha)
+{
+    juce::Array<Celula> c;
 
     if (which == LibraryBrowser::folders)
     {
         const auto& r = browser.folderRow (row);
-        l.x += r.level * 20;
+        Celula p;
+        p.text = nome;
 
         if (r.hasSubfolders && r.level > 0)
-            l.text = (r.open ? "- " : "+ ") + l.text;
+            p.text = (r.open ? "- " : "+ ") + p.text;
 
-        l.font = juce::Font (juce::FontOptions (18.0f, juce::Font::bold));
+        const int x = 10 + r.level * 20;
+        p.area = linha.withTrimmedLeft (x).withTrimmedRight (10);
+        p.font = juce::Font (juce::FontOptions (17.0f, juce::Font::bold));
+        c.add (p);
+        return c;
     }
 
-    return l;
+    // Faixas: tres colunas (beta2). O NVDA continua lendo a linha inteira (getNameForRow).
+    const auto f = browser.trackAt (row);
+    const auto partes = artistaEMusica (f.getFileNameWithoutExtension());
+    TrackBeats b;
+    const auto bpm = Beats::load (f, b) && b.known() ? Beats::bpmText (b.bpm).upToFirstOccurrenceOf (" ", false, false)
+                                                     : juce::String();
+    const auto col = LibraryPanel::colunasDasFaixas (linha);
+    c.add ({ partes.first, col[0] });
+    c.add ({ partes.second, col[1] });
+    c.add ({ bpm, col[2] });
+    return c;
 }
 
 void LibraryPanel::PaneList::paintListBoxItem (int row, juce::Graphics& g, int width, int height, bool selected)
@@ -1126,9 +1163,12 @@ void LibraryPanel::PaneList::paintListBoxItem (int row, juce::Graphics& g, int w
         g.fillAll (Tema::selecao);
 
     g.setColour (Tema::gelo);
-    const auto l = linhaDesenhada (owner.browser, which, getNameForRow (row), row);
-    g.setFont (l.font);
-    g.drawText (l.text, l.x, 0, width - l.x - 10, height, juce::Justification::centredLeft, true);
+
+    for (auto& c : celulas (owner.browser, which, getNameForRow (row), row, { 0, 0, width, height }))
+    {
+        g.setFont (c.font);
+        g.drawText (c.text, c.area, juce::Justification::centredLeft, true);
+    }
 }
 
 juce::String LibraryPanel::PaneList::dicaEm (juce::Point<int> ponto)
@@ -1139,9 +1179,21 @@ juce::String LibraryPanel::PaneList::dicaEm (juce::Point<int> ponto)
     if (! juce::isPositiveAndBelow (row, getNumRows()))
         return {};
 
-    const auto l = linhaDesenhada (owner.browser, which, getNameForRow (row), row);
-    const int largura = getVisibleRowWidth() - l.x - 10;
-    return DicaDoMouse::naoCabe (l.font, l.text, largura) ? l.text : juce::String();
+    const auto linha = juce::Rectangle<int> (0, 0, getVisibleRowWidth(), getRowHeight());
+
+    for (auto& c : celulas (owner.browser, which, getNameForRow (row), row, linha))
+        if (ponto.x >= c.area.getX() && ponto.x < c.area.getRight())
+            return DicaDoMouse::naoCabe (c.font, c.text, c.area.getWidth()) ? c.text : juce::String();
+
+    return {};
+}
+
+juce::var LibraryPanel::PaneList::getDragSourceDescription (const juce::SparseSet<int>& rows)
+{
+    if (which != LibraryBrowser::tracks || rows.isEmpty() || ! juce::isPositiveAndBelow (rows[0], getNumRows()))
+        return {};
+
+    return "cafdj-faixa:" + owner.browser.trackAt (rows[0]).getFullPathName();
 }
 
 void LibraryPanel::PaneList::selectedRowsChanged (int row)
@@ -1340,11 +1392,36 @@ LibraryPanel::LibraryPanel (LibraryBrowser& b, std::function<void (int, const ju
         btn->setColour (juce::TextButton::textColourOffId, Tema::gelo);
         btn->setExplicitFocusOrder (order++);
 
-        // Na janela principal nao ha botoes: Ctrl+L, Alt+L e Ctrl+F fazem o mesmo.
+        // Na janela principal os botoes sao so para o mouse (beta2): fora do Tab, porque Ctrl+L,
+        // Alt+L e Ctrl+F fazem o mesmo pelo teclado.
         if (embedded)
-            btn->setWantsKeyboardFocus (false);
+        {
+            TelaMouse::soMouse (*btn);
+
+            if (btn != &closeButton)
+                addAndMakeVisible (btn);
+        }
         else
+        {
             addAndMakeVisible (btn);
+        }
+    }
+
+    if (embedded)
+    {
+        // Linhas um pouco mais baixas na janela principal: cabem mais faixas na parte de baixo.
+        folderList.setRowHeight (26);
+        trackList.setRowHeight (26);
+
+        loadAButton.setButtonText (tr (Txt::MouseLoadA));
+        loadBButton.setButtonText (tr (Txt::MouseLoadB));
+        searchButton.setButtonText (tr (Txt::LibSearchLabel));
+
+        dicaArrastar.setText (tr (Txt::MouseDragHint), juce::dontSendNotification);
+        dicaArrastar.setColour (juce::Label::textColourId, Tema::amarelo);
+        dicaArrastar.setFont (juce::FontOptions (13.0f));
+        dicaArrastar.setAccessible (false);
+        addAndMakeVisible (dicaArrastar);
     }
 
     // O BROWSE da controladora mexe nos mesmos paineis: a janela acompanha.
@@ -1597,20 +1674,45 @@ bool LibraryPanel::keyPressed (const juce::KeyPress& key)
 void LibraryPanel::paint (juce::Graphics& g)
 {
     g.fillAll (Tema::palco);
+
+    if (embedded)
+    {
+        g.setColour (Tema::painel);
+        g.fillRoundedRectangle (getLocalBounds().toFloat().reduced (1.0f), 10.0f);
+    }
+
+    // Os titulos das colunas das faixas (beta2), em cima da lista: so desenho, o NVDA le a linha inteira.
+    if (trackList.isVisible() && ! trackList.getBounds().isEmpty())
+    {
+        auto cabeca = trackList.getBounds().withHeight (18).translated (0, -18);
+        const auto col = colunasDasFaixas (cabeca);
+        g.setColour (Tema::gelo.withAlpha (0.7f));
+        g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+        g.drawText (tr (Txt::LibColArtist), col[0], juce::Justification::centredLeft, true);
+        g.drawText (tr (Txt::LibColSong), col[1], juce::Justification::centredLeft, true);
+        g.drawText (tr (Txt::LibColBpm), col[2], juce::Justification::centredLeft, true);
+    }
 }
 
 void LibraryPanel::resized()
 {
     if (embedded)
     {
-        // Uma faixa baixa, entre a Ajuda e o Config: Pastas | Faixas (e a busca por cima, quando aberta).
-        auto r = getLocalBounds().reduced (4, 2);
+        // Tela nova (beta2): a biblioteca ocupa a parte de baixo da janela. No alto, o titulo e os
+        // botoes do mouse; embaixo, Pastas a esquerda e Faixas (em colunas) a direita.
+        auto r = getLocalBounds().reduced (8, 6);
         folderLabel.setVisible (false);
+        auto topo = r.removeFromTop (30);
+        r.removeFromTop (4);
 
         if (searchBox.isVisible())
         {
-            r.removeFromLeft (70);      // rotulo Buscar
-            searchBox.setBounds (r.reduced (0, 6));
+            // Digitando a busca: so o campo, como antes (o Tab e o NVDA nao mudam).
+            topo.removeFromLeft (70);       // rotulo Buscar
+            searchBox.setBounds (topo);
+            for (auto* c : { (juce::Component*) &searchButton, (juce::Component*) &loadAButton,
+                             (juce::Component*) &loadBButton, (juce::Component*) &dicaArrastar })
+                c->setBounds ({});
             foldersTitle.setVisible (false);
             tracksTitle.setVisible (false);
             folderList.setBounds ({});
@@ -1618,13 +1720,21 @@ void LibraryPanel::resized()
             return;
         }
 
+        searchButton.setBounds (topo.removeFromLeft (100).reduced (2, 0));
+        topo.removeFromLeft (8);
+        loadAButton.setBounds (topo.removeFromLeft (130).reduced (2, 0));
+        loadBButton.setBounds (topo.removeFromLeft (130).reduced (2, 0));
+        topo.removeFromLeft (8);
+        dicaArrastar.setBounds (topo);
+
         foldersTitle.setVisible (true);
         tracksTitle.setVisible (true);
-        auto left = r.removeFromLeft (r.getWidth() * 2 / 5);
+        auto left = r.removeFromLeft (juce::jmax (180, r.getWidth() * 3 / 10));
         r.removeFromLeft (8);
-        foldersTitle.setBounds (left.removeFromLeft (80));
+        foldersTitle.setBounds (left.removeFromTop (22));
         folderList.setBounds (left);
-        tracksTitle.setBounds (r.removeFromLeft (80));
+        tracksTitle.setBounds (r.removeFromTop (22));
+        r.removeFromTop (18);       // os titulos das colunas
         trackList.setBounds (r);
         return;
     }
@@ -1654,6 +1764,7 @@ void LibraryPanel::resized()
     foldersTitle.setBounds (left.removeFromTop (24));
     folderList.setBounds (left);
     tracksTitle.setBounds (r.removeFromTop (24));
+    r.removeFromTop (18);       // os titulos das colunas (beta2)
     trackList.setBounds (r);
 }
 }

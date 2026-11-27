@@ -20,6 +20,7 @@ namespace cafdj
     /** A janela principal: Deck A (verde), Mixer (azul e branco), Deck B (amarelo). */
     class MainComponent : public juce::AudioAppComponent,
                           public ShowMeHost,
+                          public juce::DragAndDropContainer,      // arrastar faixa da biblioteca ate o deck (beta2)
                           private juce::Timer,
                           private juce::ChangeListener,
                           private juce::FocusChangeListener
@@ -147,6 +148,11 @@ namespace cafdj
         AutoCaf autoCaf { deckA, deckB, engineA, engineB, mixerPanel };
 
         CafButton helpButton, configButton;
+        // Barra de cima, so para o mouse (fase 1, beta2): o teclado tem o F6 e o modo Gravacao.
+        CafButton showMeButton, recordButton;
+        juce::Label tituloDaTela;           // "CAF-DJ" no canto da barra (so desenho)
+        /** Poe o botao Gravar em dia com o gravador (o teclado e o Config tambem gravam). */
+        void atualizaBarraDeCima();
         std::unique_ptr<LibraryPanel> libraryPanel;     // Biblioteca na janela, entre a Ajuda e o Config
         std::unique_ptr<ControllerHub> controller;
         void setupController();
@@ -176,6 +182,21 @@ namespace cafdj
         /** Ctrl/Alt + numero ou letra no modo atual. Devolve false se a tecla nao for do modo. */
         void micCommand (const KeyModes::Command&);
         bool handleModeKey (int key, const juce::ModifierKeys&);
+    public:
+        /** Para a foto da tela nos testes: poe os rotulos e botoes do mouse em dia sem esperar o timer. */
+        void refreshForPhoto()      { deckA.refresh(); deckB.refresh(); mixerPanel.atualizaTelaMouse(); atualizaBarraDeCima(); }
+        /** Para a foto: uma faixa em cada deck e a biblioteca lida (sem esperar os 2 s do comeco). */
+        void loadForPhoto (const juce::File& faixaA, const juce::File& faixaB)
+        {
+            deckA.loadFile (faixaA);
+            deckB.loadFile (faixaB);
+
+            if (libraryPanel != nullptr)
+                libraryPanel->activate();
+        }
+    private:
+        /** Faz o comando de um modo (a tecla ja resolvida, ou um botao da tela). */
+        bool handleModeCommand (const KeyModes::Command& cmd);
         std::array<bool, 8> keyPadDown {};     // Ctrl+1 a Ctrl+8 segurados (modo Segurar do sampler)
         /** Quantize do sampler: segundos ate a proxima batida da faixa que esta tocando (-1 = nenhuma). */
         double secondsToNextBeat();

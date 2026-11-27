@@ -3114,3 +3114,56 @@ ShowMeExtendNothing = "Nessun altro schermo collegato. Collega la TV al cavo HDM
 ; janela Show Me: falado enquanto a pasta é lida
 ; original: Lendo a pasta das fotos, um momento...
 ShowMeReadingFolder = "Sto leggendo la cartella delle foto, un momento..."
+
+[TelaMouse]
+; botão do deck só para o mouse: liga o Sync
+; original: Sync
+MouseSync = "Sync"
+; o mesmo botão com o Sync ligado
+; original: Sync ligado
+MouseSyncOn = "Sync attivo"
+; botão do deck só para o mouse (Key Lock)
+; original: Trava de tom
+MouseKeyLock = "Blocco tonalità"
+; botão do deck só para o mouse: volta o tempo a 0%
+; original: Tempo original
+MouseTempoOriginal = "Tempo originale"
+; botão do deck só para o mouse: enquanto apertado, acelera um pouco (como empurrar o prato)
+; original: + Empurrar
+MouseBendUp = "+ Spingi"
+; botão do deck só para o mouse: enquanto apertado, freia um pouco (como segurar o prato)
+; original: − Frear
+MouseBendDown = "− Frena"
+; botão da barra de cima, só para o mouse: grava o som em WAV
+; original: Gravar
+MouseRecord = "Registra"
+; o mesmo botão enquanto grava
+; original: Gravando
+MouseRecording = "In registrazione"
+; medidor de som do mixer; @1 = A ou B
+; original: Nível @1
+MouseLevel = "Livello @1"
+; fader do volume do fone, no mixer
+; original: Fone
+MousePhones = "Cuffie"
+; botão giratório do filtro, no mixer
+; original: Filtro
+MouseFilter = "Filtro"
+; botão da biblioteca, só para o mouse
+; original: Carregar no A
+MouseLoadA = "Carica su A"
+; botão da biblioteca, só para o mouse
+; original: Carregar no B
+MouseLoadB = "Carica su B"
+; dica ao lado dos botões da biblioteca
+; original: ou arraste a faixa até o deck
+MouseDragHint = "o trascina il brano sul deck"
+; título de coluna da lista de faixas
+; original: Artista
+LibColArtist = "Artista"
+; título de coluna da lista de faixas
+; original: Música
+LibColSong = "Brano"
+; título de coluna da lista de faixas
+; original: BPM
+LibColBpm = "BPM"

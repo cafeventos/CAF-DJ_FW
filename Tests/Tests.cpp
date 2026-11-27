@@ -6242,6 +6242,135 @@ public:
 static FxStrengthTests fxStrengthTests;
 
 //==============================================================================
+// Tela para o mouse (fase 1, beta2): quem usa teclado e NVDA nao percebe nada de novo
+//==============================================================================
+class TelaMouseTests : public juce::UnitTest
+{
+public:
+    TelaMouseTests() : juce::UnitTest ("Tela para o mouse", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        juce::AudioFormatManager formats;
+        registerAudioFormats (formats);
+        juce::TimeSliceThread thread ("mouse");
+        thread.startThread();
+        DeckEngine a (formats, thread), b (formats, thread);
+        a.output().prepareToPlay (512, 44100.0);
+        b.output().prepareToPlay (512, 44100.0);
+        AudioMeter meter;
+        const DeckKeys keys { "Q", "W", "Ctrl+L", "modo BPM" };
+        DeckPanel deck ("A", a, keys, Palette::deckA());
+        MixerPanel mixer (a, b, meter);
+        LibraryBrowser lib;
+        LibraryPanel biblioteca (lib, [] (int, const juce::File&) {}, nullptr, true);
+        deck.setSize (520, 370);
+        mixer.setSize (320, 370);
+        biblioteca.setSize (1260, 200);
+
+        // Todos os componentes visiveis de um painel.
+        auto todos = [] (juce::Component& raiz)
+        {
+            juce::Array<juce::Component*> lista;
+            std::function<void (juce::Component&)> visita = [&] (juce::Component& c)
+            {
+                for (auto* filho : c.getChildren())
+                {
+                    if (filho->isVisible())
+                        lista.add (filho);
+
+                    visita (*filho);
+                }
+            };
+            visita (raiz);
+            return lista;
+        };
+
+        beginTest ("Os controles novos ficam fora do Tab e nao pegam o foco no clique");
+        {
+            int novos = 0;
+
+            for (auto* raiz : { (juce::Component*) &deck, (juce::Component*) &mixer, (juce::Component*) &biblioteca })
+                for (auto* c : todos (*raiz))
+                    if ((bool) c->getProperties()["soMouse"])
+                    {
+                        ++novos;
+                        expect (! c->getWantsKeyboardFocus(), c->getTitle() + " entrou no Tab");
+                        expect (! c->getMouseClickGrabsKeyboardFocus(), c->getTitle() + " pega o foco no clique");
+                    }
+
+            // Deck: Sync, Trava de tom, Tempo original, Empurrar, Frear. Mixer: 6 botoes giratorios,
+            // 2 filtros, Master e Fone. Biblioteca: Buscar, Carregar no A e no B.
+            expectEquals (novos, 5 + 10 + 3);
+        }
+
+        beginTest ("O NVDA continua ouvindo os mesmos nomes");
+        {
+            juce::StringArray titulos;
+
+            // O nome que o NVDA ouve de um botao: o titulo, ou o texto se nao houver titulo (a regra do
+            // ButtonAccessibilityHandler do JUCE; o handler mesmo so existe com a janela aberta).
+            auto nomeFalado = [] (juce::Button& b) { return b.getTitle().isNotEmpty() ? b.getTitle() : b.getButtonText(); };
+
+            for (auto* c : todos (deck))
+                if (auto* botao = dynamic_cast<juce::Button*> (c); botao != nullptr && botao->getWantsKeyboardFocus())
+                    titulos.add (nomeFalado (*botao));
+
+            // O botao mostra "Carregar" e os efeitos so o nome, mas o NVDA ouve o de sempre.
+            expect (titulos.contains ("Deck A"), "ouviu: " + titulos.joinIntoString (" | "));
+            expect (titulos.contains ("Play A") && titulos.contains ("Cue A"), titulos.joinIntoString (" | "));
+
+            juce::StringArray efeitos;
+
+            for (auto* c : todos (deck))
+                if (auto* botao = dynamic_cast<juce::Button*> (c))
+                    if (nomeFalado (*botao).endsWith (" A") && botao->getButtonText() != nomeFalado (*botao))
+                        efeitos.add (nomeFalado (*botao));
+
+            expect (efeitos.contains ("Filtro LP A") && efeitos.contains ("Loop Out A"), efeitos.joinIntoString (" | "));
+
+            // Os botoes giratorios, os faders Master e Fone e os medidores nao aparecem para o NVDA
+            // (o teclado tem os modos Equalizador, Efeitos e Volume).
+            for (auto* c : todos (mixer))
+                if ((bool) c->getProperties()["soMouse"])
+                    expect (! c->isAccessible(), "o NVDA acharia um controle novo do mixer");
+        }
+
+        beginTest ("Botoes do mouse fazem o mesmo que as teclas");
+        {
+            const auto track = writeTone ("mouse.wav", 20.0);
+            expect (deck.loadFile (track), "carregou");
+            deck.refresh();
+
+            // Trava de tom: o clique liga e desliga, e o botao acompanha (o teclado tambem mexe nela).
+            const bool antes = a.keyLock();
+            deck.toggleKeyLock();
+            deck.refresh();
+            expect (a.keyLock() != antes);
+            deck.toggleKeyLock();
+
+            // EQ pelo botao giratorio: o mesmo knob da controladora (0,5 = 0 dB; 0 = corte).
+            mixer.onEq = [&] (int d, int band, double v) { if (d == 0) deck.setEqFromController ((DeckEffects::Band) band, v); };
+            mixer.onEq (0, DeckEffects::low, 0.0);
+            expect (a.getEffects().getEqDb (DeckEffects::low) < -30.0f, "grave cortado");
+            mixer.onEq (0, DeckEffects::low, 0.5);
+            expectWithinAbsoluteError (a.getEffects().getEqDb (DeckEffects::low), 0.0f, 0.01f);
+
+        }
+
+        beginTest ("Arrastar uma faixa da biblioteca: o deck so aceita faixa");
+        {
+            juce::DragAndDropTarget::SourceDetails faixa ({ "cafdj-faixa:C:\\musica.mp3" }, nullptr, {});
+            juce::DragAndDropTarget::SourceDetails outra ({ "qualquer coisa" }, nullptr, {});
+            expect (deck.isInterestedInDragSource (faixa));
+            expect (! deck.isInterestedInDragSource (outra));
+        }
+    }
+};
+
+static TelaMouseTests telaMouseTests;
+
+//==============================================================================
 // Foto da janela principal (so quando pedido: CAFDJ_FOTO=pasta)
 //==============================================================================
 class MainWindowPhoto : public juce::UnitTest
@@ -6256,14 +6385,41 @@ public:
             return;
 
         beginTest ("Foto");
+        // O visual do CAF-DJ, como o programa usa (sem isto sai o desenho padrao do JUCE).
+        TemaLookAndFeel tema;
+        juce::LookAndFeel::setDefaultLookAndFeel (&tema);
+
+        // Uma biblioteca de exemplo (so os nomes: a lista nao abre os arquivos) e uma faixa em cada deck.
+        const auto musicas = testRoot().getChildFile ("foto-musicas");
+        musicas.deleteRecursively();
+        for (auto pasta : { "anos60", "anos70", "anos80", "flashback" })
+            musicas.getChildFile (pasta).createDirectory();
+        for (auto nome : { "Bee Gees - Stayin' Alive", "Chic - Le Freak", "Donna Summer - Hot Stuff",
+                           "Earth, Wind & Fire - September", "Gloria Gaynor - I Will Survive",
+                           "KC & The Sunshine Band - That's the Way (I Like It)" })
+            musicas.getChildFile (juce::String (nome) + ".mp3").create();
+        Settings::setMusicFolder (musicas);
+
         auto mc = std::make_unique<MainComponent>();
-        mc->setSize (1180, 680);
-        auto img = mc->createComponentSnapshot (mc->getLocalBounds(), true, 1.0f);
-        juce::File out (foto + "/janela.png");
-        out.deleteFile();
-        juce::FileOutputStream os (out);
-        juce::PNGImageFormat().writeImageToStream (img, os);
+        mc->sendLookAndFeelChange();
+        mc->loadForPhoto (writeTone ("Earth, Wind & Fire - September.wav", 40.0), writeTone ("Chic - Le Freak.wav", 40.0));
+        juce::Thread::sleep (2000);     // a onda e a analise do BPM sao feitas em outras threads
+
+        // No tamanho em que a janela abre (1280 por 690) e no menor para o qual a tela foi desenhada.
+        for (auto [w, h, nome] : { std::tuple<int, int, const char*> { 1280, 690, "janela.png" },
+                                   { 1180, 680, "janela-menor.png" } })
+        {
+            mc->setSize (w, h);
+            mc->refreshForPhoto();
+            auto img = mc->createComponentSnapshot (mc->getLocalBounds(), true, 1.0f);
+            juce::File out (foto + "/" + nome);
+            out.deleteFile();
+            juce::FileOutputStream os (out);
+            juce::PNGImageFormat().writeImageToStream (img, os);
+        }
+
         mc.reset();
+        juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
     }
 };
 

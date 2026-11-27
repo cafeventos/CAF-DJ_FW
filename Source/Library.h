@@ -184,6 +184,8 @@ namespace cafdj
             PaneList (LibraryPanel& o, LibraryBrowser::Pane p);
             /** A linha inteira quando o mouse para em cima de uma linha cortada (beta2). */
             juce::String dicaEm (juce::Point<int> ponto) override;
+            /** Arrastar uma faixa ate um deck (beta2): a descricao leva o caminho do arquivo. */
+            juce::var getDragSourceDescription (const juce::SparseSet<int>& rows) override;
             int getNumRows() override;
             juce::String getNameForRow (int row) override;
             void paintListBoxItem (int row, juce::Graphics&, int width, int height, bool selected) override;
@@ -227,6 +229,11 @@ namespace cafdj
         juce::File searchWithin;        // Ctrl+F no painel de pastas: so dentro desta pasta (vazio = tudo)
 
         juce::Label folderLabel, foldersTitle, tracksTitle, searchLabel;
+        juce::Label dicaArrastar;           // "ou arraste a faixa ate o deck" (so desenho, beta2)
+    public:
+        /** As colunas da lista de faixas (beta2): Artista, Musica e BPM, em proporcao da largura. */
+        static juce::Array<juce::Rectangle<int>> colunasDasFaixas (juce::Rectangle<int> linha);
+    private:
         PaneList folderList { *this, LibraryBrowser::folders };
         PaneList trackList  { *this, LibraryBrowser::tracks };
         SearchBox searchBox { *this };

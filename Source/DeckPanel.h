@@ -6,6 +6,7 @@
 #include "WaveformView.h"
 #include "GridView.h"
 #include "DicaDoMouse.h"
+#include "TelaMouse.h"
 
 namespace cafdj
 {
@@ -17,9 +18,24 @@ namespace cafdj
 
     /** Um deck: carregar, Play, Cue, tempo e as falas. O volume fica no mixer. */
     class DeckPanel : public juce::Component,
-                      public DicaDoMouse
+                      public DicaDoMouse,
+                      public juce::DragAndDropTarget
     {
     public:
+        // --- Tela para o mouse (fase 1, beta2) ---
+        /** O botao Sync foi clicado com o Sync desligado: a janela faz o mesmo que a tecla S do modo
+            Sync (ela sabe qual e o outro deck). */
+        std::function<void()> onSyncClicked;
+        /** A onda com zoom em volta da agulha. Na tela nova ela mora no alto da janela, empilhada
+            com a do outro deck, para quem enxerga ver se as batidas estao juntas. */
+        GridView& gradeDoAlto()             { return gridView; }
+
+        // Uma faixa da biblioteca arrastada ate o deck (a descricao e o caminho do arquivo).
+        bool isInterestedInDragSource (const SourceDetails&) override;
+        void itemDragEnter (const SourceDetails&) override;
+        void itemDragExit (const SourceDetails&) override;
+        void itemDropped (const SourceDetails&) override;
+
         /** O nome inteiro da faixa quando o mouse para em cima dele e ele nao coube (beta2). */
         juce::String dicaEm (juce::Point<int> ponto) override;
 
@@ -200,6 +216,15 @@ namespace cafdj
 
         juce::Label titleLabel, trackLabel, timeLabel, tempoLabel;
         CafButton loadButton, playButton, cueButton;
+
+        // Fase 1 do mouse (beta2): fora do Tab e invisiveis para o NVDA quando so repetem o que ele
+        // ja fala (BPM e porcentagem).
+        juce::Label bpmLabel, tempoValueLabel;
+        CafButton syncButton, keyLockButton, tempoZeroButton;
+        BotaoSegurar bendUpButton, bendDownButton;
+        bool arrastandoFaixa = false;       // uma faixa esta sendo arrastada por cima deste deck
+        /** Poe os botoes do mouse em dia com o deck (Sync, trava de tom, BPM, empurroes). */
+        void atualizaTelaMouse();
         juce::Slider tempoSlider;
         /** Faz o que o Config manda com o tempo quando uma faixa nova entra: manter o que estava,
             zerar, ou igualar ao deck que esta tocando. Chamado ao carregar e, se o grid ainda nao

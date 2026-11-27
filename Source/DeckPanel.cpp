@@ -58,6 +58,8 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
     trackLabel.setText (tr (Txt::NoTrackLoaded), juce::dontSendNotification);
     trackLabel.setFont (juce::FontOptions (20.0f, juce::Font::bold));
     trackLabel.setJustificationType (juce::Justification::centredLeft);
+    // Nome comprido: corta com reticencias (o nome inteiro sai na caixinha do mouse), sem espremer as letras.
+    trackLabel.setMinimumHorizontalScale (1.0f);
     addAndMakeVisible (trackLabel);
 
     timeLabel.setText ("0:00 / 0:00", juce::dontSendNotification);
@@ -114,6 +116,59 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
     tempoSlider.updateText();
     addAndMakeVisible (tempoSlider);
 
+    // --- Tela para o mouse (fase 1, beta2) ---
+    // O tempo fica em pe, na lateral de fora do deck, como na controladora: para cima acelera.
+    // O valor sai num rotulo separado (verde no tempo original); o NVDA continua lendo o do slider.
+    tempoSlider.setSliderStyle (juce::Slider::LinearVertical);
+    tempoSlider.setTextBoxStyle (juce::Slider::NoTextBox, true, 0, 0);
+    tempoSlider.getProperties().set ("zeroVerde", true);
+    tempoLabel.setVisible (false);      // o "Tempo" escrito: na tela nova o controle se explica sozinho
+
+    tempoValueLabel.setAccessible (false);
+    tempoValueLabel.setJustificationType (juce::Justification::centred);
+    tempoValueLabel.setFont (juce::FontOptions (14.0f, juce::Font::bold));
+    addAndMakeVisible (tempoValueLabel);
+
+    bpmLabel.setAccessible (false);     // a tecla L ja fala o BPM
+    bpmLabel.setJustificationType (juce::Justification::centredRight);
+    bpmLabel.setFont (juce::FontOptions (26.0f, juce::Font::bold));
+    addAndMakeVisible (bpmLabel);
+
+    syncButton.setButtonText (tr (Txt::MouseSync));
+    syncButton.setToggleable (true);
+    syncButton.onClick = [this]
+    {
+        // Ligado: solta a trava e o tempo fica onde esta (como no Mixxx). Desligado: o mesmo da tecla S.
+        if (isSyncLocked())
+            releaseSyncLock();
+        else if (onSyncClicked)
+            onSyncClicked();
+
+        atualizaTelaMouse();
+    };
+
+    keyLockButton.setButtonText (tr (Txt::MouseKeyLock));
+    keyLockButton.setToggleable (true);
+    keyLockButton.onClick = [this] { toggleKeyLock(); atualizaTelaMouse(); };
+
+    tempoZeroButton.setButtonText (tr (Txt::MouseTempoOriginal));
+    tempoZeroButton.onClick = [this] { resetTempo(); };
+
+    bendUpButton.setButtonText (tr (Txt::MouseBendUp));
+    bendDownButton.setButtonText (tr (Txt::MouseBendDown));
+
+    for (auto* b : { &syncButton, &keyLockButton, &tempoZeroButton })
+        TelaMouse::soMouse (*b);
+
+    for (auto* b : { &syncButton, &keyLockButton, &tempoZeroButton,
+                     static_cast<CafButton*> (&bendUpButton), static_cast<CafButton*> (&bendDownButton) })
+        addAndMakeVisible (*b);
+
+    // O botao do deck mostra "Carregar" para quem enxerga; o NVDA continua dizendo "Deck A".
+    loadButton.setTitle (name);
+    loadButton.setButtonText (tr (Txt::Carregar));
+    atualizaTelaMouse();
+
     // Efeitos: Filtro LP, Eco, Reverb, Filtro HP, Flanger, Phaser e Loop Out (botoes de alternancia: o NVDA diz "pressionado" quando ligado).
     effectsLabel.setText (tr (Txt::EffectsLabel), juce::dontSendNotification);
     effectsLabel.setJustificationType (juce::Justification::centred);
@@ -138,7 +193,9 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
     {
         auto fx = (DeckEffects::Effect) i;
         auto& b = effectButtons[i];
-        b.setButtonText (DeckEffects::nameOf (fx) + " " + letter);
+        // Na tela so o nome do efeito (cabe no botao); o NVDA continua ouvindo "Filtro LP A" pelo titulo.
+        b.setTitle (DeckEffects::nameOf (fx) + " " + letter);
+        b.setButtonText (DeckEffects::nameOf (fx));
         b.setHelpText (hint (tr (Txt::EffectToggleHint), effectKeys[i]));
         b.setToggleable (true);
         b.onClick = [this, fx] { toggleEffect (fx); };
@@ -154,6 +211,8 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
     tempoSlider.setExplicitFocusOrder (4);
 
     applyPalette (*this, palette);
+    tempoSlider.setColour (juce::Slider::backgroundColourId, Tema::fundoCtrl);
+    atualizaTelaMouse();
 
     // Depois da paleta: o nome do deck fica na cor do deck (e a primeira coisa que quem enxerga
     // procura na tela) e o tempo decorrido fica mais discreto que o nome da faixa.
@@ -2484,6 +2543,8 @@ void DeckPanel::speakRemaining()
 
 void DeckPanel::refresh (bool updateText)
 {
+    atualizaTelaMouse();
+
     if (! engine.isLoaded())
         return;
 
@@ -2579,61 +2640,104 @@ juce::String DeckPanel::tempoText()    { return tempoSlider.getTextFromValue (te
 
 void DeckPanel::paint (juce::Graphics& g)
 {
-    // O painel e uma superficie calma; quem diz qual deck e a faixa de cor na lateral e a letra.
-    auto r = getLocalBounds().toFloat().reduced (6.0f);
+    // O painel e uma superficie calma; quem diz qual deck e a faixa de cor no alto e a letra.
+    auto r = getLocalBounds().toFloat().reduced (3.0f);
     g.setColour (palette.background);
-    g.fillRoundedRectangle (r, 14.0f);
+    g.fillRoundedRectangle (r, 10.0f);
 
-    juce::Path spine;
-    spine.addRoundedRectangle (r.getX(), r.getY(), 6.0f, r.getHeight(), 3.0f, 3.0f, true, false, true, false);
+    juce::Path faixa;
+    faixa.addRoundedRectangle (r.getX(), r.getY(), r.getWidth(), 5.0f, 3.0f, 3.0f, true, true, false, false);
     g.setColour (palette.accent);
-    g.fillPath (spine);
+    g.fillPath (faixa);
+
+    // Uma faixa arrastada da biblioteca por cima: o deck acende, para quem solta saber onde vai cair.
+    if (arrastandoFaixa)
+    {
+        g.setColour (Tema::amarelo);
+        g.drawRoundedRectangle (r.reduced (1.5f), 10.0f, 3.0f);
+    }
 }
 
 void DeckPanel::resized()
 {
-    auto area = getLocalBounds().reduced (18);
+    // Tela nova (fase 1 do mouse, beta2). O que estava aqui continua aqui e na mesma ordem do Tab:
+    // so mudou de lugar na tela.
+    auto area = getLocalBounds().reduced (10, 8);
+    area.removeFromTop (4);     // a faixa de cor do deck
 
-    // Cabecalho: a letra do deck a esquerda; o nome da faixa e o tempo a direita dela.
-    auto cabeca = area.removeFromTop (76);
-    titleLabel.setBounds (cabeca.removeFromLeft (56));
-    cabeca.removeFromLeft (10);
-    trackLabel.setBounds (cabeca.removeFromTop (40).withTrimmedTop (4));
-    timeLabel.setBounds (cabeca.removeFromTop (28));
-    area.removeFromTop (6);
-    waveform.setBounds (area.removeFromTop (64));
+    // O tempo em pe, do lado de fora: a esquerda no Deck A, a direita no Deck B.
+    const bool deckA = letter == "A";
+    auto pitch = deckA ? area.removeFromLeft (74) : area.removeFromRight (74);
+    (deckA ? area.removeFromLeft (8) : area.removeFromRight (8));
+    bendUpButton.setBounds (pitch.removeFromTop (28));
+    bendDownButton.setBounds (pitch.removeFromBottom (28));
+    pitch.removeFromBottom (2);
+    tempoValueLabel.setBounds (pitch.removeFromBottom (22));
+    pitch.reduce (0, 4);
+    tempoSlider.setBounds (pitch.withSizeKeepingCentre (40, pitch.getHeight()));
+
+    // Cabecalho: letra, nome e tempo, BPM grande, Carregar.
+    auto cabeca = area.removeFromTop (52);
+    titleLabel.setFont (juce::FontOptions (40.0f, juce::Font::bold));
+    titleLabel.setBounds (cabeca.removeFromLeft (36));
+    cabeca.removeFromLeft (6);
+    // Deck estreito (janela pequena): o Carregar e o BPM encolhem, para sobrar lugar para o nome.
+    const bool estreito = cabeca.getWidth() < 380;
+    const int larguraCarregar = estreito ? 82 : 96;
+    loadButton.setBounds (cabeca.removeFromRight (larguraCarregar).withSizeKeepingCentre (larguraCarregar, 32));
+    cabeca.removeFromRight (estreito ? 4 : 8);
+    bpmLabel.setFont (juce::FontOptions (estreito ? 22.0f : 26.0f, juce::Font::bold));
+    bpmLabel.setBounds (cabeca.removeFromRight (estreito ? 66 : 82));
+    trackLabel.setFont (juce::FontOptions (17.0f, juce::Font::bold));
+    trackLabel.setBounds (cabeca.removeFromTop (28));
+    timeLabel.setFont (juce::FontOptions (14.0f));
+    timeLabel.setBounds (cabeca);
+
+    // A faixa inteira, fininha: clicar pula para o ponto.
     area.removeFromTop (4);
-    gridView.setBounds (area.removeFromTop (52));     // grid com zoom em volta da agulha
-    area.removeFromTop (10);
-
-    loadButton.setBounds (area.removeFromTop (56));
-    area.removeFromTop (12);
-
-    auto row = area.removeFromTop (62);
-    playButton.setBounds (row.removeFromLeft (row.getWidth() / 2).withTrimmedRight (6));
-    cueButton.setBounds (row.withTrimmedLeft (6));
+    waveform.setBounds (area.removeFromTop (22));
     area.removeFromTop (8);
 
+    // Na tela nova a onda com zoom mora no alto da janela (empilhada com a do outro deck). Se
+    // ainda estiver aqui (um teste com o deck sozinho), fica escondida.
+    if (gridView.getParentComponent() == this)
+        gridView.setBounds ({});
+
+    auto linha = area.removeFromTop (46);
+    const int terco = (linha.getWidth() - 12) / 3;
+    playButton.setBounds (linha.removeFromLeft (terco));
+    linha.removeFromLeft (6);
+    cueButton.setBounds (linha.removeFromLeft (terco));
+    linha.removeFromLeft (6);
+    syncButton.setBounds (linha);
     area.removeFromTop (6);
-    tempoLabel.setBounds (area.removeFromTop (24));
-    tempoSlider.setBounds (area.removeFromTop (40));
 
+    linha = area.removeFromTop (30);
+    keyLockButton.setBounds (linha.removeFromLeft ((linha.getWidth() - 6) / 2));
+    linha.removeFromLeft (6);
+    tempoZeroButton.setBounds (linha);
     area.removeFromTop (8);
-    effectsLabel.setBounds (area.removeFromTop (24));
-    // Duas fileiras de botoes (sao 7 efeitos): 4 em cima, 3 embaixo.
-    constexpr int perRow = (DeckEffects::numEffects + 1) / 2;
-    auto fxRows = area.removeFromTop (64);
-    auto fxTop = fxRows.removeFromTop (32);
-    const int w = fxTop.getWidth() / perRow;
+
+    effectsLabel.setJustificationType (juce::Justification::centredLeft);
+    effectsLabel.setFont (juce::FontOptions (13.0f, juce::Font::bold));
+    effectsLabel.setBounds (area.removeFromTop (18));
+    area.removeFromTop (2);
+
+    // Duas fileiras (4 em cima, 3 embaixo): numa so, os nomes nao cabiam no notebook.
+    constexpr int porFileira = (DeckEffects::numEffects + 1) / 2;
+    auto fxCima = area.removeFromTop (28);
+    area.removeFromTop (4);
+    auto fxBaixo = area.removeFromTop (28);
+    const int w = fxCima.getWidth() / porFileira;
 
     for (int i = 0; i < DeckEffects::numEffects; ++i)
-    {
-        auto& rowArea = i < perRow ? fxTop : fxRows;
-        effectButtons[i].setBounds (rowArea.removeFromLeft (w).reduced (3, 2));
-    }
+        effectButtons[i].setBounds ((i < porFileira ? fxCima : fxBaixo).removeFromLeft (w).reduced (2, 0));
 
+    // O EQ em texto (o NVDA le) embaixo; o lugar dos hot cues e loops da fase 2 fica livre.
     area.removeFromTop (6);
-    eqLabel.setBounds (area.removeFromTop (24));
+    eqLabel.setJustificationType (juce::Justification::centredLeft);
+    eqLabel.setFont (juce::FontOptions (13.0f));
+    eqLabel.setBounds (area.removeFromTop (20));
 }
 
 juce::String DeckPanel::dicaEm (juce::Point<int> ponto)
@@ -2645,5 +2749,72 @@ juce::String DeckPanel::dicaEm (juce::Point<int> ponto)
     const auto texto = trackLabel.getText();
     const int largura = trackLabel.getWidth() - trackLabel.getBorderSize().getLeftAndRight();
     return DicaDoMouse::naoCabe (trackLabel.getFont(), texto, largura) ? texto : juce::String();
+}
+
+//==============================================================================
+// Tela para o mouse (fase 1, beta2)
+//==============================================================================
+void DeckPanel::atualizaTelaMouse()
+{
+    // Empurrar e Frear: enquanto o botao esta apertado, empurra o andamento a cada quadro, como a
+    // mao no prato. O empurrao volta sozinho quando solta (o mesmo do jog da controladora).
+    if (engine.isPlaying())
+    {
+        if (bendUpButton.isDown())
+            engine.nudge (1.5);
+        else if (bendDownButton.isDown())
+            engine.nudge (-1.5);
+    }
+
+    const bool travado = isSyncLocked();
+
+    if (syncButton.getToggleState() != travado)
+    {
+        syncButton.setToggleState (travado, juce::dontSendNotification);
+        syncButton.setButtonText (tr (travado ? Txt::MouseSyncOn : Txt::MouseSync));
+    }
+
+    if (keyLockButton.getToggleState() != engine.keyLock())
+        keyLockButton.setToggleState (engine.keyLock(), juce::dontSendNotification);
+
+    const double pct = tempoSlider.getValue();
+    const bool zero = std::abs (pct) < 0.005;
+    const auto valor = zero ? juce::String ("0,0%") : tempoText();
+
+    if (tempoValueLabel.getText() != valor)
+        tempoValueLabel.setText (valor, juce::dontSendNotification);
+
+    // Verde no tempo original: quem enxerga acha o 0% de longe.
+    const auto cor = zero ? Tema::verde : Tema::gelo;
+
+    if (tempoValueLabel.findColour (juce::Label::textColourId) != cor)
+        tempoValueLabel.setColour (juce::Label::textColourId, cor);
+
+    const auto b = engine.getBeats();
+    const auto bpm = engine.isLoaded() && b.known() ? juce::String (engine.currentBpm(), 1).replaceCharacter ('.', ',')
+                                                    : juce::String ("--");
+
+    if (bpmLabel.getText() != bpm)
+        bpmLabel.setText (bpm, juce::dontSendNotification);
+}
+
+bool DeckPanel::isInterestedInDragSource (const SourceDetails& d)
+{
+    return d.description.toString().startsWith ("cafdj-faixa:");
+}
+
+void DeckPanel::itemDragEnter (const SourceDetails&)    { arrastandoFaixa = true;  repaint(); }
+void DeckPanel::itemDragExit (const SourceDetails&)     { arrastandoFaixa = false; repaint(); }
+
+void DeckPanel::itemDropped (const SourceDetails& d)
+{
+    arrastandoFaixa = false;
+    repaint();
+
+    const juce::File f (d.description.toString().fromFirstOccurrenceOf ("cafdj-faixa:", false, false));
+
+    // O mesmo caminho do "Carregar no A/B" da biblioteca: com o deck tocando, nao carrega e avisa.
+    if (f.existsAsFile())
+        loadInBackground (f);
 }
 }
