@@ -791,8 +791,17 @@ void ShowMeWindow::chooseFolder()
 
         // Outra pasta de fotos e outra festa (beta2): o projeto que estava aberto deixa de ser o
         // deste trabalho, e o "Salvar" pergunta o nome em vez de gravar por cima do projeto antigo.
+        // Nada da festa anterior vai junto (decisao do DJ, 27/11): o "Feliz 15 anos, Maria!" de
+        // ontem nao pode aparecer no telao de hoje, nem a trilha dela. Os giros saem tambem: sao
+        // guardados pelo nome do arquivo, e outra pasta pode ter um IMG_0001 que nao estava deitado.
         if (pasta != proj.folder)
+        {
             projectFile = juce::File();
+            proj.music.clear();
+            proj.endMessage.clear();
+            proj.turns.clear();
+            messageEditor.setText ({}, juce::dontSendNotification);
+        }
 
         proj.folder = pasta;
         proj.removed.clear();
