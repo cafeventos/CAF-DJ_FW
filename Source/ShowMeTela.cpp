@@ -407,7 +407,7 @@ namespace cafdj
             // A area inteira, e nao so a parte livre: na TV da festa as fotos cobrem tudo, inclusive
             // onde ficaria a barra de tarefas.
             for (auto& d : juce::Desktop::getInstance().getDisplays().displays)
-                list.add ({ tr (Txt::ShowMeScreenName, juce::String (list.size() + 1)), d.totalArea, d.isMain });
+                list.add ({ tr (Txt::ShowMeScreenName, juce::String (list.size() + 1)), d.totalArea, d.isMain, d.scale });
 
             return list;
         }
@@ -521,6 +521,17 @@ namespace cafdj
             const double quanto = show.fade();
             const auto saindo = quanto < 1.0 ? loader.imageFor (show.leaving()) : juce::Image();
             const auto entrando = loader.imageFor (show.index());
+
+            // As fotos foram preparadas no tamanho da TV em pixels de verdade: desenha nessa
+            // medida, desfazendo a escala do programa (a conta final da 1, e a copia e direta).
+            if (std::abs (pixelScale - 1.0) > 0.001)
+            {
+                g.addTransform (juce::AffineTransform::scale ((float) (1.0 / pixelScale)));
+                paintFrame (g, (getLocalBounds().toDouble() * pixelScale).toNearestInt(), show,
+                            saindo, entrando, endMessage, cardStyle);
+                return;
+            }
+
             paintFrame (g, getLocalBounds(), show, saindo, entrando, endMessage, cardStyle);
         }
 

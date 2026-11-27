@@ -268,6 +268,7 @@ namespace cafdj
             juce::Label infoLabel;
             CafCheckBox loopMidiBox, playOnCreateBox;
             CafButton reconnectButton;
+            CafSelector interfaceBox;       // tamanho da interface (beta2)
         };
 
         /** Secao Controladora: estado e fala dos controles. */

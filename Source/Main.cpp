@@ -13,6 +13,7 @@
 #include "Version.h"
 #include "Library.h"
 #include "Tema.h"
+#include "Interface.h"
 
 namespace cafdj
 {
@@ -61,6 +62,9 @@ namespace cafdj
             // Configuracoes e idioma primeiro: ate o aviso de "ja esta aberto" sai no idioma escolhido.
             Settings::initialise();
             Lang::initialise();
+
+            // O tamanho da interface (Config, Avancado) vale desde a primeira janela.
+            Interface::apply (Settings::interfaceSize());
 
             if (const int other = platform::claimSingleInstance(); other != 0)
             {

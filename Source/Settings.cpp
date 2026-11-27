@@ -251,6 +251,8 @@ bool speakTempoBpm()                        { return file()->getBoolValue ("spea
 void setSpeakTempoBpm (bool on)             { file()->setValue ("speakTempoBpm", on); file()->saveIfNeeded(); }
 bool stopLoopMidi()                         { return file()->getBoolValue ("stopLoopMidi", false); }
 void setStopLoopMidi (bool on)              { file()->setValue ("stopLoopMidi", on); file()->saveIfNeeded(); }
+int interfaceSize()                         { return juce::jlimit (0, 4, file()->getIntValue ("interfaceSize", 0)); }
+void setInterfaceSize (int v)               { file()->setValue ("interfaceSize", juce::jlimit (0, 4, v)); file()->saveIfNeeded(); }
 bool startAtSound()                         { return file()->getBoolValue ("startAtSound", true); }
 void setStartAtSound (bool on)              { file()->setValue ("startAtSound", on); file()->saveIfNeeded(); }
 

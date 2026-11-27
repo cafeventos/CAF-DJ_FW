@@ -46,6 +46,7 @@
 #include "TempoSource.h"
 #include "Watchdog.h"
 #include "SlowLog.h"
+#include "Interface.h"
 #include <set>
 
 using namespace cafdj;
@@ -7432,6 +7433,26 @@ public:
         expectEquals (ShowMe::chooseScreen (so_uma, {}), 0, "so tem uma tela: as fotos vao nela");
         expectEquals (ShowMe::chooseScreen ({}, {}), -1, "nenhuma tela");
         expect (ShowMe::screenText (telas, 9).isEmpty(), "tela que nao existe nao tem linha");
+
+        beginTest ("Interface (Config, Avancado): o Automatica cresce com o monitor e nunca encolhe");
+        expectWithinAbsoluteError (Interface::autoFactor (1366.0, 728.0), 1.0, 0.001, "notebook de 1366 por 768: fica como esta");
+        expectWithinAbsoluteError (Interface::autoFactor (1920.0, 1040.0), 1.4, 0.001, "Full HD em 100%: 40% maior");
+        expectWithinAbsoluteError (Interface::autoFactor (2560.0, 1400.0), 1.85, 0.001, "2560 por 1440");
+        expectWithinAbsoluteError (Interface::autoFactor (3840.0, 2120.0), 2.0, 0.001, "4K em 100%: no maximo o dobro");
+        expectWithinAbsoluteError (Interface::autoFactor (1280.0, 680.0), 1.0, 0.001, "tela menor: nao encolhe sozinho");
+        expectWithinAbsoluteError (Interface::factorFor (3), 1.5, 0.001, "a opcao 3 e 150%");
+        expectEquals (Interface::optionNames ("Automatica").joinIntoString ("|"),
+                      juce::String ("Automatica|100%|125%|150%|175%"));
+
+        beginTest ("Telao com a interface ampliada: as fotos sao preparadas em pixels da TV");
+        {
+            // Com a interface em 150%, uma TV de 1920 por 1080 aparece ao programa como 1280 por 720
+            // pontos. A foto tem que sair do tamanho da TV, nao do tamanho em pontos.
+            ShowMe::Screen tv { "Tela 2", { 0, 0, 1280, 720 }, false, 1.5 };
+            const auto pixels = (tv.area.toDouble() * tv.scale).toNearestInt();
+            expectEquals (pixels.getWidth(), 1920);
+            expectEquals (pixels.getHeight(), 1080);
+        }
 
         beginTest ("A thread prepara as fotos com antecedencia, sem a tela esperar");
         juce::Array<Photo> tres;

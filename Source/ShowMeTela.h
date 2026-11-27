@@ -114,6 +114,9 @@ namespace cafdj
             juce::String name;
             juce::Rectangle<int> area;
             bool isMain = false;
+            /** Quantos pixels de verdade cada ponto do programa tem nesta tela (o zoom do Windows
+                vezes o tamanho da interface do CAF-DJ). 1 = um ponto e um pixel. */
+            double scale = 1.0;
         };
 
         /** O que o Windows esta fazendo com os monitores agora. */
@@ -175,6 +178,11 @@ namespace cafdj
             ShowView (Show& showClock, PhotoLoader& photoLoader);
             void paint (juce::Graphics& g) override;
 
+            /** Pixels de verdade por ponto do programa nesta tela (Screen::scale). O telao desenha
+                as fotos pixel por pixel da TV: nem o zoom do Windows nem o tamanho da interface
+                (Config, Avancado) deixam a foto borrada (beta2). */
+            void setPixelScale (double s)   { pixelScale = s > 0.0 ? s : 1.0; }
+
             /** Tela preta de emergencia: a exibicao continua andando por baixo. */
             void setBlack (bool shouldBeBlack);
             bool isBlack() const            { return black; }
@@ -196,6 +204,7 @@ namespace cafdj
             Show& show;
             PhotoLoader& loader;
             bool black = false;
+            double pixelScale = 1.0;
             juce::String endMessage;
             int cardStyle = 0;
         };

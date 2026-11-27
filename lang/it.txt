@@ -2151,6 +2151,15 @@ AboutText = "CAF-DJ: Cadê a Faixa DJ? (Dov'è la traccia, DJ?) — Versione @1^
 ; seção Avançado
 ; original: O loopMIDI cria portas MIDI virtuais (usadas, por exemplo, com o rekordbox). Com ele aberto, algumas controladoras, como a Numark Mixtrack Pro, conectam mas não mandam nenhum comando.^Marcado: o CAF-DJ fecha o loopMIDI ao abrir e o abre de novo ao sair.
 LoopMidiInfo = "loopMIDI crea porte MIDI virtuali (usate, per esempio, con rekordbox). Quando è aperto, alcuni controller, come il Numark Mixtrack Pro, si collegano ma non inviano nessun comando.^Selezionato: CAF-DJ chiude loopMIDI all'avvio e lo riapre all'uscita."
+; seção Avançado: caixa com o tamanho do desenho das janelas (só visual)
+; original: Interface
+InterfaceBox = "Interfaccia"
+; opção da caixa Interface: o programa cresce na proporção do monitor
+; original: Automática
+InterfaceAuto = "Automatica"
+; seção Avançado: dica da caixa Interface
+; original: Tamanho de textos e botões na tela. Não muda o que o leitor de tela fala.
+InterfaceHint = "Dimensione di testi e pulsanti sullo schermo. Non cambia ciò che dice il lettore di schermo."
 ; seção Efeitos
 ; original: Efeitos: Filtro LP, Eco, Reverb, Filtro HP, Flanger, Phaser e Loop Out. Equalizador: agudo, médio e grave.^Vale para o Deck A e para o Deck B. Espaço marca e desmarca.
 EffectsInfo = "Effetti: Filtro LP, Eco, Riverbero, Filtro HP, Flanger, Phaser e Loop Out. Equalizzatore: alti, medi e bassi.^Vale per il Deck A e il Deck B. Spazio seleziona e deseleziona."

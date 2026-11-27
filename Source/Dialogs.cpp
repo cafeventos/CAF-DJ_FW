@@ -16,6 +16,7 @@
 #include "AudioMemory.h"
 #include "Platform.h"
 #include "AutoCafPanel.h"
+#include "Interface.h"
 
 namespace cafdj
 {
@@ -1199,6 +1200,17 @@ ConfigPanel::AdvancedPage::AdvancedPage()
     infoLabel.setText (tr (Txt::LoopMidiInfo), juce::dontSendNotification);
     infoLabel.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (infoLabel);
+
+    // Tamanho da interface (beta2): so o desenho muda, na hora, em todas as janelas.
+    interfaceBox.setTitle (tr (Txt::InterfaceBox));
+    interfaceBox.setHelpText (tr (Txt::InterfaceHint));
+    interfaceBox.setOptions (Interface::optionNames (tr (Txt::InterfaceAuto)), Settings::interfaceSize());
+    interfaceBox.onChange = [this]
+    {
+        Settings::setInterfaceSize (interfaceBox.getSelectedIndex());
+        Interface::apply (interfaceBox.getSelectedIndex());
+    };
+    addAndMakeVisible (interfaceBox);
 }
 
 void ConfigPanel::AdvancedPage::paint (juce::Graphics& g)
@@ -1216,6 +1228,8 @@ void ConfigPanel::AdvancedPage::resized()
     reconnectButton.setBounds (r.removeFromTop (40).removeFromLeft (300));
     r.removeFromTop (12);
     infoLabel.setBounds (r.removeFromTop (110));
+    r.removeFromTop (12);
+    interfaceBox.setBounds (r.removeFromTop (36).removeFromLeft (360));
 }
 
 //==============================================================================

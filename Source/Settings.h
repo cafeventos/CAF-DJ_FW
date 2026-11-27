@@ -140,6 +140,7 @@ namespace cafdj
         int masterLevelDb();            void setMasterLevelDb (int);    // nivel do master: 0, -3, -6, -9 ou -12 dB
         bool speakTempoBpm();           void setSpeakTempoBpm (bool);   // fader de tempo da controladora fala o BPM ("126 BPM")
         bool stopLoopMidi();            void setStopLoopMidi (bool);    // fechar o loopMIDI enquanto o CAF-DJ estiver aberto
+        int interfaceSize();            void setInterfaceSize (int);    // tamanho da interface: 0 = automatica, 1 a 4 = 100% a 175% (beta2)
         bool startAtSound();            void setStartAtSound (bool);
 
         /** Inverter o fader de tempo da Numark, da Hercules e dos mapeamentos do usuario. Padrao: nao. */

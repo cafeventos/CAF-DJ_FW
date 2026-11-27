@@ -86,9 +86,13 @@ void ShowMeScreen::begin()
     const auto lista = ShowMe::screens();
     const int qual = ShowMe::chooseScreen (lista, proj.screenName);
     const auto area = qual >= 0 ? lista.getReference (qual).area : juce::Rectangle<int> (0, 0, 1280, 720);
+    const double pixels = qual >= 0 ? lista.getReference (qual).scale : 1.0;
 
     setBounds (area);
-    carregador.start (fotos, area.withZeroOrigin());
+    // As fotos sao preparadas no tamanho da TV em pixels de verdade (beta2): com o zoom do Windows
+    // ou a interface ampliada, preparar no tamanho em pontos deixava a foto menor e esticada.
+    tela.setPixelScale (pixels);
+    carregador.start (fotos, (area.withZeroOrigin().toDouble() * pixels).toNearestInt());
     carregador.wantIndex (0);
 
     // A musica vai para o deck escolhido e toca: a mixagem continua na mao do DJ.
