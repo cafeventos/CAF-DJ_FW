@@ -102,26 +102,52 @@ void ShowMeScreen::begin()
     relogio.begin (fotos, proj.secondsPerPhoto, proj.transitionSeconds,
                    juce::Time::getMillisecondCounterHiRes() / 1000.0);
 
-   #if JUCE_MODULE_AVAILABLE_juce_opengl
-    if (relogio.hasZoom())
-    {
-        video = std::make_unique<juce::OpenGLContext>();
-        video->setRenderer (&vigiaDoVideo);
-        video->setComponentPaintingEnabled (true);
-        video->setContinuousRepainting (false);     // so quando o timer pede (repaint)
-        // A foto vira textura na placa uma vez so. O padrao do JUCE guarda 8 MB, e uma foto de
-        // 1920 por 1080 tem 8,3 MB: sem isto, cada quadro mandaria a foto inteira de novo.
-        video->setImageCacheSize ((size_t) 64 * 1024 * 1024);
-        video->attachTo (tela);
-        videoDesde = juce::Time::getMillisecondCounterHiRes();
-    }
-   #else
+   #if ! JUCE_MODULE_AVAILABLE_juce_opengl
     relogio.setZoom (0.0);      // sem a placa de video, nada de redesenhar o telao sem parar
    #endif
 
     startTimerHz (30);
     announce (tr (Txt::ShowMeKeysHelp), false);
     speakPhoto();
+}
+
+#if JUCE_MODULE_AVAILABLE_juce_opengl
+void ShowMeScreen::VigiaDoVideo::newOpenGLContextCreated()
+{
+    // Roda na thread da placa: so guarda o nome dela, quem escreve no lentidao.txt e o timer.
+    auto texto = [] (GLenum qual)
+    {
+        auto* s = juce::gl::glGetString (qual);
+        return s != nullptr ? juce::String ((const char*) s) : juce::String ("?");
+    };
+
+    {
+        const juce::ScopedLock sl (trava);
+        placa = texto (juce::gl::GL_VENDOR) + ", " + texto (juce::gl::GL_RENDERER)
+              + ", OpenGL " + texto (juce::gl::GL_VERSION);
+    }
+
+    abriu = true;
+}
+#endif
+
+void ShowMeScreen::startVideo()
+{
+   #if JUCE_MODULE_AVAILABLE_juce_opengl
+    if (! relogio.hasZoom() || video != nullptr)
+        return;
+
+    video = std::make_unique<juce::OpenGLContext>();
+    video->setRenderer (&vigiaDoVideo);
+    video->setComponentPaintingEnabled (true);
+    video->setContinuousRepainting (false);     // so quando o timer pede (repaint)
+    // A foto vira textura na placa uma vez so. O padrao do JUCE guarda 8 MB, e uma foto de
+    // 1920 por 1080 tem 8,3 MB: sem isto, cada quadro mandaria a foto inteira de novo.
+    video->setImageCacheSize ((size_t) 64 * 1024 * 1024);
+    video->attachTo (tela);
+    videoDesde = juce::Time::getMillisecondCounterHiRes();
+    tela.repaint();
+   #endif
 }
 
 void ShowMeScreen::resized()
@@ -223,16 +249,38 @@ void ShowMeScreen::timerCallback()
     const bool chegou = carregador.ready (relogio.index()) != lastReady;
 
    #if JUCE_MODULE_AVAILABLE_juce_opengl
-    // A placa de video nao abriu: desliga o zoom nesta exibicao (o telao volta a ser desenhado so
-    // na troca de foto, como antes) e anota, para o DJ saber por que o zoom sumiu.
-    if (video != nullptr && ! vigiaDoVideo.abriu.load()
+    // A placa de video nao abriu, ou abriu e nao desenhou nenhum quadro em 2 s: desliga o zoom
+    // nesta exibicao (o telao volta a ser desenhado pelo processador, so na troca de foto, como
+    // antes) e anota, para o DJ saber por que o zoom sumiu. Abrir sem desenhar era o telao preto.
+    if (video != nullptr && ! videoAnotado
         && juce::Time::getMillisecondCounterHiRes() - videoDesde > 2000.0)
     {
-        video->detach();
-        video.reset();
-        relogio.setZoom (0.0);
-        SlowLog::write ("Show Me: a placa de video (OpenGL) nao abriu; zoom lento desligado nesta exibicao", 2000.0);
-        tela.repaint();
+        videoAnotado = true;
+        juce::String placa;
+
+        {
+            const juce::ScopedLock sl (vigiaDoVideo.trava);
+            placa = vigiaDoVideo.placa;
+        }
+
+        const int quadros = vigiaDoVideo.quadros.load();
+
+        if (! vigiaDoVideo.abriu.load() || quadros == 0)
+        {
+            video->detach();
+            video.reset();
+            relogio.setZoom (0.0);
+            SlowLog::write (juce::String ("Show Me: a placa de video (OpenGL) ")
+                                + (vigiaDoVideo.abriu.load() ? "abriu mas nao desenhou nenhum quadro" : "nao abriu")
+                                + "; zoom lento desligado nesta exibicao"
+                                + (placa.isNotEmpty() ? " (" + placa + ")" : juce::String()), 2000.0);
+            tela.repaint();
+        }
+        else
+        {
+            SlowLog::write ("Show Me: zoom lento pela placa de video, " + juce::String (quadros)
+                                + " quadros nos primeiros 2 s (" + placa + ")", 2000.0);
+        }
     }
    #endif
 
@@ -741,6 +789,11 @@ void ShowMeWindow::chooseFolder()
         if (! pasta.isDirectory())
             return;
 
+        // Outra pasta de fotos e outra festa (beta2): o projeto que estava aberto deixa de ser o
+        // deste trabalho, e o "Salvar" pergunta o nome em vez de gravar por cima do projeto antigo.
+        if (pasta != proj.folder)
+            projectFile = juce::File();
+
         proj.folder = pasta;
         proj.removed.clear();
         rescanFolder();
@@ -921,8 +974,14 @@ void ShowMeWindow::saveProject()
 
 void ShowMeWindow::saveProjectAs()
 {
-    chooser = std::make_unique<juce::FileChooser> (tr (Txt::ShowMeSaveProject),
-                                                   pastaDosProjetos().getChildFile ("festa.showme"), "*.showme");
+    // O nome sugerido: o do projeto aberto; num projeto novo, o nome da pasta das fotos
+    // ("Aniversario Maria.showme"), que e como o DJ acha a festa depois.
+    auto sugerido = projectFile.getFullPathName().isNotEmpty() ? projectFile
+                  : pastaDosProjetos().getChildFile (proj.folder.isDirectory()
+                                                         ? juce::File::createLegalFileName (proj.folder.getFileName()) + ".showme"
+                                                         : juce::String ("festa.showme"));
+
+    chooser = std::make_unique<juce::FileChooser> (tr (Txt::ShowMeSaveProject), sugerido, "*.showme");
 
     // O vigia da janela nao conta a caixa do Windows como travamento.
     auto pausa = std::make_shared<Watchdog::Pausa>();
@@ -1075,33 +1134,46 @@ void ShowMeWindow::startShow()
         announce (tr (Txt::ShowMeExtendDone, juce::String (telas.size())), false);
     }
 
-    const int quantasTelas = ShowMe::screens().size();
-
-    auto exibicao = std::make_unique<ShowMeScreen> (proj, fotos, dono);
-    exibicao->begin();
-
-    // O Alt+Tab do Windows so lista janela normal. Com windowIsTemporary, que era o que esta
-    // exibicao usava, ela ficava fora do Alt+Tab e da barra de tarefas: o DJ nao tinha como voltar
-    // para a mesa a nao ser fechando o Show Me. Agora ela aparece no Alt+Tab, com nome proprio.
-    exibicao->setName (tr (Txt::ShowMeTitle));
-    exibicao->addToDesktop (juce::ComponentPeer::windowAppearsOnTaskbar);
-
-    // Com a TV ligada e a tela estendida, a exibicao fica sempre por cima: ela esta na TV, nao
-    // atrapalha a mesa. Com uma tela so, ficar sempre por cima prendia o DJ - o Alt+Tab trazia o
-    // CAF-DJ e a exibicao continuava na frente dele. Ali ela se comporta como janela normal.
-    exibicao->setAlwaysOnTop (quantasTelas >= 2);
-    exibicao->setVisible (true);
-    exibicao->toFront (true);
-    exibicao->grabKeyboardFocus();
-
-    // A exibicao passa a ser do programa, e esta janela de preparo fecha. Assim nada fica modal:
-    // com as fotos no ar o DJ tem o CAF-DJ inteiro de volta, e o Alt+Tab leva e traz entre o telao
-    // e a mesa. Modal, ele ficava preso as teclas da exibicao e sem mexer no resto do programa.
-    if (dono != nullptr)
-        dono->showMeStarted (std::move (exibicao));
+    // A janela de preparo fecha PRIMEIRO, e o telao abre logo depois, ja sem nada modal na tela.
+    // Assim nada fica modal: com as fotos no ar o DJ tem o CAF-DJ inteiro de volta, e o Alt+Tab
+    // leva e traz entre o telao e a mesa. E na beta1, com o telao aberto antes de a janela de
+    // preparo sair, a janelinha da placa de video (zoom) nascia "fora da janela modal": o Windows
+    // apitava e o telao ficava preto.
+    // Copia o que a exibicao precisa: esta janela e apagada quando o dialogo fecha.
+    auto oProjeto = proj;
+    auto asFotos = fotos;
+    auto* host = dono;
 
     if (auto* w = findParentComponentOfClass<juce::DialogWindow>())
         w->exitModalState (0);
+
+    juce::MessageManager::callAsync ([oProjeto, asFotos, host]
+    {
+        const int quantasTelas = ShowMe::screens().size();
+
+        auto exibicao = std::make_unique<ShowMeScreen> (oProjeto, asFotos, host);
+        exibicao->begin();
+
+        // O Alt+Tab do Windows so lista janela normal. Com windowIsTemporary, que era o que esta
+        // exibicao usava, ela ficava fora do Alt+Tab e da barra de tarefas: o DJ nao tinha como voltar
+        // para a mesa a nao ser fechando o Show Me. Agora ela aparece no Alt+Tab, com nome proprio.
+        exibicao->setName (tr (Txt::ShowMeTitle));
+        exibicao->addToDesktop (juce::ComponentPeer::windowAppearsOnTaskbar);
+
+        // Com a TV ligada e a tela estendida, a exibicao fica sempre por cima: ela esta na TV, nao
+        // atrapalha a mesa. Com uma tela so, ficar sempre por cima prendia o DJ - o Alt+Tab trazia o
+        // CAF-DJ e a exibicao continuava na frente dele. Ali ela se comporta como janela normal.
+        exibicao->setAlwaysOnTop (quantasTelas >= 2);
+        exibicao->setVisible (true);
+        exibicao->toFront (true);
+        exibicao->grabKeyboardFocus();
+
+        // So agora, com o telao na tela e nada modal, a placa de video entra (zoom lento).
+        exibicao->startVideo();
+
+        if (host != nullptr)
+            host->showMeStarted (std::move (exibicao));
+    });
 }
 
 //==============================================================================

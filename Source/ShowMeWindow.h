@@ -42,6 +42,9 @@ namespace cafdj
 
         /** Abre na tela escolhida e comeca (com a musica no deck, se houver). */
         void begin();
+        /** Liga a placa de video para o zoom lento. Chamar so com o telao ja visivel na tela e sem
+            nenhuma janela modal aberta (beta2). Sem zoom, nao faz nada. */
+        void startVideo();
         void resized() override;
         bool keyPressed (const juce::KeyPress& key) override;
         /** Clique fora do telao nao faz nada e nao apita: apito no meio da festa, nunca. */
@@ -76,17 +79,27 @@ namespace cafdj
         // 30 vezes por segundo. Desenhar isso no processador ja travou a janela do CAF-DJ (73 s, com
         // a foto parada redesenhada sem parar). Com o zoom ligado, quem desenha e a placa de video
         // (OpenGL). Se ela nao abrir em 2 s, o zoom desliga nesta exibicao e tudo volta como antes.
+        //
+        // beta2: a placa so e ligada DEPOIS de a janela do telao estar na tela e a janela de preparo
+        // ter fechado. Na beta1 ela era ligada antes, com a janela de preparo ainda modal: o Windows
+        // apitava (a janelinha da placa contava como "clique fora da janela modal") e o telao ficava
+        // preto. E o vigia agora conta quadros desenhados de verdade: abrir nao basta, tem que desenhar.
         struct VigiaDoVideo : juce::OpenGLRenderer
         {
-            void newOpenGLContextCreated() override   { abriu = true; }
-            void renderOpenGL() override              {}
+            void newOpenGLContextCreated() override;
+            void renderOpenGL() override              { ++quadros; }
             void openGLContextClosing() override      {}
+
             std::atomic<bool> abriu { false };
+            std::atomic<int> quadros { 0 };
+            juce::CriticalSection trava;
+            juce::String placa;         // fabricante, modelo e versao do OpenGL, para o lentidao.txt
         };
 
         VigiaDoVideo vigiaDoVideo;
         std::unique_ptr<juce::OpenGLContext> video;
         double videoDesde = 0.0;
+        bool videoAnotado = false;      // o resultado da placa ja foi para o lentidao.txt
        #endif
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ShowMeScreen)
