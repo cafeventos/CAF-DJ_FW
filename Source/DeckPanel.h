@@ -268,7 +268,10 @@ namespace cafdj
         // Trava do Sync: enquanto ligada, este deck segue o tempo do outro e as batidas sao mantidas
         // juntas com correcoes que ninguem ouve. Solta quando o DJ mexe no tempo, no jog ou troca a faixa.
         const DeckEngine* lockWith = nullptr;
-        DeckPanel* outroPainel = nullptr;   // o painel do outro deck (Play do deck que manda, teste28)
+        DeckPanel* outroPainel = nullptr;
+        /** Se o outro deck segue este (Sync), solta a trava dele e devolve "soltou o Deck B, que o
+            seguia" para o "Faixas carregadas" do Shift+F2; senao, vazio. */
+        juce::String soltaQuemMeSegue (const juce::String& motivo);   // o painel do outro deck (Play do deck que manda, teste28)
         double lockScale = 1.0, lockMyPct = 0.0, lockTheirRatio = 1.0, lastLockCheckMs = 0.0;
         double lockOffset = 0.0;            // a fase que o DJ escolheu no jog (segundos desta faixa)
         juce::uint32 lockBlock = 0;         // bloco de audio da ultima anotacao usada

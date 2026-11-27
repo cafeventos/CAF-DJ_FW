@@ -1284,13 +1284,8 @@ bool DeckPanel::loadFile (const juce::File& file)
 
         syncArmedWith = nullptr;
 
-        if (outroPainel != nullptr && (outroPainel->lockWith == &engine || outroPainel->syncArmedWith == &engine))
-        {
-            const auto outra = outroPainel->letter;
-            outroPainel->dropSyncLock ("faixa nova no deck " + letter + ", que ele seguia");
-            outroPainel->syncArmedWith = nullptr;
-            syncAntes << (syncAntes.isEmpty() ? "" : "; ") << "Sync do deck " << outra << " desligado";
-        }
+        if (const auto soltou = soltaQuemMeSegue ("faixa nova no deck " + letter + ", que ele seguia"); soltou.isNotEmpty())
+            syncAntes << (syncAntes.isEmpty() ? "" : "; ") << soltou;
 
         if (! engine.load (file))
         {
@@ -1670,6 +1665,17 @@ void DeckPanel::nudgeTempoBpm (double deltaBpm)
     nudgeTempo (juce::jlimit (-8.0, 8.0, querida) - tempoSlider.getValue());
 }
 
+juce::String DeckPanel::soltaQuemMeSegue (const juce::String& motivo)
+{
+    // O outro deck seguia este (Sync dele ligado neste): solta, sem mexer no tempo dele.
+    if (outroPainel == nullptr || (outroPainel->lockWith != &engine && outroPainel->syncArmedWith != &engine))
+        return {};
+
+    outroPainel->dropSyncLock (motivo);
+    outroPainel->syncArmedWith = nullptr;
+    return "soltou o Deck " + outroPainel->letter + ", que o seguia";
+}
+
 void DeckPanel::unload()
 {
     // Nunca tira o disco que esta tocando.
@@ -1681,6 +1687,24 @@ void DeckPanel::unload()
 
     if (engine.isLoaded())
     {
+        // Sem faixa, nao ha Sync: solta este deck e o outro que o seguia, e anota em "Faixas
+        // carregadas" (beta2). No diagnostico de 27/11 o Ctrl+U soltou o B so com "uma das faixas
+        // mudou", e a linha do A nao dizia nada.
+        juce::String t;
+        t << "Deck " << letter << ": disco tirado (" << engine.getFile().getFileName() << ")";
+
+        if (lockWith != nullptr || syncArmedWith != nullptr)
+        {
+            dropSyncLock ("disco tirado deste deck");
+            t << ", Sync deste deck desligado";
+        }
+
+        syncArmedWith = nullptr;
+
+        if (const auto soltou = soltaQuemMeSegue ("o deck " + letter + ", que ele seguia, ficou sem faixa"); soltou.isNotEmpty())
+            t << ", " << soltou;
+
+        SlowLog::noteLoad (t);
         engine.unload();
         waveform.clear();
         trackLabel.setText (tr (Txt::NoTrackLoaded), juce::dontSendNotification);

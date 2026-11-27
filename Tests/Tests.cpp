@@ -3926,12 +3926,24 @@ public:
                 expect (pd.isSyncLocked(), "o B segue o A de novo");
                 pc.loadFromLibrary (writeKick ("carga128b.wav", 128.0, 0.1, 20.0));
                 expect (! pd.isSyncLocked(), "faixa nova no A: o B, que seguia o A, soltou");
-                expect (ultimaCarga().contains ("Deck A: carga128b.wav") && ultimaCarga().contains ("Sync do deck B desligado"),
+                expect (ultimaCarga().contains ("Deck A: carga128b.wav") && ultimaCarga().contains ("soltou o Deck B, que o seguia"),
                         "anotado: " + ultimaCarga());
                 expect (SlowLog::jogText().contains ("Deck B Sync: desligado: faixa nova no deck A, que ele seguia"), "com o motivo");
 
                 pd.loadFromLibrary (writeKick ("carga124c.wav", 124.0, 0.25, 20.0));
                 expect (ultimaCarga().contains ("Sync nao estava ligado"), "sem Sync: diz que nao estava ligado: " + ultimaCarga());
+
+                // Tirar o disco (Ctrl+U) do deck que manda tambem solta quem o seguia, e fica anotado
+                // (beta2: no diagnostico de 27/11, 10:32, o B soltou so com "uma das faixas mudou").
+                c.setBeats (g128);      // a faixa nova do A ainda nao tem o grid da analise
+                d.setBeats (g124);
+                pd.syncTo (c, "A");
+                expect (pd.isSyncLocked(), "o B segue o A, antes do Ctrl+U");
+                pc.unload();
+                expect (! pd.isSyncLocked(), "disco tirado do A: o B soltou");
+                expect (ultimaCarga().contains ("Deck A: disco tirado (carga128b.wav)") && ultimaCarga().contains ("soltou o Deck B, que o seguia"),
+                        "anotado: " + ultimaCarga());
+                expect (SlowLog::jogText().contains ("Deck B Sync: desligado: o deck A, que ele seguia, ficou sem faixa"), "com o motivo");
             }
 
             beginTest ("Play dispara na hora, com e sem Key Lock (o bumbo sai no primeiro bloco)");

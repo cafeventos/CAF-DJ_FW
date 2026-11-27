@@ -822,6 +822,44 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.74 Beta 2 (tela para o mouse, e correções do Show Me):
+- Tela nova, para quem usa o mouse. Para quem usa teclado e leitor de tela,
+  nada muda: os controles novos ficam fora do Tab, a ordem do Tab é a mesma e
+  o NVDA fala os mesmos nomes.
+  - Barra de cima: Show Me, Gravar, Ajuda e Config.
+  - As ondas dos dois decks, uma em cima da outra, no alto da janela: quem
+    enxerga vê se as batidas estão juntas.
+  - Cada deck: o tempo em pé, do lado de fora, com "+ Empurrar" e "− Frear"
+    (funcionam enquanto o botão está apertado, como empurrar o prato); o valor
+    fica verde no tempo original. BPM grande, Sync, Trava de tom e Tempo
+    original na tela. Dá para arrastar uma faixa da biblioteca até o deck.
+  - Sync pelo mouse: desligado, o clique liga (igual à tecla S do modo Sync);
+    ligado, o clique solta a trava e o deck continua na velocidade em que está.
+  - Mixer: agudo, médio, grave e filtro de cada deck em botões giratórios
+    (duplo clique volta ao meio), Master, Fone e um medidor de som para cada
+    deck. O DJ dançando continua lá.
+  - Biblioteca na parte de baixo da janela, com Buscar, Carregar no A e no B,
+    e as faixas em colunas: Artista, Música e BPM (o BPM aparece nas faixas
+    que já foram analisadas).
+  - Nome cortado com reticências: parando o mouse em cima, aparece o nome
+    inteiro, no deck e na biblioteca. O NVDA não lê essa caixinha.
+- Config, seção Avançado: "Interface" aumenta o desenho de todas as janelas
+  (Automática, 100%, 125%, 150% e 175%). Na Automática, num notebook de 1366 por
+  768 fica como está; num monitor maior, tudo cresce junto. Só muda o que se vê.
+- Show Me:
+  - Com o zoom ligado, o telão ficava vazio e o Windows dava um som de erro. Agora
+    a janela de preparo fecha antes de o telão abrir. Se a placa de vídeo não
+    desenhar nada em 2 segundos, o zoom desliga e as fotos aparecem sem ele; o
+    lentidao.txt anota o nome da placa de vídeo.
+  - Escolher outra pasta de fotos começa um projeto novo: o "Salvar" pergunta o
+    nome (sugere o nome da pasta) e não grava por cima do projeto anterior. A
+    mensagem final, as músicas e os giros das fotos do projeto anterior saem.
+  - As fotos são desenhadas no tamanho real da TV: o zoom do Windows ou a
+    Interface ampliada não deixam a foto borrada.
+- Diagnóstico (Shift+F2), "Faixas carregadas": quando a faixa nova (ou o disco
+  tirado com Ctrl+U ou Alt+U) solta o Sync do outro deck, aparece "soltou o
+  Deck B, que o seguia".
+
 Versão 0.74 Beta 1 (o Sync validado na Alpha 3, e o Show Me com zoom e mensagem):
 - Show Me, página Exibição:
   - "Zoom lento nas fotos" (ligado no padrão): cada foto se aproxima devagar,
