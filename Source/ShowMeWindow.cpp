@@ -110,6 +110,13 @@ void ShowMeScreen::begin()
     relogio.setZoom (0.0);      // sem a placa de video, nada de redesenhar o telao sem parar
    #endif
 
+    // Registro de eventos do Shift+F2 (beta3): o que foi para o telao.
+    SlowLog::noteEvent ("Show Me comecou: " + juce::String (fotos.size()) + " fotos, "
+                        + juce::String (proj.music.size()) + " musicas, zoom "
+                        + (relogio.hasZoom() ? "ligado" : "desligado") + ", "
+                        + (qual >= 0 ? lista.getReference (qual).name + " " + juce::String (area.getWidth()) + "x"
+                                       + juce::String (area.getHeight()) : juce::String ("tela nao achada")));
+
     startTimerHz (30);
     announce (tr (Txt::ShowMeKeysHelp), false);
     speakPhoto();
@@ -278,12 +285,17 @@ void ShowMeScreen::timerCallback()
                                 + (vigiaDoVideo.abriu.load() ? "abriu mas nao desenhou nenhum quadro" : "nao abriu")
                                 + "; zoom lento desligado nesta exibicao"
                                 + (placa.isNotEmpty() ? " (" + placa + ")" : juce::String()), 2000.0);
+            SlowLog::noteEvent (juce::String ("Show Me: zoom desligado, a placa de video ")
+                                + (vigiaDoVideo.abriu.load() ? "abriu mas nao desenhou" : "nao abriu")
+                                + (placa.isNotEmpty() ? " (" + placa + ")" : juce::String()));
             tela.repaint();
         }
         else
         {
             SlowLog::write ("Show Me: zoom lento pela placa de video, " + juce::String (quadros)
                                 + " quadros nos primeiros 2 s (" + placa + ")", 2000.0);
+            SlowLog::noteEvent ("Show Me: zoom pela placa de video, " + juce::String (quadros)
+                                + " quadros nos primeiros 2 s (" + placa + ")");
         }
     }
    #endif

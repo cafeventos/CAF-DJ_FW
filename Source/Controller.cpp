@@ -187,6 +187,8 @@ void ControllerHub::scanDevices()
         lastLoopLight[0] = lastLoopLight[1] = -1;
         sendKeepAlive();
 
+        SlowLog::noteEvent ("controladora conectada: " + d.name);
+
         if (! silentConnect)
             announce (tr (Txt::FlxConnected, ControllerMap::knownModel (d.name)), false);
 
@@ -226,6 +228,10 @@ void ControllerHub::disconnect (bool speak)
 
     if (speak && connectedDevice.isNotEmpty())
         announce (tr (Txt::ControllerDisconnected), false);
+
+    // So quando ela some de verdade (o fechar do programa nao conta).
+    if (speak && connectedDevice.isNotEmpty())
+        SlowLog::noteEvent ("controladora desconectada: " + connectedDevice);
 
     connectedDevice.clear();
 }
@@ -324,6 +330,7 @@ void ControllerHub::timerCallback()
 void ControllerHub::reconnectAfterSleep()
 {
     SlowLog::noteControl ("o computador dormiu: controladoras reabertas");
+    SlowLog::noteEvent ("o computador dormiu: controladoras reabertas");
     const SlowLog::Scope slow ("reabrir as controladoras depois de o computador dormir");
 
     // Fecha tudo sem falar e abre de novo: a DDJ-FLX4 avisa "Controladora DDJ-FLX4 conectada", e as
@@ -1591,6 +1598,7 @@ const MapEntry* ControllerHub::findEntry (const std::vector<MapEntry>& map, int 
 void ControllerHub::openOther (const juce::MidiDeviceInfo& info)
 {
     const SlowLog::Scope slow ("abrir a controladora " + info.name);
+    SlowLog::noteEvent ("controladora conectada: " + info.name);
 
     auto dev = std::make_unique<OtherDevice>();
     dev->name = info.name;
@@ -1693,6 +1701,8 @@ void ControllerHub::openOther (const juce::MidiDeviceInfo& info)
 void ControllerHub::closeOther (OtherDevice& dev, bool speak)
 {
     const SlowLog::Scope slow ("fechar a controladora " + dev.name);
+    if (speak)      // so quando ela some de verdade (o fechar do programa nao conta)
+        SlowLog::noteEvent ("controladora desconectada: " + dev.name);
 
     if (dev.input != nullptr)
         dev.input->stop();

@@ -274,6 +274,35 @@ namespace cafdj
             return linhas;
         }
 
+        /** Eventos importantes (beta3): placa de som que caiu ou mudou, controladora conectada ou
+            desconectada, Show Me que comecou e terminou (e o que houve com o zoom). Ficam em
+            eventos.txt, para valer entre uma vez e outra de abrir o programa; o Shift+F2 mostra os
+            ultimos. Pedido do DJ (27/11): o diagnostico anotar tudo o que for importante. */
+        inline juce::File eventsFile()          { return Settings::dataFolder().getChildFile ("eventos.txt"); }
+
+        inline void noteEvent (const juce::String& what)
+        {
+            auto f = eventsFile();
+
+            if (f.getSize() > 64 * 1024)
+                f.deleteFile();     // nao deixa crescer sem fim
+
+            f.appendText (juce::Time::getCurrentTime().formatted ("%d/%m %H:%M:%S") + " " + what + "\r\n",
+                          false, false, nullptr);
+        }
+
+        inline juce::StringArray recentEvents (int quantos = 15)
+        {
+            juce::StringArray linhas;
+            linhas.addLines (eventsFile().loadFileAsString());
+            linhas.removeEmptyStrings();
+
+            while (linhas.size() > quantos)
+                linhas.remove (0);
+
+            return linhas;
+        }
+
         /** Cada faixa carregada (alpha4): deck, arquivo, BPM e o que aconteceu com o Sync. */
         inline juce::StringArray& recentLoads()
         {

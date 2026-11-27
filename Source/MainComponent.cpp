@@ -277,6 +277,9 @@ MainComponent::MainComponent()
     Loudness::setMasterLevelDb (Settings::masterLevelDb());
     lastMasterLevel = Loudness::masterLevelGain();
 
+    // Separa uma vez da outra no registro de eventos do Shift+F2 (beta3).
+    SlowLog::noteEvent ("CAF-DJ " + appVersion() + " aberto");
+
     // 1280 por 690 (beta2): no notebook de 1366 por 768 do DJ a janela cabe inteira com a barra de
     // titulo e a barra de tarefas. A tela foi desenhada para caber tambem em 1180 por 680.
     setSize (1280, 690);
@@ -558,6 +561,10 @@ juce::String MainComponent::jogAndHotCueReport()
     // Cada faixa carregada, com o que aconteceu com o Sync (alpha4).
     if (! SlowLog::recentLoads().isEmpty())
         s << T ("  Faixas carregadas: ") << SlowLog::recentLoads().joinIntoString ("; ") << ".";
+
+    // Placa de som, controladoras e Show Me, inclusive em vezes anteriores (beta3).
+    if (const auto eventos = SlowLog::recentEvents(); ! eventos.isEmpty())
+        s << T ("  Eventos: ") << eventos.joinIntoString ("; ") << ".";
 
     // As ultimas opcoes do Config que mudaram, inclusive em vezes anteriores (beta3).
     if (const auto mudancas = SlowLog::recentConfigChanges(); ! mudancas.isEmpty())
@@ -1652,6 +1659,19 @@ void MainComponent::checkPreferredCard()
             AudioMemory::applyMic (safe->deviceManager);     // a placa nova tambem traz o microfone dela
         }
 
+        // Que placa ficou com o som, depois da mudanca (beta3): se ela caiu, aparece aqui.
+        {
+            auto* dev = safe->deviceManager.getCurrentAudioDevice();
+            const auto agora = dev != nullptr ? dev->getName() : juce::String ("nenhuma (sem som)");
+
+            if (agora != safe->ultimaPlacaAnotada)
+            {
+                SlowLog::noteEvent ("placa de som: " + agora
+                                    + (safe->ultimaPlacaAnotada.isNotEmpty() ? " (antes: " + safe->ultimaPlacaAnotada + ")" : juce::String()));
+                safe->ultimaPlacaAnotada = agora;
+            }
+        }
+
         // A placa de uma controladora nao precisa de aviso: a controladora ja avisou que foi conectada.
         // Os detalhes (driver, taxa, buffer) ficam no Shift+F2 e na secao Audio.
         if (name.isNotEmpty() && ! AudioMemory::belongsToController (name))
@@ -2368,6 +2388,7 @@ void MainComponent::showMeStarted (std::unique_ptr<ShowMeScreen> exibicao)
 
             safe->showMe.reset();
             SlowLog::lastAction() = "terminou o Show Me";
+            SlowLog::noteEvent ("Show Me terminou");
 
             if (auto* w = safe->getTopLevelComponent())
                 w->toFront (true);

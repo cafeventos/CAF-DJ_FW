@@ -7640,6 +7640,22 @@ public:
             expectEquals (SlowLog::recentConfigChanges().size(), 2);
         }
 
+        beginTest ("Eventos importantes ficam anotados para a proxima vez (Shift+F2)");
+        {
+            SlowLog::eventsFile().deleteFile();
+            SlowLog::noteEvent ("controladora conectada: DDJ-FLX4");
+            SlowLog::noteEvent ("placa de som: DDJ-FLX4 (antes: Realtek)");
+            const auto linhas = SlowLog::recentEvents();
+            expectEquals (linhas.size(), 2);
+            expect (linhas[1].endsWith ("placa de som: DDJ-FLX4 (antes: Realtek)"), linhas[1]);
+
+            for (int i = 0; i < 30; ++i)
+                SlowLog::noteEvent ("evento " + juce::String (i));
+
+            expectEquals (SlowLog::recentEvents().size(), 15, "o Shift+F2 mostra so os ultimos");
+            expect (SlowLog::recentEvents()[14].endsWith ("evento 29"));
+        }
+
         beginTest ("Caixinha do mouse: so aparece quando o texto foi cortado");
         {
             const juce::Font fonte (juce::FontOptions (18.0f));

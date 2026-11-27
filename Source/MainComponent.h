@@ -150,6 +150,7 @@ namespace cafdj
         CafButton helpButton, configButton;
         // Barra de cima, so para o mouse (fase 1, beta2): o teclado tem o F6 e o modo Gravacao.
         CafButton showMeButton, recordButton;
+        juce::String ultimaPlacaAnotada;    // a placa de som do ultimo evento anotado (Shift+F2, beta3)
         juce::Label tituloDaTela;           // "CAF-DJ" no canto da barra (so desenho)
         /** Poe o botao Gravar em dia com o gravador (o teclado e o Config tambem gravam). */
         void atualizaBarraDeCima();
