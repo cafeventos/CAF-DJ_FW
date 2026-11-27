@@ -559,6 +559,10 @@ juce::String MainComponent::jogAndHotCueReport()
     if (! SlowLog::recentLoads().isEmpty())
         s << T ("  Faixas carregadas: ") << SlowLog::recentLoads().joinIntoString ("; ") << ".";
 
+    // As ultimas opcoes do Config que mudaram, inclusive em vezes anteriores (beta3).
+    if (const auto mudancas = SlowLog::recentConfigChanges(); ! mudancas.isEmpty())
+        s << T ("  Mudanças no Config: ") << mudancas.joinIntoString ("; ") << ".";
+
     s << recordingReport();
 
     // Cada deck: o ultimo pulo (hot cue, Cue) esperou o disco? Saiu no ponto?

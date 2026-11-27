@@ -226,6 +226,13 @@ namespace cafdj
                 return true;
             }
 
+            // So o Espaco marca e desmarca, como no Windows (decisao do DJ, 27/11). O padrao do JUCE
+            // era o Enter tambem marcar: a "Trava de tom ligada ao abrir" apareceu ligada sem o DJ
+            // saber, provavelmente por um Enter dado para confirmar o Config. O Enter segue adiante
+            // para a janela (fica para ela decidir, sem mexer na caixa).
+            if (key.isKeyCode (juce::KeyPress::returnKey))
+                return false;
+
             return juce::ToggleButton::keyPressed (key);
         }
 

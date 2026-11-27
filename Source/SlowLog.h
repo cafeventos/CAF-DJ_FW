@@ -231,6 +231,49 @@ namespace cafdj
             return out.joinIntoString ("; ");
         }
 
+        /** Mudancas no Config (beta3): cada opcao que mudou, de que valor para que valor, com a data e
+            o ultimo comando antes dela. Fica em config-mudancas.txt, para valer entre uma vez e outra
+            de abrir o programa: em 27/11 a "Trava de tom ligada ao abrir" apareceu ligada sem o DJ
+            saber quando. O Shift+F2 mostra as ultimas. */
+        inline juce::File configChangesFile()   { return Settings::dataFolder().getChildFile ("config-mudancas.txt"); }
+
+        inline void noteConfig (const juce::String& opcao, const juce::String& antes, const juce::String& depois)
+        {
+            auto texto = [] (const juce::String& v)
+            {
+                if (v.isEmpty())   return juce::String ("(padrao)");
+                if (v == "1")      return juce::String ("ligado");
+                if (v == "0")      return juce::String ("desligado");
+                return v.length() > 60 ? v.substring (0, 57) + "..." : v;
+            };
+
+            auto line = juce::Time::getCurrentTime().formatted ("%d/%m %H:%M:%S") + " " + opcao + ": "
+                        + texto (antes) + " -> " + texto (depois);
+
+            if (lastAction().isNotEmpty())
+                line << " (antes: " << lastAction() << ")";
+
+            auto f = configChangesFile();
+
+            if (f.getSize() > 64 * 1024)
+                f.deleteFile();     // nao deixa crescer sem fim
+
+            f.appendText (line + "\r\n", false, false, nullptr);
+        }
+
+        /** As ultimas mudancas do Config, da mais antiga para a mais nova. */
+        inline juce::StringArray recentConfigChanges (int quantas = 12)
+        {
+            juce::StringArray linhas;
+            linhas.addLines (configChangesFile().loadFileAsString());
+            linhas.removeEmptyStrings();
+
+            while (linhas.size() > quantas)
+                linhas.remove (0);
+
+            return linhas;
+        }
+
         /** Cada faixa carregada (alpha4): deck, arquivo, BPM e o que aconteceu com o Sync. */
         inline juce::StringArray& recentLoads()
         {

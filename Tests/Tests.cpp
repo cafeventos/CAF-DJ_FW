@@ -7613,6 +7613,33 @@ public:
         expectEquals (Interface::optionNames ("Automatica").joinIntoString ("|"),
                       juce::String ("Automatica|100%|125%|150%|175%"));
 
+        beginTest ("Caixas de opcao: so o Espaco marca, o Enter nao (27/11)");
+        {
+            CafCheckBox caixa ("Trava de tom ligada ao abrir");
+            caixa.setToggleState (false, juce::dontSendNotification);
+            expect (! caixa.keyPressed (juce::KeyPress (juce::KeyPress::returnKey)), "o Enter segue para a janela");
+            expect (! caixa.getToggleState(), "o Enter nao marcou a caixa");
+            // O Espaco continua marcando (o clique sai pela fila de mensagens da janela).
+            expect (caixa.keyPressed (juce::KeyPress (juce::KeyPress::spaceKey)), "o Espaco e da caixa");
+        }
+
+        beginTest ("Mudancas no Config ficam anotadas, tambem para a proxima vez (Shift+F2)");
+        {
+            SlowLog::configChangesFile().deleteFile();
+            const bool antes = Settings::keyLockOnStart();
+            Settings::setKeyLockOnStart (! antes);
+            Settings::setKeyLockOnStart (! antes);      // o mesmo valor de novo: nao anota
+            Settings::setKeyLockOnStart (antes);
+            const auto linhas = SlowLog::recentConfigChanges();
+            expectEquals (linhas.size(), 2, linhas.joinIntoString (" | "));
+            expect (linhas[0].contains ("keyLockOnStart: ") && linhas[0].contains (antes ? "ligado -> desligado" : "-> ligado"),
+                    linhas.joinIntoString (" | "));
+
+            // O que o programa grava sozinho (ultima pasta da biblioteca etc.) nao entra.
+            Settings::setLibraryFolder (testRoot().getFullPathName());
+            expectEquals (SlowLog::recentConfigChanges().size(), 2);
+        }
+
         beginTest ("Caixinha do mouse: so aparece quando o texto foi cortado");
         {
             const juce::Font fonte (juce::FontOptions (18.0f));
