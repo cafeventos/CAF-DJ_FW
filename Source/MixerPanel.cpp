@@ -295,7 +295,10 @@ void MixerPanel::paint (juce::Graphics& g)
         auto linha = rotulosFaders;
         const int w = linha.getWidth() / 6;
         g.setColour (Tema::gelo.withAlpha (0.75f));
-        const juce::String nomes[] = { tr (Txt::MouseLevel, "A"), {}, tr (Txt::Master), tr (Txt::MousePhones), {}, tr (Txt::MouseLevel, "B") };
+        // "Vol. A" e "Vol. B" so no desenho: "Volume A" nao cabia na coluna (Be My Eyes, beta2). O rotulo
+        // "Volume A" continua existindo para o NVDA.
+        const juce::String nomes[] = { tr (Txt::MouseLevel, "A"), tr (Txt::MouseVolShort, "A"), tr (Txt::Master),
+                                       tr (Txt::MousePhones), tr (Txt::MouseVolShort, "B"), tr (Txt::MouseLevel, "B") };
 
         for (auto& n : nomes)
             g.drawText (n, linha.removeFromLeft (w), juce::Justification::centred, true);
@@ -355,10 +358,9 @@ void MixerPanel::resized()
     volumeB.setBounds (colB);
     nivelB.setBounds (area.withSizeKeepingCentre (12, area.getHeight() - 22).withY (area.getY()));
 
-    // Os nomes "Vol. A" e "Vol. B" ficam na fileira dos nomes, em cima de cada fader.
-    volumeALabel.setBounds (rotulosFaders.withX (colA.getX()).withWidth (w));
-    volumeBLabel.setBounds (rotulosFaders.withX (colB.getX()).withWidth (w));
-    volumeALabel.setFont (juce::FontOptions (12.0f));
-    volumeBLabel.setFont (juce::FontOptions (12.0f));
+    // Os rotulos "Volume A" e "Volume B" ficam sem tamanho na tela (o desenho escreve "Vol. A" e
+    // "Vol. B" no lugar), mas continuam no painel: o NVDA os encontra como antes.
+    volumeALabel.setBounds (rotulosFaders.withX (colA.getX()).withSize (0, 0));
+    volumeBLabel.setBounds (rotulosFaders.withX (colB.getX()).withSize (0, 0));
 }
 }

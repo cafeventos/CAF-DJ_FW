@@ -34,13 +34,10 @@ void GridView::paint (juce::Graphics& g)
     g.setColour (colours.background);
     g.fillRoundedRectangle (r, 6.0f);
 
+    // Deck vazio: so a faixa escura (beta2). O "Grid" escrito no meio, que fazia sentido dentro do
+    // deck, no alto da janela parecia um titulo da tela (Be My Eyes leu "Grid" no topo).
     if (! engine.isLoaded() || thumbnail.getTotalLength() <= 0.0)
-    {
-        g.setColour (colours.wave.withAlpha (0.6f));
-        g.setFont (juce::FontOptions (14.0f));
-        g.drawText ("Grid", getLocalBounds(), juce::Justification::centred);
         return;
-    }
 
     const auto area = getLocalBounds().reduced (4, 4);
     const double pos = engine.getPosition();

@@ -1100,3 +1100,4 @@ TXT (TelaMouse, MouseDragHint, "ou arraste a faixa até o deck", "dica ao lado d
 TXT (TelaMouse, LibColArtist, "Artista", "título de coluna da lista de faixas")
 TXT (TelaMouse, LibColSong, "Música", "título de coluna da lista de faixas")
 TXT (TelaMouse, LibColBpm, "BPM", "título de coluna da lista de faixas")
+TXT (TelaMouse, MouseVolShort, "Vol. @1", "nome curto do fader de volume no mixer (só desenho); @1 = A ou B")
