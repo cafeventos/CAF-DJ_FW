@@ -335,6 +335,50 @@ public:
         expect (rec.calls == juce::StringArray ({ "play 0", "play 1", "cue 0", "cuesolto 0", "volume 0 1.00", "crossfader 1.00" }),
                 "Numark fez: " + rec.text());
 
+        beginTest ("Numark: o knob 0x1B escolhe o efeito e o FX liga o escolhido (como no VirtualDJ)");
+        {
+            // Diagnostico do DJ de 01/12: girando so o knob que troca o efeito no VirtualDJ, chegou o CC 0x1B.
+            bool ligado[2][7] = {};
+            auto acoes = rec.actions();
+            acoes.setEffect = [&ligado] (int d, int fx, bool on) { ligado[d][fx] = on; };
+            acoes.isEffectOn = [&ligado] (int d, int fx) { return ligado[d][fx]; };
+            ControllerHub mesa (acoes, true);
+
+            // Sem girar, o FX liga o Eco, como antes.
+            mesa.simulateMessage (numark, note (0x90, 0x63));
+            expect (ligado[0][DeckEffects::echo], "FX A liga o Eco");
+            mesa.simulateMessage (numark, note (0x90, 0x63));
+            expect (! ligado[0][DeckEffects::echo], "e desliga");
+
+            // Dois passos para a direita (o knob ignora um passo solto): Reverb, so escolhido.
+            mesa.simulateMessage (numark, note (0xB0, 0x1b, 1));
+            mesa.simulateMessage (numark, note (0xB0, 0x1b, 1));
+            for (auto l : ligado[0]) expect (! l, "girar com tudo desligado so escolhe");
+            mesa.simulateMessage (numark, note (0x90, 0x63));
+            expect (ligado[0][DeckEffects::reverb], "FX A liga o Reverb escolhido");
+
+            // Com o Reverb ligado, girar troca na hora para o Filtro HP.
+            juce::Thread::sleep (450);
+            mesa.simulateMessage (numark, note (0xB0, 0x1b, 1));
+            mesa.simulateMessage (numark, note (0xB0, 0x1b, 1));
+            expect (! ligado[0][DeckEffects::reverb] && ligado[0][DeckEffects::highPass], "trocou do Reverb para o Filtro HP");
+
+            // Para a esquerda (127 = um passo para tras), passando do comeco, da a volta ate o Loop Out:
+            // o Loop Out nao liga sozinho (ele para o deck).
+            for (int i = 0; i < 4; ++i)
+            {
+                juce::Thread::sleep (450);
+                mesa.simulateMessage (numark, note (0xB0, 0x1b, 127));
+                mesa.simulateMessage (numark, note (0xB0, 0x1b, 127));
+            }
+
+            for (auto l : ligado[0]) expect (! l, "chegou no Loop Out: nada ligado");
+
+            // O Deck B tem o knob dele (0x1E) e o FX dele (0x64); o A nao muda.
+            mesa.simulateMessage (numark, note (0x90, 0x64));
+            expect (ligado[1][DeckEffects::echo], "FX B continua no Eco");
+        }
+
         beginTest ("Numark: Scratch liga e desliga o vinyl mode (nao faz backspin); jog de 600 dentes por volta");
         {
             const bool before = Settings::vinylMode();

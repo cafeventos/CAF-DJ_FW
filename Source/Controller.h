@@ -155,6 +155,7 @@ namespace cafdj
         {
             std::map<int, int> msb;
             double trim[2] = { 0.5, 0.5 }, depth[2] = { 1.0, 1.0 };
+            int fxChosen[2] = { 1, 1 };                // efeito escolhido no knob (Mixtrack Pro); 1 = Eco
             bool deleteMode[2] = { false, false };
             bool killed[2][3] = {};
             double eqBefore[2][3] = { { 0.5, 0.5, 0.5 }, { 0.5, 0.5, 0.5 } };

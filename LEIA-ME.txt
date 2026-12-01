@@ -822,6 +822,35 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.74 Beta 3 (tela mais leve, e o knob de efeitos da Mixtrack Pro):
+- A janela travava no computador com placa de vídeo Intel depois do Play: a
+  tela nova desenhava as ondas do alto inteiras muitas vezes por segundo.
+  Agora:
+  - A onda do alto é desenhada uma vez e só desliza enquanto a música toca.
+  - Se a janela ficar presa duas vezes no driver da placa de vídeo, o CAF-DJ
+    passa a desenhar a tela pelo processador, e guarda essa escolha.
+  - Com o NVDA (ou outro leitor de tela) ligado, a tela fica leve sozinha: o
+    DJ dançando e os medidores param, e a onda do alto não anda com a música.
+    No alto da janela aparece "tela leve (leitor de tela ligado)". Não há
+    opção no Config: liga e desliga sozinho.
+- Numark Mixtrack Pro: o knob ao lado do FX escolhe o efeito, como no
+  VirtualDJ, e fala o nome (Filtro LP, Eco, Reverb, Filtro HP, Flanger,
+  Phaser, Loop Out). O FX liga e desliga o efeito escolhido; antes era só o
+  Eco. Com um efeito ligado, girar o knob troca para o novo na hora; o Loop
+  Out só liga pelo FX, porque ele para o deck.
+- Caixas de opção: só o Espaço marca e desmarca, como no Windows. O Enter não
+  mexe mais nelas.
+- Mixer: "Vol. A" e "Vol. B" no desenho (o "Volume A" não cabia). O NVDA
+  continua dizendo "Volume A" e "Volume B".
+- Diagnóstico (Shift+F2):
+  - "Mudanças no Config": cada opção que mudou, de quê para quê, também de
+    vezes anteriores.
+  - "Eventos": o CAF-DJ aberto (com o processador, a memória, a placa de vídeo
+    e se os discos são SSD ou HD), placa de som, controladoras conectadas e
+    desconectadas, e o Show Me.
+  - Funções que apareciam como "controle 29" ou "controle 57" ganharam nome
+    (Mão no jog, Escolha do efeito, Tempo do eco e outras).
+
 Versão 0.74 Beta 2 (tela para o mouse, e correções do Show Me):
 - Tela nova, para quem usa o mouse. Para quem usa teclado e leitor de tela,
   nada muda: os controles novos ficam fora do Tab, a ordem do Tab é a mesma e

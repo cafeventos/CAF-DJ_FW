@@ -146,7 +146,8 @@ namespace
             m.push_back (e (N, c.bendDown, Act::bendDown, d));
             m.push_back (e (N, c.scratch, Act::vinylMode, d));       // Scratch: vinyl mode (como no Mixxx), nao backspin
             m.push_back (e (N, c.keylock, Act::keyLock, d));
-            m.push_back (e (N, c.fx, Act::effect, d, 1));
+            // FX liga e desliga o efeito escolhido no knob ao lado (param -1); comeca no Eco, como antes.
+            m.push_back (e (N, c.fx, Act::effect, d, -1));
             m.push_back (e (C, c.vol, Act::volume, d, 0, Style::absolute));
             m.push_back (e (C, c.pitch, Act::tempo, d, 0, Style::absolute));
             m.push_back (e (C, c.jog, Act::jog, d, 0, Style::relative));
@@ -155,7 +156,9 @@ namespace
             m.push_back (e (C, c.hi, Act::eq, d, 0, Style::absolute));
             m.push_back (e (C, c.mid, Act::eq, d, 1, Style::absolute));
             m.push_back (e (C, c.lo, Act::eq, d, 2, Style::absolute));
-            m.push_back (e (C, c.depth, Act::effectDepth, d, 1, Style::relative));
+            // O knob 0x1B / 0x1E escolhe o efeito, como no VirtualDJ (diagnostico do DJ de 01/12, girando
+            // so esse knob). Antes era a forca do eco.
+            m.push_back (e (C, c.depth, Act::effectSelect, d, 0, Style::relative));
             m.push_back (e (C, c.delay, Act::echoTime, d, 0, Style::relative));
             m.push_back (e (C, c.gain, Act::trim, d, 0, Style::relative));
         }

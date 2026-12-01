@@ -1789,6 +1789,8 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                 {
                     case Act::jogTouch:     label = "Mao no jog " + L; break;
                     case Act::effectDepth:  label = "Forca do efeito " + L; break;
+                    case Act::effectSelect: label = "Escolha do efeito " + L; break;
+                    case Act::effect:       label = "FX " + L + " (" + fxName (st.fxChosen[d]) + ")"; break;
                     case Act::echoTime:     label = "Tempo do eco " + L; break;
                     case Act::cuePlay:      label = "Cue e Play " + L; break;
                     case Act::autoLoop:     label = "Loop automatico " + L; break;
@@ -1908,9 +1910,11 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             case Act::effect:
                 if (act.setEffect && act.isEffectOn)
                 {
-                    const bool on = ! act.isEffectOn (d, e.param);
-                    act.setEffect (d, e.param, on);
-                    announce (tr (on ? Txt::EffectOn : Txt::EffectOff, fxName (e.param), L));
+                    // param -1: o efeito escolhido no knob ao lado (Mixtrack Pro, beta3).
+                    const int fx = e.param < 0 ? st.fxChosen[d] : e.param;
+                    const bool on = ! act.isEffectOn (d, fx);
+                    act.setEffect (d, fx, on);
+                    announce (tr (on ? Txt::EffectOn : Txt::EffectOff, fxName (fx), L));
                 }
                 break;
 
@@ -1984,7 +1988,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             return;
 
         // Eco, nivel do efeito e Gain: ignora o tremido do knob (um passo solto, ou ida e volta).
-        if (e.act == Act::echoTime || e.act == Act::effectDepth || e.act == Act::trim)
+        if (e.act == Act::echoTime || e.act == Act::effectDepth || e.act == Act::trim || e.act == Act::effectSelect)
         {
             auto& w = st.wiggle[(status << 8) | data1];
             const double now = nowMs();
@@ -2025,6 +2029,32 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                 if (act.setEffectDepth) act.setEffectDepth (d, e.param, (float) st.depth[d]);
                 say ("depth" + L, tr (Txt::EffectLevelDeck, fxName (e.param), L, juce::roundToInt (st.depth[d] * 100.0)));
                 break;
+
+            case Act::effectSelect:
+            {
+                // Um efeito por giro aceito, para um lado ou para o outro, dando a volta na lista.
+                const int antes = st.fxChosen[d];
+                const int agora = (antes + (delta > 0 ? 1 : numFx - 1)) % numFx;
+                st.fxChosen[d] = agora;
+                const bool estavaLigado = act.isEffectOn && act.isEffectOn (d, antes);
+
+                // Com o efeito ligado, a troca vale na hora (como no VirtualDJ): desliga o de antes e liga o
+                // novo. O Loop Out nao liga sozinho, porque ele para o deck: so fica escolhido para o FX.
+                if (estavaLigado && act.setEffect)
+                {
+                    act.setEffect (d, antes, false);
+
+                    if (agora != (int) DeckEffects::loopOut)
+                    {
+                        act.setEffect (d, agora, true);
+                        say ("fxsel" + L, tr (Txt::EffectOn, fxName (agora), L));
+                        break;
+                    }
+                }
+
+                say ("fxsel" + L, fxName (agora) + " " + L);
+                break;
+            }
 
             case Act::echoTime:
                 if (act.nudgeEchoTime) say ("echo" + L, tr (Txt::EchoDeckValue, L, act.nudgeEchoTime (d, delta > 0 ? 1 : -1)));
