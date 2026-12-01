@@ -706,7 +706,7 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
         // Sensor de toque em cima do jog: segura e solta o disco (vinyl mode).
         if (data1 == 0x36)
         {
-            if (! quietTime && act.scratchTouch && Settings::vinylMode())
+            if (! quietTime && act.scratchTouch && Settings::vinylModeDeck (deck))
                 act.scratchTouch (deck, pressed);
             return;
         }
@@ -881,7 +881,7 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
                 // SHIFT + jog: busca rapida pela faixa (tocando ou parada).
                 if (act.search) act.search (deck, delta);
             }
-            else if (data1 == 0x22 && act.scratch && Settings::vinylMode())
+            else if (data1 == 0x22 && act.scratch && Settings::vinylModeDeck (deck))
             {
                 // Mao em cima do jog (sensor de toque): scratch, tocando ou parado.
                 act.scratch (deck, delta, flx4SecondsPerTick);
@@ -1731,7 +1731,7 @@ bool ControllerHub::lightState (int what, int deck, int param, const DeviceState
         case 4: return act.isLoopActive && act.isLoopActive (deck);
         case 5: return st.deleteMode[deck];
         case 6: return st.killed[deck][param];
-        case 7: return Settings::vinylMode();
+        case 7: return Settings::vinylModeDeck (deck);
         case 8: return act.isKeyLocked && act.isKeyLocked (deck);
         default: return false;
     }
@@ -1864,7 +1864,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                 st.jogTouchSeen[d] = true;
                 st.jogTouched[d] = value > 0;
 
-                if (Settings::vinylMode() && act.scratchTouch)
+                if (Settings::vinylModeDeck (d) && act.scratchTouch)
                     act.scratchTouch (d, value > 0);
             }
 
@@ -1891,9 +1891,21 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             case Act::filterFade:   if (act.filterFade) act.filterFade (d); break;
             case Act::keyLock:      if (act.keyLock) act.keyLock (d); break;
             case Act::vinylMode:
-                // Botao Scratch da Numark: liga e desliga o vinyl mode (vale para os dois decks).
-                Settings::setVinylMode (! Settings::vinylMode());
-                announce (tr (Settings::vinylMode() ? Txt::VinylModeOn : Txt::VinylModeOff));
+                // Botao Scratch da Numark: liga e desliga o vinyl mode SO do deck dele (beta4; antes valia
+                // para os dois e o Config gravava). O que foi ensinado no Mappers (param -1) muda os dois.
+                if (e.param < 0)
+                {
+                    const bool on = ! (Settings::vinylModeDeck (0) && Settings::vinylModeDeck (1));
+                    Settings::setVinylModeDeck (0, on);
+                    Settings::setVinylModeDeck (1, on);
+                    announce (tr (on ? Txt::VinylModeOn : Txt::VinylModeOff));
+                }
+                else
+                {
+                    const bool on = ! Settings::vinylModeDeck (d);
+                    Settings::setVinylModeDeck (d, on);
+                    announce (tr (on ? Txt::VinylModeDeckOn : Txt::VinylModeDeckOff, L));
+                }
                 break;
             case Act::load:         if (act.load) act.load (d); break;
             case Act::pfl:          if (act.toggleHeadphoneCue) announce (act.toggleHeadphoneCue (d)); break;
@@ -1998,7 +2010,10 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             return;
 
         // Eco, nivel do efeito e Gain: ignora o tremido do knob (um passo solto, ou ida e volta).
-        if (e.act == Act::echoTime || e.act == Act::effectDepth || e.act == Act::trim || e.act == Act::effectSelect)
+        // A escolha do efeito nao passa por aqui: o knob dela "trava" a cada passo, como o Browser, e
+        // manda uma mensagem por clique; o DJ gira devagar, um efeito de cada vez (na beta3 este
+        // filtro jogava fora quase todo giro e o efeito nao mudava - teste do DJ de 01/12).
+        if (e.act == Act::echoTime || e.act == Act::effectDepth || e.act == Act::trim)
         {
             auto& w = st.wiggle[(status << 8) | data1];
             const double now = nowMs();
@@ -2021,7 +2036,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             case Act::jog:
                 // Com o Scratch (vinyl mode) ligado, o jog faz scratch tambem com a faixa tocando. Jog que sente
                 // a mao (RMX 2): so com a mao em cima; sem a mao, empurra a musica de leve (acertar a batida).
-                if (Settings::vinylMode() && act.scratch && (! st.jogTouchSeen[d] || st.jogTouched[d]))
+                if (Settings::vinylModeDeck (d) && act.scratch && (! st.jogTouchSeen[d] || st.jogTouched[d]))
                     act.scratch (d, delta, st.jogSecondsPerTick);
                 else if (act.jog)                          act.jog (d, delta, st.jogSecondsPerTick);
                 if (act.isPlaying && ! act.isPlaying (d) && act.positionText && Settings::speakJogPosition())
@@ -2058,12 +2073,13 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                     if (agora != (int) DeckEffects::loopOut)
                     {
                         act.setEffect (d, agora, true);
-                        say ("fxsel" + L, tr (Txt::EffectOn, fxName (agora), L));
+                        announce (tr (Txt::EffectOn, fxName (agora), L));
                         break;
                     }
                 }
 
-                say ("fxsel" + L, fxName (agora) + " " + L);
+                // Fala na hora, a cada clique, como o Browser.
+                announce (fxName (agora) + " " + L);
                 break;
             }
 

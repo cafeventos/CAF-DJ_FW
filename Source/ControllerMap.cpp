@@ -100,7 +100,7 @@ namespace
         button ("samplervolumedown",  tr (Txt::MapSamplervolumedown), Act::samplerVolume, 0, -1);
         button ("samplervolumeup",    tr (Txt::MapSamplervolumeup), Act::samplerVolume, 0, 1);
         button ("effectsoff",         tr (Txt::MapEffectsoff), Act::effectsOff, 0);
-        button ("vinylmode",          tr (Txt::MapVinylmode), Act::vinylMode, 0);
+        button ("vinylmode",          tr (Txt::MapVinylmode), Act::vinylMode, 0, -1);   // -1: os dois decks
         return v;
     }
 

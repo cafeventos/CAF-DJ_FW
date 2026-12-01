@@ -8,6 +8,7 @@ namespace
     std::unique_ptr<juce::ApplicationProperties> props;
     std::atomic<int> masterLive { 0 }, phonesLive { 1 };
     std::atomic<bool> monoLive { false };
+    std::atomic<int> vinylDeck[2] = { -1, -1 };     // -1 = ainda segue a caixa do Config
 
     juce::PropertiesFile* file()
     {
@@ -259,7 +260,13 @@ void setSpeakLoopInOut (bool on)            { grava ("speakLoopInOut", on); file
 int crossfaderCurve()                       { return juce::jlimit (0, 2, file()->getIntValue ("crossfaderCurve", 1)); }
 void setCrossfaderCurve (int c)             { grava ("crossfaderCurve", c); file()->saveIfNeeded(); }
 bool vinylMode()                            { return file()->getBoolValue ("vinylMode", true); }
-void setVinylMode (bool on)                 { grava ("vinylMode", on); file()->saveIfNeeded(); }
+void setVinylMode (bool on)                 { grava ("vinylMode", on); file()->saveIfNeeded(); vinylDeck[0] = vinylDeck[1] = on ? 1 : 0; }
+bool vinylModeDeck (int d)
+{
+    const int v = vinylDeck[juce::jlimit (0, 1, d)].load();
+    return v < 0 ? vinylMode() : v > 0;
+}
+void setVinylModeDeck (int d, bool on)      { vinylDeck[juce::jlimit (0, 1, d)] = on ? 1 : 0; }
 bool jogBackspin()                          { return file()->getBoolValue ("jogBackspin", true); }
 void setJogBackspin (bool on)               { grava ("jogBackspin", on); file()->saveIfNeeded(); }
 int stopEffectEcho()                        { return juce::jlimit (0, 2, file()->getIntValue ("stopEffectEcho", 0)); }

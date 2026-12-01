@@ -862,6 +862,12 @@ VinylModeOn = "Vinyl mode On"
 ; botão Scratch da Numark (ou o que o DJ ensinou no Mappers)
 ; original: Vinyl mode Off
 VinylModeOff = "Vinyl mode Off"
+; botão Scratch de um deck da Numark; @1 = A ou B
+; original: Vinyl mode, @1, On
+VinylModeDeckOn = "Vinyl mode, @1, On"
+; botão Scratch de um deck da Numark; @1 = A ou B
+; original: Vinyl mode, @1, Off
+VinylModeDeckOff = "Vinyl mode, @1, Off"
 ; original: Controladora desconectada
 ControllerDisconnected = "Controladora desconectada"
 ; @1 = modelo da controladora

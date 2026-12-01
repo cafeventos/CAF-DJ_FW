@@ -307,6 +307,8 @@ TXT (Gravacao, RecordStarted,       "Gravação começou",      "a gravação qu
 TXT (Controladora, FlxConnected,    "Controladora @1 conectada", "@1 = DDJ-FLX4 ou DDJ-400")
 TXT (Controladora, VinylModeOn, "Vinyl mode On", "botão Scratch da Numark (ou o que o DJ ensinou no Mappers)")
 TXT (Controladora, VinylModeOff, "Vinyl mode Off", "botão Scratch da Numark (ou o que o DJ ensinou no Mappers)")
+TXT (Controladora, VinylModeDeckOn, "Vinyl mode, @1, On", "botão Scratch de um deck da Numark; @1 = A ou B")
+TXT (Controladora, VinylModeDeckOff, "Vinyl mode, @1, Off", "botão Scratch de um deck da Numark; @1 = A ou B")
 TXT (Controladora, ControllerDisconnected, "Controladora desconectada", "")
 TXT (Controladora, ControllerConnectedName, "Controladora @1 conectada", "@1 = modelo da controladora")
 TXT (Controladora, ControllerDisconnectedName, "Controladora @1 desconectada", "@1 = modelo da controladora")

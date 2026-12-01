@@ -2198,7 +2198,7 @@ void MainComponent::setupController()
             SlowLog::noteJog (d, delta, "tocando, sensibilidade " + juce::String (Settings::jogSensitivity() + 1) + " de 5",
                               e.jogBendPercent(), 0.0);
         }
-        else if (Settings::vinylMode())
+        else if (Settings::vinylModeDeck (d))
         {
             e.scrubBy (delta * secondsPerTick);                      // vinyl mode: o som "arrasta" ate o ponto, como num CDJ
             SlowLog::noteJog (d, delta, "parado, vinyl mode", 0.0, delta * secondsPerTick);

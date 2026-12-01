@@ -350,8 +350,14 @@ public:
             mesa.simulateMessage (numark, note (0x90, 0x63));
             expect (! ligado[0][DeckEffects::echo], "e desliga");
 
-            // Dois passos para a direita (o knob ignora um passo solto): Reverb, so escolhido.
+            // O knob manda UMA mensagem por clique, e o DJ gira devagar (teste do DJ de 01/12: na beta3
+            // o filtro do tremido jogava esses cliques fora). Cada clique e um efeito.
+            spoken().clear();
             mesa.simulateMessage (numark, note (0xB0, 0x1b, 1));
+            expect (anySpokenContains ("Reverb A"), "um clique, do Eco para o Reverb, falado na hora: " + spokenText());
+            mesa.simulateMessage (numark, note (0xB0, 0x1b, 127));
+            expect (anySpokenContains ("Eco A"), "um clique de volta: " + spokenText());
+            juce::Thread::sleep (450);
             mesa.simulateMessage (numark, note (0xB0, 0x1b, 1));
             for (auto l : ligado[0]) expect (! l, "girar com tudo desligado so escolhe");
             mesa.simulateMessage (numark, note (0x90, 0x63));
@@ -364,9 +370,8 @@ public:
                 expect (! reg.contains ("Filtro LP liga e desliga"), reg);
             }
 
-            // Com o Reverb ligado, girar troca na hora para o Filtro HP.
+            // Com o Reverb ligado, um clique troca na hora para o Filtro HP.
             juce::Thread::sleep (450);
-            mesa.simulateMessage (numark, note (0xB0, 0x1b, 1));
             mesa.simulateMessage (numark, note (0xB0, 0x1b, 1));
             expect (! ligado[0][DeckEffects::reverb] && ligado[0][DeckEffects::highPass], "trocou do Reverb para o Filtro HP");
 
@@ -375,7 +380,6 @@ public:
             for (int i = 0; i < 4; ++i)
             {
                 juce::Thread::sleep (450);
-                mesa.simulateMessage (numark, note (0xB0, 0x1b, 127));
                 mesa.simulateMessage (numark, note (0xB0, 0x1b, 127));
             }
 
@@ -388,12 +392,25 @@ public:
 
         beginTest ("Numark: Scratch liga e desliga o vinyl mode (nao faz backspin); jog de 600 dentes por volta");
         {
+            // Cada deck tem o seu vinyl mode (pedido do DJ, 01/12): o Scratch do A nao mexe no B,
+            // e nada vai para o Config.
             const bool before = Settings::vinylMode();
+            Settings::setVinylMode (before);        // os dois decks comecam como a caixa do Config
             rec.calls.clear();
             hub.simulateMessage (numark, note (0x90, 0x48));
-            expect (Settings::vinylMode() != before, "Scratch do Deck A trocou o vinyl mode");
+            expect (Settings::vinylModeDeck (0) != before, "Scratch do Deck A trocou o vinyl mode do A");
+            expect (Settings::vinylModeDeck (1) == before, "e o B ficou como estava");
+            expect (Settings::vinylMode() == before, "a caixa do Config nao mudou");
             hub.simulateMessage (numark, note (0x90, 0x50));
-            expect (Settings::vinylMode() == before, "Scratch do Deck B trocou de volta");
+            expect (Settings::vinylModeDeck (1) != before, "Scratch do Deck B trocou o do B");
+            expect (Settings::vinylModeDeck (0) != before, "e o A continua trocado");
+            hub.simulateMessage (numark, note (0x90, 0x48));
+            hub.simulateMessage (numark, note (0x90, 0x50));
+            expect (Settings::vinylModeDeck (0) == before && Settings::vinylModeDeck (1) == before, "os dois de volta");
+            // Mudar a caixa do Config muda os dois.
+            Settings::setVinylMode (! before);
+            expect (Settings::vinylModeDeck (0) != before && Settings::vinylModeDeck (1) != before, "Config muda os dois decks");
+            Settings::setVinylMode (before);
             expect (! rec.text().contains ("backspin"), "Scratch nao faz mais backspin: " + rec.text());
 
             hub.simulateMessage (numark, note (0xB0, 0x19, 1));

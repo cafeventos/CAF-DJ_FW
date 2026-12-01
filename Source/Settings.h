@@ -127,6 +127,10 @@ namespace cafdj
         int crossfaderCurve();          void setCrossfaderCurve (int);
         /** Vinyl mode: com a faixa parada, o jog toca o som enquanto gira. Padrao: sim. */
         bool vinylMode();               void setVinylMode (bool);
+        /** Vinyl mode de cada deck (beta4), so enquanto o programa esta aberto: o botao Scratch muda
+            so o deck dele, como em todo programa de DJ (pedido do DJ, 01/12). Ao abrir, os dois decks
+            comecam como a caixa do Config (vinylMode); mudar a caixa muda os dois. */
+        bool vinylModeDeck (int deck);  void setVinylModeDeck (int deck, bool);
         /** Falar a posicao ao girar o jog com a faixa parada. Padrao: sim. */
         bool speakJogPosition();        void setSpeakJogPosition (bool);
         /** Soltar o jog girando para tras (vinyl mode) faz o backspin: o disco ainda volta um pouco antes
