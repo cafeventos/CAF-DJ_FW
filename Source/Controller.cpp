@@ -1781,8 +1781,21 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             when = now;
             auto label = ControllerMap::labelFor (e.act, d, e.param);
 
+            // Funcoes do mapa pronto que nao estao na lista do Mappers (beta3): antes saiam como
+            // "controle 57" (o toque no jog da Mixtrack Pro em 01/12, que parecia botao sem funcao).
             if (label.isEmpty())
-                label = "controle " + juce::String ((int) e.act);
+            {
+                switch (e.act)
+                {
+                    case Act::jogTouch:     label = "Mao no jog " + L; break;
+                    case Act::effectDepth:  label = "Forca do efeito " + L; break;
+                    case Act::echoTime:     label = "Tempo do eco " + L; break;
+                    case Act::cuePlay:      label = "Cue e Play " + L; break;
+                    case Act::autoLoop:     label = "Loop automatico " + L; break;
+                    case Act::eqKill:       label = "Corte do EQ " + L; break;
+                    default:                label = "controle " + juce::String ((int) e.act); break;
+                }
+            }
 
             SlowLog::noteControl (e.style == Style::button ? label
                                                            : label + " " + juce::String (juce::roundToInt (v * 100.0)) + "%");
