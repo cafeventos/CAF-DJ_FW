@@ -357,6 +357,13 @@ public:
             mesa.simulateMessage (numark, note (0x90, 0x63));
             expect (ligado[0][DeckEffects::reverb], "FX A liga o Reverb escolhido");
 
+            // O registro do Shift+F2 diz o efeito de verdade (na beta3 dizia "Filtro LP" sempre).
+            {
+                const auto reg = SlowLog::recentControls().joinIntoString (" | ");
+                expect (reg.contains (": Reverb"), reg);
+                expect (! reg.contains ("Filtro LP liga e desliga"), reg);
+            }
+
             // Com o Reverb ligado, girar troca na hora para o Filtro HP.
             juce::Thread::sleep (450);
             mesa.simulateMessage (numark, note (0xB0, 0x1b, 1));

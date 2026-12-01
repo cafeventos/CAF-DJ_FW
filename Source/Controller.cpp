@@ -1770,7 +1770,8 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
 
     // Fica no diagnostico o que o DJ fez na controladora (as teclas sao anotadas em outro lugar).
     // Botao: todo toque. Fader, knob ou jog: no maximo um por segundo, para nao encher o registro.
-    if (! quiet && e.act != Act::notAvailable && (e.style != Style::button || value > 0))
+    // A escolha do efeito e anotada depois de mudar, com o nome do efeito (abaixo, em Act::effectSelect).
+    if (! quiet && e.act != Act::notAvailable && e.act != Act::effectSelect && (e.style != Style::button || value > 0))
     {
         const int key = (int) e.act * 100 + d * 10 + juce::jlimit (0, 9, e.param);
         const double now = nowMs();
@@ -1780,6 +1781,15 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
         {
             when = now;
             auto label = ControllerMap::labelFor (e.act, d, e.param);
+
+            // FX da Mixtrack Pro (param -1): o labelFor achava o primeiro efeito da lista e o registro
+            // dizia "Filtro LP liga e desliga" com qualquer efeito escolhido (diagnostico de 01/12).
+            if (e.act == Act::effect && e.param < 0)
+                label = "FX " + L + ": " + fxName (st.fxChosen[d]);
+
+            // O vinyl mode e um so para os dois decks; o Scratch do B saia como "controle 55".
+            if (e.act == Act::vinylMode)
+                label = "Scratch " + L + " (vinyl mode)";
 
             // Funcoes do mapa pronto que nao estao na lista do Mappers (beta3): antes saiam como
             // "controle 57" (o toque no jog da Mixtrack Pro em 01/12, que parecia botao sem funcao).
@@ -2036,6 +2046,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                 const int antes = st.fxChosen[d];
                 const int agora = (antes + (delta > 0 ? 1 : numFx - 1)) % numFx;
                 st.fxChosen[d] = agora;
+                SlowLog::noteControl ("Escolha do efeito " + L + ": " + fxName (agora));
                 const bool estavaLigado = act.isEffectOn && act.isEffectOn (d, antes);
 
                 // Com o efeito ligado, a troca vale na hora (como no VirtualDJ): desliga o de antes e liga o
