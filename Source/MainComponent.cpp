@@ -280,6 +280,11 @@ MainComponent::MainComponent()
     // Separa uma vez da outra no registro de eventos do Shift+F2 (beta3).
     SlowLog::noteEvent ("CAF-DJ " + appVersion() + " aberto. " + retratoDoComputador());
 
+    // Stems, etapa 0 (beta4): o Config pede o teste por aqui.
+    Stems::ligacao().testar = [this] (int deck) { testarStems (deck); };
+    Stems::ligacao().rodando = [this] { return stems.rodando(); };
+    stems.aoTerminar = [this] (const Stems::Resultado& r) { stemsTerminou (r); };
+
     // O desenho pelo processador ja escolhido em outra vez vale desde o comeco (beta3).
     if (Settings::drawWithCpu())
         juce::MessageManager::callAsync ([] { desenharPeloProcessador(); });
@@ -403,6 +408,8 @@ void MainComponent::activateWindowAndFocus (bool firstTime)
 
 MainComponent::~MainComponent()
 {
+    Stems::ligacao() = {};
+    stems.aoTerminar = nullptr;
     nvdaVoice.setEnabled (false);      // o NVDA volta a falar no computador antes de tudo fechar
     juce::Desktop::getInstance().removeFocusChangeListener (this);
 
@@ -1773,6 +1780,18 @@ void MainComponent::timerCallback()
         guardFocus();
 
     // A cada 3 s: leitor de tela (tela leve) e o desenho pelo processador (beta3).
+    // Teste dos stems: fala 25, 50 e 75 por cento (sem cortar o que o NVDA estiver falando).
+    if (stems.rodando())
+    {
+        const int quarto = (int) (stems.progresso() * 4.0f);
+
+        if (quarto > stemsFalado && quarto < 4)
+        {
+            stemsFalado = quarto;
+            announce (tr (Txt::StemsPorcento, quarto * 25), false);
+        }
+    }
+
     if (++telaTicks >= 48)
     {
         telaTicks = 0;
@@ -2807,5 +2826,92 @@ juce::String MainComponent::describePeak (float peak, juce::int64 atMs, int effe
     const auto list = what.size() == 1 ? what[0]
                                        : tr (Txt::TimeAnd, what.joinIntoString (", ", 0, what.size() - 1), what[what.size() - 1]);
     return tr (Txt::PeakWith, percent, when, list);
+}
+
+//==============================================================================
+namespace
+{
+    juce::String duracaoFalada (double segundos)
+    {
+        const int total = juce::roundToInt (segundos);
+        return total < 60 ? tr (Txt::StemsSegundos, total) : tr (Txt::StemsMinutos, total / 60, total % 60);
+    }
+
+    juce::String duracaoCurta (double segundos)
+    {
+        const int total = juce::roundToInt (segundos);
+        return juce::String (total / 60) + ":" + juce::String (total % 60).paddedLeft ('0', 2);
+    }
+}
+
+void MainComponent::testarStems (int deck)
+{
+    // Apertar de novo para o teste. A janela nao espera: o aviso de "parado" vem quando ele parar.
+    if (stems.rodando())
+    {
+        stems.parar (0);
+        announce (tr (Txt::StemsParado));
+        return;
+    }
+
+    const auto letra = juce::String (deck == 0 ? "A" : "B");
+    auto& engine = deck == 0 ? engineA : engineB;
+    const auto faixa = engine.getFile();
+
+    if (! engine.isLoaded() || ! faixa.existsAsFile())
+    {
+        announce (tr (Txt::StemsSemFaixa, letra));
+        return;
+    }
+
+    // CAFDJ_STEMS_MODELO: outro arquivo de modelo (testes automaticos, com um modelo vazio).
+    auto modelo = Stems::modelFile();
+    const auto outro = juce::SystemStats::getEnvironmentVariable ("CAFDJ_STEMS_MODELO", {});
+
+    if (outro.isNotEmpty())
+        modelo = juce::File (outro);
+    else if (! Stems::modelLooksReal (modelo))
+    {
+        announce (tr (Txt::StemsSemModelo));
+        SlowLog::noteEvent ("stems (teste): modelo nao encontrado em " + modelo.getFullPathName());
+        return;
+    }
+
+    const auto pasta = Settings::recordFolder().getChildFile ("Stems");
+    stemsFalado = 0;
+
+    if (! stems.comecar (faixa, pasta, modelo))
+        return;
+
+    SlowLog::lastAction() = "teste de stems no Deck " + letra;
+    SlowLog::noteEvent ("stems (teste) comecou: Deck " + letra + ", " + faixa.getFileName() + ", "
+                        + juce::String (Stems::Separador::processosPadrao()) + " ao mesmo tempo");
+    announce (tr (Txt::StemsComecou, faixa.getFileNameWithoutExtension()));
+}
+
+void MainComponent::stemsTerminou (const Stems::Resultado& r)
+{
+    // Para a configuracao minima: o tempo, a faixa e quantos ao mesmo tempo, ao lado do retrato do
+    // computador que os Eventos ja guardam ao abrir.
+    const auto sobre = r.faixa.getFileName() + " (" + duracaoCurta (r.segundosMusica) + ")";
+
+    if (r.ok)
+    {
+        SlowLog::noteEvent ("stems (teste) prontos: " + sobre + " em " + duracaoCurta (r.segundosLevou)
+                            + " (modelo " + juce::String (r.segundosModelo, 1) + " s), "
+                            + juce::String (r.processos) + " ao mesmo tempo, "
+                            + juce::String (r.segundosLevou / juce::jmax (1.0, r.segundosMusica), 2) + " vezes a duracao da faixa");
+        announce (tr (Txt::StemsPronto, duracaoFalada (r.segundosLevou), duracaoFalada (r.segundosMusica)));
+    }
+    else if (r.parado)
+    {
+        SlowLog::noteEvent ("stems (teste) parado: " + sobre + " depois de " + duracaoCurta (r.segundosLevou)
+                            + ", em " + juce::String (juce::roundToInt (stems.progresso() * 100.0f)) + "%");
+    }
+    else
+    {
+        SlowLog::noteEvent ("stems (teste) falhou: " + sobre + ": " + r.erro);
+        announce (tr (Txt::StemsErro, r.erro));
+    }
 }
 }

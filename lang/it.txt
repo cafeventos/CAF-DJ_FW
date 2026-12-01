@@ -3179,3 +3179,41 @@ MouseVolShort = "Vol. @1"
 ; barra de cima, para quem enxerga: com leitor de tela as animações param
 ; original: tela leve (leitor de tela ligado)
 TelaLeve = "schermo leggero (lettore di schermo attivo)"
+
+[Stems]
+; botão do Config, Avançado (teste dos stems); @1 = A ou B
+; original: Testar stems com a faixa do Deck @1
+StemsTestar = "Prova gli stem con il brano del Deck @1"
+; ajuda do botão do teste dos stems
+; original: Separa a voz e o instrumental da faixa em segundo plano e diz quanto tempo levou. Os arquivos vão para a pasta Stems, dentro da pasta de gravações. Apertar de novo para o teste.
+StemsTestarHint = "Separa la voce e la base del brano in background e dice quanto tempo ha impiegato. I file vanno nella cartella Stems, dentro la cartella delle registrazioni. Premere di nuovo ferma la prova."
+; botão do Config, Avançado, enquanto o teste dos stems roda
+; original: Parar o teste de stems
+StemsParar = "Ferma la prova degli stem"
+; fala; @1 = A ou B
+; original: Deck @1 vazio: carregue uma faixa para testar os stems
+StemsSemFaixa = "Deck @1 vuoto: carica un brano per provare gli stem"
+; fala
+; original: O modelo dos stems não foi encontrado na pasta modelos do CAF-DJ
+StemsSemModelo = "Il modello degli stem non è stato trovato nella cartella modelos del CAF-DJ"
+; fala; @1 = nome da faixa
+; original: Teste de stems: separando @1. Pode continuar tocando.
+StemsComecou = "Prova degli stem: separazione di @1. Puoi continuare a suonare."
+; fala durante o teste; @1 = 25, 50 ou 75
+; original: Stems, @1 por cento
+StemsPorcento = "Stem, @1 per cento"
+; fala; @1 = tempo que levou, @2 = duração da faixa
+; original: Stems prontos em @1, para uma faixa de @2. Voz e instrumental na pasta Stems, dentro da pasta de gravações.
+StemsPronto = "Stem pronti in @1, per un brano di @2. Voce e base nella cartella Stems, dentro la cartella delle registrazioni."
+; fala
+; original: Teste de stems parado
+StemsParado = "Prova degli stem fermata"
+; fala; @1 = o que deu errado
+; original: O teste de stems não deu certo: @1
+StemsErro = "La prova degli stem non è riuscita: @1"
+; duração falada
+; original: @1 minutos e @2 segundos
+StemsMinutos = "@1 minuti e @2 secondi"
+; duração falada (menos de um minuto)
+; original: @1 segundos
+StemsSegundos = "@1 secondi"

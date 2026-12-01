@@ -1,0 +1,13 @@
+Pasta "modelos" do CAF-DJ - stems com IA (separar voz e instrumental)
+
+ggml-model-htdemucs-4s-f16.bin
+  Modelo Demucs v4 (hybrid transformer, 4 fontes: bateria, baixo, outros e voz), de Alexandre
+  Defossez e Simon Rouard (Meta AI Research), licenca MIT: https://github.com/facebookresearch/demucs
+  Convertido para o demucs.cpp por Sevag H (licenca MIT): https://github.com/sevagh/demucs.cpp
+  Baixado de https://huggingface.co/datasets/Retrobear/demucs.cpp
+
+O CAF-DJ separa as faixas com o demucs.cpp (MIT) e a biblioteca Eigen (MPL 2.0,
+https://eigen.tuxfamily.org), dentro do proprio programa, sem internet.
+
+Nao apague este arquivo do modelo: sem ele, o teste de stems (Config, Avancado) avisa que o
+modelo nao foi encontrado. Todo o resto do CAF-DJ funciona sem ele.

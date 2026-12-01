@@ -257,7 +257,7 @@ namespace cafdj
         };
 
         /** Secao Avancado: ajustes para problemas do Windows com algumas controladoras. */
-        class AdvancedPage : public juce::Component
+        class AdvancedPage : public juce::Component, private juce::Timer
         {
         public:
             AdvancedPage();
@@ -265,10 +265,14 @@ namespace cafdj
             void resized() override;
             void paint (juce::Graphics&) override;
         private:
+            void timerCallback() override;
+            void atualizaStems();
             juce::Label infoLabel;
             CafCheckBox loopMidiBox, playOnCreateBox;
             CafButton reconnectButton;
             CafSelector interfaceBox;       // tamanho da interface (beta2)
+            CafButton stemsA, stemsB;       // teste dos stems, etapa 0 (beta4)
+            bool stemsRodando = false;
         };
 
         /** Secao Controladora: estado e fala dos controles. */

@@ -3179,3 +3179,41 @@ MouseVolShort = "Vol. @1"
 ; barra de cima, para quem enxerga: com leitor de tela as animações param
 ; original: tela leve (leitor de tela ligado)
 TelaLeve = "light screen (screen reader on)"
+
+[Stems]
+; botão do Config, Avançado (teste dos stems); @1 = A ou B
+; original: Testar stems com a faixa do Deck @1
+StemsTestar = "Test stems with the Deck @1 track"
+; ajuda do botão do teste dos stems
+; original: Separa a voz e o instrumental da faixa em segundo plano e diz quanto tempo levou. Os arquivos vão para a pasta Stems, dentro da pasta de gravações. Apertar de novo para o teste.
+StemsTestarHint = "Separates the vocals and the instrumental of the track in the background and says how long it took. The files go to the Stems folder, inside the recordings folder. Press again to stop the test."
+; botão do Config, Avançado, enquanto o teste dos stems roda
+; original: Parar o teste de stems
+StemsParar = "Stop the stems test"
+; fala; @1 = A ou B
+; original: Deck @1 vazio: carregue uma faixa para testar os stems
+StemsSemFaixa = "Deck @1 is empty: load a track to test the stems"
+; fala
+; original: O modelo dos stems não foi encontrado na pasta modelos do CAF-DJ
+StemsSemModelo = "The stems model was not found in the CAF-DJ models folder"
+; fala; @1 = nome da faixa
+; original: Teste de stems: separando @1. Pode continuar tocando.
+StemsComecou = "Stems test: separating @1. You can keep playing."
+; fala durante o teste; @1 = 25, 50 ou 75
+; original: Stems, @1 por cento
+StemsPorcento = "Stems, @1 percent"
+; fala; @1 = tempo que levou, @2 = duração da faixa
+; original: Stems prontos em @1, para uma faixa de @2. Voz e instrumental na pasta Stems, dentro da pasta de gravações.
+StemsPronto = "Stems ready in @1, for a track of @2. Vocals and instrumental in the Stems folder, inside the recordings folder."
+; fala
+; original: Teste de stems parado
+StemsParado = "Stems test stopped"
+; fala; @1 = o que deu errado
+; original: O teste de stems não deu certo: @1
+StemsErro = "The stems test failed: @1"
+; duração falada
+; original: @1 minutos e @2 segundos
+StemsMinutos = "@1 minutes and @2 seconds"
+; duração falada (menos de um minuto)
+; original: @1 segundos
+StemsSegundos = "@1 seconds"

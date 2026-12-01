@@ -14,3 +14,8 @@ Componentes de terceiros:
 - SoundTouch 2.3.3, de Olli Parviainen (https://codeberg.org/soundtouch/soundtouch)
   - LGPL 2.1. Codigo-fonte original, sem modificacoes, na pasta
   ThirdParty/soundtouch do projeto (licenca em COPYING.TXT).
+- demucs.cpp, de Sevag H (https://github.com/sevagh/demucs.cpp) - MIT. Baixado na
+  compilacao; o CAF-DJ troca so a funcao que abre o arquivo do modelo (para aceitar acentos).
+- Eigen (https://eigen.tuxfamily.org) - MPL 2.0. Baixado na compilacao, sem modificacoes.
+- Modelo Demucs v4 (htdemucs), de Alexandre Defossez e Simon Rouard, Meta AI Research
+  (https://github.com/facebookresearch/demucs) - MIT. Vai na pasta modelos do zip.

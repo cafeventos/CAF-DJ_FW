@@ -17,6 +17,7 @@
 #include "Platform.h"
 #include "AutoCafPanel.h"
 #include "Interface.h"
+#include "Stems.h"
 
 namespace cafdj
 {
@@ -1211,6 +1212,40 @@ ConfigPanel::AdvancedPage::AdvancedPage()
         Interface::apply (interfaceBox.getSelectedIndex());
     };
     addAndMakeVisible (interfaceBox);
+
+    // Stems com IA, etapa 0 (beta4): o teste que mede quanto tempo este computador leva para separar
+    // uma faixa. Enquanto roda, os dois botoes viram "Parar o teste de stems".
+    for (int d = 0; d < 2; ++d)
+    {
+        auto& b = d == 0 ? stemsA : stemsB;
+        b.setHelpText (tr (Txt::StemsTestarHint));
+        b.onClick = [d]
+        {
+            if (auto& testar = Stems::ligacao().testar)
+                testar (d);
+        };
+        addAndMakeVisible (b);
+    }
+
+    atualizaStems();
+    startTimer (500);
+}
+
+void ConfigPanel::AdvancedPage::atualizaStems()
+{
+    const bool agora = Stems::ligacao().rodando && Stems::ligacao().rodando();
+
+    if (agora == stemsRodando && stemsA.getButtonText().isNotEmpty())
+        return;
+
+    stemsRodando = agora;
+    stemsA.setButtonText (agora ? tr (Txt::StemsParar) : tr (Txt::StemsTestar, "A"));
+    stemsB.setButtonText (agora ? tr (Txt::StemsParar) : tr (Txt::StemsTestar, "B"));
+}
+
+void ConfigPanel::AdvancedPage::timerCallback()
+{
+    atualizaStems();
 }
 
 void ConfigPanel::AdvancedPage::paint (juce::Graphics& g)
@@ -1230,6 +1265,11 @@ void ConfigPanel::AdvancedPage::resized()
     infoLabel.setBounds (r.removeFromTop (110));
     r.removeFromTop (12);
     interfaceBox.setBounds (r.removeFromTop (36).removeFromLeft (360));
+    r.removeFromTop (12);
+    auto linha = r.removeFromTop (40);
+    stemsA.setBounds (linha.removeFromLeft (340));
+    linha.removeFromLeft (12);
+    stemsB.setBounds (linha.removeFromLeft (340));
 }
 
 //==============================================================================

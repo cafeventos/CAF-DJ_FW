@@ -18,6 +18,10 @@ namespace cafdj::platform
         deu para saber. */
     int diskIsSsd (const wchar_t* path);
 
+    /** Baixa a prioridade da thread que chama (a separacao dos stems, beta4): o som e a janela vem
+        antes. No Windows, THREAD_PRIORITY_LOWEST; fora dele, nada. */
+    void lowerThisThreadPriority();
+
     /** Forca o Windows a ativar a janela (o mesmo efeito de sair e voltar para ela).
         Sem isso, ao abrir pelo Explorer o Windows as vezes deixa o foco "no ar",
         e o NVDA nao acompanha o Tab ate o usuario trocar de janela e voltar. */

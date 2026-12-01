@@ -36,9 +36,67 @@ else()
     target_compile_options(soundtouch PRIVATE -w)
 endif()
 
+# ---------------------------------------------------------------------------
+# Stems com IA, etapa 0 (0.74-beta4): demucs.cpp (MIT, Sevag H), a separacao Demucs v4 em C++, e
+# o Eigen (MPL 2.0), de que ele depende. Versoes fixas; baixados na primeira compilacao. O
+# SOURCE_SUBDIR inexistente faz o FetchContent so baixar (sem rodar os CMakeLists deles, que pedem
+# OpenBLAS e OpenMP). O modelo (84 MB) nao fica aqui: e baixado pelo GitHub Actions e vai no zip.
+# ---------------------------------------------------------------------------
+set(CAFDJ_DEMUCS_COMMIT 4edae497a114de1ccb17ac9b4a2b8fc0144714d7)
+set(CAFDJ_EIGEN_COMMIT dd8c71e62852b2fe429edb6682ac91fd1c578a26)
+
+FetchContent_Declare(demucscpp
+    URL https://github.com/sevagh/demucs.cpp/archive/${CAFDJ_DEMUCS_COMMIT}.zip
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    SOURCE_SUBDIR naoexiste)
+FetchContent_Declare(eigen
+    URL https://gitlab.com/libeigen/eigen/-/archive/${CAFDJ_EIGEN_COMMIT}/eigen-${CAFDJ_EIGEN_COMMIT}.zip
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    SOURCE_SUBDIR naoexiste)
+FetchContent_MakeAvailable(demucscpp eigen)
+
+# O demucs.cpp abre o modelo com fopen, que no Windows nao abre pastas com acento (ex.: "Area de
+# Trabalho" no OneDrive). Uma copia do codigo troca so essa chamada por uma que aceita acentos.
+set(CAFDJ_DEMUCS_SRC ${CMAKE_BINARY_DIR}/demucs_cafdj)
+file(MAKE_DIRECTORY ${CAFDJ_DEMUCS_SRC})
+file(GLOB DEMUCS_ORIGINAIS ${demucscpp_SOURCE_DIR}/src/*.cpp ${demucscpp_SOURCE_DIR}/src/*.hpp)
+set(DEMUCS_SOURCES)
+foreach(original ${DEMUCS_ORIGINAIS})
+    get_filename_component(nome ${original} NAME)
+    file(READ ${original} texto)
+    if(nome STREQUAL "model_load.cpp")
+        string(REPLACE "fopen(model_file.c_str(), \"rb\")" "cafdj_abre_modelo(model_file)" texto "${texto}")
+        set(texto "#include \"StemsAbreModelo.h\"\n${texto}")
+    endif()
+    set(destino ${CAFDJ_DEMUCS_SRC}/${nome})
+    set(antigo "")
+    if(EXISTS ${destino})
+        file(READ ${destino} antigo)
+    endif()
+    if(NOT antigo STREQUAL texto)
+        file(WRITE ${destino} "${texto}")
+    endif()
+    if(nome MATCHES "\\.cpp$")
+        list(APPEND DEMUCS_SOURCES ${destino})
+    endif()
+endforeach()
+
+add_library(demucs STATIC ${DEMUCS_SOURCES})
+target_include_directories(demucs SYSTEM PUBLIC ${CAFDJ_DEMUCS_SRC} ${eigen_SOURCE_DIR})
+target_include_directories(demucs PRIVATE Source)
+target_compile_definitions(demucs PUBLIC EIGEN_MPL2_ONLY)
+target_compile_definitions(demucs PRIVATE NDEBUG)
+set_target_properties(demucs PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(MSVC)
+    # Sem /arch:AVX2: funciona em qualquer processador de 64 bits (o teste mede o pior caso).
+    target_compile_options(demucs PRIVATE /W0 /bigobj /O2 /Ob2 /fp:fast)
+else()
+    target_compile_options(demucs PRIVATE -w -O3 -fno-math-errno -freciprocal-math -fno-signed-zeros)
+endif()
+
 # Versao de teste (ramo de uma novidade grande): CAF-DJ-teste.exe, com numero proprio.
 option(CAFDJ_TESTE "Compilar a versao de teste" OFF)
-set(CAFDJ_ROTULO_TESTE "0.74-beta3" CACHE STRING "Numero da versao de teste")
+set(CAFDJ_ROTULO_TESTE "0.74-beta4" CACHE STRING "Numero da versao de teste")
 
 if(CAFDJ_TESTE)
     set(CAFDJ_PRODUTO "CAF-DJ-teste")
@@ -94,7 +152,8 @@ set(CAFDJ_SOURCES
     Source/Mic.cpp
     Source/Watchdog.cpp
     Source/TempoSource.cpp
-    Source/ScrubSource.cpp)
+    Source/ScrubSource.cpp
+    Source/Stems.cpp)
 
 target_sources(CAFDJ PRIVATE Source/Main.cpp ${CAFDJ_SOURCES})
 
@@ -131,6 +190,7 @@ endif()
 target_link_libraries(CAFDJ
     PRIVATE
         soundtouch
+        demucs
         juce::juce_audio_utils
         juce::juce_audio_devices
         juce::juce_audio_formats
@@ -178,6 +238,7 @@ endif()
 target_link_libraries(CAFDJTests
     PRIVATE
         soundtouch
+        demucs
         juce::juce_audio_utils
         juce::juce_audio_devices
         juce::juce_audio_formats

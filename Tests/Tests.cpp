@@ -45,6 +45,7 @@
 #include "ReadAhead.h"
 #include "TempoSource.h"
 #include "Watchdog.h"
+#include "Stems.h"
 #include "SlowLog.h"
 #include "Interface.h"
 #include "DicaDoMouse.h"
@@ -8159,6 +8160,206 @@ public:
 };
 
 static OndaGuardadaTests ondaGuardadaTests;
+
+class StemsTests : public juce::UnitTest
+{
+public:
+    StemsTests() : juce::UnitTest ("Stems, etapa 0 (teste de separacao)", "CAF-DJ") {}
+
+    /** Um modelo "vazio": o cabecalho do Demucs de 4 fontes e nenhum peso. A separacao roda inteira
+        (os mesmos calculos, o mesmo tempo), mas o som sai sem sentido. O modelo de verdade (84 MB) so
+        existe no zip do GitHub. */
+    static juce::File modeloVazio()
+    {
+        auto f = testRoot().getChildFile ("modelo-vazio.bin");
+        f.deleteFile();
+        juce::FileOutputStream out (f);
+        out.writeInt (0x646d6334);      // "dmc4"
+        out.writeInt (0);               // n_dims
+        out.writeInt (1);               // tamanho do nome (o nome nao vem: fim do arquivo)
+        return f;
+    }
+
+    static bool espera (Stems::Separador& s, double maxSegundos)
+    {
+        const double fim = juce::Time::getMillisecondCounterHiRes() + maxSegundos * 1000.0;
+        while (s.rodando() && juce::Time::getMillisecondCounterHiRes() < fim)
+            juce::Thread::sleep (50);
+        return ! s.rodando();
+    }
+
+    void runTest() override
+    {
+        beginTest ("Modelo: arquivo pequeno ou ausente nao e o modelo de verdade");
+        expect (! Stems::modelLooksReal (testRoot().getChildFile ("nao-existe.bin")));
+        expect (! Stems::modelLooksReal (modeloVazio()), "o modelo vazio tem poucos bytes");
+        expect (Stems::modelFile().getFileName() == "ggml-model-htdemucs-4s-f16.bin");
+        expect (Stems::modelFile().getParentDirectory().getFileName() == "modelos");
+
+        beginTest ("Quantos ao mesmo tempo: pelos nucleos e pela memoria (cada um gasta uns 600 MB)");
+        expectEquals (Stems::Separador::processosPara (2, 4096), 1, "notebook do DJ: i3, 4 GB");
+        expectEquals (Stems::Separador::processosPara (2, 8090), 2, "computador do DJ: i5 de 2 nucleos, 7,9 GB");
+        expectEquals (Stems::Separador::processosPara (8, 8192), 4, "8 nucleos, 8 GB: no maximo 4");
+        expectEquals (Stems::Separador::processosPara (8, 2048), 1, "pouca memoria: nunca menos de 1");
+        expectEquals (Stems::Separador::processosPara (1, 16384), 1, "1 nucleo");
+
+        beginTest ("Blocos de ~30 s: a emenda nao muda o som (separacao falsa: a voz sai igual a faixa)");
+        {
+            expectEquals (Stems::Separador::blocosPara (10 * 44100), 1);
+            expectEquals (Stems::Separador::blocosPara (44 * 44100), 1);
+            expectEquals (Stems::Separador::blocosPara (46 * 44100), 2);
+            expectEquals (Stems::Separador::blocosPara (240 * 44100), 8, "4 minutos: 8 blocos");
+
+            // 95 s = 3 blocos, 2 emendas, com 3 processos ao mesmo tempo.
+            auto wav = testRoot().getChildFile ("stems-emenda.wav");
+            const int n = 95 * 44100;
+            juce::AudioBuffer<float> b (2, n);
+            juce::Random rnd (7);
+            for (int i = 0; i < n; ++i)
+            {
+                b.setSample (0, i, 0.4f * std::sin ((float) i * 0.013f) + 0.1f * (rnd.nextFloat() - 0.5f));
+                b.setSample (1, i, 0.3f * std::sin ((float) i * 0.021f));
+            }
+            {
+                wav.deleteFile();
+                juce::WavAudioFormat fmt;
+                std::unique_ptr<juce::AudioFormatWriter> w (fmt.createWriterFor (new juce::FileOutputStream (wav), 44100, 2, 24, {}, 0));
+                w->writeFromAudioSampleBuffer (b, 0, n);
+            }
+
+            Stems::Separador s;
+            s.separacaoFalsaParaTestes (true);
+            const auto pasta = testRoot().getChildFile ("Stems-emenda");
+            expect (s.comecar (wav, pasta, modeloVazio(), 3));
+            expect (espera (s, 120.0));
+            const auto r = s.ultimo();
+            expect (r.ok, r.erro);
+            expectEquals (r.processos, 3);
+
+            juce::AudioFormatManager formats;
+            registerAudioFormats (formats);
+            std::unique_ptr<juce::AudioFormatReader> rv (formats.createReaderFor (r.voz)), ri (formats.createReaderFor (r.instrumental));
+            expect (rv != nullptr && ri != nullptr);
+
+            if (rv != nullptr && ri != nullptr)
+            {
+                juce::AudioBuffer<float> v (2, n), ins (2, n);
+                rv->read (&v, 0, n, 0, true, true);
+                ri->read (&ins, 0, n, 0, true, true);
+                float pior = 0.0f, piorIns = 0.0f;
+                int onde = 0;
+
+                for (int ch = 0; ch < 2; ++ch)
+                    for (int i = 0; i < n; ++i)
+                    {
+                        const float d = std::abs (v.getSample (ch, i) - b.getSample (ch, i));
+                        if (d > pior) { pior = d; onde = i; }
+                        piorIns = juce::jmax (piorIns, std::abs (ins.getSample (ch, i)));
+                    }
+
+                // 16 bits: um degrau e 1/32768.
+                expect (pior < 2.0f / 32768.0f, "a voz difere da faixa em " + juce::String (pior, 6) + " aos "
+                                                + juce::String (onde / 44100.0, 2) + " s");
+                expect (piorIns < 1.0e-6f, "instrumental mudo");
+            }
+        }
+
+        beginTest ("Nomes dos arquivos: <faixa> (voz).wav e <faixa> (instrumental).wav");
+        const auto pasta = testRoot().getChildFile ("Stems");
+        expectEquals (Stems::Separador::arquivoVoz (pasta, juce::File ("/x/Alexia - Summer.mp3")).getFileName(),
+                      juce::String ("Alexia - Summer (voz).wav"));
+        expectEquals (Stems::Separador::arquivoInstrumental (pasta, juce::File ("/x/Alexia - Summer.mp3")).getFileName(),
+                      juce::String ("Alexia - Summer (instrumental).wav"));
+
+        // CAFDJ_STEMS_SEGUNDOS: faixa mais longa (medicao). Padrao curto, para caber nos 10 minutos
+        // da bateria do GitHub: 4 s (um pedaco do Demucs; aqui no Linux, uns 45 s de conta).
+        const double segundos = juce::jmax (1.0, juce::SystemStats::getEnvironmentVariable ("CAFDJ_STEMS_SEGUNDOS", "4").getDoubleValue());
+        const int processos = juce::SystemStats::getEnvironmentVariable ("CAFDJ_STEMS_PROCESSOS", "0").getIntValue();
+
+        beginTest ("Separa uma faixa inteira em segundo plano e grava voz e instrumental do mesmo tamanho");
+        {
+            // 48 kHz de proposito: o Demucs so trabalha em 44100, a faixa e convertida.
+            auto wav = testRoot().getChildFile ("stems-tom.wav");
+            {
+                wav.deleteFile();
+                juce::WavAudioFormat fmt;
+                std::unique_ptr<juce::AudioFormatWriter> w (fmt.createWriterFor (new juce::FileOutputStream (wav), 48000, 2, 16, {}, 0));
+                const int n = (int) (segundos * 48000);
+                juce::AudioBuffer<float> b (2, n);
+                for (int i = 0; i < n; ++i)
+                    for (int ch = 0; ch < 2; ++ch)
+                        b.setSample (ch, i, 0.3f * std::sin (juce::MathConstants<float>::twoPi * 220.0f * (float) i / 48000.0f));
+                w->writeFromAudioSampleBuffer (b, 0, n);
+            }
+            pasta.deleteRecursively();
+
+            Stems::Separador s;
+            expect (s.comecar (wav, pasta, modeloVazio(), processos));
+            expect (! s.comecar (wav, pasta, modeloVazio(), processos), "um teste de cada vez");
+            expect (espera (s, 1500.0), "terminou");
+            const auto r = s.ultimo();
+            expect (r.ok, "deu certo: " + r.erro);
+            expectWithinAbsoluteError (r.segundosMusica, segundos, 0.01);
+            expect (r.segundosLevou > 0.0);
+            logMessage ("Stems: " + juce::String (segundos, 1) + " s de musica em " + juce::String (r.segundosLevou, 1)
+                        + " s, " + juce::String (r.processos) + " ao mesmo tempo (modelo " + juce::String (r.segundosModelo, 1) + " s)");
+
+            juce::AudioFormatManager formats;
+            registerAudioFormats (formats);
+
+            for (auto& f : { r.voz, r.instrumental })
+            {
+                std::unique_ptr<juce::AudioFormatReader> rd (formats.createReaderFor (f));
+                expect (rd != nullptr, "gravou " + f.getFileName());
+                if (rd != nullptr)
+                {
+                    expectEquals ((int) rd->sampleRate, 44100);
+                    expectEquals ((int) rd->numChannels, 2);
+                    expect (std::abs ((double) rd->lengthInSamples - segundos * 44100.0) < 2.0, "mesmo tamanho da faixa");
+                }
+            }
+        }
+
+        beginTest ("Parar no meio: avisa que parou e nao grava nada");
+        {
+            auto wav = writeTone ("stems-longo.wav", 40.0);
+            pasta.deleteRecursively();
+            Stems::Separador s;
+            expect (s.comecar (wav, pasta, modeloVazio(), 1));
+
+            for (int i = 0; i < 600 && s.progresso() <= 0.0f; ++i)
+                juce::Thread::sleep (50);
+
+            expect (s.progresso() > 0.0f, "andou um pouco");
+            s.parar (0);
+            expect (espera (s, 300.0), "parou");
+            const auto r = s.ultimo();
+            expect (r.parado && ! r.ok, "parado");
+            expect (! Stems::Separador::arquivoVoz (pasta, wav).exists(), "nada gravado");
+        }
+
+        beginTest ("Faixa que nao abre e modelo que nao abre: erro, sem travar");
+        {
+            Stems::Separador s;
+            const auto lixo = testRoot().getChildFile ("nao-e-musica.mp3");
+            lixo.replaceWithText ("isto nao e musica");
+            expect (s.comecar (lixo, pasta, modeloVazio()));
+            expect (espera (s, 30.0));
+            auto r = s.ultimo();
+            expect (! r.ok && r.erro.isNotEmpty(), "erro da faixa: " + r.erro);
+
+            auto wav = writeTone ("stems-curto.wav", 2.0);
+            const auto ruim = testRoot().getChildFile ("modelo-ruim.bin");
+            ruim.replaceWithText ("xxxx");
+            expect (s.comecar (wav, pasta, ruim));
+            expect (espera (s, 30.0));
+            r = s.ultimo();
+            expect (! r.ok && r.erro.contains ("modelo"), "erro do modelo: " + r.erro);
+        }
+    }
+};
+
+static StemsTests stemsTests;
 
 class DesenhoProbe : public juce::UnitTest
 {

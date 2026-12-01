@@ -57,7 +57,8 @@ jobs:
           if ($code -ne 0) { exit $code }
 
       - name: Testes automaticos
-        timeout-minutes: 10
+        # 20 min desde a beta4: o teste dos stems roda a separacao de verdade (uns 4 s de musica).
+        timeout-minutes: 20
         shell: pwsh
         run: |
           $exe = Get-ChildItem 'build/CAFDJTests_artefacts' -Recurse -Filter '*.exe' | Select-Object -First 1
@@ -73,6 +74,33 @@ jobs:
           }
           if ($code -ne 0) { throw "Algum teste falhou: o CAF-DJ nao sera publicado" }
 
+      # Stems com IA, etapa 0 (0.74-beta4): o modelo Demucs v4 (htdemucs, 4 fontes, float16, 84 MB)
+      # convertido para o demucs.cpp. Fica guardado no cache: so e baixado de novo se a URL mudar.
+      - name: Reaproveitar o modelo dos stems
+        uses: actions/cache@v4
+        with:
+          path: modelos-cache
+          key: modelo-htdemucs-4s-f16-v1
+
+      - name: Baixar o modelo dos stems
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force 'modelos-cache' | Out-Null
+          $arq = 'modelos-cache/ggml-model-htdemucs-4s-f16.bin'
+          if (-not (Test-Path $arq) -or (Get-Item $arq).Length -lt 80MB) {
+            Invoke-WebRequest -Uri 'https://huggingface.co/datasets/Retrobear/demucs.cpp/resolve/main/ggml-model-htdemucs-4s-f16.bin' -OutFile $arq
+          }
+          $tam = (Get-Item $arq).Length
+          $bytes = [IO.File]::ReadAllBytes((Resolve-Path $arq))[0..3]
+          $magica = [BitConverter]::ToUInt32($bytes, 0)
+          if ($tam -lt 80MB -or $magica -ne 0x646d6334) { throw "Modelo dos stems invalido ($tam bytes, magica $magica)" }
+          $hash = (Get-FileHash $arq -Algorithm SHA256).Hash.ToLower()
+          Write-Output "::notice::Modelo dos stems: $tam bytes, SHA256 $hash"
+          if ($hash -ne '72b17c42d308982ddb5069bc3bf48b81a5aac4cb6516e4366c0fa7cef6df0064') {
+            Write-Output "::warning::SHA256 do modelo diferente do anotado em 01/12/2026"
+          }
+
       - name: Montar a pasta do programa
         shell: pwsh
         run: |
@@ -86,6 +114,10 @@ jobs:
           # Samples do CAF-DJ (sons proprios, gerados por samples/gerar.py): vao para a pasta Samples
           # do DJ na primeira vez, se ela estiver vazia.
           Copy-Item -Recurse 'samples/Samples CAF-DJ' "$out/Samples CAF-DJ"
+          # Modelo dos stems (etapa 0) e os creditos dele.
+          New-Item -ItemType Directory -Force "$out/modelos" | Out-Null
+          Copy-Item 'modelos-cache/ggml-model-htdemucs-4s-f16.bin' "$out/modelos/"
+          Copy-Item 'docs/modelos-creditos.txt' "$out/modelos/LEIA-ME.txt"
           # Complemento do NVDA (voz no fone): um .nvda-addon e um zip com o manifest.ini na raiz.
           Compress-Archive -Force 'nvda-addon/*' 'CAF-DJ-fone.zip'
           Move-Item -Force 'CAF-DJ-fone.zip' "$out/CAF-DJ-fone.nvda-addon"

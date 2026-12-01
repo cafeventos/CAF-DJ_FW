@@ -14,6 +14,7 @@
 #include "Mic.h"
 #include "Library.h"
 #include "ShowMeWindow.h"
+#include "Stems.h"
 
 namespace cafdj
 {
@@ -157,6 +158,12 @@ namespace cafdj
         int telaTicks = 0;
         bool telaLeveAnotada = false;
         void conferirDesenhoDaTela();
+
+        // Stems com IA, etapa 0 (beta4): o teste pedido no Config, Avancado.
+        Stems::Separador stems;
+        int stemsFalado = 0;            // ultimo quarto (25, 50, 75%) falado
+        void testarStems (int deck);
+        void stemsTerminou (const Stems::Resultado&);
         /** Poe todas as janelas do CAF-DJ para desenhar pelo processador (sem a placa de video). */
         static void desenharPeloProcessador();
         /** Processador, memoria, Windows, placa de video e discos, para os Eventos (configuracao minima). */

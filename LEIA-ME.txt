@@ -822,6 +822,29 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.74 Beta 4 (teste dos stems com IA, e correções da Mixtrack Pro):
+- Stems com IA, primeiro passo: o TESTE. No Config, guia Avançado, os botões
+  "Testar stems com a faixa do Deck A" e "... do Deck B" separam a voz e o
+  instrumental da faixa carregada, em segundo plano, e o NVDA fala 25, 50 e
+  75 por cento e, no fim, quanto tempo levou. Os dois arquivos ("nome (voz).wav"
+  e "nome (instrumental).wav") vão para a pasta Stems, dentro da pasta de
+  gravações, para você ouvir. Apertar de novo para o teste.
+  - Pode continuar tocando: a separação usa o processador com a prioridade
+    mais baixa. Ela ainda não muda nada no baile (o EQ continua EQ).
+  - O tempo, a faixa e o computador ficam nos Eventos do Shift+F2. Com esses
+    números vamos decidir como a preparação dos stems vai funcionar.
+  - A separação é o Demucs v4, que roda dentro do CAF-DJ, sem internet. O
+    modelo (84 MB) vem na pasta "modelos"; por isso o zip ficou maior.
+- Numark Mixtrack Pro:
+  - O knob de efeitos agora aceita cada clique e fala o nome do efeito na
+    hora, como o Browser. Na Beta 3 quase todo giro era ignorado e o efeito
+    ficava preso.
+  - O Scratch liga e desliga o vinyl mode só do deck dele. Ao abrir, os dois
+    decks começam como a caixa do vinyl mode no Config; mudar a caixa muda os
+    dois. O Scratch não grava mais no Config.
+  - Diagnóstico: o FX aparece com o efeito escolhido ("FX A: Reverb") e o
+    Scratch do Deck B ganhou nome.
+
 Versão 0.74 Beta 3 (tela mais leve, e o knob de efeitos da Mixtrack Pro):
 - A janela travava no computador com placa de vídeo Intel depois do Play: a
   tela nova desenhava as ondas do alto inteiras muitas vezes por segundo.

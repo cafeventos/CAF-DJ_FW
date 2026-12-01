@@ -380,4 +380,11 @@ int diskIsSsd (const wchar_t* path)
     return -1;
    #endif
 }
+
+void lowerThisThreadPriority()
+{
+   #if defined (_WIN32)
+    SetThreadPriority (GetCurrentThread(), THREAD_PRIORITY_LOWEST);
+   #endif
+}
 }
