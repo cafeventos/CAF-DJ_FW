@@ -34,6 +34,21 @@ namespace
     /** Nome do efeito na ordem do Beat FX (a mesma do DeckEffects). */
     juce::String fxName (int i)         { return DeckEffects::nameOf ((DeckEffects::Effect) juce::jlimit (0, numFx - 1, i)); }
 
+    // Knob de efeitos da Mixtrack Pro (beta4): as 9 posicoes na ordem das teclas 1 a 9 do modo Efeitos
+    // do teclado. 0 a 6 = efeitos que ligam e desligam; 7 = Freada; 8 = Fade com filtro (acontecem uma vez).
+    constexpr int knobPosicoes = 9, knobFreada = 7, knobFade = 8;
+    constexpr int knobEfeito[7] = { DeckEffects::filter, DeckEffects::highPass, DeckEffects::echo, DeckEffects::reverb,
+                                    DeckEffects::flanger, DeckEffects::phaser, DeckEffects::loopOut };
+
+    int efeitoDoKnob (int posicao)      { return posicao >= 0 && posicao < 7 ? knobEfeito[posicao] : -1; }
+
+    juce::String nomeDoKnob (int posicao, const juce::String& deck)
+    {
+        if (posicao == knobFreada)  return tr (Txt::MapBrake, deck);
+        if (posicao == knobFade)    return tr (Txt::MapFilterFade, deck);
+        return fxName (efeitoDoKnob (posicao)) + " " + deck;
+    }
+
     // Pads dos dois decks: status 0x97 (Deck A) e 0x99 (Deck B); com SHIFT, 0x98 e 0x9A.
     constexpr int padStatus[2] = { 0x97, 0x99 };
     constexpr int hotCueFirst = 0x00, beatJumpFirst = 0x20, samplerFirst = 0x30, beatLoopFirst = 0x60;
@@ -1785,7 +1800,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             // FX da Mixtrack Pro (param -1): o labelFor achava o primeiro efeito da lista e o registro
             // dizia "Filtro LP liga e desliga" com qualquer efeito escolhido (diagnostico de 01/12).
             if (e.act == Act::effect && e.param < 0)
-                label = "FX " + L + ": " + fxName (st.fxChosen[d]);
+                label = "FX " + L + ": " + nomeDoKnob (st.fxChosen[d], L);
 
             // O vinyl mode e um so para os dois decks; o Scratch do B saia como "controle 55".
             if (e.act == Act::vinylMode)
@@ -1800,7 +1815,6 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                     case Act::jogTouch:     label = "Mao no jog " + L; break;
                     case Act::effectDepth:  label = "Forca do efeito " + L; break;
                     case Act::effectSelect: label = "Escolha do efeito " + L; break;
-                    case Act::effect:       label = "FX " + L + " (" + fxName (st.fxChosen[d]) + ")"; break;
                     case Act::echoTime:     label = "Tempo do eco " + L; break;
                     case Act::cuePlay:      label = "Cue e Play " + L; break;
                     case Act::autoLoop:     label = "Loop automatico " + L; break;
@@ -1930,10 +1944,19 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             case Act::autoLoop:     if (act.autoLoop) act.autoLoop (d, e.amount); break;
 
             case Act::effect:
-                if (act.setEffect && act.isEffectOn)
+                // param -1: o escolhido no knob ao lado (Mixtrack Pro). Freada e Fade com filtro acontecem
+                // uma vez (o proprio deck fala), como as teclas 8 e 9 do modo Efeitos.
+                if (e.param < 0 && st.fxChosen[d] == knobFreada)
                 {
-                    // param -1: o efeito escolhido no knob ao lado (Mixtrack Pro, beta3).
-                    const int fx = e.param < 0 ? st.fxChosen[d] : e.param;
+                    if (act.brake) act.brake (d);
+                }
+                else if (e.param < 0 && st.fxChosen[d] == knobFade)
+                {
+                    if (act.filterFade) act.filterFade (d);
+                }
+                else if (act.setEffect && act.isEffectOn)
+                {
+                    const int fx = e.param < 0 ? efeitoDoKnob (st.fxChosen[d]) : e.param;
                     const bool on = ! act.isEffectOn (d, fx);
                     act.setEffect (d, fx, on);
                     announce (tr (on ? Txt::EffectOn : Txt::EffectOff, fxName (fx), L));
@@ -2057,29 +2080,31 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
 
             case Act::effectSelect:
             {
-                // Um efeito por giro aceito, para um lado ou para o outro, dando a volta na lista.
+                // Uma posicao por clique, para um lado ou para o outro, dando a volta nas 9.
                 const int antes = st.fxChosen[d];
-                const int agora = (antes + (delta > 0 ? 1 : numFx - 1)) % numFx;
+                const int agora = (antes + (delta > 0 ? 1 : knobPosicoes - 1)) % knobPosicoes;
                 st.fxChosen[d] = agora;
-                SlowLog::noteControl ("Escolha do efeito " + L + ": " + fxName (agora));
-                const bool estavaLigado = act.isEffectOn && act.isEffectOn (d, antes);
+                SlowLog::noteControl ("Escolha do efeito " + L + ": " + nomeDoKnob (agora, L));
+                const int fxAntes = efeitoDoKnob (antes), fxAgora = efeitoDoKnob (agora);
+                const bool estavaLigado = fxAntes >= 0 && act.isEffectOn && act.isEffectOn (d, fxAntes);
 
                 // Com o efeito ligado, a troca vale na hora (como no VirtualDJ): desliga o de antes e liga o
-                // novo. O Loop Out nao liga sozinho, porque ele para o deck: so fica escolhido para o FX.
+                // novo. Loop Out, Freada e Fade com filtro nao comecam sozinhos (param ou somem com o deck):
+                // so ficam escolhidos para o FX.
                 if (estavaLigado && act.setEffect)
                 {
-                    act.setEffect (d, antes, false);
+                    act.setEffect (d, fxAntes, false);
 
-                    if (agora != (int) DeckEffects::loopOut)
+                    if (fxAgora >= 0 && fxAgora != (int) DeckEffects::loopOut)
                     {
-                        act.setEffect (d, agora, true);
-                        announce (tr (Txt::EffectOn, fxName (agora), L));
+                        act.setEffect (d, fxAgora, true);
+                        announce (tr (Txt::EffectOn, fxName (fxAgora), L));
                         break;
                     }
                 }
 
                 // Fala na hora, a cada clique, como o Browser.
-                announce (fxName (agora) + " " + L);
+                announce (nomeDoKnob (agora, L));
                 break;
             }
 

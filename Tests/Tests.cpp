@@ -371,20 +371,44 @@ public:
                 expect (! reg.contains ("Filtro LP liga e desliga"), reg);
             }
 
-            // Com o Reverb ligado, um clique troca na hora para o Filtro HP.
+            // As 9 posicoes seguem as teclas 1 a 9 do modo Efeitos do teclado: Filtro LP, Filtro HP, Eco,
+            // Reverb, Flanger, Phaser, Loop Out, Freada e Fade com filtro (pedido do DJ, 01/12).
+            // Com o Reverb ligado, um clique troca na hora para o Flanger.
             juce::Thread::sleep (450);
             mesa.simulateMessage (numark, note (0xB0, 0x1b, 1));
-            expect (! ligado[0][DeckEffects::reverb] && ligado[0][DeckEffects::highPass], "trocou do Reverb para o Filtro HP");
+            expect (! ligado[0][DeckEffects::reverb] && ligado[0][DeckEffects::flanger], "trocou do Reverb para o Flanger");
+            mesa.simulateMessage (numark, note (0xB0, 0x1b, 1));
+            expect (ligado[0][DeckEffects::phaser], "Phaser");
 
-            // Para a esquerda (127 = um passo para tras), passando do comeco, da a volta ate o Loop Out:
-            // o Loop Out nao liga sozinho (ele para o deck).
-            for (int i = 0; i < 4; ++i)
-            {
-                juce::Thread::sleep (450);
-                mesa.simulateMessage (numark, note (0xB0, 0x1b, 127));
-            }
-
+            // Loop Out: nao liga sozinho (ele para o deck).
+            mesa.simulateMessage (numark, note (0xB0, 0x1b, 1));
             for (auto l : ligado[0]) expect (! l, "chegou no Loop Out: nada ligado");
+
+            // Freada e Fade com filtro: o FX faz a acao uma vez, como as teclas 8 e 9.
+            int freadas = 0, fades = 0;
+            {
+                auto a2 = acoes;
+                a2.brake = [&freadas] (int) { ++freadas; };
+                a2.filterFade = [&fades] (int) { ++fades; };
+                ControllerHub mesa2 (a2, true);
+
+                for (int i = 0; i < 5; ++i)     // do Eco (posicao 3) ate a Freada (posicao 8)
+                    mesa2.simulateMessage (numark, note (0xB0, 0x1b, 1));
+
+                spoken().clear();
+                mesa2.simulateMessage (numark, note (0xB0, 0x1b, 1));
+                mesa2.simulateMessage (numark, note (0xB0, 0x1b, 127));
+                expect (anySpokenContains ("Freada A"), spokenText());
+                mesa2.simulateMessage (numark, note (0x90, 0x63));
+                expectEquals (freadas, 1, "FX com a Freada escolhida");
+                mesa2.simulateMessage (numark, note (0xB0, 0x1b, 1));
+                expect (anySpokenContains ("Fade com filtro A"), spokenText());
+                mesa2.simulateMessage (numark, note (0x90, 0x63));
+                expectEquals (fades, 1, "FX com o Fade com filtro escolhido");
+                spoken().clear();
+                mesa2.simulateMessage (numark, note (0xB0, 0x1b, 1));
+                expect (anySpokenContains ("Filtro LP A"), "da a volta: " + spokenText());
+            }
 
             // O Deck B tem o knob dele (0x1E) e o FX dele (0x64); o A nao muda.
             mesa.simulateMessage (numark, note (0x90, 0x64));
