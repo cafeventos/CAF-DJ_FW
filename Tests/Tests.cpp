@@ -8013,6 +8013,85 @@ public:
 
 static OndaSobDemandaTests ondaSobDemandaTests;
 
+class OndaGuardadaTests : public juce::UnitTest
+{
+public:
+    OndaGuardadaTests() : juce::UnitTest ("Onda do alto guardada numa imagem", "CAF-DJ") {}
+
+    static int desenha (GridView& v)
+    {
+        juce::Image img (juce::Image::ARGB, v.getWidth(), v.getHeight(), true);
+        juce::Graphics g (img);
+        v.paintEntireComponent (g, true);
+        return v.ondaRefeita();
+    }
+
+    void runTest() override
+    {
+        beginTest ("A onda do alto so e desenhada de novo quando a musica chega perto da ponta da imagem");
+
+        // Por que este teste existe: na beta2 a onda do alto era desenhada inteira a cada quadro, nos
+        // dois decks, e a janela travou dentro do driver da placa de video do computador do DJ (01/12).
+        auto wav = writeTone ("onda-guardada.wav", 60.0);
+
+        juce::AudioFormatManager formats;
+        registerAudioFormats (formats);
+        juce::TimeSliceThread thread ("onda-guardada");
+        thread.startThread();
+        DeckEngine engine (formats, thread);
+        expect (engine.load (wav), "carregou a faixa de teste");
+
+        juce::AudioThumbnailCache cache (2);
+        juce::AudioThumbnail thumb (512, formats, cache);
+        thumb.setSource (new juce::FileInputSource (wav));
+
+        for (int i = 0; i < 300 && ! thumb.isFullyLoaded(); ++i)
+            juce::Thread::sleep (10);
+
+        expect (thumb.isFullyLoaded(), "a onda da faixa foi lida");
+
+        const GridView::Colours cores { Tema::palco, Tema::verde, Tema::amarelo, Tema::gelo, Tema::gelo };
+        GridView grade (engine, thumb, cores);
+        grade.setSize (800, 60);
+
+        engine.setPosition (20.0);
+        expectEquals (desenha (grade), 1, "o primeiro quadro desenha a onda uma vez");
+
+        // Tocando por 4 segundos, de 1/16 em 1/16: a imagem so desliza.
+        for (int i = 1; i <= 64; ++i)
+        {
+            engine.setPosition (20.0 + i / 16.0);
+            desenha (grade);
+        }
+
+        expectEquals (grade.ondaRefeita(), 1, "64 quadros tocando e a onda nao foi desenhada de novo");
+
+        // A musica andou alem da imagem guardada (8 s a mais que o centro): desenha de novo, uma vez.
+        engine.setPosition (29.0);
+        expectEquals (desenha (grade), 2, "chegou na ponta da imagem: desenha de novo");
+        expectEquals (desenha (grade), 2, "e no quadro seguinte nao");
+
+        // Mudou o tamanho da janela: desenha de novo.
+        grade.setSize (1000, 60);
+        expectEquals (desenha (grade), 3, "a janela mudou de tamanho: desenha de novo");
+
+        // Pulo para longe (Ctrl+seta, hot cue): desenha de novo.
+        engine.setPosition (50.0);
+        expectEquals (desenha (grade), 4, "pulou para longe: desenha de novo");
+
+        beginTest ("O vigia reconhece a janela presa no driver da placa de video");
+
+        expect (Watchdog::presaNaPlacaDeVideo ("ntdll.dll+0x1234\nd3d11.dll+0x55\nCAF-DJ.exe+0x99"), "d3d11");
+        expect (Watchdog::presaNaPlacaDeVideo ("igd10iumd64.dll+0x8a3f0"), "driver Intel");
+        expect (Watchdog::presaNaPlacaDeVideo ("nvwgf2umx.dll+0x10"), "driver NVIDIA");
+        expect (Watchdog::presaNaPlacaDeVideo ("D2D1.DLL+0x40"), "maiusculas tambem");
+        expect (! Watchdog::presaNaPlacaDeVideo ("ntdll.dll+0x1\nkernel32.dll+0x2\nCAF-DJ.exe+0x3"), "parada no proprio programa nao conta");
+        expect (! Watchdog::presaNaPlacaDeVideo ({}), "amostra vazia nao conta");
+    }
+};
+
+static OndaGuardadaTests ondaGuardadaTests;
+
 class DesenhoProbe : public juce::UnitTest
 {
 public:

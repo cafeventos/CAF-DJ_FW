@@ -47,6 +47,15 @@ namespace cafdj
             (nao o som, ao contrario do .dmp, que pausa todas as threads). Vazio fora do Windows. */
         static juce::String sampleWindowStack();
 
+        /** A amostra da pilha mostra a janela presa dentro da placa de video (Direct2D, Direct3D ou o
+            driver da Intel, NVIDIA ou AMD)? (beta3) */
+        static bool presaNaPlacaDeVideo (const juce::String& amostra);
+
+        /** Quantas telas paradas, desde que o programa abriu, foram dentro da placa de video. A janela
+            olha isto e, a partir de 2, passa a desenhar pelo processador (o "plano B" de 01/12: a
+            beta2 travou ate 20 s seguidos dentro do driver da Intel no computador do DJ). */
+        static std::atomic<int> paradasNaPlaca;
+
         /** Enquanto uma caixa do proprio Windows estiver aberta (escolher arquivo, escolher pasta),
             o timer da janela nao roda: quem esta rodando e o laco da caixa, dentro do Windows. Para
             o DJ nao e travamento nenhum - a caixa responde normalmente -, mas o vigia via a janela

@@ -151,6 +151,16 @@ namespace cafdj
         // Barra de cima, so para o mouse (fase 1, beta2): o teclado tem o F6 e o modo Gravacao.
         CafButton showMeButton, recordButton;
         juce::String ultimaPlacaAnotada;    // a placa de som do ultimo evento anotado (Shift+F2, beta3)
+
+        // Desenho da tela (beta3): tela leve com leitor de tela, e o desenho pelo processador quando a
+        // placa de video trava a janela (o vigia conta as paradas dentro dela).
+        int telaTicks = 0;
+        bool telaLeveAnotada = false;
+        void conferirDesenhoDaTela();
+        /** Poe todas as janelas do CAF-DJ para desenhar pelo processador (sem a placa de video). */
+        static void desenharPeloProcessador();
+        /** Processador, memoria, Windows, placa de video e discos, para os Eventos (configuracao minima). */
+        juce::String retratoDoComputador() const;
         juce::Label tituloDaTela;           // "CAF-DJ" no canto da barra (so desenho)
         /** Poe o botao Gravar em dia com o gravador (o teclado e o Config tambem gravam). */
         void atualizaBarraDeCima();

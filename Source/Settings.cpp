@@ -275,6 +275,8 @@ void setSpeakTempoBpm (bool on)             { grava ("speakTempoBpm", on); file(
 bool stopLoopMidi()                         { return file()->getBoolValue ("stopLoopMidi", false); }
 void setStopLoopMidi (bool on)              { grava ("stopLoopMidi", on); file()->saveIfNeeded(); }
 int interfaceSize()                         { return juce::jlimit (0, 4, file()->getIntValue ("interfaceSize", 0)); }
+bool drawWithCpu()                          { return file()->getBoolValue ("drawWithCpu", false); }
+void setDrawWithCpu (bool on)               { grava ("drawWithCpu", on); file()->saveIfNeeded(); }
 void setInterfaceSize (int v)               { grava ("interfaceSize", juce::jlimit (0, 4, v)); file()->saveIfNeeded(); }
 bool startAtSound()                         { return file()->getBoolValue ("startAtSound", true); }
 void setStartAtSound (bool on)              { grava ("startAtSound", on); file()->saveIfNeeded(); }

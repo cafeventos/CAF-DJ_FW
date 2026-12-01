@@ -2,6 +2,7 @@
 #include "AvatarView.h"
 #include "Settings.h"
 #include "Theme.h"
+#include "TelaMouse.h"
 
 namespace cafdj
 {
@@ -56,7 +57,8 @@ void AvatarView::timerCallback()
         repaint();
     }
 
-    if (! enabled)
+    // Tela leve (leitor de tela rodando, beta3): o DJ fica parado onde esta.
+    if (! enabled || TelaMouse::telaLeve().load())
         return;
 
     const float level = meter.level.load();

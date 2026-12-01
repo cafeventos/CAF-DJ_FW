@@ -278,7 +278,11 @@ MainComponent::MainComponent()
     lastMasterLevel = Loudness::masterLevelGain();
 
     // Separa uma vez da outra no registro de eventos do Shift+F2 (beta3).
-    SlowLog::noteEvent ("CAF-DJ " + appVersion() + " aberto");
+    SlowLog::noteEvent ("CAF-DJ " + appVersion() + " aberto. " + retratoDoComputador());
+
+    // O desenho pelo processador ja escolhido em outra vez vale desde o comeco (beta3).
+    if (Settings::drawWithCpu())
+        juce::MessageManager::callAsync ([] { desenharPeloProcessador(); });
 
     // 1280 por 690 (beta2): no notebook de 1366 por 768 do DJ a janela cabe inteira com a barra de
     // titulo e a barra de tarefas. A tela foi desenhada para caber tambem em 1180 por 680.
@@ -1768,6 +1772,13 @@ void MainComponent::timerCallback()
     if (++focusTicks % 4 == 0)
         guardFocus();
 
+    // A cada 3 s: leitor de tela (tela leve) e o desenho pelo processador (beta3).
+    if (++telaTicks >= 48)
+    {
+        telaTicks = 0;
+        conferirDesenhoDaTela();
+    }
+
     // Voz do NVDA no fone: o canal so fica aberto com a opcao ligada e um fone para onde mandar.
     if (++nvdaVoiceCheck >= 8)
     {
@@ -2551,11 +2562,11 @@ void MainComponent::resized()
     auto area = getLocalBounds().reduced (6);
 
     auto barra = area.removeFromTop (34);
-    tituloDaTela.setBounds (barra.removeFromLeft (120));
     configButton.setBounds (barra.removeFromRight (100).reduced (2));
     helpButton.setBounds (barra.removeFromRight (100).reduced (2));
     recordButton.setBounds (barra.removeFromRight (110).reduced (2));
     showMeButton.setBounds (barra.removeFromRight (110).reduced (2));
+    tituloDaTela.setBounds (barra.withTrimmedRight (8));     // "CAF-DJ", ou com o aviso da tela leve
     area.removeFromTop (4);
 
     // As ondas: a altura cresce um pouco em telas altas, sem roubar a biblioteca.
@@ -2574,6 +2585,90 @@ void MainComponent::resized()
 
     if (libraryPanel != nullptr)
         libraryPanel->setBounds (area);
+}
+
+void MainComponent::desenharPeloProcessador()
+{
+    auto& desk = juce::Desktop::getInstance();
+
+    for (int i = 0; i < desk.getNumComponents(); ++i)
+        if (auto* peer = desk.getComponent (i)->getPeer())
+        {
+            const int qual = peer->getAvailableRenderingEngines().indexOf ("Software Renderer");
+
+            if (qual >= 0 && peer->getCurrentRenderingEngine() != qual)
+                peer->setCurrentRenderingEngine (qual);
+        }
+}
+
+void MainComponent::conferirDesenhoDaTela()
+{
+    // Tela leve: com leitor de tela, as animacoes param (decisao do DJ, 01/12: automatico, sem opcao).
+    const bool leve = platform::screenReaderRunning();
+
+    if (leve != TelaMouse::telaLeve().load() || ! telaLeveAnotada)
+    {
+        TelaMouse::telaLeve().store (leve);
+
+        if (telaLeveAnotada || leve)
+            SlowLog::noteEvent (leve ? "tela leve: leitor de tela ligado, animacoes paradas"
+                                     : "tela completa: leitor de tela desligado");
+
+        telaLeveAnotada = true;
+        // Para quem enxerga ao lado entender por que as ondas pararam.
+        tituloDaTela.setText (leve ? juce::String ("CAF-DJ") + juce::String::fromUTF8 (" \xc2\xb7 ") + tr (Txt::TelaLeve)
+                                   : juce::String ("CAF-DJ"), juce::dontSendNotification);
+    }
+
+    // Plano B: duas telas paradas dentro da placa de video e o CAF-DJ passa a desenhar pelo
+    // processador, desta vez e das proximas (a escolha fica guardada e anotada).
+    if (! Settings::drawWithCpu() && Watchdog::paradasNaPlaca.load() >= 2)
+    {
+        Settings::setDrawWithCpu (true);
+        SlowLog::noteEvent ("a placa de video travou a janela " + juce::String (Watchdog::paradasNaPlaca.load())
+                            + " vezes: a tela passa a ser desenhada pelo processador");
+        SlowLog::write ("desenho da tela passou para o processador (a placa de video travou a janela)", 0.0);
+    }
+
+    // Vale tambem para as janelas abertas depois (Config, Biblioteca, Show Me).
+    if (Settings::drawWithCpu())
+        desenharPeloProcessador();
+}
+
+juce::String MainComponent::retratoDoComputador() const
+{
+    using S = juce::SystemStats;
+    juce::String s;
+    s << S::getCpuModel().trim() << " (" << S::getNumPhysicalCpus() << " nucleos), "
+      << juce::String (S::getMemorySizeInMegabytes() / 1024.0, 1).replaceCharacter ('.', ',') << " GB de memoria, "
+      << S::getOperatingSystemName();
+
+    const auto placa = juce::String (platform::videoAdapter().c_str());
+
+    if (placa.isNotEmpty())
+        s << ", placa de video " << placa;
+
+    // O disco do Windows e o das musicas: SSD ou HD (o que mais pesa na Biblioteca e nos hot cues).
+    auto disco = [] (const juce::File& f) -> juce::String
+    {
+        const int ssd = platform::diskIsSsd (f.getFullPathName().toWideCharPointer());
+        return ssd == 1 ? "SSD" : ssd == 0 ? "HD" : "?";
+    };
+
+   #if JUCE_WINDOWS
+    const auto windows = juce::File::getSpecialLocation (juce::File::windowsSystemDirectory);
+    s << ", disco do Windows " << windows.getFullPathName().substring (0, 2) << " " << disco (windows);
+   #endif
+
+    const auto musicas = Settings::musicFolder();
+
+    if (musicas.getFullPathName().isNotEmpty())
+        s << ", disco das musicas " << musicas.getFullPathName().substring (0, 2) << " " << disco (musicas);
+
+    if (Settings::drawWithCpu())
+        s << ", tela desenhada pelo processador";
+
+    return s;
 }
 
 void MainComponent::atualizaBarraDeCima()

@@ -44,15 +44,27 @@ void GridView::paint (juce::Graphics& g)
     const double t0 = pos - spanSeconds * 0.5, t1 = pos + spanSeconds * 0.5;
     auto xOf = [&] (double t) { return (float) area.getX() + (float) ((t - t0) / spanSeconds * area.getWidth()); };
 
-    // Forma de onda do trecho (o comeco e o fim da faixa ficam vazios).
+    // Forma de onda do trecho: a imagem guardada, deslizada ate a posicao (beta3).
     {
-        const double from = juce::jmax (0.0, t0), to = juce::jmin (thumbnail.getTotalLength(), t1);
+        const double porSegundo = area.getWidth() / spanSeconds;
+        const auto lidas = thumbnail.getNumSamplesFinished();
+        const double agoraMs = juce::Time::getMillisecondCounterHiRes();
+        const bool fora = t0 < ondaDe || t1 > ondaAte;
+        const bool tamanho = onda.isNull() || onda.getHeight() != area.getHeight()
+                             || std::abs (porSegundo - ondaPorSegundo) > 0.001
+                             || thumbnail.getTotalLength() != ondaDuracao;
+        // Enquanto a onda ainda e lida (logo depois de carregar), redesenha no maximo 2 vezes por segundo.
+        const bool cresceu = lidas != ondaAmostras && agoraMs - ondaFeitaEm > 500.0;
 
-        if (to > from)
+        if (fora || tamanho || cresceu)
+            refazOnda (area, pos);
+
+        if (onda.isValid())
         {
-            const int x0 = (int) xOf (from), x1 = (int) xOf (to);
-            g.setColour (colours.wave.withAlpha (0.55f));
-            thumbnail.drawChannels (g, juce::Rectangle<int> (x0, area.getY(), juce::jmax (1, x1 - x0), area.getHeight()), from, to, 1.0f);
+            const int x = area.getX() + juce::roundToInt ((ondaDe - t0) * porSegundo);
+            juce::Graphics::ScopedSaveState salva (g);
+            g.reduceClipRegion (area);
+            g.drawImageAt (onda, x, area.getY());
         }
     }
 
@@ -105,5 +117,31 @@ void GridView::paint (juce::Graphics& g)
     // Agulha no meio
     g.setColour (colours.playhead);
     g.fillRect ((float) area.getCentreX() - 1.5f, r.getY(), 3.0f, r.getHeight());
+}
+
+void GridView::refazOnda (juce::Rectangle<int> area, double centro)
+{
+    // O triplo do trecho visivel: a musica anda um trecho inteiro antes de precisar desenhar de novo.
+    ondaPorSegundo = area.getWidth() / spanSeconds;
+    ondaDe = centro - spanSeconds * 1.5;
+    ondaAte = centro + spanSeconds * 1.5;
+    ondaAmostras = thumbnail.getNumSamplesFinished();
+    ondaDuracao = thumbnail.getTotalLength();
+    ondaFeitaEm = juce::Time::getMillisecondCounterHiRes();
+    ++vezesRefeita;
+
+    const int largura = juce::jmax (1, area.getWidth() * 3);
+    onda = juce::Image (juce::Image::ARGB, largura, juce::jmax (1, area.getHeight()), true);
+    juce::Graphics g (onda);
+
+    const double from = juce::jmax (0.0, ondaDe), to = juce::jmin (thumbnail.getTotalLength(), ondaAte);
+
+    if (to > from)
+    {
+        const int x0 = juce::roundToInt ((from - ondaDe) * ondaPorSegundo);
+        const int x1 = juce::roundToInt ((to - ondaDe) * ondaPorSegundo);
+        g.setColour (colours.wave.withAlpha (0.55f));
+        thumbnail.drawChannels (g, juce::Rectangle<int> (x0, 0, juce::jmax (1, x1 - x0), onda.getHeight()), from, to, 1.0f);
+    }
 }
 }

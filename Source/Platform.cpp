@@ -17,6 +17,8 @@
  #include <cwctype>
  #pragma comment (lib, "version.lib")
  #pragma comment (lib, "shell32.lib")
+ #pragma comment (lib, "advapi32.lib")
+ #pragma comment (lib, "user32.lib")
 #endif
 
 namespace cafdj::platform
@@ -280,6 +282,99 @@ int physicalDiskOf (const wchar_t* path)
     const BOOL ok = DeviceIoControl (h, IOCTL_STORAGE_GET_DEVICE_NUMBER, nullptr, 0, &n, sizeof (n), &bytes, nullptr);
     CloseHandle (h);
     return ok ? (int) n.DeviceNumber : -1;
+   #else
+    (void) path;
+    return -1;
+   #endif
+}
+
+bool screenReaderRunning()
+{
+   #if defined (_WIN32)
+    BOOL ligado = FALSE;
+
+    if (SystemParametersInfoW (SPI_GETSCREENREADER, 0, &ligado, 0) && ligado)
+        return true;
+
+    // O aviso do Windows as vezes fica desligado: procura o NVDA pelo nome.
+    bool achou = false;
+    HANDLE foto = CreateToolhelp32Snapshot (TH32CS_SNAPPROCESS, 0);
+
+    if (foto == INVALID_HANDLE_VALUE)
+        return false;
+
+    PROCESSENTRY32W p {};
+    p.dwSize = sizeof (p);
+
+    for (BOOL ok = Process32FirstW (foto, &p); ok && ! achou; ok = Process32NextW (foto, &p))
+        achou = _wcsicmp (p.szExeFile, L"nvda.exe") == 0;
+
+    CloseHandle (foto);
+    return achou;
+   #else
+    return false;
+   #endif
+}
+
+std::wstring videoAdapter()
+{
+   #if defined (_WIN32)
+    DISPLAY_DEVICEW d {};
+    d.cb = sizeof (d);
+
+    for (DWORD i = 0; EnumDisplayDevicesW (nullptr, i, &d, 0); ++i, d = DISPLAY_DEVICEW {}, d.cb = sizeof (d))
+    {
+        if ((d.StateFlags & DISPLAY_DEVICE_PRIMARY_DEVICE) == 0)
+            continue;
+
+        std::wstring nome (d.DeviceString);
+
+        // A chave da placa no registro: \Registry\Machine\System\...\Video\{...}\0000
+        std::wstring chave (d.DeviceKey);
+        const std::wstring prefixo = L"\\Registry\\Machine\\";
+
+        if (chave.size() > prefixo.size() && _wcsnicmp (chave.c_str(), prefixo.c_str(), prefixo.size()) == 0)
+        {
+            chave = chave.substr (prefixo.size());
+            wchar_t versao[128] = {};
+            DWORD tamanho = sizeof (versao);
+
+            if (RegGetValueW (HKEY_LOCAL_MACHINE, chave.c_str(), L"DriverVersion", RRF_RT_REG_SZ,
+                              nullptr, versao, &tamanho) == ERROR_SUCCESS)
+                nome += L", driver " + std::wstring (versao);
+        }
+
+        return nome;
+    }
+   #endif
+    return {};
+}
+
+int diskIsSsd (const wchar_t* path)
+{
+   #if defined (_WIN32)
+    if (path == nullptr || path[0] == 0 || path[1] != L':')
+        return -1;
+
+    const wchar_t volume[] = { L'\\', L'\\', L'.', L'\\', path[0], L':', 0 };
+    HANDLE h = CreateFileW (volume, 0, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+
+    if (h == INVALID_HANDLE_VALUE)
+        return -1;
+
+    // "Tem penalidade de busca" = tem cabeca que se move = HD. Funciona sem pedir administrador.
+    STORAGE_PROPERTY_QUERY q {};
+    q.PropertyId = StorageDeviceSeekPenaltyProperty;
+    q.QueryType = PropertyStandardQuery;
+    DEVICE_SEEK_PENALTY_DESCRIPTOR r {};
+    DWORD bytes = 0;
+    const BOOL ok = DeviceIoControl (h, IOCTL_STORAGE_QUERY_PROPERTY, &q, sizeof (q), &r, sizeof (r), &bytes, nullptr);
+    CloseHandle (h);
+
+    if (! ok || bytes < sizeof (r))
+        return -1;
+
+    return r.IncursSeekPenalty ? 0 : 1;
    #else
     (void) path;
     return -1;

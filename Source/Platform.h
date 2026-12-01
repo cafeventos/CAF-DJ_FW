@@ -1,7 +1,23 @@
 #pragma once
 
+#include <string>
+
 namespace cafdj::platform
 {
+    /** Um leitor de tela esta rodando? (beta3) O Windows tem um aviso para isso, que o NVDA, o JAWS e
+        o Narrador ligam; por garantia tambem procura o nvda.exe. Usado para a "tela leve": com leitor
+        de tela, as animacoes da tela para o mouse param (quem nao enxerga nao precisa delas, e elas
+        pesam na placa de video). Fora do Windows: false. */
+    bool screenReaderRunning();
+
+    /** A placa de video principal e a versao do driver ("Intel(R) HD Graphics 5500, driver 20.19.15.4835").
+        Vazio se nao der para saber. Para os Eventos do Shift+F2 e a configuracao minima (beta3). */
+    std::wstring videoAdapter();
+
+    /** O disco da unidade do caminho (pela letra): 1 = SSD, 0 = HD (com cabeca que se move), -1 = nao
+        deu para saber. */
+    int diskIsSsd (const wchar_t* path);
+
     /** Forca o Windows a ativar a janela (o mesmo efeito de sair e voltar para ela).
         Sem isso, ao abrir pelo Explorer o Windows as vezes deixa o foco "no ar",
         e o NVDA nao acompanha o Tab ate o usuario trocar de janela e voltar. */

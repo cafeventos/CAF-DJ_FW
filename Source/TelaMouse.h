@@ -13,6 +13,13 @@ namespace cafdj
         que os botoes de efeito ja faziam. */
     namespace TelaMouse
     {
+        /** Tela leve (beta3, decisao do DJ em 01/12): com um leitor de tela rodando, as animacoes
+            param - as ondas do alto correndo, os medidores de nivel e o DJ dancando. Quem nao enxerga
+            nao precisa delas, e elas pesam na placa de video (a beta2 travou ate 20 s dentro do
+            driver da Intel). Automatico, sem opcao no Config: a janela confere o leitor de tela de
+            tempos em tempos e liga ou desliga isto. */
+        inline std::atomic<bool>& telaLeve()     { static std::atomic<bool> leve { false }; return leve; }
+
         /** Deixa um controle so para o mouse: fora do Tab e sem pegar o foco do teclado ao clicar
             (o foco continua onde o DJ deixou, e as teclas continuam valendo). */
         inline void soMouse (juce::Component& c)
@@ -70,6 +77,18 @@ namespace cafdj
     private:
         void timerCallback() override
         {
+            // Tela leve: o medidor fica vazio e parado (um desenho so, ao entrar nela).
+            if (TelaMouse::telaLeve().load())
+            {
+                if (mostrado > 0.0f)
+                {
+                    mostrado = 0.0f;
+                    repaint();
+                }
+
+                return;
+            }
+
             // Sobe na hora e desce devagar, como o ponteiro de uma mesa: nao fica piscando.
             const float agora = fonte.load();
             mostrado = agora > mostrado ? agora : mostrado * 0.85f;

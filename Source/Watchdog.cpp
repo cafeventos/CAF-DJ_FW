@@ -123,6 +123,21 @@ juce::String Watchdog::sampleWindowStack()
    #endif
 }
 
+std::atomic<int> Watchdog::paradasNaPlaca { 0 };
+
+bool Watchdog::presaNaPlacaDeVideo (const juce::String& amostra)
+{
+    // Os modulos do desenho pela placa: o Direct2D e o Direct3D do Windows e os drivers das placas
+    // (Intel: igd...; NVIDIA: nvwgf...; AMD: atidxx... ou amdxx...).
+    const auto s = amostra.toLowerCase();
+
+    for (auto m : { "d3d11.dll", "dxgi.dll", "d2d1.dll", "igd10", "igd12", "nvwgf", "atidxx", "amdxx" })
+        if (s.contains (m))
+            return true;
+
+    return false;
+}
+
 Watchdog::Pausa::Pausa()
 {
     if (pausas.fetch_add (1) == 0)
@@ -226,6 +241,9 @@ void Watchdog::run()
 
                 if (onde.isNotEmpty())
                     SlowLog::write ("tela parada, vista pelo vigia: " + onde, (double) stuck);
+
+                if (presaNaPlacaDeVideo (onde))
+                    paradasNaPlaca.fetch_add (1);
             }
         }
 

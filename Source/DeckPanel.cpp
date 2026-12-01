@@ -2618,7 +2618,10 @@ void DeckPanel::refresh (bool updateText)
     // porque a faixa esta andando, seja porque o DJ pulou de lugar com o Cue ou um hot cue.
     const auto& batidas = engine.getBeats();
 
-    if (engine.getPosition() != gridAt || batidas.bpm != gridBpm || batidas.anchor != gridAnchor)
+    // Tela leve (leitor de tela rodando, beta3): a onda do alto nao corre; so muda quando o grid muda.
+    const bool andou = engine.getPosition() != gridAt && ! TelaMouse::telaLeve().load();
+
+    if (andou || batidas.bpm != gridBpm || batidas.anchor != gridAnchor)
     {
         gridAt = engine.getPosition();
         gridBpm = batidas.bpm;
