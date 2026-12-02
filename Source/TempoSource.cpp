@@ -82,7 +82,12 @@ void TempoSource::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
 
     if (brakeDone.load())
     {
-        info.clearActiveBufferRegion();     // a freada acabou: silencio ate o deck parar
+        // A freada acabou: silencio ate o deck parar. Quando a janela vai parar o transporte, o
+        // leitor precisa receber um pedido para confirmar a parada (veja deixaOTransporteParar).
+        if (soltarTransporte.load())
+            input->getNextAudioBlock (info);
+
+        info.clearActiveBufferRegion();
         return;
     }
 

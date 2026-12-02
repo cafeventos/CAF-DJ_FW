@@ -8385,6 +8385,77 @@ public:
 
 static StemsTests stemsTests;
 
+class FreadaSemTravarTests : public juce::UnitTest
+{
+public:
+    FreadaSemTravarTests() : juce::UnitTest ("Freada: a janela nao espera o deck parar", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        // Lentidao.txt de 01/12 (e de novembro): a janela parava 1,2 a 1,4 s uns 2 s depois de cada
+        // Freada (Ctrl/Alt+8) e no Q logo depois dela. No fim da freada o deck so devolvia silencio
+        // sem pedir som ao leitor, e o transport.stop() do JUCE esperava 500 x 2 ms por uma
+        // confirmacao que so vem do audio. Aqui o audio roda numa thread propria, como no programa.
+        juce::AudioFormatManager formats;
+        registerAudioFormats (formats);
+        juce::TimeSliceThread leitura ("leitura-freada");
+        leitura.startThread();
+        DeckEngine engine (formats, leitura);
+        engine.output().prepareToPlay (441, 44100.0);
+        beginTest ("Carregar a faixa da freada");
+        expect (engine.load (writeTone ("freada.wav", 30.0)));
+
+        std::atomic<bool> fim { false };
+        std::thread audio ([&]
+        {
+            juce::AudioBuffer<float> buf (2, 441);
+            while (! fim.load())
+            {
+                buf.clear();
+                juce::AudioSourceChannelInfo info (&buf, 0, 441);
+                engine.output().getNextAudioBlock (info);
+                juce::Thread::sleep (10);
+            }
+        });
+
+        auto mede = [] (std::function<void()> f)
+        {
+            const double t0 = juce::Time::getMillisecondCounterHiRes();
+            f();
+            return juce::Time::getMillisecondCounterHiRes() - t0;
+        };
+
+        for (int vez = 0; vez < 2; ++vez)
+        {
+            beginTest (vez == 0 ? "Fim da Freada: o deck para sem segurar a janela"
+                                : "Q logo depois da Freada: parar nao segura a janela");
+            engine.play();
+            juce::Thread::sleep (300);
+            engine.brake();
+
+            // A freada leva 1,2 s; espera ela chegar ao fim, como o relogio do deck.
+            for (int i = 0; i < 300 && ! engine.isBraking(); ++i) juce::Thread::sleep (5);
+            juce::Thread::sleep (1600);
+
+            double levou = 0.0;
+
+            if (vez == 0)
+                levou = mede ([&] { expect (engine.finishBrakeIfDone(), "a freada terminou"); });
+            else
+                levou = mede ([&] { engine.stop(); });
+
+            expect (! engine.isPlaying(), "parou");
+            expect (levou < 300.0, "a janela esperou " + juce::String (levou, 0) + " ms (antes: ~1000 ms ou mais)");
+            logMessage ("parar depois da freada: " + juce::String (levou, 0) + " ms");
+        }
+
+        fim = true;
+        audio.join();
+    }
+};
+
+static FreadaSemTravarTests freadaSemTravarTests;
+
 class DesenhoProbe : public juce::UnitTest
 {
 public:

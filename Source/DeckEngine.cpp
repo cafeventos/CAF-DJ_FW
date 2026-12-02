@@ -276,6 +276,7 @@ bool DeckEngine::finishBrakeIfDone()
     if (! tempoStage.brakeFinished())
         return false;
 
+    tempoStage.deixaOTransporteParar();     // sem isto, o stop() esperava ~1,3 s (veja o TempoSource)
     transport.stop();
     tempoStage.resetBrake();
     effects.endTail();
@@ -299,6 +300,7 @@ void DeckEngine::stop()
     const bool behind = wasPlaying && tempoStage.latencySeconds() > 0.0005 && ! loop.isActive();
 
     endScrub();
+    tempoStage.deixaOTransporteParar();     // parar logo depois de uma freada: o stop() nao espera a toa
     transport.stop();
 
     if (behind)
