@@ -114,7 +114,7 @@ namespace cafdj
     {
     public:
         /** As secoes, na ordem do menu. */
-        enum Section { library, autoCaf, autoCafOptions, sampler, effects, controller, mappers, appearance, recording, audio, languages, advanced, about };
+        enum Section { library, autoCaf, autoCafOptions, sampler, effects, controller, mappers, appearance, recording, audio, languages, stems, advanced, about };
 
         ConfigPanel (juce::AudioDeviceManager& deviceManager, const juce::File& audioSettingsFile,
                      AutoCaf& autoCaf, bool openAutoCafExplorer, Section startSection = library);
@@ -257,7 +257,7 @@ namespace cafdj
         };
 
         /** Secao Avancado: ajustes para problemas do Windows com algumas controladoras. */
-        class AdvancedPage : public juce::Component, private juce::Timer
+        class AdvancedPage : public juce::Component
         {
         public:
             AdvancedPage();
@@ -265,13 +265,28 @@ namespace cafdj
             void resized() override;
             void paint (juce::Graphics&) override;
         private:
-            void timerCallback() override;
-            void atualizaStems();
             juce::Label infoLabel;
             CafCheckBox loopMidiBox, playOnCreateBox;
             CafButton reconnectButton;
             CafSelector interfaceBox;       // tamanho da interface (beta2)
-            CafSelector stemsOfferBox;      // "Stems": Oferecer para preparar / Nunca oferecer (beta5)
+        };
+
+        /** Guia Stems (beta6, decisao do DJ de 02/12): tudo dos stems junto. */
+        class StemsPage : public juce::Component, private juce::Timer
+        {
+        public:
+            StemsPage();
+            void focusFirst()   { eqBox.grabKeyboardFocus(); }
+            void resized() override;
+            void paint (juce::Graphics&) override;
+        private:
+            void timerCallback() override;
+            void atualizaStems();
+            CafSelector eqBox;              // "EQ atua como": Equalizador / Stems
+            CafSelector stemsOfferBox;      // "Preparar Stems ao Carregar" (beta5)
+            CafNumberField tirarField { tr (Txt::StemsTirarVoz), 0, 100, tr (Txt::StemsPorCento), tr (Txt::StemsPorCento) };
+            CafNumberField isolarField { tr (Txt::StemsIsolarVoz), 0, 100, tr (Txt::StemsPorCento), tr (Txt::StemsPorCento) };
+            juce::Label infoLabel;
             CafButton stemsA, stemsB;       // teste dos stems, etapa 0 (beta4)
             bool stemsRodando = false;
         };

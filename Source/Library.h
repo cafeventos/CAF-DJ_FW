@@ -203,6 +203,10 @@ namespace cafdj
             void listBoxItemDoubleClicked (int, const juce::MouseEvent&) override  { returnKeyPressed (0); }
             bool keyPressed (const juce::KeyPress&) override;
             void focusGained (FocusChangeType) override;
+            /** Botao direito numa linha: escolhe a linha e abre o menu de contexto (beta6). */
+            void listBoxItemClicked (int row, const juce::MouseEvent&) override;
+            /** Menu de contexto (beta6): Shift+F10, tecla de Aplicacao ou botao direito. */
+            void abrirMenu();
         private:
             LibraryPanel& owner;
             const LibraryBrowser::Pane which;
@@ -225,6 +229,8 @@ namespace cafdj
         void cancelSearch();
         void load (int deck);
         void updateTabStops();
+        /** Menu de contexto, opcao "Preparar a pasta inteira": as faixas soltas da pasta vao para a fila. */
+        void prepararPasta();
 
         LibraryBrowser& browser;
         const bool embedded;

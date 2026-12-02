@@ -292,7 +292,8 @@ MainComponent::MainComponent()
         announce (fala, false);     // sem cortar o que o NVDA estiver falando
     };
     filaStems.testeRodando = [this] { return stems.rodando(); };
-    filaStems.mudou = [this] { library.stemsChanged(); };
+    filaStems.mudou = [this] { library.stemsChanged(); atualizaStemsDosDecks(); };
+    Stems::lerDoConfig();
     Stems::ligacao().pedir = [this] (const juce::File& f) { return filaStems.pedir (f); };
     Stems::ligacao().estado = [this] (const juce::File& f) { return filaStems.estado (f); };
     Stems::ligacao().esperando = [this] { return filaStems.esperando(); };
@@ -1803,6 +1804,13 @@ void MainComponent::timerCallback()
         guardFocus();
 
     // A cada 3 s: leitor de tela (tela leve) e o desenho pelo processador (beta3).
+    // Stems (etapa 2): a cada meio segundo, os decks conferem se a faixa tem stems para carregar.
+    if (++stemsTicks >= 8)
+    {
+        stemsTicks = 0;
+        atualizaStemsDosDecks();
+    }
+
     // Teste dos stems: fala 25, 50 e 75 por cento (sem cortar o que o NVDA estiver falando).
     if (stems.rodando())
     {
@@ -2092,6 +2100,7 @@ juce::String MainComponent::helpText()
         + tr (Txt::HelpStems02) + "\n"
         + tr (Txt::HelpStems03) + "\n"
         + tr (Txt::HelpStems04) + "\n"
+        + tr (Txt::HelpStems05) + "\n"
         + "\n"
         + tr (Txt::HelpAutoCaf01) + "\n"
         + tr (Txt::HelpAutoCaf02) + "\n"
@@ -2986,5 +2995,27 @@ void MainComponent::oferecerStems (int deck)
         return;
 
     announce (tr (Txt::StemsOferta, deck == 0 ? "Ctrl+Shift+S" : "Alt+Shift+S"), false);
+}
+
+void MainComponent::atualizaStemsDosDecks()
+{
+    // Modo "EQ atua como: Stems" (Guia Stems): a faixa com stems prontos carrega a voz e o
+    // instrumental na memoria; a que esta na fila deixa o EQ sem efeito ate ficar pronta.
+    const bool modo = Stems::modoStems().load();
+
+    for (auto* engine : { &engineA, &engineB })
+    {
+        if (! engine->isLoaded())
+            continue;
+
+        const auto f = engine->getFile();
+        engine->setStemsPreparando (modo && filaStems.estado (f).isNotEmpty());
+
+        if (modo && ! engine->stemsCarregando() && Stems::Guardados::tem (f))
+        {
+            engine->carregaStems (Stems::Guardados::voz (f), Stems::Guardados::instrumental (f));
+            SlowLog::noteEvent ("stems no deck: " + f.getFileName());
+        }
+    }
 }
 }

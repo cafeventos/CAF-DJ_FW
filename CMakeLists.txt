@@ -96,7 +96,7 @@ endif()
 
 # Versao de teste (ramo de uma novidade grande): CAF-DJ-teste.exe, com numero proprio.
 option(CAFDJ_TESTE "Compilar a versao de teste" OFF)
-set(CAFDJ_ROTULO_TESTE "0.74-beta5" CACHE STRING "Numero da versao de teste")
+set(CAFDJ_ROTULO_TESTE "0.74-beta6" CACHE STRING "Numero da versao de teste")
 
 if(CAFDJ_TESTE)
     set(CAFDJ_PRODUTO "CAF-DJ-teste")
@@ -153,7 +153,8 @@ set(CAFDJ_SOURCES
     Source/Watchdog.cpp
     Source/TempoSource.cpp
     Source/ScrubSource.cpp
-    Source/Stems.cpp)
+    Source/Stems.cpp
+    Source/StemsDeck.cpp)
 
 target_sources(CAFDJ PRIVATE Source/Main.cpp ${CAFDJ_SOURCES})
 

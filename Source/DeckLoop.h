@@ -27,6 +27,9 @@ namespace cafdj
         // --- Comandos (thread da interface) ---
         /** Faixa nova (ou vazia): esquece o loop guardado. */
         void setFile (const juce::File&);
+        /** Stems (beta6): o trecho que o loop guarda passa por aqui (para soar com os stems do momento). */
+        using Envolver = std::function<std::unique_ptr<juce::PositionableAudioSource> (juce::PositionableAudioSource&)>;
+        void setEnvolver (Envolver e)           { const juce::ScopedLock rl (readerLock); envolver = std::move (e); }
 
         /** Loop de start a end. Devolve false se nao conseguir ler o trecho.
             closeAtCurrentPosition = true (LOOP OUT): o fim e a posicao atual da faixa, e ja volta para o inicio.
@@ -65,6 +68,7 @@ namespace cafdj
         // percorrer o arquivo ate o ponto) demorava ate 2 segundos.
         std::unique_ptr<juce::AudioFormatReader> loopReader;
         juce::CriticalSection readerLock;
+        Envolver envolver;      // Stems (beta6), trocado so com o readerLock
 
         // Abre o leitor do loop logo que a faixa carrega, em segundo plano, e percorre o arquivo ate
         // o fim (no MP3, isso monta o mapa dos quadros). Sem isso, o primeiro Loop Out ou loop da

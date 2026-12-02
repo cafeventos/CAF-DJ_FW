@@ -241,6 +241,9 @@ void setSpeechListener (std::function<void (const juce::String&)> listener)
 
 void announce (const juce::String& text, bool interrupt)
 {
+    if (text.isEmpty())
+        return;     // nada a dizer (ex.: o EQ no modo Stems, que nao fala - beta6)
+
     DBG ("[fala] " << text);
     lastSpoken = text;
     ++spokenCount;

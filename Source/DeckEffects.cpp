@@ -435,8 +435,11 @@ void DeckEffects::releaseResources()
 //==============================================================================
 void DeckEffects::processEq (juce::AudioBuffer<float>& buffer, int start, int n, int channels)
 {
+    // Stems tocando (beta6): o agudo e o grave mexem na voz e no instrumental, nao no som.
+    const bool plano = eqPlanoPelosStems.load();
+
     for (int b = 0; b < numBands; ++b)
-        eqGain[b].setTargetValue (gainForDb (eqDb[b].load()));
+        eqGain[b].setTargetValue (plano ? 1.0f : gainForDb (eqDb[b].load()));
 
     // O som passa sempre pelo crossover, mesmo com o EQ em 0: assim nao ha estalo
     // quando o DJ comeca a mexer. Com tudo em 0, a soma das bandas mantem o volume igual.

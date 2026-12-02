@@ -169,6 +169,9 @@ namespace cafdj
         Stems::Fila filaStems;
         void pedirStems (int deck);
         void oferecerStems (int deck);
+        // Etapa 2 (beta6): carregar os stems da faixa de cada deck e marcar a que esta na fila.
+        int stemsTicks = 0;
+        void atualizaStemsDosDecks();
         /** Poe todas as janelas do CAF-DJ para desenhar pelo processador (sem a placa de video). */
         static void desenharPeloProcessador();
         /** Processador, memoria, Windows, placa de video e discos, para os Eventos (configuracao minima). */

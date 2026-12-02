@@ -390,9 +390,21 @@ namespace
 
     std::vector<Linha> le()
     {
+        // Copia na memoria, renovada quando o indice muda (a janela confere os decks a cada 0,5 s).
+        static std::vector<Linha> guardadas;
+        static juce::Time quando;
+        static juce::int64 tamanho = -1;
+        static juce::String deQual;
+        const auto f = indice();
+        const auto agora = f.getLastModificationTime();
+        const auto tam = f.existsAsFile() ? f.getSize() : -1;
+
+        if (deQual == f.getFullPathName() && agora == quando && tam == tamanho)
+            return guardadas;
+
         std::vector<Linha> linhas;
         juce::StringArray texto;
-        texto.addLines (indice().loadFileAsString());
+        texto.addLines (f.loadFileAsString());
 
         for (auto& t : texto)
         {
@@ -402,6 +414,10 @@ namespace
                 linhas.push_back ({ partes[0], partes[1], partes[2].getLargeIntValue() });
         }
 
+        guardadas = linhas;
+        quando = agora;
+        tamanho = tam;
+        deQual = f.getFullPathName();
         return linhas;
     }
 
@@ -414,6 +430,7 @@ namespace
 
         pasta().createDirectory();
         indice().replaceWithText (texto, false, false, "\r\n");
+        indice().setLastModificationTime (juce::Time::getCurrentTime());
     }
 
     const Linha* acha (const std::vector<Linha>& linhas, const juce::File& faixa)

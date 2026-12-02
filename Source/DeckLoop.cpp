@@ -157,7 +157,10 @@ bool DeckLoop::fillMemory (double start, double end, juce::AudioBuffer<float>& d
     // para o som da memoria ser identico ao da faixa: a volta do loop fica sem emenda.
     const double ratio = reader->sampleRate / rate;          // amostras do arquivo por amostra da placa
     juce::AudioFormatReaderSource source (reader, false);      // o leitor continua guardado
-    juce::ResamplingAudioSource resampler (&source, false, 2);
+    // Com stems (beta6), o trecho guardado sai com a voz e o instrumental do EQ deste momento.
+    auto envolto = envolver ? envolver (source) : nullptr;
+    juce::PositionableAudioSource& fonte = envolto != nullptr ? *envolto : static_cast<juce::PositionableAudioSource&> (source);
+    juce::ResamplingAudioSource resampler (&fonte, false, 2);
     resampler.setResamplingRatio (ratio);
 
     constexpr int block = 4096;

@@ -3,6 +3,7 @@
 #include <deque>
 
 #include "TempoSource.h"
+#include "StemsDeck.h"
 #include <JuceHeader.h>
 #include "DeckEffects.h"
 #include "HotCues.h"
@@ -32,6 +33,17 @@ namespace cafdj
         juce::AudioFormatManager& getFormatManager()  { return formatManager; }
 
         bool load (const juce::File& file);
+
+        // --- Stems (etapa 2, beta6) ---
+        /** Carrega a voz e o instrumental desta faixa na memoria (em segundo plano). */
+        void carregaStems (const juce::File& voz, const juce::File& instrumental);
+        bool stemsProntos() const               { return stemsEstado != nullptr && stemsEstado->pronto(); }
+        bool stemsCarregando() const            { return stemsEstado != nullptr && (stemsEstado->carregando() || stemsEstado->pronto()); }
+        /** A faixa esta na fila dos stems: no modo Stems, o EQ dela fica sem efeito (decisao de 28/11). */
+        void setStemsPreparando (bool p)        { stemsPreparando.store (p); }
+        bool getStemsPreparando() const         { return stemsPreparando.load(); }
+        /** O EQ desta faixa e dos stems agora (modo Stems e stems prontos ou chegando): nada fala. */
+        bool eqNosStems() const                 { return Stems::modoStems().load() && (stemsCarregando() || stemsPreparando.load()); }
         /** Tira o disco: esvazia o deck. */
         void unload();
         bool isLoaded() const                       { return readerSource != nullptr; }
@@ -246,6 +258,11 @@ namespace cafdj
         DeckEffects effects { scrubber };
         std::unique_ptr<juce::AudioFormatReaderSource> readerSource;
         std::unique_ptr<ReadAheadSource> readAhead;     // destruido antes do readerSource
+        // Stems (beta6): entre a leitura adiantada e o transporte. Destruida antes da readAhead.
+        std::shared_ptr<Stems::Estado> stemsEstado;
+        std::unique_ptr<Stems::Fonte> stemsFonte;
+        std::atomic<bool> stemsPreparando { false };
+        void soltaStems();
 
         juce::String trackName;
         juce::File currentFile;

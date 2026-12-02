@@ -139,6 +139,12 @@ void setRecordFolder (const juce::File& folder)
 }
 
 int stemsOffer()                            { return juce::jlimit (0, 1, file()->getIntValue ("stemsOffer", 0)); }
+int eqActsAs()                              { return juce::jlimit (0, 1, file()->getIntValue ("eqActsAs", 0)); }
+void setEqActsAs (int v)                    { grava ("eqActsAs", juce::jlimit (0, 1, v)); file()->saveIfNeeded(); }
+int stemsBleedRemove()                      { return juce::jlimit (0, 100, file()->getIntValue ("stemsBleedRemove", 0)); }
+void setStemsBleedRemove (int v)            { grava ("stemsBleedRemove", juce::jlimit (0, 100, v)); file()->saveIfNeeded(); }
+int stemsBleedIsolate()                     { return juce::jlimit (0, 100, file()->getIntValue ("stemsBleedIsolate", 0)); }
+void setStemsBleedIsolate (int v)           { grava ("stemsBleedIsolate", juce::jlimit (0, 100, v)); file()->saveIfNeeded(); }
 void setStemsOffer (int v)                  { grava ("stemsOffer", juce::jlimit (0, 1, v)); file()->saveIfNeeded(); }
 
 bool recordWaitForPlay()                    { return file()->getBoolValue ("recordWaitForPlay", true); }

@@ -74,6 +74,7 @@ namespace cafdj
         void unload();
         void toggleEffect (DeckEffects::Effect);
         void nudgeEq (DeckEffects::Band, int direction);
+        bool eqSemEfeito() const;      // stems na fila, no modo Stems (beta6)
         /** EQ todo de volta ao 0 (modo Equalizador, tecla 0). */
         void resetEq();
         /** Desliga todos os efeitos deste deck (modo Efeitos, tecla 0). */

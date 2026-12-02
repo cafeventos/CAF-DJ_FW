@@ -822,6 +822,40 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.74 Beta 6 (stems no baile: o EQ vira voz e instrumental):
+- Stems com IA, terceiro passo: usar no baile.
+  - Config, nova seção "Stems", com tudo dos stems junto:
+    - "EQ atua como": Equalizador (o padrão) ou Stems.
+    - "Preparar Stems ao Carregar": "Oferecer para Preparar" ou "Nunca
+      Oferecer para Preparar" (era a caixa "Stems" da guia Avançado).
+    - "Ao tirar a voz" e "Ao isolar a voz", de 0 a 100: quanto da música
+      original volta junto. 0 (o padrão) é a separação total; valores no meio
+      deixam o som mais natural, com um restinho da outra parte.
+    - Os botões de teste dos stems, que saíram do Avançado.
+  - No modo Stems, numa faixa com stems prontos: o AGUDO é a voz e o GRAVE é o
+    instrumental; o médio fica sem função. Do centro para a direita a parte
+    fica inteira; para a esquerda ela vai sumindo até zerar. Vale para a
+    controladora, o teclado e a tela. Nenhum controle fala nesse modo.
+  - Faixa sem stems: o EQ continua sendo EQ, mesmo no modo Stems.
+  - Enquanto os stems da faixa do deck estão sendo preparados, o EQ dela fica
+    sem efeito (para não mudar de comportamento no meio da música). Quando
+    ficam prontos, os knobs passam a mexer na voz e no instrumental na hora.
+  - Limitações conhecidas: com um loop repetindo, mexer no knob só muda o som
+    quando o loop termina; o scratch usa a música original.
+- Biblioteca: menu de contexto (Shift+F10, tecla de Aplicação ou botão
+  direito).
+  - Nas faixas: "Preparar stems" e "Mandar para Pedidos" (dentro de Pedidos,
+    "Tirar dos Pedidos").
+  - Nas pastas: "Preparar a pasta inteira": todas as faixas da pasta vão para
+    a fila dos stems.
+- Na Biblioteca, o atalho que põe a faixa na fila dos stems agora é
+  Ctrl+Shift+F (era Ctrl+Shift+S, igual ao do Deck A, e confundia).
+  Ctrl+Shift+S fica só para o Deck A, e Alt+Shift+S para o Deck B.
+- Meus Stems continua mostrando a música original.
+- Ajuda completa (F1 duas vezes): nova parte STEMS, com os atalhos.
+- Loops: a janela parava 1,3 segundo no Loop Out e ao parar um loop
+  repetindo. Corrigido (a mesma causa da Freada na Beta 5).
+
 Versão 0.74 Beta 5 (stems: a preparação; e a Freada sem travar a janela):
 - Stems com IA, segundo passo: preparar e guardar.
   - Ctrl+Shift+S prepara os stems da faixa do Deck A; Alt+Shift+S, do Deck B.

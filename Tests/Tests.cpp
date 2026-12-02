@@ -46,6 +46,7 @@
 #include "TempoSource.h"
 #include "Watchdog.h"
 #include "Stems.h"
+#include "StemsDeck.h"
 #include "SlowLog.h"
 #include "Interface.h"
 #include "DicaDoMouse.h"
@@ -1680,16 +1681,17 @@ public:
 
         {
             ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, ConfigPanel::audio);
-            expectEquals (config.sectionCount(), 13);
-            expectEquals (config.describeSection (ConfigPanel::library), juce::String ("Biblioteca, 1 de 13"));
-            expectEquals (config.describeSection (ConfigPanel::autoCaf), juce::String ("Auto-CAF, 2 de 13"));
-            expectEquals (config.describeSection (ConfigPanel::autoCafOptions), juce::String::fromUTF8 ("Opções do Auto-CAF, 3 de 13"));
-            expectEquals (config.describeSection (ConfigPanel::controller), juce::String ("Controladora, 6 de 13"));
-            expectEquals (config.describeSection (ConfigPanel::recording), juce::String::fromUTF8 ("Gravação, 9 de 13"));
-            expectEquals (config.describeSection (ConfigPanel::audio), juce::String::fromUTF8 ("Áudio, 10 de 13"));
-            expectEquals (config.describeSection (ConfigPanel::advanced), juce::String::fromUTF8 ("Avançado, 12 de 13"));
-            expectEquals (config.describeSection (ConfigPanel::about), juce::String ("Sobre, 13 de 13"));
-            expectEquals (config.describeSection (ConfigPanel::languages), juce::String ("Idiomas, 11 de 13"));
+            expectEquals (config.sectionCount(), 14);
+            expectEquals (config.describeSection (ConfigPanel::library), juce::String ("Biblioteca, 1 de 14"));
+            expectEquals (config.describeSection (ConfigPanel::autoCaf), juce::String ("Auto-CAF, 2 de 14"));
+            expectEquals (config.describeSection (ConfigPanel::autoCafOptions), juce::String::fromUTF8 ("Opções do Auto-CAF, 3 de 14"));
+            expectEquals (config.describeSection (ConfigPanel::controller), juce::String ("Controladora, 6 de 14"));
+            expectEquals (config.describeSection (ConfigPanel::recording), juce::String::fromUTF8 ("Gravação, 9 de 14"));
+            expectEquals (config.describeSection (ConfigPanel::audio), juce::String::fromUTF8 ("Áudio, 10 de 14"));
+            expectEquals (config.describeSection (ConfigPanel::advanced), juce::String::fromUTF8 ("Avançado, 13 de 14"));
+            expectEquals (config.describeSection (ConfigPanel::about), juce::String ("Sobre, 14 de 14"));
+            expectEquals (config.describeSection (ConfigPanel::languages), juce::String ("Idiomas, 11 de 14"));
+            expectEquals (config.describeSection (ConfigPanel::stems), juce::String ("Stems, 12 de 14"));
         }
 
         // Foto da secao Sobre (so quando pedido: CAFDJ_FOTO=pasta).
@@ -8634,6 +8636,161 @@ public:
 };
 
 static StemsEtapa1Tests stemsEtapa1Tests;
+
+class StemsEtapa2Tests : public juce::UnitTest
+{
+public:
+    StemsEtapa2Tests() : juce::UnitTest ("Stems, etapa 2 (o deck toca voz e instrumental)", "CAF-DJ") {}
+
+    /** Energia de uma frequencia num trecho (Goertzel). */
+    static double energia (const juce::AudioBuffer<float>& b, double hz, double taxa = 44100.0)
+    {
+        const double w = 2.0 * juce::MathConstants<double>::pi * hz / taxa;
+        const double c = 2.0 * std::cos (w);
+        double s1 = 0.0, s2 = 0.0;
+
+        for (int i = 0; i < b.getNumSamples(); ++i)
+        {
+            const double s0 = b.getSample (0, i) + c * s1 - s2;
+            s2 = s1;
+            s1 = s0;
+        }
+
+        return std::sqrt (s1 * s1 + s2 * s2 - c * s1 * s2) / b.getNumSamples();
+    }
+
+    static juce::File grava (const juce::File& f, double hzA, float ampA, double hzB, float ampB, double segundos, bool flac)
+    {
+        f.deleteFile();
+        std::unique_ptr<juce::AudioFormat> fmt (flac ? (juce::AudioFormat*) new juce::FlacAudioFormat() : new juce::WavAudioFormat());
+        std::unique_ptr<juce::AudioFormatWriter> w (fmt->createWriterFor (new juce::FileOutputStream (f), 44100, 2, 16, {}, 0));
+        const int n = (int) (segundos * 44100);
+        juce::AudioBuffer<float> b (2, n);
+
+        for (int i = 0; i < n; ++i)
+        {
+            const float v = ampA * (float) std::sin (2.0 * juce::MathConstants<double>::pi * hzA * i / 44100.0)
+                          + ampB * (float) std::sin (2.0 * juce::MathConstants<double>::pi * hzB * i / 44100.0);
+            b.setSample (0, i, v);
+            b.setSample (1, i, v);
+        }
+
+        w->writeFromAudioSampleBuffer (b, 0, n);
+        return f;
+    }
+
+    /** Toca um trecho e devolve o que saiu (depois de deixar o som assentar). */
+    juce::AudioBuffer<float> ouve (DeckEngine& engine, double segundos)
+    {
+        pull (engine, 0.3);
+        const int n = (int) (segundos * 44100);
+        juce::AudioBuffer<float> saida (2, n), bloco (2, 512);
+
+        for (int pos = 0; pos < n; pos += 512)
+        {
+            bloco.clear();
+            juce::AudioSourceChannelInfo info (&bloco, 0, 512);
+            engine.output().getNextAudioBlock (info);
+            const int len = juce::jmin (512, n - pos);
+            for (int ch = 0; ch < 2; ++ch)
+                saida.copyFrom (ch, pos, bloco, ch, 0, len);
+        }
+
+        return saida;
+    }
+
+    void runTest() override
+    {
+        beginTest ("A conta: no centro sai a original; sem voz, o instrumental; sem instrumental, a voz");
+        {
+            const float o = 0.7f, v = 0.4f, i = 0.25f;     // resto = 0,05 (o que a IA nao separou)
+            expectWithinAbsoluteError (Stems::mistura (o, v, i, 1, 1, 0, 0), o, 1.0e-6f, "centro = original");
+            expectWithinAbsoluteError (Stems::mistura (o, v, i, 0, 1, 0, 0), i, 1.0e-6f, "voz cortada = instrumental");
+            expectWithinAbsoluteError (Stems::mistura (o, v, i, 1, 0, 0, 0), v, 1.0e-6f, "instrumental cortado = voz");
+            expectWithinAbsoluteError (Stems::mistura (o, v, i, 0, 0, 0, 0), 0.0f, 1.0e-6f, "os dois cortados = silencio");
+            expectWithinAbsoluteError (Stems::mistura (o, v, i, 0, 1, 1, 0), o, 1.0e-6f, "extrair 100 ao tirar a voz = original");
+            expectWithinAbsoluteError (Stems::mistura (o, v, i, 0, 1, 0.5f, 0), 0.5f * i + 0.5f * o, 1.0e-6f, "extrair 50: meio a meio");
+            expectWithinAbsoluteError (Stems::mistura (o, v, i, 1, 0, 0, 1), o, 1.0e-6f, "extrair 100 ao isolar a voz = original");
+        }
+
+        beginTest ("O knob: centro e direita = inteiro; para a esquerda some; o corte zera");
+        expectEquals (Stems::ganhoDoEq (0.0f), 1.0f);
+        expectEquals (Stems::ganhoDoEq (6.0f), 1.0f, "+6 dB nao passa de inteiro");
+        expectWithinAbsoluteError (Stems::ganhoDoEq (-13.0f), 0.5f, 1.0e-6f);
+        expectEquals (Stems::ganhoDoEq (-100.0f), 0.0f, "o corte (kill)");
+
+        beginTest ("No deck: voz em 440 Hz e instrumental em 110 Hz; o agudo tira a voz, o grave tira o instrumental");
+        {
+            const auto pasta = testRoot().getChildFile ("stems-deck");
+            pasta.createDirectory();
+            auto original = grava (pasta.getChildFile ("Musica.wav"), 440.0, 0.3f, 110.0, 0.3f, 6.0, false);
+            auto voz = grava (pasta.getChildFile ("Musica (voz).flac"), 440.0, 0.3f, 110.0, 0.0f, 6.0, true);
+            auto instr = grava (pasta.getChildFile ("Musica (instrumental).flac"), 440.0, 0.0f, 110.0, 0.3f, 6.0, true);
+
+            juce::AudioFormatManager formats;
+            registerAudioFormats (formats);
+            juce::TimeSliceThread leitura ("stems-deck");
+            leitura.startThread();
+            DeckEngine engine (formats, leitura);
+            engine.output().prepareToPlay (512, 44100.0);
+            expect (engine.load (original));
+
+            const bool modoAntes = Stems::modoStems().load();
+            Stems::modoStems() = true;
+            expect (! engine.eqNosStems(), "sem stems carregados, o EQ e EQ");
+            engine.carregaStems (voz, instr);
+
+            for (int i = 0; i < 400 && ! engine.stemsProntos(); ++i)
+                juce::Thread::sleep (10);
+
+            expect (engine.stemsProntos(), "a voz e o instrumental estao na memoria");
+            expect (engine.eqNosStems(), "agora o EQ e dos stems: nenhum controle fala");
+
+            engine.play();
+            auto& fx = engine.getEffects();
+            auto mede = [&] (const char* oque)
+            {
+                const auto b = ouve (engine, 1.0);
+                const double e440 = energia (b, 440.0), e110 = energia (b, 110.0);
+                logMessage (juce::String (oque) + ": 440 Hz " + juce::String (e440, 4) + ", 110 Hz " + juce::String (e110, 4));
+                return std::make_pair (e440, e110);
+            };
+
+            auto centro = mede ("centro");
+            expect (centro.first > 0.05 && centro.second > 0.05, "no centro, voz e instrumental (a original)");
+
+            fx.setEqKnob (DeckEffects::high, 0.0);      // agudo todo para a esquerda: tira a voz
+            auto semVoz = mede ("sem voz");
+            expect (semVoz.first < centro.first * 0.05, "a voz sumiu");
+            expect (semVoz.second > centro.second * 0.8, "o instrumental continua (o EQ de verdade ficou plano)");
+
+            fx.setEqKnob (DeckEffects::high, 0.5);
+            fx.setEqKnob (DeckEffects::low, 0.0);       // grave todo para a esquerda: tira o instrumental
+            auto soVoz = mede ("so a voz");
+            expect (soVoz.second < centro.second * 0.05, "o instrumental sumiu");
+            expect (soVoz.first > centro.first * 0.8, "a voz continua");
+
+            fx.setEqKnob (DeckEffects::low, 0.5);
+            fx.setEqKnob (DeckEffects::mid, 0.0);       // o medio nao faz nada no modo Stems
+            auto medio = mede ("medio cortado");
+            expect (medio.first > centro.first * 0.8 && medio.second > centro.second * 0.8, "o medio fica sem funcao");
+            fx.setEqKnob (DeckEffects::mid, 0.5);
+
+            // Fora do modo Stems, o mesmo knob volta a ser EQ.
+            Stems::modoStems() = false;
+            fx.setEqKnob (DeckEffects::high, 0.0);
+            auto eq = mede ("modo EQ, agudo cortado");
+            expect (! engine.eqNosStems());
+            expect (eq.second > centro.second * 0.5, "o grave continua com o EQ normal");
+            fx.setEqKnob (DeckEffects::high, 0.5);
+
+            engine.stop();
+            Stems::modoStems() = modoAntes;
+        }
+    }
+};
+
+static StemsEtapa2Tests stemsEtapa2Tests;
 
 class DesenhoProbe : public juce::UnitTest
 {

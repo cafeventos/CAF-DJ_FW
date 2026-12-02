@@ -24,6 +24,23 @@ DeckEngine::~DeckEngine()
 {
     transport.removeChangeListener (this);
     transport.setSource (nullptr);
+    soltaStems();
+}
+
+void DeckEngine::soltaStems()
+{
+    // So depois de o transporte soltar a fonte: o audio nao a usa mais.
+    loop.setEnvolver (nullptr);
+    stemsFonte.reset();
+    stemsEstado.reset();
+    stemsPreparando.store (false);
+    effects.eqPlano().store (false);
+}
+
+void DeckEngine::carregaStems (const juce::File& voz, const juce::File& instrumental)
+{
+    if (stemsEstado != nullptr)
+        stemsEstado->carregar (voz, instrumental);
 }
 
 bool DeckEngine::load (const juce::File& file)
@@ -39,6 +56,7 @@ bool DeckEngine::load (const juce::File& file)
     startWait.store (0.0);
     transport.stop();
     transport.setSource (nullptr);
+    soltaStems();
     readAhead.reset();
     scratchHold = scratchTouchDown = scratchResume = spinning = motorOnly = handoffArmed = false;
     scratchPulses.clear();
@@ -54,7 +72,17 @@ bool DeckEngine::load (const juce::File& file)
     // Dez segundos de musica adiantada. Eram quatro, e quatro nao aguentaram a noite de 21/11 no HD
     // do DJ: leituras de ate 1,4 segundo, uma atras da outra, secaram a reserva e o deck falhou.
     readAhead = std::make_unique<ReadAheadSource> (readerSource.get(), thread, (int) (sourceRate * 10.0), 2);
-    transport.setSource (readAhead.get(), 0, nullptr, sourceRate, 2);
+
+    // Stems (beta6): cada faixa ganha o seu estado (vazio ate a janela pedir para carregar os stems);
+    // sem stems, o som passa sem mudar nada. O loop guarda o trecho pelo mesmo caminho.
+    stemsEstado = std::make_shared<Stems::Estado> (effects.eqDbRef (DeckEffects::high), effects.eqDbRef (DeckEffects::low),
+                                                   effects.eqPlano());
+    stemsFonte = std::make_unique<Stems::Fonte> (*readAhead, sourceRate, stemsEstado, true);
+    loop.setEnvolver ([estado = stemsEstado, sourceRate] (juce::PositionableAudioSource& s) -> std::unique_ptr<juce::PositionableAudioSource>
+    {
+        return std::make_unique<Stems::Fonte> (s, sourceRate, estado, false);
+    });
+    transport.setSource (stemsFonte.get(), 0, nullptr, sourceRate, 2);
 
     trackName = file.getFileNameWithoutExtension();
     currentFile = file;
@@ -82,6 +110,7 @@ void DeckEngine::unload()
     startWait.store (0.0);
     transport.stop();
     transport.setSource (nullptr);
+    soltaStems();
     loop.setFile ({});
     scrubber.setFile ({}, formatManager);
     autoGainDb.store (0.0f);

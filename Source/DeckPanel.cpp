@@ -1734,18 +1734,36 @@ void DeckPanel::toggleEffect (DeckEffects::Effect fx)
     announce (tr (on ? Txt::EffectOn : Txt::EffectOff, DeckEffects::nameOf (fx), letter));
 }
 
+bool DeckPanel::eqSemEfeito() const
+{
+    // Stems (decisao do DJ, 28/11): no modo Stems, com a faixa na fila, o EQ fica sem efeito; assim
+    // um knob que cortava agudo nao passa de repente a cortar a voz quando os stems ficam prontos.
+    return Stems::modoStems().load() && engine.getStemsPreparando() && ! engine.stemsProntos();
+}
+
 void DeckPanel::nudgeEq (DeckEffects::Band band, int direction)
 {
+    if (eqSemEfeito())
+        return;
+
     const auto value = engine.getEffects().nudgeEq (band, direction);
     updateEqLabel();
-    announce (tr (Txt::EqValue, DeckEffects::nameOf (band), letter, value));
+
+    // No modo Stems, nenhum controle fala (decisao do DJ, 28/11).
+    if (! engine.eqNosStems())
+        announce (tr (Txt::EqValue, DeckEffects::nameOf (band), letter, value));
 }
 
 void DeckPanel::resetEq()
 {
+    if (eqSemEfeito())
+        return;
+
     engine.getEffects().resetEq();
     updateEqLabel();
-    announce (tr (Txt::EqReset, letter));
+
+    if (! engine.eqNosStems())
+        announce (tr (Txt::EqReset, letter));
 }
 
 void DeckPanel::effectsOff()
@@ -2285,8 +2303,16 @@ juce::String DeckPanel::tempoSpeech()
 
 juce::String DeckPanel::setEqFromController (DeckEffects::Band band, double value01)
 {
+    if (eqSemEfeito())
+        return {};
+
     const auto value = engine.getEffects().setEqKnob (band, value01);
     updateEqLabel();
+
+    // No modo Stems, nenhum controle fala (texto vazio: a controladora nao diz nada).
+    if (engine.eqNosStems())
+        return {};
+
     return tr (Txt::EqValue, DeckEffects::nameOf (band), letter, value);
 }
 

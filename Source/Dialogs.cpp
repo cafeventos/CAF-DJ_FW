@@ -1213,15 +1213,48 @@ ConfigPanel::AdvancedPage::AdvancedPage()
     };
     addAndMakeVisible (interfaceBox);
 
-    // Stems (beta5): ao carregar uma faixa sem stems, falar "Sem stems. Ctrl+Shift+S prepara".
+}
+
+//==============================================================================
+ConfigPanel::StemsPage::StemsPage()
+{
+    setTitle (tr (Txt::StemsGuia));
+
+    // EQ atua como: Equalizador (padrao) ou Stems (agudo = voz, grave = instrumental, medio sem funcao).
+    eqBox.setTitle (tr (Txt::StemsEqAtuaComo));
+    eqBox.setHelpText (tr (Txt::StemsEqHint));
+    eqBox.setOptions ({ tr (Txt::StemsEqEqualizador), tr (Txt::StemsEqStems) }, Settings::eqActsAs());
+    eqBox.onChange = [this]
+    {
+        Settings::setEqActsAs (eqBox.getSelectedIndex());
+        Stems::lerDoConfig();
+    };
+    addAndMakeVisible (eqBox);
+
+    // Ao carregar uma faixa sem stems, falar "Sem stems. Ctrl+Shift+S prepara" (beta5).
     stemsOfferBox.setTitle (tr (Txt::StemsOferecerLabel));
     stemsOfferBox.setHelpText (tr (Txt::StemsOferecerHint));
     stemsOfferBox.setOptions ({ tr (Txt::StemsOferecerSim), tr (Txt::StemsOferecerNao) }, Settings::stemsOffer());
     stemsOfferBox.onChange = [this] { Settings::setStemsOffer (stemsOfferBox.getSelectedIndex()); };
     addAndMakeVisible (stemsOfferBox);
 
-    // Stems com IA, etapa 0 (beta4): o teste que mede quanto tempo este computador leva para separar
-    // uma faixa. Enquanto roda, os dois botoes viram "Parar o teste de stems".
+    // "Quanto extrair" (como o VirtualDJ): 0 = separacao rigida (o padrao); 100 = deixa vazar a original.
+    tirarField.setHelpText (tr (Txt::StemsTirarHint));
+    tirarField.setValue (Settings::stemsBleedRemove());
+    tirarField.onChange = [this] { Settings::setStemsBleedRemove (tirarField.getValue()); Stems::lerDoConfig(); };
+    addAndMakeVisible (tirarField);
+
+    isolarField.setHelpText (tr (Txt::StemsIsolarHint));
+    isolarField.setValue (Settings::stemsBleedIsolate());
+    isolarField.onChange = [this] { Settings::setStemsBleedIsolate (isolarField.getValue()); Stems::lerDoConfig(); };
+    addAndMakeVisible (isolarField);
+
+    infoLabel.setText (tr (Txt::StemsGuiaInfo), juce::dontSendNotification);
+    infoLabel.setJustificationType (juce::Justification::topLeft);
+    addAndMakeVisible (infoLabel);
+
+    // O teste (etapa 0, beta4): mede quanto tempo este computador leva para separar uma faixa.
+    // Enquanto roda, os dois botoes viram "Parar o teste de stems".
     for (int d = 0; d < 2; ++d)
     {
         auto& b = d == 0 ? stemsA : stemsB;
@@ -1238,7 +1271,7 @@ ConfigPanel::AdvancedPage::AdvancedPage()
     startTimer (500);
 }
 
-void ConfigPanel::AdvancedPage::atualizaStems()
+void ConfigPanel::StemsPage::atualizaStems()
 {
     const bool agora = Stems::ligacao().rodando && Stems::ligacao().rodando();
 
@@ -1250,9 +1283,33 @@ void ConfigPanel::AdvancedPage::atualizaStems()
     stemsB.setButtonText (agora ? tr (Txt::StemsParar) : tr (Txt::StemsTestar, "B"));
 }
 
-void ConfigPanel::AdvancedPage::timerCallback()
+void ConfigPanel::StemsPage::timerCallback()
 {
     atualizaStems();
+}
+
+void ConfigPanel::StemsPage::paint (juce::Graphics& g)
+{
+    g.fillAll (Tema::palco);
+}
+
+void ConfigPanel::StemsPage::resized()
+{
+    auto r = getLocalBounds().reduced (20);
+    eqBox.setBounds (r.removeFromTop (36).removeFromLeft (360));
+    r.removeFromTop (12);
+    stemsOfferBox.setBounds (r.removeFromTop (36).removeFromLeft (360));
+    r.removeFromTop (12);
+    tirarField.setBounds (r.removeFromTop (36).removeFromLeft (360));
+    r.removeFromTop (8);
+    isolarField.setBounds (r.removeFromTop (36).removeFromLeft (360));
+    r.removeFromTop (12);
+    infoLabel.setBounds (r.removeFromTop (90));
+    r.removeFromTop (12);
+    auto linha = r.removeFromTop (40);
+    stemsA.setBounds (linha.removeFromLeft (340));
+    linha.removeFromLeft (12);
+    stemsB.setBounds (linha.removeFromLeft (340));
 }
 
 void ConfigPanel::AdvancedPage::paint (juce::Graphics& g)
@@ -1272,13 +1329,6 @@ void ConfigPanel::AdvancedPage::resized()
     infoLabel.setBounds (r.removeFromTop (110));
     r.removeFromTop (12);
     interfaceBox.setBounds (r.removeFromTop (36).removeFromLeft (360));
-    r.removeFromTop (12);
-    stemsOfferBox.setBounds (r.removeFromTop (36).removeFromLeft (360));
-    r.removeFromTop (12);
-    auto linha = r.removeFromTop (40);
-    stemsA.setBounds (linha.removeFromLeft (340));
-    linha.removeFromLeft (12);
-    stemsB.setBounds (linha.removeFromLeft (340));
 }
 
 //==============================================================================
@@ -1610,6 +1660,7 @@ ConfigPanel::ConfigPanel (juce::AudioDeviceManager& deviceManager, const juce::F
         return p;
     });
     addSection (tr (Txt::LanguagesSection), [] { return new LanguagePage(); });
+    addSection (tr (Txt::StemsGuia),      [] { return new StemsPage(); });
     addSection (tr (Txt::Avancado),       [] { return new AdvancedPage(); });
     addSection (tr (Txt::Sobre),          [] { return new AboutPage(); });
 
@@ -1732,6 +1783,8 @@ void ConfigPanel::focusCurrentPage()
         page7->focusFirst();
     else if (auto* page8 = dynamic_cast<AdvancedPage*> (content))
         page8->focusFirst();
+    else if (auto* pageStems = dynamic_cast<StemsPage*> (content))
+        pageStems->focusFirst();
     else if (auto* page11 = dynamic_cast<LanguagePage*> (content))
         page11->focusFirst();
     else if (auto* page9 = dynamic_cast<AutoCafPanel*> (content))

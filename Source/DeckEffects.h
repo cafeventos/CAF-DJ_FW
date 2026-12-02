@@ -181,6 +181,10 @@ namespace cafdj
         bool isBackspinning() const             { return backspinActive.load(); }
         /** Para o diagnostico: o dB de cada banda do EQ e a posicao do filtro (-1 a +1, 0 = desligado). */
         float getEqDb (Band b) const            { return eqDb[b].load(); }
+        /** Stems (beta6): o valor de cada banda vira o volume da voz (agudo) e do instrumental
+            (grave); enquanto os stems tocam, o EQ de verdade fica plano (eqPlano). */
+        const std::atomic<float>& eqDbRef (Band b) const { return eqDb[b]; }
+        std::atomic<bool>& eqPlano()                     { return eqPlanoPelosStems; }
         float getFilterSweep() const            { return sweep.load(); }
 
         /** Tempo que o Filtro LP e o Filtro HP levam para chegar ao ponto (e para voltar). */
@@ -233,6 +237,7 @@ namespace cafdj
         // Equalizador com crossover Linkwitz-Riley de 4a ordem (como em mixers profissionais):
         // grave ate 250 Hz, medio de 250 Hz a 4 kHz, agudo acima de 4 kHz.
         std::atomic<float> eqDb[numBands] {};   // dB de cada banda; killDb = corte total
+        std::atomic<bool> eqPlanoPelosStems { false };
 
         // Knob de filtro da controladora
         std::atomic<float> sweep { 0.0f };

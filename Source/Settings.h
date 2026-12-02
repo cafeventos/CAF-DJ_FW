@@ -25,6 +25,11 @@ namespace cafdj
         juce::File stemsFolder();
         /** Config, Avancado, "Stems": 0 = Oferecer para preparar (padrao), 1 = Nunca oferecer. */
         int stemsOffer();               void setStemsOffer (int);
+        /** Guia Stems (beta6): "EQ atua como" 0 = Equalizador (padrao), 1 = Stems. */
+        int eqActsAs();                 void setEqActsAs (int);
+        /** "Quanto extrair", de 0 a 100 (como o VirtualDJ): ao tirar a voz e ao isolar a voz. 0 = rigido. */
+        int stemsBleedRemove();         void setStemsBleedRemove (int);
+        int stemsBleedIsolate();        void setStemsBleedIsolate (int);
 
         /** Pasta das gravacoes. Padrao: "CAF-DJ Gravacoes", dentro da pasta Musicas do Windows. */
         juce::File recordFolder();

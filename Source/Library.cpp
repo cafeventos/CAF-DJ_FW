@@ -1320,6 +1320,123 @@ void LibraryPanel::PaneList::returnKeyPressed (int)
     owner.syncFromBrowser();
 }
 
+void LibraryPanel::PaneList::listBoxItemClicked (int row, const juce::MouseEvent& e)
+{
+    if (! e.mods.isPopupMenu() || row < 0)
+        return;
+
+    selectRow (row);
+    abrirMenu();
+}
+
+void LibraryPanel::PaneList::abrirMenu()
+{
+    auto& b = owner.browser;
+
+    if (b.pane() != which)
+        owner.focusPane (which, false);
+
+    juce::PopupMenu menu;
+
+    if (which == LibraryBrowser::tracks)
+    {
+        if (b.selectedTrack() == juce::File())
+        {
+            owner.say (tr (Txt::LibMenuVazio));
+            return;
+        }
+
+        menu.addItem (1, tr (Txt::LibMenuPrepararStems));
+        menu.addItem (2, b.showingRequests() ? tr (Txt::LibMenuTirarPedidos) : tr (Txt::LibMenuMandarPedidos));
+    }
+    else
+    {
+        if (b.showingRequests() || b.showingStems() || b.showingComputer())
+        {
+            owner.say (tr (Txt::LibMenuVazio));
+            return;
+        }
+
+        menu.addItem (3, tr (Txt::LibMenuPrepararPasta));
+    }
+
+    // O menu abre em cima da linha escolhida (pelo teclado o mouse pode estar em qualquer lugar).
+    auto area = getRowPosition (juce::jmax (0, getSelectedRow()), true);
+    auto opcoes = juce::PopupMenu::Options().withTargetComponent (this)
+                      .withTargetScreenArea (localAreaToGlobal (area));
+
+    juce::Component::SafePointer<PaneList> eu (this);
+
+    menu.showMenuAsync (opcoes, [eu] (int escolha)
+    {
+        if (eu == nullptr || escolha == 0)
+        {
+            if (eu != nullptr)
+                eu->grabKeyboardFocus();
+            return;
+        }
+
+        auto& dono = eu->owner;
+        auto& br = dono.browser;
+
+        if (escolha == 1)
+        {
+            const auto f = br.selectedTrack();
+
+            if (f != juce::File())
+                if (auto& pedir = Stems::ligacao().pedir)
+                    dono.say (pedir (f));
+
+            br.stemsChanged();
+        }
+        else if (escolha == 2)
+        {
+            if (br.showingRequests())
+                dono.say (br.removeSelectedRequest());
+            else
+            {
+                const auto f = br.selectedTrack();
+                dono.say (f == juce::File() ? tr (Txt::LibChooseTrackPane) : br.addRequest (f));
+            }
+        }
+        else if (escolha == 3)
+        {
+            dono.prepararPasta();
+        }
+
+        dono.syncFromBrowser();
+
+        if (eu != nullptr)
+            eu->grabKeyboardFocus();
+    });
+}
+
+void LibraryPanel::prepararPasta()
+{
+    const auto dir = browser.folder();
+    auto files = dir.findChildFiles (juce::File::findFiles | juce::File::ignoreHiddenFiles, false);
+    std::sort (files.begin(), files.end(), [] (const juce::File& a, const juce::File& b)
+               { return a.getFileName().compareNatural (b.getFileName()) < 0; });
+
+    int quantas = 0;
+    auto& pedir = Stems::ligacao().pedir;
+
+    for (auto& f : files)
+        if (LibraryBrowser::isAudioFile (f) && pedir)
+        {
+            // Quem ja tem stems ou ja esta na fila nao conta (o Fila::pedir nao repete).
+            auto& estado = Stems::ligacao().estado;
+            const bool antes = Stems::Guardados::tem (f) || (estado && estado (f).isNotEmpty());
+            pedir (f);
+
+            if (! antes)
+                ++quantas;
+        }
+
+    browser.stemsChanged();
+    say (quantas == 0 ? tr (Txt::LibPastaSemFaixas) : tr (Txt::LibPastaNaFila, juce::String (quantas)));
+}
+
 bool LibraryPanel::PaneList::keyPressed (const juce::KeyPress& key)
 {
     const bool plain = ! key.getModifiers().isAnyModifierKeyDown();
@@ -1352,6 +1469,15 @@ bool LibraryPanel::PaneList::keyPressed (const juce::KeyPress& key)
         if (owner.browser.pane() != before)
             owner.focusPane (owner.browser.pane(), false);
 
+        return true;
+    }
+
+    // Menu de contexto (beta6, decisao do DJ de 02/12): Shift+F10 ou a tecla de Aplicacao (0x5D no Windows).
+    if ((key.isKeyCode (juce::KeyPress::F10Key) && key.getModifiers().isShiftDown()
+          && ! key.getModifiers().isCtrlDown() && ! key.getModifiers().isAltDown())
+        || (plain && key.getKeyCode() == 0x5D))
+    {
+        abrirMenu();
         return true;
     }
 

@@ -2499,8 +2499,8 @@ HelpGeral03 = "F1: dice solo le scorciatoie della modalità attuale. F1 due volt
 ; original: Shift+F2: diagnóstico do áudio (se o som picotar, aperte e conte o que ele falou). Fica guardado em diagnostico.txt, na pasta CAF-DJ do AppData
 HelpGeral04 = "Shift+F2: diagnostica dell'audio (se il suono si interrompe, premilo e riferisci cosa ha detto). Viene salvata in diagnostico.txt, nella cartella CAF-DJ di AppData"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: F3: tela Config. No menu, setas para cima e para baixo escolhem a seção (Biblioteca, Auto-CAF, Opções do Auto-CAF, Sampler, Efeitos, Controladora, Mappers, Aparência, Gravação, Áudio, Idiomas, Avançado, Sobre) e Tab vai para os controles. Ctrl+Tab também troca de seção
-HelpGeral05 = "F3: schermata Impostazioni. Nel menu, le frecce su e giù scelgono la sezione (Libreria, Auto-CAF, Opzioni dell'Auto-CAF, Sampler, Effetti, Controller, Mappers, Aspetto, Registrazione, Audio, Lingue, Avanzate, Informazioni) e Tab va ai controlli. Anche Ctrl+Tab cambia sezione"
+; original: F3: tela Config. No menu, setas para cima e para baixo escolhem a seção (Biblioteca, Auto-CAF, Opções do Auto-CAF, Sampler, Efeitos, Controladora, Mappers, Aparência, Gravação, Áudio, Idiomas, Stems, Avançado, Sobre) e Tab vai para os controles. Ctrl+Tab também troca de seção
+HelpGeral05 = "F3: schermata Impostazioni. Nel menu, le frecce su e giù scelgono la sezione (Libreria, Auto-CAF, Opzioni dell'Auto-CAF, Sampler, Effetti, Controller, Mappers, Aspetto, Registrazione, Audio, Lingue, Stem, Avanzate, Informazioni) e Tab va ai controlli. Anche Ctrl+Tab cambia sezione"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: Config, seção Áudio: placa, saídas do master e do fone, nível do master (padrão -3 dB) e ganho automático por faixa (cada música no mesmo volume, -14 LUFS)
 HelpGeral06 = "Impostazioni, sezione Audio: scheda, uscite del master e delle cuffie, livello del master (predefinito -3 dB) e guadagno automatico per traccia (ogni brano allo stesso volume, -14 LUFS)"
@@ -3286,5 +3286,68 @@ HelpStems02 = "Ctrl+Shift+S: prepara gli stem del brano del Deck A. Alt+Shift+S:
 ; original: A fila prepara uma faixa de cada vez, em segundo plano, e avisa “Stems prontos”. Os arquivos (voz e instrumental, em FLAC) ficam na pasta CAF-DJ Stems, dentro de Músicas. Fechar o CAF-DJ esvazia a fila
 HelpStems03 = "La coda prepara un brano alla volta, in background, e avvisa “Stem pronti”. I file (voce e base, in FLAC) vanno nella cartella CAF-DJ Stems, dentro Musica. Chiudere CAF-DJ svuota la coda"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: Biblioteca, segunda linha das pastas: Meus Stems (as faixas prontas e, depois, as da fila, com “na fila” ou “preparando”). Config, seção Avançado: Preparar Stems ao Carregar
-HelpStems04 = "Libreria, seconda riga delle cartelle: I miei stem (i brani pronti e poi quelli in coda, con “in coda” o “in preparazione”). Config, sezione Avanzate: Prepara gli stem al caricamento"
+; original: Biblioteca, segunda linha das pastas: Meus Stems (as faixas prontas e, depois, as da fila, com “na fila” ou “preparando”). Config, seção Stems: EQ atua como (Equalizador ou Stems: no modo Stems o agudo é a voz, o grave é o instrumental e nenhum controle fala), Preparar Stems ao Carregar, e quanto extrair ao tirar e ao isolar a voz (0 a 100)
+HelpStems04 = "Libreria, seconda riga delle cartelle: I miei stem (i brani pronti e poi quelli in coda, con “in coda” o “in preparazione”). Config, sezione Stem: L'EQ agisce come (Equalizzatore o Stem: in modalità Stem gli alti sono la voce, i bassi la base e nessun controllo parla), Prepara gli stem al caricamento, e quanto estrarre togliendo e isolando la voce (da 0 a 100)"
+
+[Stems]
+; seção do Config
+; original: Stems
+StemsGuia = "Stem"
+; caixa de lista da seção Stems
+; original: EQ atua como
+StemsEqAtuaComo = "L'EQ agisce come"
+; opção de EQ atua como
+; original: Equalizador
+StemsEqEqualizador = "Equalizzatore"
+; opção de EQ atua como
+; original: Stems
+StemsEqStems = "Stem"
+; ajuda da caixa EQ atua como
+; original: No modo Stems, numa faixa com stems prontos, o agudo controla a voz e o grave controla o instrumental; o médio fica sem função. Do centro para a direita a parte fica inteira; para a esquerda ela vai sumindo. Nenhum controle fala. Numa faixa sem stems, o EQ continua sendo EQ.
+StemsEqHint = "In modalità Stem, su un brano con gli stem pronti, gli alti controllano la voce e i bassi la base; i medi non fanno nulla. Dal centro a destra la parte resta intera; a sinistra svanisce. Nessun controllo parla. Su un brano senza stem, l'EQ resta un EQ."
+; campo de 0 a 100 da seção Stems
+; original: Ao tirar a voz
+StemsTirarVoz = "Togliendo la voce"
+; campo de 0 a 100 da seção Stems
+; original: Ao isolar a voz
+StemsIsolarVoz = "Isolando la voce"
+; unidade dos campos de 0 a 100
+; original: por cento
+StemsPorCento = "per cento"
+; ajuda do campo Ao tirar a voz
+; original: Quanto da música original volta quando você tira a voz: 0 é a separação total (o padrão); 100 deixa a música quase como era. Valores no meio deixam o instrumental mais natural, com um restinho de voz.
+StemsTirarHint = "Quanto del brano originale ritorna quando togli la voce: 0 è la separazione totale (predefinito); 100 lascia il brano quasi com'era. I valori intermedi rendono la base più naturale, con un filo di voce."
+; ajuda do campo Ao isolar a voz
+; original: Quanto da música original volta quando você tira o instrumental (para ficar só a voz): 0 é a separação total (o padrão); 100 deixa a música quase como era.
+StemsIsolarHint = "Quanto del brano originale ritorna quando togli la base (per lasciare solo la voce): 0 è la separazione totale (predefinito); 100 lascia il brano quasi com'era."
+; texto da seção Stems
+; original: Ctrl+Shift+S prepara os stems da faixa do Deck A; Alt+Shift+S, do Deck B. Na Biblioteca, Ctrl+Shift+F põe a faixa na fila, e o menu de contexto (Shift+F10 ou tecla de Aplicação) também prepara uma pasta inteira. Os stems ficam na pasta CAF-DJ Stems, dentro de Músicas.
+StemsGuiaInfo = "Ctrl+Shift+S prepara gli stem del brano del Deck A; Alt+Shift+S, del Deck B. Nella Libreria, Ctrl+Shift+F mette il brano in coda, e il menu contestuale (Shift+F10 o tasto Applicazioni) prepara anche un'intera cartella. Gli stem restano nella cartella CAF-DJ Stems, dentro Musica."
+
+[Biblioteca]
+; opção do menu de contexto da Biblioteca (faixas)
+; original: Preparar stems
+LibMenuPrepararStems = "Prepara gli stem"
+; opção do menu de contexto da Biblioteca (faixas)
+; original: Mandar para Pedidos
+LibMenuMandarPedidos = "Manda alle Richieste"
+; opção do menu de contexto da Biblioteca, dentro de Pedidos
+; original: Tirar dos Pedidos
+LibMenuTirarPedidos = "Togli dalle Richieste"
+; opção do menu de contexto da Biblioteca (pastas): stems de todas as faixas da pasta
+; original: Preparar a pasta inteira
+LibMenuPrepararPasta = "Prepara l'intera cartella"
+; fala: menu de contexto onde não há opção
+; original: Nada no menu aqui
+LibMenuVazio = "Niente nel menu qui"
+; fala; @1 = quantas
+; original: @1 faixas desta pasta foram para a fila dos stems
+LibPastaNaFila = "@1 brani di questa cartella sono andati nella coda degli stem"
+; fala: a pasta não tem faixas soltas sem stems
+; original: Nenhuma faixa nova para preparar nesta pasta
+LibPastaSemFaixas = "Nessun brano nuovo da preparare in questa cartella"
+
+[Ajuda]
+; linha da Ajuda completa (F1 duas vezes)
+; original: Menu de contexto da Biblioteca (Shift+F10, tecla de Aplicação ou botão direito): nas faixas, Preparar stems e Mandar para Pedidos (ou Tirar dos Pedidos); nas pastas, Preparar a pasta inteira
+HelpStems05 = "Menu contestuale della Libreria (Shift+F10, tasto Applicazioni o clic destro): sui brani, Prepara gli stem e Manda alle Richieste (o Togli dalle Richieste); sulle cartelle, Prepara l'intera cartella"
