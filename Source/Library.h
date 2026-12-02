@@ -207,8 +207,13 @@ namespace cafdj
             void listBoxItemClicked (int row, const juce::MouseEvent&) override;
             /** Menu de contexto (beta6): Shift+F10, tecla de Aplicacao ou botao direito. */
             void abrirMenu();
+            /** A tecla de Aplicacao: o JUCE a trata como modificadora (como o Shift) e ela nunca chega
+                ao keyPressed; so aparece como mudanca no estado das teclas (beta7). */
+            bool keyStateChanged (bool isKeyDown) override;
         private:
             LibraryPanel& owner;
+            bool menuAberto = false;        // o menu segura as setas para os lados (beta7)
+            bool aplicacaoApertada = false;
             const LibraryBrowser::Pane which;
         };
 

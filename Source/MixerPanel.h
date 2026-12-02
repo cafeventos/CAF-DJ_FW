@@ -88,6 +88,8 @@ namespace cafdj
         std::function<double()> masterAgora, phonesAgora;
         /** Poe os botoes e faders do mouse em dia (a controladora e o teclado tambem mexem nisso). */
         void atualizaTelaMouse();
+        /** So para a foto dos stems (beta7): desenha o deck como se tocasse stems no EQ. */
+        void stemsParaFoto (int d)  { stemsNoEq[d] = true; eqKnob[d][1].setAlpha (0.35f); repaint(); }
 
     private:
         void applyCrossfader();
@@ -107,6 +109,7 @@ namespace cafdj
         NivelView nivelA, nivelB;
         juce::Rectangle<int> rotulosEq[2];      // onde escrever "Agudo, Medio, Grave, Filtro" de cada fileira
         juce::Rectangle<int> rotulosFaders;     // onde escrever o nome de cada fader
+        bool stemsNoEq[2] = { false, false };   // beta7: o deck toca stems no EQ (Voz, Instrum.)
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MixerPanel)
     };

@@ -246,7 +246,9 @@ namespace cafdj
     /** Campo numerico que fala pelo NVDA.
         Setas para cima e para baixo mudam de 1 em 1; Page Up e Page Down de 5 em 5;
         Home e End vao ao minimo e ao maximo; digitar numeros troca o valor direto.
-        Fala, por exemplo, "Tempo de transição: 8 segundos". */
+        No Tab, o NVDA le o nome, o valor e a ajuda ("Tempo de transição, 8 segundos"). Nas setas,
+        so o valor ("9 segundos"), pelo aviso de valor mudado: o nome a cada seta cansava (DJ, 02/12).
+        Sem unidade (unitSingular vazio), so o numero: "2", "4", "38". */
     class CafNumberField : public juce::Component,
                            private juce::Timer
     {
@@ -262,7 +264,11 @@ namespace cafdj
         int getValue() const                { return value; }
         std::function<void()> onChange;
 
-        juce::String valueText() const      { return juce::String (value) + " " + (value == 1 ? unit1 : unitN); }
+        juce::String valueText() const
+        {
+            const auto& u = value == 1 ? unit1 : unitN;
+            return u.isEmpty() ? juce::String (value) : juce::String (value) + " " + u;
+        }
         juce::String describe() const       { return getTitle() + ": " + valueText(); }
 
         bool keyPressed (const juce::KeyPress& key) override
@@ -341,12 +347,14 @@ namespace cafdj
 
             if (v != value)
             {
+                // O NVDA fala o valor novo pelo aviso de valor mudado (como no seletor).
                 value = v;
                 repaint();
                 notify (true);
+                return true;
             }
 
-            announce (describe());
+            announce (valueText());     // ja estava na ponta: repete so o valor
             return true;
         }
 

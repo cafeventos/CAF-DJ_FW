@@ -67,6 +67,17 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
     timeLabel.setJustificationType (juce::Justification::centredLeft);
     addAndMakeVisible (timeLabel);
 
+    // Etiqueta dos stems (beta7): quem enxerga ve o estado sem perguntar. Fora do NVDA e do Tab.
+    etiquetaStems.setAccessible (false);
+    etiquetaStems.setWantsKeyboardFocus (false);
+    etiquetaStems.setInterceptsMouseClicks (false, false);
+    etiquetaStems.setJustificationType (juce::Justification::centred);
+    etiquetaStems.setFont (juce::FontOptions (13.0f, juce::Font::bold));
+    etiquetaStems.setColour (juce::Label::backgroundColourId, Tema::selecao);
+    etiquetaStems.setColour (juce::Label::textColourId, Tema::gelo);
+    etiquetaStems.setColour (juce::Label::outlineColourId, Tema::linha);
+    addChildComponent (etiquetaStems);
+
     addAndMakeVisible (waveform);
     addAndMakeVisible (gridView);
 
@@ -2691,6 +2702,19 @@ void DeckPanel::updatePlayButton()
 
 juce::String DeckPanel::tempoText()    { return tempoSlider.getTextFromValue (tempoSlider.getValue()); }
 
+void DeckPanel::setEtiquetaStems (const juce::String& texto)
+{
+    if (texto == etiquetaStems.getText() && texto.isNotEmpty() == etiquetaStems.isVisible())
+        return;
+
+    const bool mudaLugar = texto.isNotEmpty() != etiquetaStems.isVisible();
+    etiquetaStems.setText (texto, juce::dontSendNotification);
+    etiquetaStems.setVisible (texto.isNotEmpty());
+
+    if (mudaLugar)
+        resized();
+}
+
 void DeckPanel::paint (juce::Graphics& g)
 {
     // O painel e uma superficie calma; quem diz qual deck e a faixa de cor no alto e a letra.
@@ -2773,7 +2797,16 @@ void DeckPanel::resized()
 
     effectsLabel.setJustificationType (juce::Justification::centredLeft);
     effectsLabel.setFont (juce::FontOptions (13.0f, juce::Font::bold));
-    effectsLabel.setBounds (area.removeFromTop (18));
+    {
+        // A etiqueta dos stems (beta7) mora na ponta direita da linha "Efeitos", que tem espaco
+        // (ao lado do tempo da faixa ela cortava o "faltam").
+        auto linhaEfeitos = area.removeFromTop (18);
+
+        if (etiquetaStems.isVisible())
+            etiquetaStems.setBounds (linhaEfeitos.removeFromRight (juce::jmin (130, linhaEfeitos.getWidth() / 2)).expanded (0, 1));
+
+        effectsLabel.setBounds (linhaEfeitos);
+    }
     area.removeFromTop (2);
 
     // Duas fileiras (4 em cima, 3 embaixo): numa so, os nomes nao cabiam no notebook.

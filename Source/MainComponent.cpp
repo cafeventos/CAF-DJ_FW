@@ -295,6 +295,7 @@ MainComponent::MainComponent()
     filaStems.mudou = [this] { library.stemsChanged(); atualizaStemsDosDecks(); };
     Stems::lerDoConfig();
     Stems::ligacao().pedir = [this] (const juce::File& f) { return filaStems.pedir (f); };
+    ConfigPanel::abrirManual = [this] { showHelp(); };
     Stems::ligacao().estado = [this] (const juce::File& f) { return filaStems.estado (f); };
     Stems::ligacao().esperando = [this] { return filaStems.esperando(); };
 
@@ -422,6 +423,7 @@ void MainComponent::activateWindowAndFocus (bool firstTime)
 MainComponent::~MainComponent()
 {
     Stems::ligacao() = {};
+    ConfigPanel::abrirManual = nullptr;
     stems.aoTerminar = nullptr;
     filaStems.avisar = nullptr;
     filaStems.mudou = nullptr;
@@ -2101,6 +2103,7 @@ juce::String MainComponent::helpText()
         + tr (Txt::HelpStems03) + "\n"
         + tr (Txt::HelpStems04) + "\n"
         + tr (Txt::HelpStems05) + "\n"
+        + tr (Txt::HelpStems06) + "\n"
         + "\n"
         + tr (Txt::HelpAutoCaf01) + "\n"
         + tr (Txt::HelpAutoCaf02) + "\n"
@@ -3003,19 +3006,39 @@ void MainComponent::atualizaStemsDosDecks()
     // instrumental na memoria; a que esta na fila deixa o EQ sem efeito ate ficar pronta.
     const bool modo = Stems::modoStems().load();
 
-    for (auto* engine : { &engineA, &engineB })
+    for (int d = 0; d < 2; ++d)
     {
+        auto* engine = d == 0 ? &engineA : &engineB;
+        auto& painel = d == 0 ? deckA : deckB;
+
         if (! engine->isLoaded())
+        {
+            painel.setEtiquetaStems ({});
             continue;
+        }
 
         const auto f = engine->getFile();
-        engine->setStemsPreparando (modo && filaStems.estado (f).isNotEmpty());
+        const bool naFila = filaStems.estado (f).isNotEmpty();
+        engine->setStemsPreparando (modo && naFila);
+        const bool tem = Stems::Guardados::tem (f);
 
-        if (modo && ! engine->stemsCarregando() && Stems::Guardados::tem (f))
+        if (modo && ! engine->stemsCarregando() && tem)
         {
             engine->carregaStems (Stems::Guardados::voz (f), Stems::Guardados::instrumental (f));
             SlowLog::noteEvent ("stems no deck: " + f.getFileName());
         }
+
+        // A etiqueta do deck (beta7, so desenho).
+        juce::String etiqueta;
+
+        if (tem)
+            etiqueta = modo && engine->stemsProntos() ? tr (Txt::StemsTagEq) : tr (Txt::StemsTagProntos);
+        else if (naFila && filaStems.atual() == f && filaStems.rodando())
+            etiqueta = tr (Txt::StemsTagPreparando, juce::roundToInt (filaStems.progresso() * 100.0f));
+        else if (naFila)
+            etiqueta = tr (Txt::StemsTagFila);
+
+        painel.setEtiquetaStems (etiqueta);
     }
 }
 }

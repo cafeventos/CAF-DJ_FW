@@ -55,6 +55,20 @@ namespace cafdj
             return Tema::fonte (juce::jlimit (13.0f, 19.0f, (float) buttonHeight * 0.38f), buttonHeight >= 44);
         }
 
+        // Menus (o de contexto da Biblioteca e as listas dos seletores): a mesma letra do resto da
+        // tela, um pouco maior, e uma borda, para o menu nao se misturar com o que esta atras (beta7).
+        juce::Font getPopupMenuFont() override
+        {
+            return Tema::fonte (17.0f);
+        }
+
+        void drawPopupMenuBackground (juce::Graphics& g, int width, int height) override
+        {
+            g.fillAll (findColour (juce::PopupMenu::backgroundColourId));
+            g.setColour (Tema::linha);
+            g.drawRect (0, 0, width, height, 2);
+        }
+
         juce::Font getLabelFont (juce::Label& label) override
         {
             return label.getFont().getHeight() > 0.0f ? label.getFont() : Tema::fonte (15.0f);

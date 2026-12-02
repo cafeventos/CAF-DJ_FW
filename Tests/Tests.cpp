@@ -6480,10 +6480,20 @@ static TelaMouseTests telaMouseTests;
 //==============================================================================
 // Foto da janela principal (so quando pedido: CAFDJ_FOTO=pasta)
 //==============================================================================
+namespace juce::detail { bool dispatchNextMessageOnSystemQueue (bool returnIfNoPendingMessages); }
+
 class MainWindowPhoto : public juce::UnitTest
 {
 public:
     MainWindowPhoto() : juce::UnitTest ("Foto da janela principal", "CAF-DJ") {}
+
+    static void gravaFoto (const juce::Image& img, const juce::String& caminho)
+    {
+        juce::File out (caminho);
+        out.deleteFile();
+        juce::FileOutputStream os (out);
+        juce::PNGImageFormat().writeImageToStream (img, os);
+    }
 
     void runTest() override
     {
@@ -6523,6 +6533,65 @@ public:
             out.deleteFile();
             juce::FileOutputStream os (out);
             juce::PNGImageFormat().writeImageToStream (img, os);
+        }
+
+        // Beta7: a mesma janela com stems (Deck A tocando stems no EQ, Deck B preparando).
+        {
+            mc->setSize (1280, 690);
+            mc->refreshForPhoto();
+            mc->stemsForPhoto();
+            gravaFoto (mc->createComponentSnapshot (mc->getLocalBounds(), true, 1.0f), foto + "/janela-stems.png");
+        }
+
+        // Beta7: o menu de contexto da Biblioteca, desenhado pelas mesmas funcoes do programa
+        // (o menu de verdade e uma janela a parte, que nao abre no ambiente de teste do Linux).
+        {
+            auto& lf = juce::LookAndFeel::getDefaultLookAndFeel();
+            const juce::StringArray itens { tr (Txt::LibMenuPrepararStems), tr (Txt::LibMenuMandarPedidos) };
+            int iw = 0, ih = 0, largura = 0, altura = 0;
+
+            for (auto& t : itens)
+            {
+                lf.getIdealPopupMenuItemSize (t, false, -1, iw, ih);
+                largura = juce::jmax (largura, iw);
+                altura += ih;
+            }
+
+            largura += 20;
+            juce::Image img (juce::Image::ARGB, largura, altura + 8, true);
+            juce::Graphics g (img);
+            lf.drawPopupMenuBackground (g, largura, altura + 8);
+            int y = 4;
+
+            for (int i = 0; i < itens.size(); ++i)
+            {
+                lf.getIdealPopupMenuItemSize (itens[i], false, -1, iw, ih);
+                juce::Graphics::ScopedSaveState ss (g);
+                g.setOrigin (0, y);
+                lf.drawPopupMenuItem (g, { 0, 0, largura, ih }, false, true, i == 0, false, false,
+                                      itens[i], {}, nullptr, nullptr);
+                y += ih;
+            }
+
+            gravaFoto (img, foto + "/menu.png");
+        }
+
+        // Beta7: a secao Stems do Config.
+        {
+            juce::AudioFormatManager formats;
+            registerAudioFormats (formats);
+            juce::TimeSliceThread thread ("foto-config");
+            DeckEngine a (formats, thread), b (formats, thread);
+            const DeckKeys keys { "Q", "W", "Ctrl+L", "modo BPM" };
+            DeckPanel deckA ("A", a, keys, Palette::deckA()), deckB ("B", b, keys, Palette::deckB());
+            AudioMeter meter;
+            MixerPanel mixer (a, b, meter);
+            AutoCaf autoCaf (deckA, deckB, a, b, mixer);
+            juce::AudioDeviceManager dm;
+            ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, ConfigPanel::stems);
+            config.setSize (900, 560);
+            config.sendLookAndFeelChange();
+            gravaFoto (config.createComponentSnapshot (config.getLocalBounds(), true, 1.0f), foto + "/config-stems.png");
         }
 
         mc.reset();
@@ -8997,3 +9066,42 @@ public:
 };
 
 static DesenhoProbe desenhoProbe;
+
+//==============================================================================
+// Beta7: campos numericos falam so o valor nas setas
+//==============================================================================
+class CampoNumericoTests : public juce::UnitTest
+{
+public:
+    CampoNumericoTests() : juce::UnitTest ("Campo numerico (beta7)", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        beginTest ("Sem unidade: so o numero; com unidade: 8 segundos");
+        CafNumberField stems ("Ao Remover Vocal", 0, 100, {}, {});
+        CafNumberField tempo ("Tempo", 0, 60, "segundo", "segundos");
+        stems.setValue (38);
+        tempo.setValue (8);
+        expectEquals (stems.valueText(), juce::String ("38"));
+        expectEquals (tempo.valueText(), juce::String ("8 segundos"));
+        tempo.setValue (1);
+        expectEquals (tempo.valueText(), juce::String ("1 segundo"));
+
+        beginTest ("As setas nao repetem o nome do campo");
+        juce::StringArray falas;
+        setSpeechListener ([&falas] (const juce::String& t) { falas.add (t); });
+        stems.keyPressed (juce::KeyPress (juce::KeyPress::upKey));
+        expectEquals (stems.getValue(), 39);
+
+        for (auto& f : falas)
+            expect (! f.contains ("Ao Remover Vocal"), "falou o nome: " + f);
+
+        stems.keyPressed (juce::KeyPress (juce::KeyPress::endKey));
+        falas.clear();
+        stems.keyPressed (juce::KeyPress (juce::KeyPress::upKey));     // ja no 100: repete so o valor
+        expectEquals (falas.joinIntoString ("|"), juce::String ("100"));
+        setSpeechListener (nullptr);
+    }
+};
+
+static CampoNumericoTests campoNumericoTests;

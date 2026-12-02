@@ -119,6 +119,10 @@ namespace cafdj
         ConfigPanel (juce::AudioDeviceManager& deviceManager, const juce::File& audioSettingsFile,
                      AutoCaf& autoCaf, bool openAutoCafExplorer, Section startSection = library);
 
+        /** F1 dentro do Config abre o manual geral (beta7, pedido do DJ de 02/12). A janela principal
+            liga isto ao abrir; o Config e uma janela a parte e o F1 nao chegava nela. */
+        inline static std::function<void()> abrirManual;
+
         /** "Auto-CAF, 2 de 10" */
         juce::String describeSection (int index) const;
         /** Vai para a secao, como o DJ pelo menu (fala o nome e poe o foco nos controles). */
@@ -284,9 +288,8 @@ namespace cafdj
             void atualizaStems();
             CafSelector eqBox;              // "EQ atua como": Equalizador / Stems
             CafSelector stemsOfferBox;      // "Preparar Stems ao Carregar" (beta5)
-            CafNumberField tirarField { tr (Txt::StemsTirarVoz), 0, 100, tr (Txt::StemsPorCento), tr (Txt::StemsPorCento) };
-            CafNumberField isolarField { tr (Txt::StemsIsolarVoz), 0, 100, tr (Txt::StemsPorCento), tr (Txt::StemsPorCento) };
-            juce::Label infoLabel;
+            CafNumberField tirarField { tr (Txt::StemsTirarVoz), 0, 100, {}, {} };     // so o numero (DJ, 02/12)
+            CafNumberField isolarField { tr (Txt::StemsIsolarVoz), 0, 100, {}, {} };
             CafButton stemsA, stemsB;       // teste dos stems, etapa 0 (beta4)
             bool stemsRodando = false;
         };

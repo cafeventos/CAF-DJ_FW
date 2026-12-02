@@ -29,6 +29,9 @@ namespace cafdj
         /** A onda com zoom em volta da agulha. Na tela nova ela mora no alto da janela, empilhada
             com a do outro deck, para quem enxerga ver se as batidas estao juntas. */
         GridView& gradeDoAlto()             { return gridView; }
+        /** Etiqueta dos stems ao lado do tempo da faixa (beta7): "Stems no EQ", "Stems prontos",
+            "Stems na fila", "Stems 40%". Vazio esconde. So desenho: o NVDA nao le. */
+        void setEtiquetaStems (const juce::String& texto);
 
         // Uma faixa da biblioteca arrastada ate o deck (a descricao e o caminho do arquivo).
         bool isInterestedInDragSource (const SourceDetails&) override;
@@ -216,6 +219,7 @@ namespace cafdj
         Palette palette;
 
         juce::Label titleLabel, trackLabel, timeLabel, tempoLabel;
+        juce::Label etiquetaStems;      // beta7, so desenho
         CafButton loadButton, playButton, cueButton;
 
         // Fase 1 do mouse (beta2): fora do Tab e invisiveis para o NVDA quando so repetem o que ele

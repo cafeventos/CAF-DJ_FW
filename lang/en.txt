@@ -3286,8 +3286,8 @@ HelpStems02 = "Ctrl+Shift+S: prepares the stems of the Deck A track. Alt+Shift+S
 ; original: A fila prepara uma faixa de cada vez, em segundo plano, e avisa “Stems prontos”. Os arquivos (voz e instrumental, em FLAC) ficam na pasta CAF-DJ Stems, dentro de Músicas. Fechar o CAF-DJ esvazia a fila
 HelpStems03 = "The queue prepares one track at a time, in the background, and says “Stems ready”. The files (vocals and instrumental, FLAC) go to the CAF-DJ Stems folder, inside Music. Closing CAF-DJ empties the queue"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: Biblioteca, segunda linha das pastas: Meus Stems (as faixas prontas e, depois, as da fila, com “na fila” ou “preparando”). Config, seção Stems: EQ atua como (Equalizador ou Stems: no modo Stems o agudo é a voz, o grave é o instrumental e nenhum controle fala), Preparar Stems ao Carregar, e quanto extrair ao tirar e ao isolar a voz (0 a 100)
-HelpStems04 = "Library, second folder row: My Stems (the ready tracks and then the queued ones, with “in the queue” or “preparing”). Config, Stems section: EQ acts as (Equalizer or Stems: in Stems mode the treble is the vocals, the bass is the instrumental and no control speaks), Prepare Stems on Load, and how much to extract when removing and isolating the vocals (0 to 100)"
+; original: Biblioteca, segunda linha das pastas: Meus Stems (as faixas prontas e, depois, as da fila, com “na fila” ou “preparando”). Config, seção Stems: EQ atua como, Preparar Stems ao Carregar, Ao Remover Vocal e Ao Isolar o Vocal (0 a 100: quanto da música original volta junto; 0 é a separação total)
+HelpStems04 = "Library, second folder row: My Stems (the ready tracks and then the queued ones, with “in the queue” or “preparing”). Config, Stems section: EQ acts as, Prepare Stems on Load, When Removing Vocals and When Isolating Vocals (0 to 100: how much of the original track comes back; 0 is full separation)"
 
 [Stems]
 ; seção do Config
@@ -3302,38 +3302,29 @@ StemsEqEqualizador = "Equalizer"
 ; opção de EQ atua como
 ; original: Stems
 StemsEqStems = "Stems"
-; ajuda da caixa EQ atua como
-; original: No modo Stems, numa faixa com stems prontos, o agudo controla a voz e o grave controla o instrumental; o médio fica sem função. Do centro para a direita a parte fica inteira; para a esquerda ela vai sumindo. Nenhum controle fala. Numa faixa sem stems, o EQ continua sendo EQ.
-StemsEqHint = "In Stems mode, on a track with ready stems, the treble controls the vocals and the bass controls the instrumental; the mid does nothing. From the centre to the right the part stays whole; to the left it fades away. No control speaks. On a track without stems, the EQ is still an EQ."
 ; campo de 0 a 100 da seção Stems
-; original: Ao tirar a voz
-StemsTirarVoz = "When removing the vocals"
+; original: Ao Remover Vocal
+StemsTirarVoz = "When Removing Vocals"
 ; campo de 0 a 100 da seção Stems
-; original: Ao isolar a voz
-StemsIsolarVoz = "When isolating the vocals"
-; unidade dos campos de 0 a 100
-; original: por cento
-StemsPorCento = "percent"
+; original: Ao Isolar o Vocal
+StemsIsolarVoz = "When Isolating Vocals"
 ; ajuda do campo Ao tirar a voz
-; original: Quanto da música original volta quando você tira a voz: 0 é a separação total (o padrão); 100 deixa a música quase como era. Valores no meio deixam o instrumental mais natural, com um restinho de voz.
-StemsTirarHint = "How much of the original track comes back when you remove the vocals: 0 is full separation (the default); 100 leaves the track almost as it was. Values in between make the instrumental sound more natural, with a hint of vocals."
+; original: 0 remoção total
+StemsTirarHint = "0 full removal"
 ; ajuda do campo Ao isolar a voz
-; original: Quanto da música original volta quando você tira o instrumental (para ficar só a voz): 0 é a separação total (o padrão); 100 deixa a música quase como era.
-StemsIsolarHint = "How much of the original track comes back when you remove the instrumental (to keep only the vocals): 0 is full separation (the default); 100 leaves the track almost as it was."
-; texto da seção Stems
-; original: Ctrl+Shift+S prepara os stems da faixa do Deck A; Alt+Shift+S, do Deck B. Na Biblioteca, Ctrl+Shift+F põe a faixa na fila, e o menu de contexto (Shift+F10 ou tecla de Aplicação) também prepara uma pasta inteira. Os stems ficam na pasta CAF-DJ Stems, dentro de Músicas.
-StemsGuiaInfo = "Ctrl+Shift+S prepares the stems of the Deck A track; Alt+Shift+S, of Deck B. In the Library, Ctrl+Shift+F puts the track in the queue, and the context menu (Shift+F10 or Applications key) can also prepare a whole folder. The stems are kept in the CAF-DJ Stems folder, inside Music."
+; original: 0 isolamento total
+StemsIsolarHint = "0 full isolation"
 
 [Biblioteca]
 ; opção do menu de contexto da Biblioteca (faixas)
 ; original: Preparar stems
 LibMenuPrepararStems = "Prepare stems"
 ; opção do menu de contexto da Biblioteca (faixas)
-; original: Mandar para Pedidos
-LibMenuMandarPedidos = "Send to Requests"
+; original: Pedir Música
+LibMenuMandarPedidos = "Request Song"
 ; opção do menu de contexto da Biblioteca, dentro de Pedidos
-; original: Tirar dos Pedidos
-LibMenuTirarPedidos = "Remove from Requests"
+; original: Remover
+LibMenuTirarPedidos = "Remove"
 ; opção do menu de contexto da Biblioteca (pastas): stems de todas as faixas da pasta
 ; original: Preparar a pasta inteira
 LibMenuPrepararPasta = "Prepare the whole folder"
@@ -3349,5 +3340,28 @@ LibPastaSemFaixas = "No new tracks to prepare in this folder"
 
 [Ajuda]
 ; linha da Ajuda completa (F1 duas vezes)
-; original: Menu de contexto da Biblioteca (Shift+F10, tecla de Aplicação ou botão direito): nas faixas, Preparar stems e Mandar para Pedidos (ou Tirar dos Pedidos); nas pastas, Preparar a pasta inteira
-HelpStems05 = "Library context menu (Shift+F10, Applications key or right click): on tracks, Prepare stems and Send to Requests (or Remove from Requests); on folders, Prepare the whole folder"
+; original: EQ atua como Stems: numa faixa com stems prontos, o agudo é a voz e o grave é o instrumental; o médio fica sem função. Do centro para a direita a parte fica inteira; para a esquerda vai sumindo até zerar. Nenhum controle fala. Vale para a controladora, o teclado e a tela. Faixa sem stems: o EQ continua sendo EQ. Enquanto a faixa do deck é preparada, o EQ dela fica sem efeito
+HelpStems05 = "EQ acts as Stems: on a track with ready stems, the treble is the vocals and the bass is the instrumental; the mid does nothing. From the centre to the right the part stays whole; to the left it fades away to nothing. No control speaks. It works on the controller, the keyboard and the screen. A track without stems: the EQ is still an EQ. While the deck track is being prepared, its EQ has no effect"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Menu de contexto da Biblioteca (Shift+F10, tecla de Aplicação ou botão direito): nas faixas, Preparar stems e Pedir Música (em Pedidos, Remover); nas pastas, Preparar a pasta inteira. Setas para cima e para baixo escolhem, Enter executa, Esc fecha
+HelpStems06 = "Library context menu (Shift+F10, Applications key or right click): on tracks, Prepare stems and Request Song (in Requests, Remove); on folders, Prepare the whole folder. Up and down arrows choose, Enter runs, Esc closes"
+
+[Stems]
+; tela: nome do knob agudo no modo Stems (curto)
+; original: Voz
+StemsKnobVoz = "Vocals"
+; tela: nome do knob grave no modo Stems (curto, cabe pouco)
+; original: Instrum.
+StemsKnobInstrumental = "Instrum."
+; tela: etiqueta do deck, stems tocando pelo EQ
+; original: Stems no EQ
+StemsTagEq = "Stems on EQ"
+; tela: etiqueta do deck
+; original: Stems prontos
+StemsTagProntos = "Stems ready"
+; tela: etiqueta do deck
+; original: Stems na fila
+StemsTagFila = "Stems queued"
+; tela: etiqueta do deck; @1 = por cento preparado
+; original: Stems @1%
+StemsTagPreparando = "Stems @1%"

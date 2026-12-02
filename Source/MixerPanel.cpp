@@ -4,6 +4,7 @@
 #include "Settings.h"
 #include "Speech.h"
 #include "Lang.h"
+#include "StemsDeck.h"
 
 namespace cafdj
 {
@@ -250,6 +251,16 @@ void MixerPanel::atualizaTelaMouse()
 
         if (! filterKnob[d].isMouseButtonDown())
             filterKnob[d].setValue (fx.getFilterSweep(), juce::dontSendNotification);
+
+        // Modo Stems com stems prontos (beta7): os nomes viram Voz e Instrum., e o medio fica apagado.
+        const bool stems = Stems::modoStems().load() && (d == 0 ? a : b).stemsProntos();
+
+        if (stems != stemsNoEq[d])
+        {
+            stemsNoEq[d] = stems;
+            eqKnob[d][DeckEffects::mid].setAlpha (stems ? 0.35f : 1.0f);
+            repaint (rotulosEq[d]);
+        }
     }
 
     if (masterAgora && ! masterFader.isMouseButtonDown())
@@ -283,11 +294,20 @@ void MixerPanel::paint (juce::Graphics& g)
         g.setColour (Tema::gelo.withAlpha (0.75f));
         g.setFont (juce::FontOptions (12.0f));
         const int w = linha.getWidth() / 4;
-        const juce::String nomes[] = { DeckEffects::nameOf (DeckEffects::high), DeckEffects::nameOf (DeckEffects::mid),
-                                       DeckEffects::nameOf (DeckEffects::low), tr (Txt::MouseFilter) };
+        const bool stems = stemsNoEq[d];
+        const juce::String nomes[] = { stems ? tr (Txt::StemsKnobVoz) : DeckEffects::nameOf (DeckEffects::high),
+                                       DeckEffects::nameOf (DeckEffects::mid),
+                                       stems ? tr (Txt::StemsKnobInstrumental) : DeckEffects::nameOf (DeckEffects::low),
+                                       tr (Txt::MouseFilter) };
 
-        for (auto& n : nomes)
-            g.drawText (n, linha.removeFromLeft (w), juce::Justification::centred, true);
+        for (int i = 0; i < 4; ++i)
+        {
+            // No modo Stems o medio fica apagado (sem funcao); voz e instrumental em amarelo.
+            const bool medioApagado = stems && i == 1;
+            const bool destaque = stems && (i == 0 || i == 2);
+            g.setColour (medioApagado ? Tema::gelo.withAlpha (0.3f) : destaque ? Tema::amarelo : Tema::gelo.withAlpha (0.75f));
+            g.drawText (nomes[i], linha.removeFromLeft (w), juce::Justification::centred, true);
+        }
     }
 
     if (! rotulosFaders.isEmpty())

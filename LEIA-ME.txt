@@ -822,6 +822,31 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.74 Beta 7 (ajustes dos stems, menu de contexto e campos numéricos):
+- Config, seção Stems:
+  - Os campos agora se chamam "Ao Remover Vocal" e "Ao Isolar o Vocal". Ao
+    chegar pelo Tab, o NVDA diz o nome, o número e "0 remoção total" ou
+    "0 isolamento total".
+  - "EQ atua como" não fala mais a explicação longa, e o texto com os atalhos
+    saiu da seção. Tudo isso está no manual geral (F1 duas vezes).
+  - Na tela, o nome de cada caixa aparece escrito à esquerda.
+- Campos numéricos (os da seção Stems e o Tempo de transição, nas Opções do
+  Auto-CAF): as setas falam só o valor ("38"; "8 segundos"), sem repetir o
+  nome do campo.
+- F1 dentro do Config abre o manual geral.
+- Menu de contexto da Biblioteca:
+  - A tecla de Aplicação agora abre o menu (antes só o Shift+F10).
+  - Com o menu aberto, as setas para os lados não mudam mais de painel: o
+    foco fica no menu até o Enter ou o Esc.
+  - "Mandar para Pedidos" virou "Pedir Música"; dentro de Pedidos, "Tirar dos
+    Pedidos" virou "Remover".
+  - O menu (e as listas das caixas) usa a letra do resto da tela, com borda.
+- Tela (só desenho, o NVDA não muda):
+  - No modo Stems, com stems prontos, os knobs do deck no mixer aparecem como
+    "Voz" e "Instrum." (em amarelo), e o Médio fica apagado.
+  - Etiqueta dos stems em cada deck, na linha "Efeitos": "Stems no EQ",
+    "Stems prontos", "Stems na fila" ou "Stems 40%".
+
 Versão 0.74 Beta 6 (stems no baile: o EQ vira voz e instrumental):
 - Stems com IA, terceiro passo: usar no baile.
   - Config, nova seção "Stems", com tudo dos stems junto:

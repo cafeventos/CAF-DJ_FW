@@ -1329,6 +1329,26 @@ void LibraryPanel::PaneList::listBoxItemClicked (int row, const juce::MouseEvent
     abrirMenu();
 }
 
+bool LibraryPanel::PaneList::keyStateChanged (bool isKeyDown)
+{
+   #if JUCE_WINDOWS
+    // 0x5D = VK_APPS; o 0x10000 diz ao JUCE que e um codigo de tecla do Windows, nao a letra "]".
+    const bool agora = juce::KeyPress::isKeyCurrentlyDown (0x5D | 0x10000);
+
+    if (agora && ! aplicacaoApertada && isKeyDown && ! menuAberto)
+    {
+        aplicacaoApertada = true;
+        abrirMenu();
+        return true;
+    }
+
+    aplicacaoApertada = agora;
+   #else
+    juce::ignoreUnused (isKeyDown);
+   #endif
+    return false;
+}
+
 void LibraryPanel::PaneList::abrirMenu()
 {
     auto& b = owner.browser;
@@ -1366,9 +1386,13 @@ void LibraryPanel::PaneList::abrirMenu()
                       .withTargetScreenArea (localAreaToGlobal (area));
 
     juce::Component::SafePointer<PaneList> eu (this);
+    menuAberto = true;
 
     menu.showMenuAsync (opcoes, [eu] (int escolha)
     {
+        if (eu != nullptr)
+            eu->menuAberto = false;
+
         if (eu == nullptr || escolha == 0)
         {
             if (eu != nullptr)
@@ -1472,10 +1496,15 @@ bool LibraryPanel::PaneList::keyPressed (const juce::KeyPress& key)
         return true;
     }
 
-    // Menu de contexto (beta6, decisao do DJ de 02/12): Shift+F10 ou a tecla de Aplicacao (0x5D no Windows).
-    if ((key.isKeyCode (juce::KeyPress::F10Key) && key.getModifiers().isShiftDown()
+    // Com o menu aberto, o JUCE repassa as setas para os lados de volta para a lista (pensado para
+    // barras de menu). O DJ se perdia entre os paineis (02/12): o foco fica preso no menu.
+    if (menuAberto)
+        return true;
+
+    // Menu de contexto (beta6, decisao do DJ de 02/12): Shift+F10 (a tecla de Aplicacao chega pelo
+    // keyStateChanged).
+    if (key.isKeyCode (juce::KeyPress::F10Key) && key.getModifiers().isShiftDown()
           && ! key.getModifiers().isCtrlDown() && ! key.getModifiers().isAltDown())
-        || (plain && key.getKeyCode() == 0x5D))
     {
         abrirMenu();
         return true;

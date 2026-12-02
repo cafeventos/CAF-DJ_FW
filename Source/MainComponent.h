@@ -211,6 +211,13 @@ namespace cafdj
     public:
         /** Para a foto da tela nos testes: poe os rotulos e botoes do mouse em dia sem esperar o timer. */
         void refreshForPhoto()      { deckA.refresh(); deckB.refresh(); mixerPanel.atualizaTelaMouse(); atualizaBarraDeCima(); }
+        /** So para a foto dos stems (beta7): o Deck A com stems no EQ e o B preparando. */
+        void stemsForPhoto()
+        {
+            deckA.setEtiquetaStems (tr (Txt::StemsTagEq));
+            deckB.setEtiquetaStems (tr (Txt::StemsTagPreparando, 40));
+            mixerPanel.stemsParaFoto (0);
+        }
         /** Para a foto: uma faixa em cada deck e a biblioteca lida (sem esperar os 2 s do comeco). */
         void loadForPhoto (const juce::File& faixaA, const juce::File& faixaB)
         {
