@@ -169,8 +169,8 @@ MainComponent::MainComponent()
     // "Carregou Faixa, Liga Cue do Fone e Desliga do Outro" (Config, Controladora): a pre-escuta
     // passa para o deck que o DJ acabou de carregar. Calado: o DJ ja escolheu a opcao. O Auto-CAF
     // carrega por outro caminho e nao mexe no fone.
-    deckA.onDjLoaded = [this] { if (Settings::loadSetsPhonesCue()) { engineA.setHeadphoneCue (true);  engineB.setHeadphoneCue (false); } };
-    deckB.onDjLoaded = [this] { if (Settings::loadSetsPhonesCue()) { engineB.setHeadphoneCue (true);  engineA.setHeadphoneCue (false); } };
+    deckA.onDjLoaded = [this] { if (Settings::loadSetsPhonesCue()) { engineA.setHeadphoneCue (true);  engineB.setHeadphoneCue (false); } oferecerStems (0); };
+    deckB.onDjLoaded = [this] { if (Settings::loadSetsPhonesCue()) { engineB.setHeadphoneCue (true);  engineA.setHeadphoneCue (false); } oferecerStems (1); };
 
     deckA.volumeTextProvider = [this] { return mixerPanel.volumeText (0); };
     deckB.volumeTextProvider = [this] { return mixerPanel.volumeText (1); };
@@ -284,6 +284,18 @@ MainComponent::MainComponent()
     Stems::ligacao().testar = [this] (int deck) { testarStems (deck); };
     Stems::ligacao().rodando = [this] { return stems.rodando(); };
     stems.aoTerminar = [this] (const Stems::Resultado& r) { stemsTerminou (r); };
+
+    // Etapa 1: a fila dos stems.
+    filaStems.avisar = [] (const juce::String& fala, const juce::String& evento)
+    {
+        SlowLog::noteEvent (evento);
+        announce (fala, false);     // sem cortar o que o NVDA estiver falando
+    };
+    filaStems.testeRodando = [this] { return stems.rodando(); };
+    filaStems.mudou = [this] { library.stemsChanged(); };
+    Stems::ligacao().pedir = [this] (const juce::File& f) { return filaStems.pedir (f); };
+    Stems::ligacao().estado = [this] (const juce::File& f) { return filaStems.estado (f); };
+    Stems::ligacao().esperando = [this] { return filaStems.esperando(); };
 
     // O desenho pelo processador ja escolhido em outra vez vale desde o comeco (beta3).
     if (Settings::drawWithCpu())
@@ -410,6 +422,8 @@ MainComponent::~MainComponent()
 {
     Stems::ligacao() = {};
     stems.aoTerminar = nullptr;
+    filaStems.avisar = nullptr;
+    filaStems.mudou = nullptr;
     nvdaVoice.setEnabled (false);      // o NVDA volta a falar no computador antes de tudo fechar
     juce::Desktop::getInstance().removeFocusChangeListener (this);
 
@@ -1224,6 +1238,15 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
             announce (KeyModes::name (keyMode));
             return true;
         }
+    }
+
+    // Stems (etapa 1, beta5): Ctrl+Shift+S prepara os stems da faixa do Deck A; Alt+Shift+S, do B.
+    // Antes dos modos: em nenhum deles o Shift+S tinha funcao.
+    if (mods.isCtrlDown() != mods.isAltDown() && mods.isShiftDown()
+         && juce::CharacterFunctions::toUpperCase ((juce::juce_wchar) code) == 'S')
+    {
+        pedirStems (mods.isCtrlDown() ? 0 : 1);
+        return true;
     }
 
     // Ctrl (Deck A) ou Alt (Deck B) + numero ou letra: depende do modo (F11).
@@ -2846,6 +2869,13 @@ namespace
 
 void MainComponent::testarStems (int deck)
 {
+    // A fila (etapa 1) esta preparando uma faixa: as duas separacoes juntas nao cabem na memoria.
+    if (filaStems.rodando() && ! stems.rodando())
+    {
+        announce (tr (Txt::StemsFilaOcupada));
+        return;
+    }
+
     // Apertar de novo para o teste. A janela nao espera: o aviso de "parado" vem quando ele parar.
     if (stems.rodando())
     {
@@ -2913,5 +2943,43 @@ void MainComponent::stemsTerminou (const Stems::Resultado& r)
         SlowLog::noteEvent ("stems (teste) falhou: " + sobre + ": " + r.erro);
         announce (tr (Txt::StemsErro, r.erro));
     }
+
+    // A fila esperava o teste terminar.
+    stems.esperaSair();
+    filaStems.retomar();
+}
+
+void MainComponent::pedirStems (int deck)
+{
+    auto& engine = deck == 0 ? engineA : engineB;
+
+    if (! engine.isLoaded())
+    {
+        announce (tr (Txt::StemsSemFaixa, deck == 0 ? "A" : "B"));
+        return;
+    }
+
+    SlowLog::lastAction() = juce::String ("pediu stems no Deck ") + (deck == 0 ? "A" : "B");
+    const auto fala = filaStems.pedir (engine.getFile());
+
+    if (fala.isNotEmpty())
+        announce (fala);
+}
+
+void MainComponent::oferecerStems (int deck)
+{
+    // Config, Avancado, "Stems": Oferecer para preparar (decisao do DJ, 02/12: falar e esperar a
+    // tecla, sem janela). Nada se a faixa ja tem stems, ja esta na fila, e um stem, ou sem modelo.
+    if (Settings::stemsOffer() != 0)
+        return;
+
+    auto& engine = deck == 0 ? engineA : engineB;
+    const auto f = engine.getFile();
+
+    if (! engine.isLoaded() || Stems::Guardados::ehStem (f) || Stems::Guardados::tem (f)
+         || filaStems.estado (f).isNotEmpty() || Stems::Fila::modeloParaUsar() == juce::File())
+        return;
+
+    announce (tr (Txt::StemsOferta, deck == 0 ? "Ctrl+Shift+S" : "Alt+Shift+S"), false);
 }
 }

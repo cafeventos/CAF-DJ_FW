@@ -20,6 +20,12 @@ namespace cafdj
         juce::File musicFolder();
         void setMusicFolder (const juce::File& folder);
 
+        /** Stems com IA (beta5): a pasta "CAF-DJ Stems", dentro da pasta Musicas do Windows (decisao
+            do DJ, 02/12: separada das pastas de musica). Nos testes, dentro da pasta dos testes. */
+        juce::File stemsFolder();
+        /** Config, Avancado, "Stems": 0 = Oferecer para preparar (padrao), 1 = Nunca oferecer. */
+        int stemsOffer();               void setStemsOffer (int);
+
         /** Pasta das gravacoes. Padrao: "CAF-DJ Gravacoes", dentro da pasta Musicas do Windows. */
         juce::File recordFolder();
         void setRecordFolder (const juce::File& folder);

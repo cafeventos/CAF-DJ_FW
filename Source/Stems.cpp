@@ -7,6 +7,8 @@
 #include "Stems.h"
 #include "AudioFormats.h"
 #include "Platform.h"
+#include "Settings.h"
+#include "Lang.h"
 
 #include <mutex>
 #include <thread>
@@ -80,11 +82,18 @@ juce::File Separador::arquivoInstrumental (const juce::File& p, const juce::File
 
 bool Separador::comecar (const juce::File& f, const juce::File& saida, const juce::File& m, int n)
 {
+    return comecarPara (f, arquivoVoz (saida, f), arquivoInstrumental (saida, f), m, n);
+}
+
+bool Separador::comecarPara (const juce::File& f, const juce::File& v, const juce::File& i, const juce::File& m, int n)
+{
     if (isThreadRunning())
         return false;
 
     faixa = f;
-    pasta = saida;
+    pasta = v.getParentDirectory();
+    saidaVoz = v;
+    saidaInstrumental = i;
     modelo = m;
     processos = n > 0 ? n : processosPadrao();
     progressoTotal = 0.0f;
@@ -341,9 +350,12 @@ Resultado Separador::separar()
         if (saida == nullptr)
             return false;
 
+        // FLAC (etapa 1, metade do tamanho, sem perder nada) ou WAV (o teste do Config).
         juce::WavAudioFormat wav;
+        juce::FlacAudioFormat flac;
+        juce::AudioFormat& formato = destino.hasFileExtension ("flac") ? static_cast<juce::AudioFormat&> (flac) : wav;
         auto opcoes = juce::AudioFormatWriterOptions{}.withSampleRate (taxa).withNumChannels (2).withBitsPerSample (16);
-        auto escritor = wav.createWriterFor (saida, opcoes);
+        auto escritor = formato.createWriterFor (saida, opcoes);
 
         if (escritor == nullptr)
             return false;
@@ -351,8 +363,8 @@ Resultado Separador::separar()
         return escritor->writeFromAudioSampleBuffer (b, 0, N);
     };
 
-    r.voz = arquivoVoz (pasta, faixa);
-    r.instrumental = arquivoInstrumental (pasta, faixa);
+    r.voz = saidaVoz;
+    r.instrumental = saidaInstrumental;
 
     if (! grava (voz, r.voz) || ! grava (instrumental, r.instrumental))
     {
@@ -365,5 +377,278 @@ Resultado Separador::separar()
     r.ok = true;
     r.segundosLevou = levou();
     return r;
+}
+
+//==============================================================================
+namespace Guardados
+{
+namespace
+{
+    struct Linha { juce::String caminho, base; juce::int64 tamanho = 0; };
+
+    juce::File indice()     { return pasta().getChildFile ("indice.txt"); }
+
+    std::vector<Linha> le()
+    {
+        std::vector<Linha> linhas;
+        juce::StringArray texto;
+        texto.addLines (indice().loadFileAsString());
+
+        for (auto& t : texto)
+        {
+            const auto partes = juce::StringArray::fromTokens (t, "\t", {});
+
+            if (partes.size() >= 3)
+                linhas.push_back ({ partes[0], partes[1], partes[2].getLargeIntValue() });
+        }
+
+        return linhas;
+    }
+
+    void grava (const std::vector<Linha>& linhas)
+    {
+        juce::String texto;
+
+        for (auto& l : linhas)
+            texto << l.caminho << "\t" << l.base << "\t" << juce::String (l.tamanho) << "\r\n";
+
+        pasta().createDirectory();
+        indice().replaceWithText (texto, false, false, "\r\n");
+    }
+
+    const Linha* acha (const std::vector<Linha>& linhas, const juce::File& faixa)
+    {
+        const auto caminho = faixa.getFullPathName();
+
+        for (auto& l : linhas)
+            if (l.caminho == caminho)
+                return &l;
+
+        return nullptr;
+    }
+
+    juce::File arquivo (const juce::String& base, const char* qual)
+    {
+        return pasta().getChildFile (base + " (" + qual + ").flac");
+    }
+
+    /** O nome base para a faixa: o nome dela; se outra faixa (de outra pasta) ja usa, "nome (2)"... */
+    juce::String baseNova (const juce::File& faixa)
+    {
+        const auto linhas = le();
+
+        if (auto* l = acha (linhas, faixa))
+            return l->base;
+
+        const auto nome = faixa.getFileNameWithoutExtension();
+
+        for (int n = 1; n < 1000; ++n)
+        {
+            const auto base = n == 1 ? nome : nome + " (" + juce::String (n) + ")";
+            bool usada = false;
+
+            for (auto& l : linhas)
+                usada = usada || l.base.equalsIgnoreCase (base);
+
+            if (! usada && ! arquivo (base, "voz").exists())
+                return base;
+        }
+
+        return nome + " " + juce::String (juce::Random::getSystemRandom().nextInt (1000000));
+    }
+}
+
+juce::File pasta()      { return Settings::stemsFolder(); }
+
+bool tem (const juce::File& faixa)
+{
+    const auto linhas = le();
+    auto* l = acha (linhas, faixa);
+    return l != nullptr && faixa.getSize() == l->tamanho
+        && arquivo (l->base, "voz").existsAsFile() && arquivo (l->base, "instrumental").existsAsFile();
+}
+
+juce::File voz (const juce::File& faixa)
+{
+    const auto linhas = le();
+    auto* l = acha (linhas, faixa);
+    return l != nullptr ? arquivo (l->base, "voz") : juce::File();
+}
+
+juce::File instrumental (const juce::File& faixa)
+{
+    const auto linhas = le();
+    auto* l = acha (linhas, faixa);
+    return l != nullptr ? arquivo (l->base, "instrumental") : juce::File();
+}
+
+juce::File vozNova (const juce::File& faixa)            { return arquivo (baseNova (faixa), "voz"); }
+juce::File instrumentalNova (const juce::File& faixa)   { return arquivo (baseNova (faixa), "instrumental"); }
+
+void registra (const juce::File& faixa, const juce::File& v)
+{
+    auto linhas = le();
+    const auto caminho = faixa.getFullPathName();
+    linhas.erase (std::remove_if (linhas.begin(), linhas.end(), [&] (const Linha& l) { return l.caminho == caminho; }), linhas.end());
+
+    // "nome (voz).flac" -> "nome"
+    auto base = v.getFileNameWithoutExtension();
+    base = base.dropLastCharacters (juce::String (" (voz)").length());
+    linhas.push_back ({ caminho, base, faixa.getSize() });
+    grava (linhas);
+}
+
+juce::Array<juce::File> faixas()
+{
+    juce::Array<juce::File> lista;
+
+    for (auto& l : le())
+    {
+        const juce::File f (l.caminho);
+
+        if (f.existsAsFile() && f.getSize() == l.tamanho
+            && arquivo (l.base, "voz").existsAsFile() && arquivo (l.base, "instrumental").existsAsFile())
+            lista.add (f);
+    }
+
+    return lista;
+}
+
+bool ehStem (const juce::File& f)
+{
+    return f.isAChildOf (pasta());
+}
+}
+
+//==============================================================================
+Fila::Fila()
+{
+    separador.aoTerminar = [this] (const Resultado& r) { terminou (r); };
+}
+
+Fila::~Fila()
+{
+    separador.aoTerminar = nullptr;
+}
+
+juce::File& Fila::modeloDosTestes()
+{
+    static juce::File f;
+    return f;
+}
+
+juce::File Fila::modeloParaUsar()
+{
+    if (modeloDosTestes() != juce::File())
+        return modeloDosTestes();
+
+    const auto outro = juce::SystemStats::getEnvironmentVariable ("CAFDJ_STEMS_MODELO", {});
+
+    if (outro.isNotEmpty())
+        return juce::File (outro);
+
+    return modelLooksReal (modelFile()) ? modelFile() : juce::File();
+}
+
+juce::String Fila::pedir (const juce::File& f)
+{
+    if (! f.existsAsFile())
+        return {};
+
+    const auto nome = f.getFileNameWithoutExtension();
+
+    if (Guardados::ehStem (f))
+        return tr (Txt::StemsEhStem);
+
+    if (Guardados::tem (f))
+        return tr (Txt::StemsJaTem, nome);
+
+    if (emPreparo == f && separador.rodando())
+        return tr (Txt::StemsPreparando, nome, juce::roundToInt (separador.progresso() * 100.0f));
+
+    if (fila.contains (f))
+        return tr (Txt::StemsJaNaFila, nome);
+
+    if (modeloParaUsar() == juce::File())
+        return tr (Txt::StemsSemModelo);
+
+    fila.add (f);
+    const int frente = fila.size() - 1 + (separador.rodando() ? 1 : 0);
+    proxima();
+
+    if (mudou)
+        mudou();
+
+    return frente == 0 ? tr (Txt::StemsNaFilaAgora, nome) : tr (Txt::StemsNaFila, nome, frente);
+}
+
+juce::String Fila::estado (const juce::File& f) const
+{
+    if (emPreparo == f && separador.rodando())
+        return tr (Txt::StemsEstadoPreparando, juce::roundToInt (separador.progresso() * 100.0f));
+
+    if (fila.contains (f))
+        return tr (Txt::StemsEstadoNaFila);
+
+    return {};
+}
+
+juce::Array<juce::File> Fila::esperando() const
+{
+    juce::Array<juce::File> lista;
+
+    if (separador.rodando() && emPreparo != juce::File())
+        lista.add (emPreparo);
+
+    lista.addArray (fila);
+    return lista;
+}
+
+void Fila::proxima()
+{
+    if (separador.rodando() || fila.isEmpty())
+        return;
+
+    // O teste do Config (etapa 0) usa outro separador: os dois juntos nao cabem na memoria.
+    if (testeRodando && testeRodando())
+        return;
+
+    const auto modelo = modeloParaUsar();
+
+    if (modelo == juce::File())
+        return;
+
+    emPreparo = fila.removeAndReturn (0);
+    comecouEm = juce::Time::getMillisecondCounterHiRes();
+    Guardados::pasta().createDirectory();
+    separador.comecarPara (emPreparo, Guardados::vozNova (emPreparo), Guardados::instrumentalNova (emPreparo), modelo);
+}
+
+void Fila::terminou (const Resultado& r)
+{
+    const auto nome = r.faixa.getFileNameWithoutExtension();
+    const auto duracao = [] (double s) { const int t = juce::roundToInt (s); return juce::String (t / 60) + ":" + juce::String (t % 60).paddedLeft ('0', 2); };
+
+    if (r.ok)
+    {
+        Guardados::registra (r.faixa, r.voz);
+
+        if (avisar)
+            avisar (tr (Txt::StemsProntosDe, nome),
+                    "stems prontos: " + r.faixa.getFileName() + " (" + duracao (r.segundosMusica) + ") em "
+                        + duracao (r.segundosLevou) + ", " + juce::String (r.processos) + " ao mesmo tempo, "
+                        + juce::String (r.segundosLevou / juce::jmax (1.0, r.segundosMusica), 2) + " vezes a duracao da faixa");
+    }
+    else if (! r.parado && avisar)
+    {
+        avisar (tr (Txt::StemsErroDe, nome, r.erro), "stems falharam: " + r.faixa.getFileName() + ": " + r.erro);
+    }
+
+    emPreparo = juce::File();
+    separador.esperaSair();
+    proxima();
+
+    if (mudou)
+        mudou();
 }
 }

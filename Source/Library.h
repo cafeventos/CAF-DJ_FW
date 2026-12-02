@@ -51,6 +51,7 @@ namespace cafdj
             bool open = false;
             bool hasSubfolders = false;
             bool requests = false;      // a lista Pedidos (a primeira linha da arvore)
+            bool stems = false;         // a lista Meus Stems (a segunda linha, beta5)
             bool computer = false;      // Meu Computador (a segunda linha; abre as unidades)
             bool underComputer = false; // unidade ou pasta aberta a partir de Meu Computador
         };
@@ -108,6 +109,12 @@ namespace cafdj
         bool showingRequests();
         int requestCount()                      { ensureScanned(); return requests.size(); }
 
+        // --- Meus Stems (beta5): as faixas com stems prontos e, depois, as da fila ---
+        bool showingStems();
+        int stemsCount();
+        /** A fila mudou: refaz a lista Meus Stems, se ela estiver aberta. */
+        void stemsChanged();
+
         /** Shift+Enter: fecha a pasta atual (ou a de cima, levando o cursor para ela). */
         juce::String closeFolder();
         /** Shift+Enter duas vezes rapido: fecha todas e volta para a pasta padrao. */
@@ -139,6 +146,7 @@ namespace cafdj
         juce::Array<juce::File> trackList;
         juce::File tracksOf;            // pasta das faixas mostradas
         bool tracksAreRequests = false;
+        bool tracksAreStems = false;
         bool searchInRequests = false;  // a busca na tela foi feita dentro de Pedidos (o Delete vale)
         juce::StringArray requests;     // Pedidos (caminhos completos)
         int folderPos = 0, trackPos = 0;

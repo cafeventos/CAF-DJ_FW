@@ -51,6 +51,14 @@ juce::File dataFolder()
     return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("CAF-DJ");
 }
 
+juce::File stemsFolder()
+{
+    if (testFolder != juce::File())
+        return testFolder.getChildFile ("CAF-DJ Stems");
+
+    return juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("CAF-DJ Stems");
+}
+
 void useTestFolder (const juce::File& folder)
 {
     testFolder = folder;
@@ -129,6 +137,9 @@ void setRecordFolder (const juce::File& folder)
     grava ("recordFolder", folder.getFullPathName());
     file()->saveIfNeeded();
 }
+
+int stemsOffer()                            { return juce::jlimit (0, 1, file()->getIntValue ("stemsOffer", 0)); }
+void setStemsOffer (int v)                  { grava ("stemsOffer", juce::jlimit (0, 1, v)); file()->saveIfNeeded(); }
 
 bool recordWaitForPlay()                    { return file()->getBoolValue ("recordWaitForPlay", true); }
 void setRecordWaitForPlay (bool on)         { grava ("recordWaitForPlay", on); file()->saveIfNeeded(); }

@@ -1,5 +1,6 @@
 #include "Tema.h"
 #include "Library.h"
+#include "Stems.h"
 #include "Lang.h"
 #include "Dialogs.h"
 #include "Settings.h"
@@ -344,7 +345,7 @@ void LibraryBrowser::ensureScanned()
         int found = -1;
 
         for (size_t i = 0; i < rows.size(); ++i)
-            if (! rows[i].requests && ! rows[i].computer && rows[i].dir.getFullPathName() == Settings::libraryFolder()
+            if (! rows[i].requests && ! rows[i].stems && ! rows[i].computer && rows[i].dir.getFullPathName() == Settings::libraryFolder()
                  && (found < 0 || (rows[(size_t) found].underComputer && ! rows[i].underComputer)))
                 found = (int) i;
 
@@ -402,7 +403,7 @@ juce::Array<juce::File> LibraryBrowser::drives()
 int LibraryBrowser::defaultRow() const
 {
     for (size_t i = 0; i < rows.size(); ++i)
-        if (rows[i].level == 0 && ! rows[i].requests && ! rows[i].computer)
+        if (rows[i].level == 0 && ! rows[i].requests && ! rows[i].stems && ! rows[i].computer)
             return (int) i;
 
     return juce::jmax (0, (int) rows.size() - 1);
@@ -412,14 +413,20 @@ void LibraryBrowser::rebuildRows()
 {
     const auto old = rows.empty() ? FolderRow() : rows[(size_t) juce::jlimit (0, (int) rows.size() - 1, folderPos)];
     const bool wasRequests = ! rows.empty() && old.requests;
+    const bool wasStems = ! rows.empty() && old.stems;
     const bool wasComputer = ! rows.empty() && old.computer;
-    const auto selected = rows.empty() || wasRequests || wasComputer ? juce::File() : old.dir;
+    const auto selected = rows.empty() || wasRequests || wasStems || wasComputer ? juce::File() : old.dir;
     rows.clear();
 
     // Pedidos: sempre a primeira linha, para chegar rapido (Home).
     FolderRow requestsRow;
     requestsRow.requests = true;
     rows.push_back (requestsRow);
+
+    // Meus Stems: logo depois de Pedidos (decisao do DJ, 02/12).
+    FolderRow stemsRow;
+    stemsRow.stems = true;
+    rows.push_back (stemsRow);
 
     std::function<void (const juce::File&, int, bool)> add = [&] (const juce::File& dir, int level, bool underComputer)
     {
@@ -435,7 +442,7 @@ void LibraryBrowser::rebuildRows()
                 add (child, level + 1, underComputer);
     };
 
-    // Meu Computador: logo depois de Pedidos; aberto, mostra as unidades (C:, D:...).
+    // Meu Computador: depois de Pedidos e Meus Stems; aberto, mostra as unidades (C:, D:...).
     FolderRow computerRow;
     computerRow.computer = true;
     computerRow.open = openFolders.contains (computerKey);
@@ -460,7 +467,7 @@ void LibraryBrowser::rebuildRows()
         int found = -1;
 
         for (size_t i = 0; i < rows.size(); ++i)
-            if (rows[i].dir == selected && ! rows[i].computer && ! rows[i].requests
+            if (rows[i].dir == selected && ! rows[i].computer && ! rows[i].requests && ! rows[i].stems
                  && (found < 0 || (rows[i].underComputer == old.underComputer && rows[(size_t) found].underComputer != old.underComputer)))
                 found = (int) i;
 
@@ -471,8 +478,11 @@ void LibraryBrowser::rebuildRows()
     if (wasRequests)
         folderPos = 0;
 
-    if (wasComputer)
+    if (wasStems)
         folderPos = 1;
+
+    if (wasComputer)
+        folderPos = 2;
 
     folderPos = juce::jlimit (0, (int) rows.size() - 1, folderPos);
 }
@@ -481,6 +491,46 @@ bool LibraryBrowser::showingRequests()
 {
     ensureScanned();
     return ! rows.empty() && rows[(size_t) folderPos].requests;
+}
+
+bool LibraryBrowser::showingStems()
+{
+    ensureScanned();
+    return ! rows.empty() && rows[(size_t) folderPos].stems;
+}
+
+namespace
+{
+    /** Meus Stems: as prontas e, depois, as da fila (a que esta sendo preparada primeiro). */
+    juce::Array<juce::File> listaMeusStems()
+    {
+        auto lista = Stems::Guardados::faixas();
+
+        if (auto& esperando = Stems::ligacao().esperando)
+            for (auto& f : esperando())
+                lista.addIfNotAlreadyThere (f);
+
+        return lista;
+    }
+}
+
+int LibraryBrowser::stemsCount()
+{
+    return listaMeusStems().size();
+}
+
+void LibraryBrowser::stemsChanged()
+{
+    if (! scanned || ! showingStems() || searching)
+        return;
+
+    // Refaz a lista, ficando na mesma faixa.
+    const auto antes = trackList[trackPos];
+    tracksAreStems = false;
+    loadTracks();
+    const int achou = trackList.indexOf (antes);
+    trackPos = achou >= 0 ? achou : juce::jlimit (0, juce::jmax (0, trackList.size() - 1), trackPos);
+    changed();
 }
 
 juce::String LibraryBrowser::addRequest (const juce::File& f)
@@ -533,6 +583,22 @@ void LibraryBrowser::loadTracks()
     if (searching)
         return;
 
+    if (showingStems())
+    {
+        // Meus Stems: as prontas, na ordem em que ficaram prontas, e depois as da fila.
+        if (tracksAreStems)
+            return;
+
+        tracksAreStems = true;
+        tracksAreRequests = false;
+        tracksOf = juce::File();
+        trackList = listaMeusStems();
+        trackPos = 0;
+        return;
+    }
+
+    tracksAreStems = false;
+
     if (showingRequests())
     {
         // Pedidos: na ordem em que foram pedidas. Arquivo que sumiu sai da lista.
@@ -570,7 +636,7 @@ void LibraryBrowser::loadTracks()
     if (showingComputer())
     {
         // Meu Computador nao tem faixas: so as unidades.
-        tracksAreRequests = false;
+        tracksAreRequests = tracksAreStems = false;
         tracksOf = juce::File();
         trackList.clearQuick();
         trackPos = 0;
@@ -580,7 +646,7 @@ void LibraryBrowser::loadTracks()
     if (dir == tracksOf && ! trackList.isEmpty() && ! tracksAreRequests)
         return;
 
-    tracksAreRequests = false;
+    tracksAreRequests = tracksAreStems = false;
     tracksOf = dir;
     trackList.clearQuick();
     trackPos = 0;
@@ -598,7 +664,7 @@ void LibraryBrowser::remember()
 {
     Settings::setLibraryOpenFolders (openFolders);
 
-    if (! showingRequests() && ! showingComputer())
+    if (! showingRequests() && ! showingStems() && ! showingComputer())
         Settings::setLibraryFolder (folder().getFullPathName());
 }
 
@@ -613,6 +679,12 @@ juce::String LibraryBrowser::folderText (int i, bool withLevel)
     {
         lastSpokenLevel = 0;
         return tr (Txt::RequestsRow, requests.size());
+    }
+
+    if (r.stems)
+    {
+        lastSpokenLevel = 0;
+        return tr (Txt::StemsRow, stemsCount());
     }
 
     if (r.computer)
@@ -665,7 +737,7 @@ void LibraryBrowser::setFolderIndex (int i)
         searchInRequests = false;
         searchText.clear();
         tracksOf = juce::File();
-        tracksAreRequests = false;
+        tracksAreRequests = tracksAreStems = false;
         loadTracks();
         changed();
         return;
@@ -691,6 +763,7 @@ juce::String LibraryBrowser::describeCurrent()
     if (trackList.isEmpty())
         return searching ? tr (Txt::LibSearchNone, searchText)
                          : tr (Txt::LibTracksEmpty, showingRequests() ? tr (Txt::RequestsName)
+                                                    : showingStems() ? tr (Txt::StemsName)
                                                     : showingComputer() ? tr (Txt::ComputerName) : folder().getFileName());
 
     return trackLabel (trackPos);
@@ -705,6 +778,12 @@ juce::String LibraryBrowser::trackLabel (int i) const
 
     if (juce::isPositiveAndBelow (i, trackList.size()) && Beats::load (trackList[i], b) && b.known())
         s << ", " << Beats::bpmText (b.bpm);
+
+    // Meus Stems: as que ainda nao estao prontas dizem "na fila" ou "preparando, 40 por cento".
+    if (tracksAreStems && juce::isPositiveAndBelow (i, trackList.size()))
+        if (auto& estado = Stems::ligacao().estado)
+            if (const auto e = estado (trackList[i]); e.isNotEmpty())
+                s = tr (Txt::StemsComEstado, s, e);
 
     return s;
 }
@@ -763,7 +842,8 @@ juce::String LibraryBrowser::enter()
 
     // Pasta sem subpastas: Enter (ou apertar o BROWSE) ja vai para as faixas dela.
     if (! r.hasSubfolders)
-        return trackList.isEmpty() ? tr (Txt::LibTracksEmpty, r.requests ? tr (Txt::RequestsName) : r.dir.getFileName())
+        return trackList.isEmpty() ? tr (Txt::LibTracksEmpty, r.requests ? tr (Txt::RequestsName)
+                                                            : r.stems ? tr (Txt::StemsName) : r.dir.getFileName())
                                    : goToPane (tracks);
 
     if (r.level == 0 && ! r.computer)
@@ -877,12 +957,12 @@ juce::String LibraryBrowser::up()
 
     // Na pasta padrao, Backspace vai para Meu Computador; dali nao sobe mais. Pedidos e uma lista a parte,
     // fora das pastas do Windows: fica onde esta.
-    if (rows[(size_t) folderPos].computer || rows[(size_t) folderPos].requests)
+    if (rows[(size_t) folderPos].computer || rows[(size_t) folderPos].requests || rows[(size_t) folderPos].stems)
         return tr (Txt::AlreadyTop, folderText (folderPos, false));
 
     if (rows[(size_t) folderPos].level == 0)
     {
-        setFolderIndex (1);
+        setFolderIndex (2);     // Meu Computador (depois de Pedidos e Meus Stems)
         changed();
         return folderText (folderPos, true);
     }
@@ -906,7 +986,7 @@ juce::String LibraryBrowser::makeDefault()
 {
     ensureScanned();
 
-    if (rows.empty() || showingRequests() || showingComputer())
+    if (rows.empty() || showingRequests() || showingStems() || showingComputer())
         return tr (Txt::ChooseFolderForDefault);
 
     const auto dir = folder();
@@ -946,7 +1026,7 @@ juce::File LibraryBrowser::searchScope()
 {
     ensureScanned();
 
-    if (rows.empty() || showingRequests() || showingComputer())
+    if (rows.empty() || showingRequests() || showingStems() || showingComputer())
         return {};
 
     // Opcao B, escolhida pelo DJ (23/11): no painel de pastas, a busca vale para a pasta escolhida e
@@ -999,7 +1079,7 @@ juce::String LibraryBrowser::search (const juce::String& text, bool everywhere, 
         const auto previous = searching;
         searching = false;
         tracksOf = juce::File();
-        tracksAreRequests = false;
+        tracksAreRequests = tracksAreStems = false;
         loadTracks();
         searching = previous;
         const auto key = LibraryIndex::normalise (wanted);
@@ -1026,7 +1106,7 @@ juce::String LibraryBrowser::clearSearch()
     searchInRequests = false;
     searchText.clear();
     tracksOf = juce::File();
-    tracksAreRequests = false;
+    tracksAreRequests = tracksAreStems = false;
     loadTracks();
     changed();
     return tr (Txt::LibSearchCleared, describePane());
@@ -1072,6 +1152,9 @@ juce::String LibraryPanel::PaneList::getNameForRow (int row)
 
     if (r.requests)
         return tr (Txt::RequestsRow, owner.browser.requestCount());
+
+    if (r.stems)
+        return tr (Txt::StemsRow, owner.browser.stemsCount());
 
     return r.dir.getFileName().isNotEmpty() ? r.dir.getFileName() : r.dir.getFullPathName();
 }
@@ -1269,6 +1352,22 @@ bool LibraryPanel::PaneList::keyPressed (const juce::KeyPress& key)
         if (owner.browser.pane() != before)
             owner.focusPane (owner.browser.pane(), false);
 
+        return true;
+    }
+
+    // Ctrl+Shift+S nas faixas: a faixa escolhida vai para a fila dos stems (beta5), sem carregar
+    // no deck. Para preparar varias de uma vez, de madrugada.
+    if (which == LibraryBrowser::tracks && key.getModifiers().isCtrlDown() && key.getModifiers().isShiftDown()
+         && ! key.getModifiers().isAltDown() && juce::CharacterFunctions::toUpperCase ((juce::juce_wchar) key.getKeyCode()) == 'S')
+    {
+        const auto f = owner.browser.selectedTrack();
+
+        if (f != juce::File())
+            if (auto& pedir = Stems::ligacao().pedir)
+                owner.say (pedir (f));
+
+        owner.browser.stemsChanged();
+        owner.syncFromBrowser();
         return true;
     }
 

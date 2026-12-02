@@ -1891,7 +1891,7 @@ public:
             Settings::setSpeakFolderCount (true);
 
             LibraryBrowser lib;
-            expectEquals (lib.folderCount(), 5, "Pedidos, Meu Computador, raiz, Electronic e Flashback (fechadas)");
+            expectEquals (lib.folderCount(), 6, "Pedidos, Meus Stems, Meu Computador, raiz, Electronic e Flashback (fechadas)");
             expect (lib.pane() == LibraryBrowser::folders);
             expectEquals (lib.trackCount(), 1, "na raiz, so a Raiz.wav");
 
@@ -1905,8 +1905,8 @@ public:
             // Enter abre: as subpastas aparecem logo abaixo, um nivel para dentro.
             said = lib.enter();
             expectEquals (said, juce::String ("Electronic, aberta, 2 subpastas"));
-            expectEquals (lib.folderCount(), 7);
-            expect (lib.folderRow (4).dir == c && lib.folderRow (4).level == 2, "C logo abaixo, nivel 2");
+            expectEquals (lib.folderCount(), 8);
+            expect (lib.folderRow (5).dir == c && lib.folderRow (5).level == 2, "C logo abaixo, nivel 2");
             expect (Settings::libraryOpenFolders().contains (electronic.getFullPathName()), "lembra que esta aberta");
 
             said = lib.move (1);
@@ -1946,14 +1946,14 @@ public:
             said = lib.up();
             expect (said.startsWith ("Electronic, aberta"), "falou: " + said);
             expectEquals (lib.enter(), juce::String ("Electronic, fechada"));
-            expectEquals (lib.folderCount(), 5);
+            expectEquals (lib.folderCount(), 6);
 
             // Abrindo de novo, a arvore volta como estava (pastas abertas e a pasta escolhida).
             lib.enter();
             lib.move (2);       // I
             lib.goToPane (LibraryBrowser::folders);
             LibraryBrowser again;
-            expectEquals (again.folderCount(), 7, "Electronic continua aberta");
+            expectEquals (again.folderCount(), 8, "Electronic continua aberta");
             expect (again.folder() == i, "volta na pasta I");
 
             if (auto foto = juce::SystemStats::getEnvironmentVariable ("CAFDJ_FOTO", {}); foto.isNotEmpty())
@@ -2097,7 +2097,7 @@ public:
                 expectEquals (lb.enter(), juce::String ("Nenhuma faixa em Pedidos"));
 
                 // Uma faixa da raiz vai para Pedidos.
-                lb.setFolderIndex (2);
+                lb.setFolderIndex (3);
                 lb.goToPane (LibraryBrowser::tracks);
                 const auto raiz = lb.selectedTrack();
                 expect (raiz.existsAsFile());
@@ -2134,7 +2134,7 @@ public:
                     LibraryBrowser mix;
                     mix.addRequest (raiz);
                     mix.goToPane (LibraryBrowser::folders);
-                    mix.setFolderIndex (2);
+                    mix.setFolderIndex (3);
                     mix.search ("ice", true);
                     expectEquals (mix.trackCount(), 2, "a busca achou Ice MC e Vanilla Ice");
                     mix.goToPane (LibraryBrowser::folders);
@@ -2168,12 +2168,12 @@ public:
                 expect (tree.folder() == c);
                 expectEquals (tree.closeFolder(), juce::String ("Electronic, fechada"));
                 expect (tree.folder() == electronic, "o cursor foi para a pasta de cima");
-                expectEquals (tree.folderCount(), 5);
+                expectEquals (tree.folderCount(), 6);
                 tree.enter();
                 tree.move (2);
                 expect (tree.closeAll() == "Tudo Fechado");
-                expectEquals (tree.folderCount(), 5);
-                expectEquals (tree.folderIndex(), 2, "na pasta padrao");
+                expectEquals (tree.folderCount(), 6);
+                expectEquals (tree.folderIndex(), 3, "na pasta padrao");
             }
 
             beginTest ("Meu Computador: logo depois de Pedidos, Backspace no topo chega nele, Shift+F troca a pasta padrao");
@@ -2182,8 +2182,8 @@ public:
                 Settings::setLibraryFolder ({});
                 LibraryBrowser pc;
                 pc.goToPane (LibraryBrowser::folders);
-                expect (pc.folderRow (1).computer, "a segunda linha");
-                expectEquals (pc.folderIndex(), 2, "comeca na pasta padrao");
+                expect (pc.folderRow (2).computer, "a terceira linha (depois de Pedidos e Meus Stems)");
+                expectEquals (pc.folderIndex(), 3, "comeca na pasta padrao");
                 expect (pc.folder() == music);
 
                 // Backspace na pasta padrao: Meu Computador. Dali nao sobe mais.
@@ -2194,23 +2194,23 @@ public:
                 pc.setFolderIndex (0);
                 expect (pc.up().contains ("Pedidos"), "Pedidos fica fora das pastas do Windows: Backspace nao sai dele");
                 expect (pc.showingRequests());
-                pc.setFolderIndex (1);
+                pc.setFolderIndex (2);
 
                 // Enter abre: as unidades aparecem (aqui no Linux, a raiz /).
                 const int drives = LibraryBrowser::drives().size();
                 expectGreaterThan (drives, 0);
                 const auto opened = pc.enter();
                 expect (opened.startsWith ("Meu Computador, aberto"), opened);
-                expectEquals (pc.folderCount(), 5 + drives);
-                expect (pc.folderRow (2).underComputer && pc.folderRow (2).level == 1, "unidade no nivel 1");
-                expect (pc.folderRow (2 + drives).dir == music && pc.folderRow (2 + drives).level == 0, "a pasta padrao vem depois");
+                expectEquals (pc.folderCount(), 6 + drives);
+                expect (pc.folderRow (3).underComputer && pc.folderRow (3).level == 1, "unidade no nivel 1");
+                expect (pc.folderRow (3 + drives).dir == music && pc.folderRow (3 + drives).level == 0, "a pasta padrao vem depois");
 
                 // Navega ate uma pasta pelo Meu Computador e faz dela a pasta padrao.
                 pc.move (1);
                 expect (pc.folder() == LibraryBrowser::drives()[0]);
                 expect (pc.up() == "Meu Computador, aberto", "de uma unidade, Backspace volta ao Meu Computador");
                 expectEquals (pc.closeFolder(), juce::String ("Meu Computador, fechado"));
-                expectEquals (pc.folderCount(), 5);
+                expectEquals (pc.folderCount(), 6);
 
                 for (int k = 0; k < pc.folderCount(); ++k)
                     if (pc.folderRow (k).dir == electronic)
@@ -2218,11 +2218,11 @@ public:
 
                 expectEquals (pc.makeDefault(), juce::String::fromUTF8 ("Pasta padrão: ") + electronic.getFullPathName());
                 expect (Settings::musicFolder() == electronic, "guardada como pasta padrao");
-                expect (pc.folder() == electronic && pc.folderIndex() == 2, "a arvore recomeca nela");
+                expect (pc.folder() == electronic && pc.folderIndex() == 3, "a arvore recomeca nela");
                 expectEquals (pc.trackCount(), 0, "Electronic nao tem faixas soltas");
-                expectEquals (pc.folderCount(), 5, "Pedidos, Meu Computador, Electronic, C e I");
+                expectEquals (pc.folderCount(), 6, "Pedidos, Meus Stems, Meu Computador, Electronic, C e I");
                 expect (pc.makeDefault().contains (juce::String::fromUTF8 ("já é a pasta padrão")));
-                pc.setFolderIndex (1);
+                pc.setFolderIndex (2);
                 expectEquals (pc.makeDefault(), juce::String::fromUTF8 ("Escolha uma pasta para ser a pasta padrão."));
 
                 Settings::setMusicFolder (music);
@@ -8455,6 +8455,134 @@ public:
 };
 
 static FreadaSemTravarTests freadaSemTravarTests;
+
+namespace juce::detail { bool dispatchNextMessageOnSystemQueue (bool returnIfNoPendingMessages); }
+
+class StemsEtapa1Tests : public juce::UnitTest
+{
+public:
+    StemsEtapa1Tests() : juce::UnitTest ("Stems, etapa 1 (fila, Meus Stems, FLAC)", "CAF-DJ") {}
+
+    /** Os testes nao tem a janela rodando: entrega os recados que a separacao manda para ela. */
+    static void entregaRecados (int ms)
+    {
+        const double fim = juce::Time::getMillisecondCounterHiRes() + ms;
+        while (juce::Time::getMillisecondCounterHiRes() < fim)
+            if (! juce::detail::dispatchNextMessageOnSystemQueue (true))
+                juce::Thread::sleep (5);
+    }
+
+    void runTest() override
+    {
+        const auto pasta = Settings::stemsFolder();
+        pasta.deleteRecursively();
+        for (auto d : { "stems1", "stems2", "stems3" })
+            testRoot().getChildFile (d).createDirectory();
+        auto f1 = writeTone ("stems1/Alexia - Summer.wav", 3.0);
+        auto f2 = writeTone ("stems2/Alexia - Summer.wav", 2.0);       // mesmo nome, outra pasta
+        auto f3 = writeTone ("stems3/Corona.wav", 2.0);
+
+        beginTest ("Guardados: nomes, mesmo nome de outra pasta, faixa que mudou");
+        expect (Stems::Guardados::pasta().getFileName() == "CAF-DJ Stems");
+        expectEquals (Stems::Guardados::vozNova (f1).getFileName(), juce::String ("Alexia - Summer (voz).flac"));
+        expect (! Stems::Guardados::tem (f1));
+        expect (Stems::Guardados::faixas().isEmpty());
+
+        beginTest ("Sem modelo: a fila nao aceita e avisa");
+        {
+            Stems::Fila::modeloDosTestes() = juce::File();
+            Stems::Fila fila;
+            if (! Stems::modelLooksReal (Stems::modelFile()))
+                expect (fila.pedir (f1).contains ("modelo"), "falou do modelo");
+        }
+
+        beginTest ("Fila: uma de cada vez, na ordem; FLAC; Meus Stems; avisos");
+        {
+            // Modelo vazio e separacao falsa (a voz sai igual a faixa): rapido, sem a IA.
+            auto modelo = testRoot().getChildFile ("modelo-vazio-fila.bin");
+            {
+                modelo.deleteFile();
+                juce::FileOutputStream out (modelo);
+                out.writeInt (0x646d6334); out.writeInt (0); out.writeInt (1);
+            }
+            Stems::Fila::modeloDosTestes() = modelo;
+
+            Stems::Fila fila;
+            fila.separacaoFalsaParaTestes (true);
+            juce::StringArray falas, eventos;
+            int mudancas = 0;
+            fila.avisar = [&] (const juce::String& f, const juce::String& e) { falas.add (f); eventos.add (e); };
+            fila.mudou = [&] { ++mudancas; };
+
+            expect (fila.pedir (f1).contains ("Preparando"), "a primeira comeca na hora");
+            expect (fila.pedir (f2).contains ("1 antes"), "a segunda espera uma");
+            expect (fila.pedir (f1).contains ("Preparando") || fila.pedir (f1).contains (juce::String::fromUTF8 ("já")),
+                    "pedir de novo nao repete");
+            expectEquals (fila.esperando().size(), 2);
+            expect (fila.estado (f2) == "na fila", fila.estado (f2));
+
+            for (int i = 0; i < 200 && (fila.rodando() || fila.esperando().size() > 0); ++i)
+                entregaRecados (50);
+
+            expectEquals (falas.size(), 2, falas.joinIntoString (" | "));
+            expect (falas[0].contains ("Stems prontos") && eventos[0].contains ("stems prontos"), falas.joinIntoString (" | "));
+            expect (mudancas >= 2);
+
+            expect (Stems::Guardados::tem (f1) && Stems::Guardados::tem (f2), "as duas com stems");
+            expect (Stems::Guardados::voz (f1).getFileName() == "Alexia - Summer (voz).flac", Stems::Guardados::voz (f1).getFileName());
+            expect (Stems::Guardados::voz (f2).getFileName() == "Alexia - Summer (2) (voz).flac", Stems::Guardados::voz (f2).getFileName());
+            expect (Stems::Guardados::instrumental (f2).existsAsFile());
+
+            // FLAC de verdade, 44100 Hz, do tamanho da faixa.
+            juce::AudioFormatManager formats;
+            registerAudioFormats (formats);
+            std::unique_ptr<juce::AudioFormatReader> r (formats.createReaderFor (Stems::Guardados::voz (f1)));
+            expect (r != nullptr && r->getFormatName().containsIgnoreCase ("flac"), "e FLAC");
+            if (r != nullptr)
+                expect (std::abs ((double) r->lengthInSamples - 3.0 * 44100.0) < 2.0);
+
+            expect (fila.pedir (f1).contains (juce::String::fromUTF8 ("já tem")), "ja tem stems");
+            expect (fila.pedir (Stems::Guardados::voz (f1)).contains ("stem"), "um stem nao vira fila");
+            expect (Stems::Guardados::ehStem (Stems::Guardados::voz (f1)));
+
+            beginTest ("Meus Stems na Biblioteca: segunda linha; prontas e depois a fila");
+            Stems::ligacao().esperando = [&fila] { return fila.esperando(); };
+            Stems::ligacao().estado = [&fila] (const juce::File& f) { return fila.estado (f); };
+            {
+                LibraryBrowser lb;
+                expect (lb.folderRow (0).requests, "Pedidos continua a primeira");
+                expect (lb.folderRow (1).stems, "Meus Stems e a segunda");
+                expect (lb.folderRow (2).computer, "Meu Computador a terceira");
+                lb.setFolderIndex (1);
+                expect (lb.describeCurrent().contains ("Meus Stems, 2"), lb.describeCurrent());
+                lb.goToPane (LibraryBrowser::tracks);
+                expectEquals (lb.trackCount(), 2);
+                expect (lb.trackAt (0) == f1, "na ordem em que ficaram prontas");
+
+                // Uma faixa na fila aparece no fim, com o estado.
+                fila.separacaoFalsaParaTestes (true);
+                fila.pedir (f3);
+                lb.stemsChanged();
+                expectEquals (lb.trackCount(), 3);
+                expect (lb.trackLabel (2).contains ("preparando") || lb.trackLabel (2).contains ("na fila"), lb.trackLabel (2));
+
+                for (int i = 0; i < 200 && fila.rodando(); ++i)
+                    entregaRecados (50);
+            }
+            Stems::ligacao() = {};
+
+            beginTest ("A faixa mudou de tamanho: os stems antigos nao valem mais");
+            writeTone ("stems1/Alexia - Summer.wav", 4.0);
+            expect (! Stems::Guardados::tem (f1));
+            expectEquals (Stems::Guardados::faixas().size(), 2, "sobram f2 e f3");
+        }
+
+        Stems::Fila::modeloDosTestes() = juce::File();
+        pasta.deleteRecursively();
+    }
+};
+
+static StemsEtapa1Tests stemsEtapa1Tests;
 
 class DesenhoProbe : public juce::UnitTest
 {

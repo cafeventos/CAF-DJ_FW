@@ -822,6 +822,31 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.74 Beta 5 (stems: a preparação; e a Freada sem travar a janela):
+- Stems com IA, segundo passo: preparar e guardar.
+  - Ctrl+Shift+S prepara os stems da faixa do Deck A; Alt+Shift+S, do Deck B.
+    Na Biblioteca, Ctrl+Shift+S no painel de faixas põe a faixa escolhida na
+    fila, sem carregar no deck: dá para deixar várias preparando de madrugada.
+  - A fila prepara uma faixa de cada vez, em segundo plano, e o NVDA avisa
+    "Stems prontos: nome" de cada uma. Fechar o CAF-DJ esvazia a fila.
+  - Os stems ficam na pasta "CAF-DJ Stems", dentro da pasta Músicas, em FLAC
+    (mesma qualidade do WAV, metade do tamanho): "nome (voz).flac" e
+    "nome (instrumental).flac".
+  - Na Biblioteca, a segunda linha das pastas é "Meus Stems": primeiro as
+    faixas prontas, depois as da fila ("na fila", "preparando, 40 por cento").
+    Meu Computador desceu para a terceira linha.
+  - Config, guia Avançado, caixa "Stems": "Oferecer para preparar" (ao
+    carregar uma faixa sem stems, o NVDA diz "Sem stems. Ctrl+Shift+S
+    prepara") ou "Nunca oferecer".
+  - Os stems ainda não mudam nada no baile: o EQ continua EQ. Usar a voz e o
+    instrumental nos knobs é o próximo passo.
+- A janela parava 1,3 segundo depois de cada Freada (Ctrl/Alt+8) e no Q logo
+  depois dela. Corrigido.
+- Numark Mixtrack Pro: o knob de efeitos tem os 9 efeitos do teclado, na
+  mesma ordem das teclas 1 a 9 (Filtro LP, Filtro HP, Eco, Reverb, Flanger,
+  Phaser, Loop Out, Freada e Fade com filtro). A Freada e o Fade com filtro
+  acontecem uma vez quando você aperta o FX.
+
 Versão 0.74 Beta 4 (teste dos stems com IA, e correções da Mixtrack Pro):
 - Stems com IA, primeiro passo: o TESTE. No Config, guia Avançado, os botões
   "Testar stems com a faixa do Deck A" e "... do Deck B" separam a voz e o

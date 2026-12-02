@@ -271,6 +271,7 @@ namespace cafdj
             CafCheckBox loopMidiBox, playOnCreateBox;
             CafButton reconnectButton;
             CafSelector interfaceBox;       // tamanho da interface (beta2)
+            CafSelector stemsOfferBox;      // "Stems": Oferecer para preparar / Nunca oferecer (beta5)
             CafButton stemsA, stemsB;       // teste dos stems, etapa 0 (beta4)
             bool stemsRodando = false;
         };

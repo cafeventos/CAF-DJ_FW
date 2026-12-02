@@ -47,14 +47,20 @@ namespace cafdj::Stems
         ~Separador() override;
 
         /** Comeca a separar. false se ja esta separando outra. processos: quantas separacoes ao
-            mesmo tempo (0 = um por nucleo do processador). */
+            mesmo tempo (0 = um por nucleo do processador). Grava WAV em pastaSaida (o teste). */
         bool comecar (const juce::File& faixa, const juce::File& pastaSaida, const juce::File& modelo, int processos = 0);
+
+        /** O mesmo, gravando nos arquivos dados (etapa 1). A extensao escolhe o formato: .flac ou .wav. */
+        bool comecarPara (const juce::File& faixa, const juce::File& voz, const juce::File& instrumental,
+                          const juce::File& modelo, int processos = 0);
 
         /** Para no meio. Espera ate esperaMs: o demucs.cpp so olha o pedido entre um pedaco de 7,8 s
             de musica e outro, e num computador lento um pedaco leva dezenas de segundos. */
         void parar (int esperaMs = 30000);
 
         bool rodando() const                { return isThreadRunning(); }
+        /** O aoTerminar chega a janela um instante antes de a thread acabar de sair. */
+        void esperaSair()                   { waitForThreadToExit (5000); }
         float progresso() const             { return progressoTotal.load(); }
         juce::File faixaAtual() const       { return faixa; }
 
@@ -84,7 +90,7 @@ namespace cafdj::Stems
         void run() override;
         Resultado separar();
 
-        juce::File faixa, pasta, modelo;
+        juce::File faixa, pasta, modelo, saidaVoz, saidaInstrumental;
         int processos = 1;
         bool falsa = false;
         std::atomic<float> progressoTotal { 0.0f };
@@ -94,11 +100,89 @@ namespace cafdj::Stems
         std::shared_ptr<bool> vivo = std::make_shared<bool> (true);    // so lido e mudado na thread da janela
     };
 
+    //==============================================================================
+    /** Os stems guardados (etapa 1, beta5). Ficam na pasta "CAF-DJ Stems" (Settings::stemsFolder),
+        em FLAC: "<nome> (voz).flac" e "<nome> (instrumental).flac" (decisoes do DJ, 02/12: pasta
+        propria, os dois arquivos, FLAC). O indice.txt da pasta liga cada faixa aos stems dela:
+        caminho completo, nome base e tamanho da faixa (se a faixa mudar de tamanho, os stems nao
+        valem mais). Usado so na thread da janela. */
+    namespace Guardados
+    {
+        juce::File pasta();
+        /** A faixa tem os dois stems prontos (e nao mudou desde a separacao). */
+        bool tem (const juce::File& faixa);
+        juce::File voz (const juce::File& faixa);
+        juce::File instrumental (const juce::File& faixa);
+        /** Os nomes que a faixa vai usar ao ser preparada (sem repetir o de outra faixa de mesmo nome). */
+        juce::File vozNova (const juce::File& faixa);
+        juce::File instrumentalNova (const juce::File& faixa);
+        /** Guarda no indice (chamado quando a separacao terminou bem). */
+        void registra (const juce::File& faixa, const juce::File& voz);
+        /** As faixas com stems prontos, na ordem em que ficaram prontas (as que sumiram nao aparecem). */
+        juce::Array<juce::File> faixas();
+        /** O arquivo e um stem (esta na pasta dos stems): nao se oferece separar um stem. */
+        bool ehStem (const juce::File&);
+    }
+
+    //==============================================================================
+    /** A fila dos stems (etapa 1): uma faixa de cada vez, na ordem pedida, em segundo plano. Os
+        pedidos vem do Ctrl+Shift+S (Deck A), Alt+Shift+S (Deck B) e do Ctrl+Shift+S na Biblioteca.
+        A fila nao sobrevive a fechar o CAF-DJ. */
+    class Fila
+    {
+    public:
+        Fila();
+        ~Fila();
+
+        /** Poe a faixa na fila e devolve o que falar ("Stems na fila...", "ja tem stems"...). */
+        juce::String pedir (const juce::File& faixa);
+        /** Continua a fila (depois que o teste do Config terminou). */
+        void retomar()                          { proxima(); }
+
+        /** "" (nao esta na fila), "na fila" ou "preparando, 40 por cento" (para a lista Meus Stems). */
+        juce::String estado (const juce::File& faixa) const;
+
+        /** A que esta sendo preparada (primeiro) e as que esperam. */
+        juce::Array<juce::File> esperando() const;
+
+        bool rodando() const                    { return separador.rodando(); }
+        float progresso() const                 { return separador.progresso(); }
+        juce::File atual() const                { return emPreparo; }
+
+        /** O que falar e anotar quando uma faixa fica pronta ou da erro (a janela liga). */
+        std::function<void (const juce::String& fala, const juce::String& evento)> avisar;
+        /** O teste do Config esta rodando: a fila espera (dois ao mesmo tempo nao cabem). */
+        std::function<bool()> testeRodando;
+        /** A fila mudou (a Biblioteca atualiza a lista Meus Stems). */
+        std::function<void()> mudou;
+
+        /** O modelo a usar (CAFDJ_STEMS_MODELO nos testes); vazio se nao ha modelo de verdade. */
+        static juce::File modeloParaUsar();
+        /** So para os testes automaticos: usar este modelo (vazio = o de verdade). */
+        static juce::File& modeloDosTestes();
+
+        /** So para os testes: no lugar da IA, a voz sai igual a faixa. */
+        void separacaoFalsaParaTestes (bool sim)    { separador.separacaoFalsaParaTestes (sim); }
+
+    private:
+        void proxima();
+        void terminou (const Resultado&);
+
+        Separador separador;
+        juce::Array<juce::File> fila;
+        juce::File emPreparo;
+        double comecouEm = 0.0;
+    };
+
     /** O Config (Avancado) pede o teste por aqui; a janela principal liga isto ao abrir. */
     struct Ligacao
     {
         std::function<void (int deck)> testar;     // comeca (ou para, se ja estiver rodando)
         std::function<bool()> rodando;
+        // Etapa 1: a fila (a Biblioteca usa para a lista Meus Stems e para o Ctrl+Shift+S).
+        std::function<juce::String (const juce::File&)> pedir;
+        std::function<juce::String (const juce::File&)> estado;
+        std::function<juce::Array<juce::File>()> esperando;
     };
 
     Ligacao& ligacao();

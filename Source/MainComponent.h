@@ -164,6 +164,11 @@ namespace cafdj
         int stemsFalado = 0;            // ultimo quarto (25, 50, 75%) falado
         void testarStems (int deck);
         void stemsTerminou (const Stems::Resultado&);
+
+        // Etapa 1 (beta5): a fila, o Ctrl+Shift+S / Alt+Shift+S e a oferta ao carregar.
+        Stems::Fila filaStems;
+        void pedirStems (int deck);
+        void oferecerStems (int deck);
         /** Poe todas as janelas do CAF-DJ para desenhar pelo processador (sem a placa de video). */
         static void desenharPeloProcessador();
         /** Processador, memoria, Windows, placa de video e discos, para os Eventos (configuracao minima). */

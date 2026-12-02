@@ -3217,3 +3217,60 @@ StemsMinutos = "@1 minutos y @2 segundos"
 ; duração falada (menos de um minuto)
 ; original: @1 segundos
 StemsSegundos = "@1 segundos"
+; fala: Ctrl+Shift+S num arquivo da pasta CAF-DJ Stems
+; original: Este arquivo já é um stem
+StemsEhStem = "Este archivo ya es un stem"
+; fala; @1 = nome da faixa
+; original: @1 já tem stems
+StemsJaTem = "@1 ya tiene stems"
+; fala; @1 = faixa, @2 = por cento
+; original: Preparando os stems de @1, @2 por cento
+StemsPreparando = "Preparando los stems de @1, @2 por ciento"
+; fala; @1 = faixa
+; original: @1 já está na fila dos stems
+StemsJaNaFila = "@1 ya está en la cola de stems"
+; fala: pedido aceito e começou na hora; @1 = faixa
+; original: Preparando os stems de @1
+StemsNaFilaAgora = "Preparando los stems de @1"
+; fala; @1 = faixa, @2 = quantas na frente
+; original: @1 na fila dos stems, @2 antes dela
+StemsNaFila = "@1 en la cola de stems, @2 antes"
+; lista Meus Stems, depois do nome; @1 = por cento
+; original: preparando, @1 por cento
+StemsEstadoPreparando = "preparando, @1 por ciento"
+; lista Meus Stems, depois do nome
+; original: na fila
+StemsEstadoNaFila = "en la cola"
+; fala quando uma faixa da fila termina; @1 = faixa
+; original: Stems prontos: @1
+StemsProntosDe = "Stems listos: @1"
+; fala; @1 = faixa, @2 = o que deu errado
+; original: Os stems de @1 não deram certo: @2
+StemsErroDe = "Los stems de @1 fallaron: @2"
+; fala depois de carregar uma faixa sem stems; @1 = Ctrl+Shift+S ou Alt+Shift+S
+; original: Sem stems. @1 prepara
+StemsOferta = "Sin stems. @1 los prepara"
+; caixa de lista do Config, Avançado
+; original: Stems
+StemsOferecerLabel = "Stems"
+; opção da caixa Stems
+; original: Oferecer para preparar
+StemsOferecerSim = "Ofrecer prepararlos"
+; opção da caixa Stems
+; original: Nunca oferecer
+StemsOferecerNao = "Nunca ofrecer"
+; segunda linha do painel de pastas; @1 = quantas faixas
+; original: Meus Stems, @1
+StemsRow = "Mis Stems, @1"
+; nome da lista Meus Stems
+; original: Meus Stems
+StemsName = "Mis Stems"
+; faixa na lista Meus Stems; @1 = nome, @2 = na fila / preparando
+; original: @1, @2
+StemsComEstado = "@1, @2"
+; fala: botão de teste com a fila trabalhando
+; original: A fila dos stems está preparando uma faixa. Faça o teste depois.
+StemsFilaOcupada = "La cola de stems está preparando una pista. Haga la prueba después."
+; ajuda da caixa Stems
+; original: Ao carregar uma faixa sem stems, o CAF-DJ diz qual tecla prepara: Ctrl+Shift+S no Deck A, Alt+Shift+S no Deck B. Na Biblioteca, Ctrl+Shift+S põe a faixa escolhida na fila.
+StemsOferecerHint = "Al cargar una pista sin stems, CAF-DJ dice qué tecla los prepara: Ctrl+Shift+S en el Deck A, Alt+Shift+S en el Deck B. En la Biblioteca, Ctrl+Shift+S pone la pista elegida en la cola."

@@ -1213,6 +1213,13 @@ ConfigPanel::AdvancedPage::AdvancedPage()
     };
     addAndMakeVisible (interfaceBox);
 
+    // Stems (beta5): ao carregar uma faixa sem stems, falar "Sem stems. Ctrl+Shift+S prepara".
+    stemsOfferBox.setTitle (tr (Txt::StemsOferecerLabel));
+    stemsOfferBox.setHelpText (tr (Txt::StemsOferecerHint));
+    stemsOfferBox.setOptions ({ tr (Txt::StemsOferecerSim), tr (Txt::StemsOferecerNao) }, Settings::stemsOffer());
+    stemsOfferBox.onChange = [this] { Settings::setStemsOffer (stemsOfferBox.getSelectedIndex()); };
+    addAndMakeVisible (stemsOfferBox);
+
     // Stems com IA, etapa 0 (beta4): o teste que mede quanto tempo este computador leva para separar
     // uma faixa. Enquanto roda, os dois botoes viram "Parar o teste de stems".
     for (int d = 0; d < 2; ++d)
@@ -1265,6 +1272,8 @@ void ConfigPanel::AdvancedPage::resized()
     infoLabel.setBounds (r.removeFromTop (110));
     r.removeFromTop (12);
     interfaceBox.setBounds (r.removeFromTop (36).removeFromLeft (360));
+    r.removeFromTop (12);
+    stemsOfferBox.setBounds (r.removeFromTop (36).removeFromLeft (360));
     r.removeFromTop (12);
     auto linha = r.removeFromTop (40);
     stemsA.setBounds (linha.removeFromLeft (340));
