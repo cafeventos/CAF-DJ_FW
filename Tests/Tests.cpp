@@ -8406,6 +8406,7 @@ public:
         expect (engine.load (writeTone ("freada.wav", 30.0)));
 
         std::atomic<bool> fim { false };
+        std::atomic<float> nivel { 0.0f };      // o volume do ultimo bloco que saiu do deck
         std::thread audio ([&]
         {
             juce::AudioBuffer<float> buf (2, 441);
@@ -8414,6 +8415,7 @@ public:
                 buf.clear();
                 juce::AudioSourceChannelInfo info (&buf, 0, 441);
                 engine.output().getNextAudioBlock (info);
+                nivel = buf.getMagnitude (0, 441);
                 juce::Thread::sleep (10);
             }
         });
@@ -8449,6 +8451,55 @@ public:
             logMessage ("parar depois da freada: " + juce::String (levou, 0) + " ms");
         }
 
+        // Loop repetindo (o Loop Out usa o mesmo caminho): o som sai da memoria e o leitor nao recebia
+        // pedido nenhum. lentidao.txt de 02/12, 10:23: Q, W e Ctrl+Q com o Loop Out ligado.
+        // Sem o eco da Freada (Config), para o silencio da parada ser silencio mesmo.
+        const int ecoAntes = Settings::stopEffectEcho();
+        Settings::setStopEffectEcho (2);
+        engine.getEffects().silenceAfterStop();
+        juce::Thread::sleep (100);
+
+        for (int vez = 0; vez < 2; ++vez)
+        {
+            beginTest (vez == 0 ? "Loop repetindo: parar nao segura a janela"
+                                : "Loop repetindo, depois de sair do loop: parar nao segura a janela");
+            engine.setPosition (10.0);
+            engine.play();
+            juce::Thread::sleep (200);
+            expect (engine.getLoop().activate (10.0, 11.0, false, true), "loop de 1 s");
+
+            for (int i = 0; i < 300 && ! engine.getLoop().isRepeating(); ++i) juce::Thread::sleep (5);
+            expect (engine.getLoop().isRepeating(), "o som sai da memoria");
+
+            if (vez == 1)
+                engine.getLoop().exit();        // como o fim do Loop Out: sai e para logo em seguida
+
+            const double levou = mede ([&] { engine.stop(); });
+            expect (! engine.isPlaying(), "parou");
+            expect (levou < 300.0, "a janela esperou " + juce::String (levou, 0) + " ms (antes: ~1000 ms ou mais)");
+            logMessage ("parar com o loop: " + juce::String (levou, 0) + " ms");
+
+            // E o Play seguinte volta a tocar logo (primeiro espera o silencio da parada).
+            for (int i = 0; i < 100 && nivel.load() > 0.0001f; ++i) juce::Thread::sleep (10);
+            expect (nivel.load() <= 0.0001f, "parado = silencio (sobrou " + juce::String (nivel.load(), 5) + ")");
+            const double antesDoPlay = juce::Time::getMillisecondCounterHiRes();
+            engine.play();
+            double voltou = -1.0;
+
+            for (int i = 0; i < 400 && voltou < 0.0; ++i)
+            {
+                if (engine.isPlaying() && nivel.load() > 0.01f)
+                    voltou = juce::Time::getMillisecondCounterHiRes() - antesDoPlay;
+                juce::Thread::sleep (5);
+            }
+
+            logMessage ("som de volta depois do Play: " + juce::String (voltou, 0) + " ms");
+            expect (voltou >= 0.0 && voltou < 300.0, "o som voltou em " + juce::String (voltou, 0) + " ms");
+            engine.getLoop().cancel();
+            engine.stop();
+        }
+
+        Settings::setStopEffectEcho (ecoAntes);
         fim = true;
         audio.join();
     }

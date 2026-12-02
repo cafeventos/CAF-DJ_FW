@@ -1355,10 +1355,11 @@ bool LibraryPanel::PaneList::keyPressed (const juce::KeyPress& key)
         return true;
     }
 
-    // Ctrl+Shift+S nas faixas: a faixa escolhida vai para a fila dos stems (beta5), sem carregar
-    // no deck. Para preparar varias de uma vez, de madrugada.
+    // Ctrl+Shift+F nas faixas: a faixa escolhida vai para a Fila dos stems, sem carregar no deck
+    // (beta6; na beta5 era Ctrl+Shift+S, o mesmo do Deck A, e o DJ achou que era o deck - 02/12).
+    // Para preparar varias de uma vez, de madrugada. O Ctrl+Shift+S continua sendo so do Deck A.
     if (which == LibraryBrowser::tracks && key.getModifiers().isCtrlDown() && key.getModifiers().isShiftDown()
-         && ! key.getModifiers().isAltDown() && juce::CharacterFunctions::toUpperCase ((juce::juce_wchar) key.getKeyCode()) == 'S')
+         && ! key.getModifiers().isAltDown() && juce::CharacterFunctions::toUpperCase ((juce::juce_wchar) key.getKeyCode()) == 'F')
     {
         const auto f = owner.browser.selectedTrack();
 

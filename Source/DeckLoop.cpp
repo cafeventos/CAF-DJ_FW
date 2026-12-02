@@ -447,7 +447,13 @@ void DeckLoop::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
     if (! sl.isLocked())
     {
         if (pubRepeating.load())
+        {
+            // Parado: o leitor recebe o pedido mesmo assim, para confirmar a parada (veja abaixo).
+            if (! transport.isPlaying())
+                transport.getNextAudioBlock (info);
+
             info.clearActiveBufferRegion();
+        }
         else
             transport.getNextAudioBlock (info);
 
@@ -495,6 +501,13 @@ void DeckLoop::processBlock (const juce::AudioSourceChannelInfo& info)
         }
         else if (! playing)
         {
+            // Com o loop repetindo, o som sai da memoria e o leitor nao recebe pedido nenhum. O
+            // AudioTransportSource::stop() do JUCE espera o audio pedir um bloco para confirmar a
+            // parada (ate 500 x 2 ms): a janela parava ~1,3 s em cada Q, W ou Ctrl+Q com um loop
+            // ou o Loop Out ligado (lentidao.txt de 02/12, 10:23; o mesmo da Freada na beta5).
+            // Parado, o leitor so confirma e devolve silencio, sem andar na faixa.
+            transport.getNextAudioBlock (juce::AudioSourceChannelInfo (&buffer, offset, remaining));
+
             // Pausa no meio do loop: termina o bloco abaixando o volume, sem estalo.
             buffer.clear (offset, remaining);
 

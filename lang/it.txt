@@ -2511,8 +2511,8 @@ HelpGeral07 = "Impostazioni, sezione Aspetto: il DJ avatar (DJ con gli occhiali 
 ; original: Se a tela ficar parada, o CAF-DJ anota em lentidao.txt, na pasta CAF-DJ do AppData, e o Shift+F2 fala a última vez
 HelpGeral08 = "Se lo schermo si blocca, CAF-DJ lo annota in lentidao.txt, nella cartella CAF-DJ di AppData, e Shift+F2 dice l'ultima volta"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: Biblioteca: fica na janela principal, entre a Ajuda e o Config (o Tab chega nela; F5 leva direto). Pastas à esquerda e faixas à direita: setas para a direita e para a esquerda trocam de painel, Enter abre e fecha a pasta (numa pasta sem subpastas, vai para as faixas), Ctrl+F busca (no painel de pastas, na biblioteca inteira; no de faixas, só na pasta), Esc limpa a busca, Ctrl+L carrega no Deck A, Alt+L no Deck B. O BROWSE da controladora mexe na mesma lista. Shift+P manda a faixa para Pedidos (a primeira linha das pastas); em Pedidos, Delete tira a faixa da lista sem apagar o arquivo. Shift+Enter fecha a pasta; duas vezes rápido, fecha todas. Meu Computador (logo depois de Pedidos; Backspace na pasta padrão leva até ele) mostra as unidades C:, D:...; Shift+F faz da pasta escolhida a pasta padrão
-HelpGeral09 = "Libreria: è nella finestra principale, tra Aiuto e Config (il Tab ci arriva; F5 va diretto). Cartelle a sinistra e brani a destra: le frecce destra e sinistra cambiano pannello, Invio apre e chiude la cartella (in una cartella senza sottocartelle, va ai brani), Ctrl+F cerca (nel pannello delle cartelle, in tutta la libreria; in quello dei brani, solo in quella cartella), Esc cancella la ricerca, Ctrl+L carica nel Deck A, Alt+L nel Deck B. Il BROWSE del controller si muove nella stessa lista. Shift+P manda il brano alle Richieste (la prima riga delle cartelle); nelle Richieste, Canc toglie il brano dalla lista senza cancellare il file. Shift+Invio chiude la cartella; due volte veloce, le chiude tutte. Il mio computer (subito dopo Richieste; Backspace sulla cartella predefinita porta lì) mostra le unità C:, D:...; Shift+F rende la cartella scelta la cartella predefinita"
+; original: Biblioteca: fica na janela principal, entre a Ajuda e o Config (o Tab chega nela; F5 leva direto). Pastas à esquerda e faixas à direita: setas para a direita e para a esquerda trocam de painel, Enter abre e fecha a pasta (numa pasta sem subpastas, vai para as faixas), Ctrl+F busca (no painel de pastas, na biblioteca inteira; no de faixas, só na pasta), Esc limpa a busca, Ctrl+L carrega no Deck A, Alt+L no Deck B. O BROWSE da controladora mexe na mesma lista. Shift+P manda a faixa para Pedidos (a primeira linha das pastas); em Pedidos, Delete tira a faixa da lista sem apagar o arquivo. Shift+Enter fecha a pasta; duas vezes rápido, fecha todas. Meu Computador (logo depois de Pedidos e Meus Stems; Backspace na pasta padrão leva até ele) mostra as unidades C:, D:...; Shift+F faz da pasta escolhida a pasta padrão
+HelpGeral09 = "Libreria: è nella finestra principale, tra Aiuto e Config (il Tab ci arriva; F5 va diretto). Cartelle a sinistra e brani a destra: le frecce destra e sinistra cambiano pannello, Invio apre e chiude la cartella (in una cartella senza sottocartelle, va ai brani), Ctrl+F cerca (nel pannello delle cartelle, in tutta la libreria; in quello dei brani, solo in quella cartella), Esc cancella la ricerca, Ctrl+L carica nel Deck A, Alt+L nel Deck B. Il BROWSE del controller si muove nella stessa lista. Shift+P manda il brano alle Richieste (la prima riga delle cartelle); nelle Richieste, Canc toglie il brano dalla lista senza cancellare il file. Shift+Invio chiude la cartella; due volte veloce, le chiude tutte. Il mio computer (subito dopo Richieste e I miei stem; Backspace sulla cartella predefinita porta lì) mostra le unità C:, D:...; Shift+F rende la cartella scelta la cartella predefinita"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: Shift+F4: fala a faixa do Auto-CAF e quanto falta para a lista acabar (ou Função Off)
 HelpGeral10 = "Shift+F4: dice la traccia dell'Auto-CAF e quanto manca alla fine della lista (o Funzione Off)"
@@ -3251,14 +3251,14 @@ StemsErroDe = "Gli stem di @1 non sono riusciti: @2"
 ; original: Sem stems. @1 prepara
 StemsOferta = "Senza stem. @1 li prepara"
 ; caixa de lista do Config, Avançado
-; original: Stems
-StemsOferecerLabel = "Stem"
+; original: Preparar Stems ao Carregar
+StemsOferecerLabel = "Prepara gli stem al caricamento"
 ; opção da caixa Stems
-; original: Oferecer para preparar
+; original: Oferecer para Preparar
 StemsOferecerSim = "Offri di prepararli"
 ; opção da caixa Stems
-; original: Nunca oferecer
-StemsOferecerNao = "Non offrire mai"
+; original: Nunca Oferecer para Preparar
+StemsOferecerNao = "Non offrire mai di prepararli"
 ; segunda linha do painel de pastas; @1 = quantas faixas
 ; original: Meus Stems, @1
 StemsRow = "I miei stem, @1"
@@ -3272,5 +3272,19 @@ StemsComEstado = "@1, @2"
 ; original: A fila dos stems está preparando uma faixa. Faça o teste depois.
 StemsFilaOcupada = "La coda degli stem sta preparando un brano. Fai la prova più tardi."
 ; ajuda da caixa Stems
-; original: Ao carregar uma faixa sem stems, o CAF-DJ diz qual tecla prepara: Ctrl+Shift+S no Deck A, Alt+Shift+S no Deck B. Na Biblioteca, Ctrl+Shift+S põe a faixa escolhida na fila.
-StemsOferecerHint = "Quando carichi un brano senza stem, CAF-DJ dice quale tasto li prepara: Ctrl+Shift+S nel Deck A, Alt+Shift+S nel Deck B. Nella Libreria, Ctrl+Shift+S mette in coda il brano scelto."
+; original: Ao carregar uma faixa sem stems, o CAF-DJ diz qual tecla prepara: Ctrl+Shift+S no Deck A, Alt+Shift+S no Deck B. Na Biblioteca, Ctrl+Shift+F põe a faixa escolhida na fila.
+StemsOferecerHint = "Quando carichi un brano senza stem, CAF-DJ dice quale tasto li prepara: Ctrl+Shift+S nel Deck A, Alt+Shift+S nel Deck B. Nella Libreria, Ctrl+Shift+F mette in coda il brano scelto."
+
+[Ajuda]
+; linha da Ajuda completa (F1 duas vezes)
+; original: STEMS (VOZ E INSTRUMENTAL COM IA)
+HelpStems01 = "STEM (VOCE E BASE CON IA)"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Ctrl+Shift+S: prepara os stems da faixa do Deck A. Alt+Shift+S: do Deck B. Na Biblioteca, no painel de faixas, Ctrl+Shift+F põe a faixa escolhida na fila, sem carregar no deck
+HelpStems02 = "Ctrl+Shift+S: prepara gli stem del brano del Deck A. Alt+Shift+S: del Deck B. Nella Libreria, nel pannello dei brani, Ctrl+Shift+F mette in coda il brano scelto, senza caricarlo"
+; linha da Ajuda completa (F1 duas vezes)
+; original: A fila prepara uma faixa de cada vez, em segundo plano, e avisa “Stems prontos”. Os arquivos (voz e instrumental, em FLAC) ficam na pasta CAF-DJ Stems, dentro de Músicas. Fechar o CAF-DJ esvazia a fila
+HelpStems03 = "La coda prepara un brano alla volta, in background, e avvisa “Stem pronti”. I file (voce e base, in FLAC) vanno nella cartella CAF-DJ Stems, dentro Musica. Chiudere CAF-DJ svuota la coda"
+; linha da Ajuda completa (F1 duas vezes)
+; original: Biblioteca, segunda linha das pastas: Meus Stems (as faixas prontas e, depois, as da fila, com “na fila” ou “preparando”). Config, seção Avançado: Preparar Stems ao Carregar
+HelpStems04 = "Libreria, seconda riga delle cartelle: I miei stem (i brani pronti e poi quelli in coda, con “in coda” o “in preparazione”). Config, sezione Avanzate: Prepara gli stem al caricamento"
