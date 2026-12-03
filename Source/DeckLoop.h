@@ -1,6 +1,7 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include "StemsDeck.h"
 
 namespace cafdj
 {
@@ -27,9 +28,12 @@ namespace cafdj
         // --- Comandos (thread da interface) ---
         /** Faixa nova (ou vazia): esquece o loop guardado. */
         void setFile (const juce::File&);
-        /** Stems (beta6): o trecho que o loop guarda passa por aqui (para soar com os stems do momento). */
-        using Envolver = std::function<std::unique_ptr<juce::PositionableAudioSource> (juce::PositionableAudioSource&)>;
+        /** Stems: o loop guarda a original, so a voz (saida 1) e so o instrumental (saida 2), e mistura
+            na hora com o knob do momento (beta8; na beta6 guardava a mistura e o knob so valia no fim
+            do loop). */
+        using Envolver = std::function<std::unique_ptr<juce::PositionableAudioSource> (juce::PositionableAudioSource&, int saida)>;
         void setEnvolver (Envolver e)           { const juce::ScopedLock rl (readerLock); envolver = std::move (e); }
+        void setStems (std::shared_ptr<Stems::Estado> e)     { std::atomic_store (&estadoStems, std::move (e)); }
 
         /** Loop de start a end. Devolve false se nao conseguir ler o trecho.
             closeAtCurrentPosition = true (LOOP OUT): o fim e a posicao atual da faixa, e ja volta para o inicio.
@@ -57,8 +61,12 @@ namespace cafdj
         double currentPosition (double transportSeconds) const;
 
     private:
-        bool fillMemory (double start, double end, juce::AudioBuffer<float>& dest);
+        /** destVoz/destInstr (stems): preenchidos so se os stems da faixa ja estao na memoria. */
+        bool fillMemory (double start, double end, juce::AudioBuffer<float>& dest,
+                         juce::AudioBuffer<float>* destVoz = nullptr, juce::AudioBuffer<float>* destInstr = nullptr);
         void readMemory (juce::AudioBuffer<float>& out, int offset, int count);
+        /** Copia count amostras da memoria (a partir de pos): a original, ou a mistura dos stems. */
+        void copiaDaMemoria (juce::AudioBuffer<float>& out, int offset, int pos, int count);
 
         juce::AudioTransportSource& transport;
         juce::AudioFormatManager& formats;
@@ -69,6 +77,10 @@ namespace cafdj
         std::unique_ptr<juce::AudioFormatReader> loopReader;
         juce::CriticalSection readerLock;
         Envolver envolver;      // Stems (beta6), trocado so com o readerLock
+        std::shared_ptr<Stems::Estado> estadoStems;     // lido pelo audio com std::atomic_load
+        juce::AudioBuffer<float> memVoz, memInstr;      // stems do trecho (beta8); trocados com a memoria
+        bool memStems = false;
+        float gVozAntes = 1.0f, gInstrAntes = 1.0f;
 
         // Abre o leitor do loop logo que a faixa carrega, em segundo plano, e percorre o arquivo ate
         // o fim (no MP3, isso monta o mapa dos quadros). Sem isso, o primeiro Loop Out ou loop da

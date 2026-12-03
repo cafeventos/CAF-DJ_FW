@@ -607,7 +607,7 @@ HelpSampler = "Sampler. Ctrl da 1 a 8: pad. Ctrl Shift e numero: Shift più pad.
 ; original: Equalizador. Ctrl Deck A, Alt Deck B. 1 e 2: agudo. 3 e 4: médio. 5 e 6: grave. 0: zera o EQ
 HelpEq = "Equalizzatore. Ctrl Deck A, Alt Deck B. 1 e 2: alti. 3 e 4: medi. 5 e 6: bassi. 0: azzera l'EQ"
 ; F1 no modo Efeitos
-; original: Efeitos. Ctrl Deck A, Alt Deck B. 1: Filtro LP. 2: Filtro HP. 3: Eco. 4: Reverb. 5: Flanger. 6: Phaser. 7: Loop Out. 8: Freada com eco. 9: Fade com filtro em 8 batidas. 0: desliga os efeitos
+; original: Efeitos. Ctrl Deck A, Alt Deck B. 1: Filtro LP. 2: Filtro HP. 3: Eco. 4: Reverb. 5: Flanger. 6: Phaser. 7: Loop Out. 8: Break com eco. 9: Fade com filtro em 8 batidas. 0: desliga os efeitos
 HelpEffects = "Effetti. Ctrl Deck A, Alt Deck B. 1: Filtro LP. 2: Filtro HP. 3: Eco. 4: Riverbero. 5: Flanger. 6: Phaser. 7: Loop Out. 8: Frenata con eco. 9: Dissolvenza con filtro in 8 battute. 0: spegne gli effetti"
 ; F1 no modo Volume
 ; original: Volume. Ctrl 1 e 2: volume A. Alt 1 e 2: volume B. Ctrl 3 e 4: master
@@ -736,8 +736,8 @@ AutoCafTitleReady = "Auto-CAF. Lista pronta con @1 tracce"
 ; original: Sem microfone nesta placa.
 MicNotFound = "Nessun microfono su questa scheda."
 ; modo Microfone, com a caixa desmarcada
-; original: Microfone desligado. Ligue no Config, seção Áudio.
-MicOffInConfig = "Microfono spento. Attivalo in Config, sezione Audio."
+; original: Microfone desligado. Ligue no Config, seção Controladora.
+MicOffInConfig = "Microfono spento. Attivalo in Config, sezione Controller."
 ; modo Microfone
 ; original: Reverb do microfone ligado.
 MicReverbOn = "Riverbero del microfono attivo."
@@ -1306,7 +1306,7 @@ MapStart = "Inizio traccia @1"
 ; original: Backspin @1
 MapBackspin = "Backspin @1"
 ; controladora, nome da função no Mappers; @1 = A ou B
-; original: Freada @1
+; original: Break @1
 MapBrake = "Frenata @1"
 ; controladora, nome da função no Mappers; @1 = A ou B
 ; original: Fade com filtro @1
@@ -1990,20 +1990,20 @@ DesmarcadoDuranteAutoCafCue = "Non selezionato: durante l'Auto-CAF il Cue è blo
 ; original: Lembrar última pasta usada
 LembrarUltimaPastaUsada = "Ricorda l'ultima cartella usata"
 ; janelas do Config, Áudio e Ajuda; texto da tela ou falado
-; original: Falar o valor dos faders e knobs (volume, EQ, filtro, crossfader...)
-FalarValorFadersKnobsVolume = "Pronuncia il valore di fader e manopole (volume, EQ, filtro, crossfader...)"
+; original: Informar o valor dos faders e knobs (volume, EQ, filtro, crossfader...)
+FalarValorFadersKnobsVolume = "Annuncia il valore di fader e manopole (volume, EQ, filtro, crossfader...)"
 ; janelas do Config, Áudio e Ajuda; texto da tela ou falado
-; original: Falar o BPM ao mexer no fader de tempo (“126 BPM”)
-FalarBpmAoMexerFader = "Pronuncia il BPM quando muovi il fader del tempo (“126 BPM”)"
+; original: Informar BPM ao Mover Slider do Pitch
+FalarBpmAoMexerFader = "Annuncia i BPM Muovendo lo Slider del Pitch"
 ; janelas do Config, Áudio e Ajuda; texto da tela ou falado
 ; original: Informar a duração da faixa ao carregá-la
 InformarDuracaoFaixaAoCarrega = "Annuncia la durata della traccia quando la carichi"
 ; janelas do Config, Áudio e Ajuda; texto da tela ou falado
-; original: Avisar quando a faixa termina
-AvisarQuandoFaixaTermina = "Avvisa quando la traccia finisce"
+; original: Informar quando a faixa termina
+AvisarQuandoFaixaTermina = "Annuncia quando la traccia finisce"
 ; janelas do Config, Áudio e Ajuda; texto da tela ou falado
-; original: Avisar quando faltam 30 segundos
-AvisarQuandoFaltam30Segundos = "Avvisa quando mancano 30 secondi"
+; original: Informar 30 segundos antes do fim
+AvisarQuandoFaltam30Segundos = "Annuncia 30 secondi prima della fine"
 ; janelas do Config, Áudio e Ajuda; texto da tela ou falado
 ; original: Informar o BPM da faixa ao carregá-la (e quando a detecção terminar)
 InformarBpmFaixaAoCarrega = "Annuncia il BPM della traccia quando la carichi (e quando il rilevamento finisce)"
@@ -2020,8 +2020,8 @@ FaderStartSubirVolumePartir = "Fader start: alzare il volume da zero avvia il Pl
 ; original: Quantize nos loops e no Beat Jump: tudo cai nas batidas da faixa
 QuantizeNosLoopsBeatJump = "Quantize su loop e Beat Jump: tutto cade sui battiti della traccia"
 ; janelas do Config, Áudio e Ajuda; texto da tela ou falado
-; original: Falar Loop In e Loop Out
-FalarLoopInLoopOut = "Pronuncia Loop In e Loop Out"
+; original: Informar Loop In e Loop Out
+FalarLoopInLoopOut = "Annuncia Loop In e Loop Out"
 ; janelas do Config, Áudio e Ajuda; texto da tela ou falado
 ; original: Vinyl mode: com a faixa parada, o jog toca o som enquanto gira
 VinylModeFaixaParadaJog = "Vinyl mode: a traccia ferma, il jog riproduce il suono mentre gira"
@@ -2032,14 +2032,14 @@ CarregouLigaCueFone = "Traccia caricata, accende il suo Cue in cuffia e spegne q
 ; original: Key Lock ligado ao abrir o CAF-DJ: mudar o tempo não muda o tom
 KeyLockOnStartBox = "Key Lock attivo all'apertura di CAF-DJ: cambiare il tempo non cambia la tonalità"
 ; janelas do Config, Áudio e Ajuda; texto da tela ou falado
-; original: Falar a posição ao girar o jog com a faixa parada
-FalarPosicaoAoGirarJog = "Pronuncia la posizione quando giri il jog a traccia ferma"
+; original: Informar a posição ao girar o jog com a faixa parada
+FalarPosicaoAoGirarJog = "Annuncia la posizione quando giri il jog a traccia ferma"
 ; janelas do Config, Áudio e Ajuda; texto da tela ou falado
 ; original: Backspin ao soltar o jog girando para trás (desmarcado: a música segue na hora)
 BackspinAoSoltarJog = "Backspin rilasciando il jog che gira all'indietro (non selezionato: la musica riprende subito)"
 ; janelas do Config, Áudio e Ajuda; texto da tela ou falado
-; original: Eco no backspin e na freada
-EcoBackspinFreada = "Eco su backspin e frenata"
+; original: Eco no backspin e no break
+EcoBackspinBreak = "Eco su backspin e frenata"
 ; janelas do Config, Áudio e Ajuda; texto da tela ou falado
 ; original: Normal: o eco acompanha e continua depois
 EcoNormal = "Normale: l'eco accompagna e continua dopo"
@@ -2047,7 +2047,7 @@ EcoNormal = "Normale: l'eco accompagna e continua dopo"
 ; original: Leve: um eco curto
 EcoLeve = "Leggero: un'eco breve"
 ; janelas do Config, Áudio e Ajuda; texto da tela ou falado
-; original: Sem eco: o backspin e a freada puros
+; original: Sem eco: o backspin e o break puros
 SemEcoPuro = "Senza eco: backspin e frenata puri"
 ; janelas do Config, Áudio e Ajuda; texto da tela ou falado
 ; original: Curva do crossfader
@@ -2295,8 +2295,8 @@ HelpModosDoTecladoF1112 = "Modalità BPM: A = alza il tempo dello 0,1%, B = abba
 ; original: Modo Tom (Shift+K): 1 e 2 = meio tom abaixo e acima, sem mudar a velocidade; 3 = Key Lock (mudar o tempo não muda o tom); 9 = fala o tom; Ctrl+K = tom original no deck que está tocando. Na Numark, o botão KEYLOCK liga e desliga o Key Lock
 HelpModosDoTecladoF1112Tom = "Modalità Tonalità (Shift+K): 1 e 2 = mezzo tono sotto e sopra, senza cambiare la velocità; 3 = Key Lock (cambiare il tempo non cambia la tonalità); 9 = dice la tonalità; Ctrl+K = tonalità originale nel deck in riproduzione. Sul Numark, il pulsante KEYLOCK attiva e disattiva il Key Lock"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: Modo Microfone (Shift+M), para o microfone da controladora (ligue no Config, seção Áudio): Ctrl ou Alt mais 1 = desliga os efeitos, 2 = reverb, 3 = eco, 4 e 5 = volume menos e mais, 6 e 7 = tom abaixo e acima, 0 = mudo ou ligado
-HelpModosDoTecladoF1113Mic = "Modalità Microfono (Shift+M), per il microfono del controller (attivalo in Config, sezione Audio): Ctrl o Alt più 1 = spegne gli effetti, 2 = riverbero, 3 = eco, 4 e 5 = volume meno e più, 6 e 7 = tono giù e su, 0 = muto o attivo"
+; original: Modo Microfone (Shift+M), para o microfone da controladora (ligue no Config, seção Controladora): Ctrl ou Alt mais 1 = desliga os efeitos, 2 = reverb, 3 = eco, 4 e 5 = volume menos e mais, 6 e 7 = tom abaixo e acima, 0 = mudo ou ligado
+HelpModosDoTecladoF1113Mic = "Modalità Microfono (Shift+M), per il microfono del controller (attivalo in Config, sezione Controller): Ctrl o Alt più 1 = spegne gli effetti, 2 = riverbero, 3 = eco, 4 e 5 = volume meno e più, 6 e 7 = tono giù e su, 0 = muto o attivo"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: Modo Grid (Shift+G): 1 e 2 = o 1 do compasso uma batida antes e depois, 3 = batida 1 aqui (marca o começo do compasso onde a agulha está; tocando, aperte quando ouvir o 1), 9 = fala o compasso e a batida, 0 = analisa o BPM do deck de novo, M = metrônomo. O ajuste fino fica nas Ctrl+setas e Alt+setas. Na tela, embaixo da forma de onda, o grid aparece com zoom: uma linha por batida e uma linha amarela com o número no 1 de cada compasso
 HelpModosDoTecladoF1113 = "Modalità Grid (Shift+G): 1 e 2 = il primo battito della battuta un battito prima e dopo, 3 = battito 1 qui (imposta l'inizio della battuta dove si trova la puntina; in riproduzione, premi quando senti l'1), 9 = dice la battuta e il battito, 0 = analizza di nuovo il BPM del deck, M = metronomo. La regolazione fine è su Ctrl+frecce e Alt+frecce. Sullo schermo, sotto la forma d'onda, il grid appare ingrandito: una linea per battito e una linea gialla con il numero sull'1 di ogni battuta"
@@ -2415,8 +2415,8 @@ HelpControladoraDdjFlx416 = "Pulsante CUE delle cuffie di ogni canale e manopola
 ; original: Jog: tocando, empurra ou segura o andamento; parado, anda pela faixa e fala a posição quando para. Shift+jog: busca rápida pela faixa, tocando ou parada
 HelpControladoraDdjFlx417 = "Jog: in riproduzione, spinge o trattiene il tempo; da fermo, scorre la traccia e pronuncia la posizione quando si ferma. Shift+jog: ricerca veloce nella traccia, in riproduzione o ferma"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: Em Config, seção Controladora: curva do crossfader (suave, completa ou corte), vinyl mode, inverter o tempo, a fala dos faders e knobs, a posição do jog e os avisos de fim de faixa, 30 segundos, BPM e Loop In / Loop Out
-HelpControladoraDdjFlx418 = "In Impostazioni, sezione Controller: curva del crossfader (morbida, piena o taglio), vinyl mode, inversione del tempo, la voce di fader e manopole, la posizione del jog e gli avvisi di fine traccia, 30 secondi, BPM e Loop In / Loop Out"
+; original: Em Config, seção Controladora: curva do crossfader (suave, completa ou corte), vinyl mode, inverter o tempo e o microfone da controladora. Na seção Avisos: o valor dos faders e knobs, a posição do jog e os avisos de fim de faixa, 30 segundos, BPM e Loop In / Loop Out
+HelpControladoraDdjFlx418 = "In Impostazioni, sezione Controller: curva del crossfader (morbida, piena o taglio), vinyl mode, inversione del tempo e il microfono del controller. Nella sezione Avvisi: il valore di fader e manopole, la posizione del jog e gli avvisi di fine traccia, 30 secondi, BPM e Loop In / Loop Out"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: Vinyl mode (ligado): com a faixa parada, o jog arrasta o som enquanto gira, para a frente ou para trás, como num CDJ, e para exatamente no ponto quando o jog para. Depois, o Cue marca ali. Play, Cue ou hot cue encerram o arraste na hora
 HelpControladoraDdjFlx419 = "Vinyl mode (attivo): a traccia ferma, il jog trascina il suono mentre gira, avanti o indietro, come su un CDJ, e si ferma esattamente nel punto in cui si ferma il jog. Poi il Cue imposta lì. Play, Cue o hot cue terminano subito il trascinamento"
@@ -2499,14 +2499,14 @@ HelpGeral03 = "F1: dice solo le scorciatoie della modalità attuale. F1 due volt
 ; original: Shift+F2: diagnóstico do áudio (se o som picotar, aperte e conte o que ele falou). Fica guardado em diagnostico.txt, na pasta CAF-DJ do AppData
 HelpGeral04 = "Shift+F2: diagnostica dell'audio (se il suono si interrompe, premilo e riferisci cosa ha detto). Viene salvata in diagnostico.txt, nella cartella CAF-DJ di AppData"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: F3: tela Config. No menu, setas para cima e para baixo escolhem a seção (Biblioteca, Auto-CAF, Opções do Auto-CAF, Sampler, Efeitos, Controladora, Mappers, Aparência, Gravação, Áudio, Idiomas, Stems, Avançado, Sobre) e Tab vai para os controles. Ctrl+Tab também troca de seção
-HelpGeral05 = "F3: schermata Impostazioni. Nel menu, le frecce su e giù scelgono la sezione (Libreria, Auto-CAF, Opzioni dell'Auto-CAF, Sampler, Effetti, Controller, Mappers, Aspetto, Registrazione, Audio, Lingue, Stem, Avanzate, Informazioni) e Tab va ai controlli. Anche Ctrl+Tab cambia sezione"
+; original: F3: tela Config. No menu, setas para cima e para baixo escolhem a seção (Biblioteca, Auto-CAF, Opções do Auto-CAF, Sampler, Efeitos, Controladora, Avisos, Mappers, Aparência, Gravação, Áudio, Idiomas, Stems, Avançado, NVDA, Sobre) e Tab vai para os controles. Ctrl+Tab também troca de seção. F1 abre este manual
+HelpGeral05 = "F3: schermata Impostazioni. Nel menu, le frecce su e giù scelgono la sezione (Libreria, Auto-CAF, Opzioni dell'Auto-CAF, Sampler, Effetti, Controller, Avvisi, Mappers, Aspetto, Registrazione, Audio, Lingue, Stem, Avanzate, NVDA, Informazioni) e Tab va ai controlli. Anche Ctrl+Tab cambia sezione. F1 apre questo manuale"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: Config, seção Áudio: placa, saídas do master e do fone, nível do master (padrão -3 dB) e ganho automático por faixa (cada música no mesmo volume, -14 LUFS)
 HelpGeral06 = "Impostazioni, sezione Audio: scheda, uscite del master e delle cuffie, livello del master (predefinito -3 dB) e guadagno automatico per traccia (ogni brano allo stesso volume, -14 LUFS)"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: Config, seção Aparência: o DJ avatar (DJ de óculos rosa, DJ Anderson Farias ou desligado)
-HelpGeral07 = "Impostazioni, sezione Aspetto: il DJ avatar (DJ con gli occhiali rosa, DJ Anderson Farias o spento)"
+; original: Config, seção Aparência: o DJ avatar (DJ de óculos rosa, DJ Anderson Farias ou desligado) e o tamanho da interface
+HelpGeral07 = "Impostazioni, sezione Aspetto: il DJ avatar (DJ con gli occhiali rosa, DJ Anderson Farias o spento) e la dimensione dell'interfaccia"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: Se a tela ficar parada, o CAF-DJ anota em lentidao.txt, na pasta CAF-DJ do AppData, e o Shift+F2 fala a última vez
 HelpGeral08 = "Se lo schermo si blocca, CAF-DJ lo annota in lentidao.txt, nella cartella CAF-DJ di AppData, e Shift+F2 dice l'ultima volta"
@@ -2538,8 +2538,8 @@ HelpAutoCaf03 = "Aggiungi: apre di nuovo Esplora file; le tracce vanno in fondo 
 ; original: Na lista, as setas falam cada faixa e Delete remove a faixa escolhida
 HelpAutoCaf04 = "Nella lista, le frecce dicono ogni traccia e Canc rimuove la traccia scelta"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: Criar: fecha a janela com a lista pronta (com Salvar lista marcado, grava a lista na pasta playlists; com a opção do Config, seção Avançado, já dá o Play)
-HelpAutoCaf05 = "Crea: chiude la finestra con la lista pronta (con Salva lista selezionato, salva la lista nella cartella playlists; con l'opzione in Impostazioni, sezione Avanzate, avvia subito il Play)"
+; original: Criar: fecha a janela com a lista pronta (com Salvar lista marcado, grava a lista na pasta playlists; com a opção do Config, seção Opções do Auto-CAF, já dá o Play)
+HelpAutoCaf05 = "Crea: chiude la finestra con la lista pronta (con Salva lista selezionato, salva la lista nella cartella playlists; con l'opzione in Impostazioni, sezione Opzioni dell'Auto-CAF, avvia subito il Play)"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: Abrindo o Auto-CAF de novo, o botão Play começa a mixagem automática
 HelpAutoCaf06 = "Riaprendo l'Auto-CAF, il pulsante Play avvia il mix automatico"
@@ -2646,8 +2646,8 @@ DiagKnobs = " Manopola master del controller al @1%, manopola delle cuffie al @2
 ; original:  Atenção: @1 controles da controladora estão com mapeamento seu, na seção Mappers do Config.
 DiagUserMappings = " Attenzione: @1 comandi del controller hanno una tua mappatura, nella sezione Mappers delle Impostazioni."
 ; @1 = enquanto fala ou o tempo todo
-; original:  Atenção: o NVDA abaixa o som do CAF-DJ @1. Veja o botão Volume do NVDA, no Config, seção Áudio.
-DiagNvdaDucking = " Attenzione: NVDA abbassa il suono di CAF-DJ @1. Vedi il pulsante Volume di NVDA, in Impostazioni, sezione Audio."
+; original:  Atenção: o NVDA abaixa o som do CAF-DJ @1. Veja o botão Volume do NVDA, no Config, seção NVDA.
+DiagNvdaDucking = " Attenzione: NVDA abbassa il suono di CAF-DJ @1. Vedi il pulsante Volume di NVDA, in Impostazioni, sezione NVDA."
 ; @1 = hora e duração
 ; original:  A tela ficou parada às @1. Detalhes em lentidao.txt.
 DiagScreenFrozen = " Lo schermo si è bloccato alle @1. Dettagli in lentidao.txt."
@@ -2667,10 +2667,10 @@ PeakBackspin = "il backspin attivo"
 ; original: o jog tocando o som (vinyl mode)
 PeakScrubbing = "il jog che suona (vinyl mode)"
 ; causa de pico
-; original: a freada
+; original: o break
 PeakBrake = "la frenata"
 ; causa de pico
-; original: o rastro do eco da freada ou do backspin
+; original: o rastro do eco do break ou do backspin
 PeakEchoTail = "la coda dell'eco della frenata o del backspin"
 ; causa de pico
 ; original: o deck já parado
@@ -3271,9 +3271,6 @@ StemsComEstado = "@1, @2"
 ; fala: botão de teste com a fila trabalhando
 ; original: A fila dos stems está preparando uma faixa. Faça o teste depois.
 StemsFilaOcupada = "La coda degli stem sta preparando un brano. Fai la prova più tardi."
-; ajuda da caixa Stems
-; original: Ao carregar uma faixa sem stems, o CAF-DJ diz qual tecla prepara: Ctrl+Shift+S no Deck A, Alt+Shift+S no Deck B. Na Biblioteca, Ctrl+Shift+F põe a faixa escolhida na fila.
-StemsOferecerHint = "Quando carichi un brano senza stem, CAF-DJ dice quale tasto li prepara: Ctrl+Shift+S nel Deck A, Alt+Shift+S nel Deck B. Nella Libreria, Ctrl+Shift+F mette in coda il brano scelto."
 
 [Ajuda]
 ; linha da Ajuda completa (F1 duas vezes)
@@ -3286,8 +3283,8 @@ HelpStems02 = "Ctrl+Shift+S: prepara gli stem del brano del Deck A. Alt+Shift+S:
 ; original: A fila prepara uma faixa de cada vez, em segundo plano, e avisa “Stems prontos”. Os arquivos (voz e instrumental, em FLAC) ficam na pasta CAF-DJ Stems, dentro de Músicas. Fechar o CAF-DJ esvazia a fila
 HelpStems03 = "La coda prepara un brano alla volta, in background, e avvisa “Stem pronti”. I file (voce e base, in FLAC) vanno nella cartella CAF-DJ Stems, dentro Musica. Chiudere CAF-DJ svuota la coda"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: Biblioteca, segunda linha das pastas: Meus Stems (as faixas prontas e, depois, as da fila, com “na fila” ou “preparando”). Config, seção Stems: EQ atua como, Preparar Stems ao Carregar, Ao Remover Vocal e Ao Isolar o Vocal (0 a 100: quanto da música original volta junto; 0 é a separação total)
-HelpStems04 = "Libreria, seconda riga delle cartelle: I miei stem (i brani pronti e poi quelli in coda, con “in coda” o “in preparazione”). Config, sezione Stem: L'EQ agisce come, Prepara gli stem al caricamento, Togliendo la Voce e Isolando la Voce (da 0 a 100: quanto del brano originale ritorna; 0 è la separazione totale)"
+; original: Biblioteca, segunda linha das pastas: Meus Stems (as faixas prontas e, depois, as da fila, com “na fila” ou “preparando”). Config, seção Stems: EQ atua como, Preparar Stems ao Carregar, Continuar a fila dos stems ao abrir, Ao Remover Vocal e Ao Isolar o Vocal (0 a 100: quanto da música original volta junto; 0 é a separação total)
+HelpStems04 = "Libreria, seconda riga delle cartelle: I miei stem (i brani pronti e poi quelli in coda, con “in coda” o “in preparazione”). Config, sezione Stem: L'EQ agisce come, Prepara gli stem al caricamento, Continua la coda degli stem all'apertura, Togliendo la Voce e Isolando la Voce (da 0 a 100: quanto del brano originale ritorna; 0 è la separazione totale)"
 
 [Stems]
 ; seção do Config
@@ -3343,8 +3340,8 @@ LibPastaSemFaixas = "Nessun brano nuovo da preparare in questa cartella"
 ; original: EQ atua como Stems: numa faixa com stems prontos, o agudo é a voz e o grave é o instrumental; o médio fica sem função. Do centro para a direita a parte fica inteira; para a esquerda vai sumindo até zerar. Nenhum controle fala. Vale para a controladora, o teclado e a tela. Faixa sem stems: o EQ continua sendo EQ. Enquanto a faixa do deck é preparada, o EQ dela fica sem efeito
 HelpStems05 = "L'EQ agisce come Stem: su un brano con gli stem pronti, gli alti sono la voce e i bassi la base; i medi non fanno nulla. Dal centro a destra la parte resta intera; a sinistra svanisce fino a sparire. Nessun controllo parla. Vale per il controller, la tastiera e lo schermo. Brano senza stem: l'EQ resta un EQ. Mentre il brano del deck viene preparato, il suo EQ non ha effetto"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: Menu de contexto da Biblioteca (Shift+F10, tecla de Aplicação ou botão direito): nas faixas, Preparar stems e Pedir Música (em Pedidos, Remover); nas pastas, Preparar a pasta inteira. Setas para cima e para baixo escolhem, Enter executa, Esc fecha
-HelpStems06 = "Menu contestuale della Libreria (Shift+F10, tasto Applicazioni o clic destro): sui brani, Prepara gli stem e Richiedi Brano (nelle Richieste, Rimuovi); sulle cartelle, Prepara l'intera cartella. Frecce su e giù scelgono, Invio esegue, Esc chiude"
+; original: Menu de contexto da Biblioteca (Shift+F10, tecla de Aplicação ou botão direito): nas faixas, Preparar stems, Pedir Música (em Pedidos, Remover) e, se a faixa tem stems, Apagar stems (pede confirmação); nas pastas, Preparar a pasta inteira. Setas para cima e para baixo escolhem, Enter executa, Esc fecha
+HelpStems06 = "Menu contestuale della Libreria (Shift+F10, tasto Applicazioni o clic destro): sui brani, Prepara gli stem, Richiedi Brano (nelle Richieste, Rimuovi) e, se il brano ha gli stem, Elimina gli stem (chiede conferma); sulle cartelle, Prepara l'intera cartella. Frecce su e giù scelgono, Invio esegue, Esc chiude"
 
 [Stems]
 ; tela: nome do knob agudo no modo Stems (curto)
@@ -3365,3 +3362,50 @@ StemsTagFila = "Stem in coda"
 ; tela: etiqueta do deck; @1 = por cento preparado
 ; original: Stems @1%
 StemsTagPreparando = "Stem @1%"
+
+[Biblioteca]
+; nome do menu de contexto, dito pelo NVDA ao abrir
+; original: Menu
+LibMenuTitulo = "Menu"
+; opção do menu de contexto (faixa com stems)
+; original: Apagar stems
+LibMenuApagarStems = "Elimina gli stem"
+
+[Stems]
+; fala e título do menu de confirmação; @1 = faixa
+; original: Apagar os stems de @1?
+StemsApagarPergunta = "Eliminare gli stem di @1?"
+; menu de confirmação, primeira opção
+; original: Cancelar
+StemsApagarCancelar = "Annulla"
+; menu de confirmação, segunda opção
+; original: Sim, apagar
+StemsApagarSim = "Sì, elimina"
+; fala: confirmação cancelada
+; original: Cancelado. Os stems continuam.
+StemsApagarCancelado = "Annullato. Gli stem restano."
+; fala; @1 = faixa
+; original: Stems de @1 apagados.
+StemsApagados = "Stem di @1 eliminati."
+; fala
+; original: Esta faixa não tem stems.
+StemsApagarNaoTem = "Questo brano non ha stem."
+; fala: arquivo em uso
+; original: Não consegui apagar os stems. Tente de novo daqui a pouco.
+StemsApagarFalhou = "Non sono riuscito a eliminare gli stem. Riprova tra poco."
+; caixa de marcar da seção Stems
+; original: Continuar a fila dos stems ao abrir o CAF-DJ
+StemsContinuarFila = "Continua la coda degli stem all'apertura di CAF-DJ"
+
+[Janelas]
+; seção do Config: o que o CAF-DJ informa falando
+; original: Avisos
+AvisosGuia = "Avvisi"
+; seção do Config: o leitor de tela
+; original: NVDA
+NvdaGuia = "NVDA"
+
+[Biblioteca]
+; fala: a Biblioteca ainda está lendo as pastas em segundo plano
+; original: Lendo as pastas
+LibLendoPastas = "Lettura delle cartelle"

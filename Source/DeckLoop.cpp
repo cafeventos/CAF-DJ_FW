@@ -118,7 +118,7 @@ void DeckLoop::releaseResources()
 
 void DeckLoop::setFile (const juce::File& f)
 {
-    juce::AudioBuffer<float> old;
+    juce::AudioBuffer<float> old, oldVoz, oldInstr;
     {
         const juce::SpinLock::ScopedLockType sl (lock);
         armed = wrapping = exiting = closePending = false;
@@ -126,6 +126,9 @@ void DeckLoop::setFile (const juce::File& f)
         startSample = endSample = 0;
         pendingLength = pendingPos = 0;
         std::swap (old, memory);
+        std::swap (oldVoz, memVoz);
+        std::swap (oldInstr, memInstr);
+        memStems = false;
         publish();
     }
 
@@ -141,7 +144,8 @@ void DeckLoop::setFile (const juce::File& f)
         warmer.startThread (juce::Thread::Priority::low);
 }
 
-bool DeckLoop::fillMemory (double start, double end, juce::AudioBuffer<float>& dest)
+bool DeckLoop::fillMemory (double start, double end, juce::AudioBuffer<float>& dest,
+                           juce::AudioBuffer<float>* destVoz, juce::AudioBuffer<float>* destInstr)
 {
     const juce::ScopedLock rl (readerLock);
 
@@ -156,15 +160,6 @@ bool DeckLoop::fillMemory (double start, double end, juce::AudioBuffer<float>& d
     // Le o trecho pelo mesmo caminho que o leitor da faixa usa (o mesmo conversor de taxa),
     // para o som da memoria ser identico ao da faixa: a volta do loop fica sem emenda.
     const double ratio = reader->sampleRate / rate;          // amostras do arquivo por amostra da placa
-    juce::AudioFormatReaderSource source (reader, false);      // o leitor continua guardado
-    // Com stems (beta6), o trecho guardado sai com a voz e o instrumental do EQ deste momento.
-    auto envolto = envolver ? envolver (source) : nullptr;
-    juce::PositionableAudioSource& fonte = envolto != nullptr ? *envolto : static_cast<juce::PositionableAudioSource&> (source);
-    juce::ResamplingAudioSource resampler (&fonte, false, 2);
-    resampler.setResamplingRatio (ratio);
-
-    constexpr int block = 4096;
-    resampler.prepareToPlay (block, rate);
 
     // A memoria tem que soar igual ao que o leitor da faixa toca em cada posicao que ele informa
     // (ele informa umas amostras a frente do som): sem isso, a saida do loop repetia 2 ou 3 amostras.
@@ -173,34 +168,110 @@ bool DeckLoop::fillMemory (double start, double end, juce::AudioBuffer<float>& d
     // Um pouco antes do inicio, para o conversor "esquentar".
     const auto prerollStart = juce::jmax ((juce::int64) 0, startDev - 512);
     const int preroll = (int) (startDev - prerollStart);
-    source.setNextReadPosition ((juce::int64) std::round ((double) prerollStart * ratio));
-
     const int outLength = (int) std::ceil ((end - start) * rate);
-    const int total = preroll + outLength;
-    juce::AudioBuffer<float> all (2, total);
-    juce::AudioBuffer<float> chunk (2, block);
 
-    for (int done = 0; done < total;)
+    // saida 0 = a faixa original; 1 = so a voz; 2 = so o instrumental.
+    auto le = [&] (int saida, juce::AudioBuffer<float>& destino) -> bool
     {
-        const int n = juce::jmin (block, total - done);
-        chunk.clear();
-        juce::AudioSourceChannelInfo info (&chunk, 0, n);
-        resampler.getNextAudioBlock (info);
+        juce::AudioFormatReaderSource source (reader, false);      // o leitor continua guardado
+        std::unique_ptr<juce::PositionableAudioSource> envolto;
+
+        if (saida != 0)
+        {
+            envolto = envolver ? envolver (source, saida) : nullptr;
+
+            if (envolto == nullptr)
+                return false;
+        }
+
+        juce::PositionableAudioSource& fonte = envolto != nullptr ? *envolto : static_cast<juce::PositionableAudioSource&> (source);
+        juce::ResamplingAudioSource resampler (&fonte, false, 2);
+        resampler.setResamplingRatio (ratio);
+
+        constexpr int block = 4096;
+        resampler.prepareToPlay (block, rate);
+        source.setNextReadPosition ((juce::int64) std::round ((double) prerollStart * ratio));
+
+        const int total = preroll + outLength;
+        juce::AudioBuffer<float> all (2, total);
+        juce::AudioBuffer<float> chunk (2, block);
+
+        for (int done = 0; done < total;)
+        {
+            const int n = juce::jmin (block, total - done);
+            chunk.clear();
+            juce::AudioSourceChannelInfo info (&chunk, 0, n);
+            resampler.getNextAudioBlock (info);
+
+            for (int ch = 0; ch < 2; ++ch)
+                all.copyFrom (ch, done, chunk, ch, 0, n);
+
+            done += n;
+        }
+
+        resampler.releaseResources();
+        destino.setSize (2, outLength, false, false, true);
 
         for (int ch = 0; ch < 2; ++ch)
-            all.copyFrom (ch, done, chunk, ch, 0, n);
+            destino.copyFrom (ch, 0, all, ch, preroll, outLength);
 
-        done += n;
+        return true;
+    };
+
+    if (! le (0, dest))
+        return false;
+
+    // Os stems do trecho, se ja estao prontos na memoria (sem eles, o loop toca a original).
+    const auto est = std::atomic_load (&estadoStems);
+    const bool comStems = destVoz != nullptr && destInstr != nullptr && est != nullptr && est->agora() != nullptr
+                          && le (1, *destVoz) && le (2, *destInstr);
+
+    if (! comStems)
+    {
+        if (destVoz != nullptr)     destVoz->setSize (0, 0);
+        if (destInstr != nullptr)   destInstr->setSize (0, 0);
     }
 
-    resampler.releaseResources();
-
-    dest.setSize (2, outLength, false, false, true);
-
-    for (int ch = 0; ch < 2; ++ch)
-        dest.copyFrom (ch, 0, all, ch, preroll, outLength);
-
     return true;
+}
+
+void DeckLoop::copiaDaMemoria (juce::AudioBuffer<float>& out, int offset, int pos, int count)
+{
+    const int canais = juce::jmin (2, out.getNumChannels());
+    const auto est = memStems ? std::atomic_load (&estadoStems) : nullptr;
+    const auto* d = est != nullptr ? est->agora() : nullptr;
+
+    if (d == nullptr || ! Stems::modoStems().load()
+        || memVoz.getNumSamples() < pos + count || memInstr.getNumSamples() < pos + count)
+    {
+        for (int ch = 0; ch < canais; ++ch)
+            out.copyFrom (ch, offset, memory, ch, pos, count);
+
+        gVozAntes = gInstrAntes = 1.0f;
+        return;
+    }
+
+    // A mistura com o knob deste momento (a mesma conta da faixa fora do loop), sem degrau.
+    const float gV = Stems::ganhoDoEq (est->alto.load()), gI = Stems::ganhoDoEq (est->baixo.load());
+    const float eT = Stems::extrairTirar().load(), eI = Stems::extrairIsolar().load();
+
+    for (int ch = 0; ch < canais; ++ch)
+    {
+        const float* o = memory.getReadPointer (ch, pos);
+        const float* v = memVoz.getReadPointer (ch, pos);
+        const float* i = memInstr.getReadPointer (ch, pos);
+        float* s = out.getWritePointer (ch, offset);
+
+        for (int k = 0; k < count; ++k)
+        {
+            const float t = count > 1 ? (float) k / (float) (count - 1) : 1.0f;
+            s[k] = Stems::mistura (o[k], v[k], i[k], gVozAntes + (gV - gVozAntes) * t,
+                                   gInstrAntes + (gI - gInstrAntes) * t, eT, eI);
+        }
+    }
+
+    gVozAntes = gV;
+    gInstrAntes = gI;
 }
 
 bool DeckLoop::activate (double start, double end, bool closeAtCurrentPosition, bool jumpNow)
@@ -215,15 +286,18 @@ bool DeckLoop::activate (double start, double end, bool closeAtCurrentPosition, 
     // LOOP OUT: o fim exato so e conhecido no proximo bloco de audio, entao le um pouco a mais.
     const double readEnd = closeAtCurrentPosition ? juce::jmin (trackLength, juce::jmax (end, start) + 1.0) : end;
 
-    juce::AudioBuffer<float> fresh;
+    juce::AudioBuffer<float> fresh, freshVoz, freshInstr;
 
-    if (! fillMemory (start, readEnd, fresh))
+    if (! fillMemory (start, readEnd, fresh, &freshVoz, &freshInstr))
         return false;
 
     double jumpTo = -1.0;
     {
         const juce::SpinLock::ScopedLockType sl (lock);
         std::swap (memory, fresh);
+        std::swap (memVoz, freshVoz);
+        std::swap (memInstr, freshInstr);
+        memStems = memVoz.getNumSamples() > 0;
         startSample = (juce::int64) std::round (start * rate);
         memLength = closeAtCurrentPosition ? memory.getNumSamples()
                                            : juce::jmin (memory.getNumSamples(), (int) std::round ((end - start) * rate));
@@ -321,9 +395,9 @@ bool DeckLoop::resize (double factor)
     if (oldStart + newLength > trackLength || std::abs (newLength - oldLength) < 1.0e-6)
         return false;
 
-    juce::AudioBuffer<float> fresh;
+    juce::AudioBuffer<float> fresh, freshVoz, freshInstr;
 
-    if (factor > 1.0 && ! fillMemory (oldStart, oldStart + newLength, fresh))
+    if (factor > 1.0 && ! fillMemory (oldStart, oldStart + newLength, fresh, &freshVoz, &freshInstr))
         return false;
 
     const double transportPos = transport.getCurrentPosition();
@@ -332,7 +406,12 @@ bool DeckLoop::resize (double factor)
         const juce::SpinLock::ScopedLockType sl (lock);
 
         if (factor > 1.0)
+        {
             std::swap (memory, fresh);
+            std::swap (memVoz, freshVoz);
+            std::swap (memInstr, freshInstr);
+            memStems = memVoz.getNumSamples() > 0;
+        }
 
         memLength = juce::jmin (memory.getNumSamples(), (int) std::round (newLength * rate));
         endSample = startSample + memLength;
@@ -421,8 +500,7 @@ void DeckLoop::readMemory (juce::AudioBuffer<float>& out, int offset, int count)
     {
         const int chunk = juce::jmin (count, memLength - memPos);
 
-        for (int ch = 0; ch < juce::jmin (2, out.getNumChannels()); ++ch)
-            out.copyFrom (ch, offset, memory, ch, memPos, chunk);
+        copiaDaMemoria (out, offset, memPos, chunk);
 
         memPos += chunk;
         offset += chunk;
@@ -518,8 +596,7 @@ void DeckLoop::processBlock (const juce::AudioSourceChannelInfo& info)
             {
                 const int chunk = juce::jmin (remaining, memLength - memPos);
 
-                for (int ch = 0; ch < juce::jmin (2, buffer.getNumChannels()); ++ch)
-                    buffer.copyFrom (ch, offset, memory, ch, memPos, chunk);
+                copiaDaMemoria (buffer, offset, memPos, chunk);
 
                 buffer.applyGainRamp (offset, chunk, 1.0f, 0.0f);
             }

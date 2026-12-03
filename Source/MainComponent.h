@@ -172,6 +172,11 @@ namespace cafdj
         // Etapa 2 (beta6): carregar os stems da faixa de cada deck e marcar a que esta na fila.
         int stemsTicks = 0;
         void atualizaStemsDosDecks();
+    /** Grava a fila dos stems (com a caixa da Guia Stems marcada), para continuar ao abrir (beta8). */
+    void guardaFilaStems();
+    juce::String filaGuardada;
+    /** Menu de contexto, "Apagar stems" (beta8, depois da confirmacao). Devolve o que falar. */
+    juce::String apagaStems (const juce::File& faixa);
         /** Poe todas as janelas do CAF-DJ para desenhar pelo processador (sem a placa de video). */
         static void desenharPeloProcessador();
         /** Processador, memoria, Windows, placa de video e discos, para os Eventos (configuracao minima). */

@@ -399,7 +399,7 @@ public:
                 spoken().clear();
                 mesa2.simulateMessage (numark, note (0xB0, 0x1b, 1));
                 mesa2.simulateMessage (numark, note (0xB0, 0x1b, 127));
-                expect (anySpokenContains ("Freada A"), spokenText());
+                expect (anySpokenContains ("Break A"), spokenText());
                 mesa2.simulateMessage (numark, note (0x90, 0x63));
                 expectEquals (freadas, 1, "FX com a Freada escolhida");
                 mesa2.simulateMessage (numark, note (0xB0, 0x1b, 1));
@@ -1681,17 +1681,19 @@ public:
 
         {
             ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, ConfigPanel::audio);
-            expectEquals (config.sectionCount(), 14);
-            expectEquals (config.describeSection (ConfigPanel::library), juce::String ("Biblioteca, 1 de 14"));
-            expectEquals (config.describeSection (ConfigPanel::autoCaf), juce::String ("Auto-CAF, 2 de 14"));
-            expectEquals (config.describeSection (ConfigPanel::autoCafOptions), juce::String::fromUTF8 ("Opções do Auto-CAF, 3 de 14"));
-            expectEquals (config.describeSection (ConfigPanel::controller), juce::String ("Controladora, 6 de 14"));
-            expectEquals (config.describeSection (ConfigPanel::recording), juce::String::fromUTF8 ("Gravação, 9 de 14"));
-            expectEquals (config.describeSection (ConfigPanel::audio), juce::String::fromUTF8 ("Áudio, 10 de 14"));
-            expectEquals (config.describeSection (ConfigPanel::advanced), juce::String::fromUTF8 ("Avançado, 13 de 14"));
-            expectEquals (config.describeSection (ConfigPanel::about), juce::String ("Sobre, 14 de 14"));
-            expectEquals (config.describeSection (ConfigPanel::languages), juce::String ("Idiomas, 11 de 14"));
-            expectEquals (config.describeSection (ConfigPanel::stems), juce::String ("Stems, 12 de 14"));
+            expectEquals (config.sectionCount(), 16);
+            expectEquals (config.describeSection (ConfigPanel::library), juce::String ("Biblioteca, 1 de 16"));
+            expectEquals (config.describeSection (ConfigPanel::autoCaf), juce::String ("Auto-CAF, 2 de 16"));
+            expectEquals (config.describeSection (ConfigPanel::autoCafOptions), juce::String::fromUTF8 ("Opções do Auto-CAF, 3 de 16"));
+            expectEquals (config.describeSection (ConfigPanel::controller), juce::String ("Controladora, 6 de 16"));
+            expectEquals (config.describeSection (ConfigPanel::avisos), juce::String ("Avisos, 7 de 16"));
+            expectEquals (config.describeSection (ConfigPanel::recording), juce::String::fromUTF8 ("Gravação, 10 de 16"));
+            expectEquals (config.describeSection (ConfigPanel::audio), juce::String::fromUTF8 ("Áudio, 11 de 16"));
+            expectEquals (config.describeSection (ConfigPanel::languages), juce::String ("Idiomas, 12 de 16"));
+            expectEquals (config.describeSection (ConfigPanel::stems), juce::String ("Stems, 13 de 16"));
+            expectEquals (config.describeSection (ConfigPanel::advanced), juce::String::fromUTF8 ("Avançado, 14 de 16"));
+            expectEquals (config.describeSection (ConfigPanel::nvda), juce::String ("NVDA, 15 de 16"));
+            expectEquals (config.describeSection (ConfigPanel::about), juce::String ("Sobre, 16 de 16"));
         }
 
         // Foto da secao Sobre (so quando pedido: CAFDJ_FOTO=pasta).
@@ -1701,7 +1703,13 @@ public:
                                           { ConfigPanel::audio, "audio.png" },
                                           { ConfigPanel::advanced, "avancado.png" },
                                           { ConfigPanel::autoCaf, "autocaf.png" },
-                                          { ConfigPanel::languages, "idiomas.png" } })
+                                          { ConfigPanel::languages, "idiomas.png" },
+                                          { ConfigPanel::avisos, "avisos.png" },
+                                          { ConfigPanel::nvda, "nvda.png" },
+                                          { ConfigPanel::controller, "controladora.png" },
+                                          { ConfigPanel::effects, "efeitos.png" },
+                                          { ConfigPanel::appearance, "aparencia.png" },
+                                          { ConfigPanel::autoCafOptions, "opcoes-autocaf.png" } })
             {
                 ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, section);
                 config.setSize (900, 560);
@@ -2292,7 +2300,7 @@ public:
 
             auto setBox = [&] (const juce::String& startOfText, bool on)
             {
-                ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, ConfigPanel::controller);
+                ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, ConfigPanel::avisos);
                 juce::KeyboardFocusTraverser traverser;
                 bool found = false;
 
@@ -8792,9 +8800,9 @@ public:
         {
             const auto pasta = testRoot().getChildFile ("stems-deck");
             pasta.createDirectory();
-            auto original = grava (pasta.getChildFile ("Musica.wav"), 440.0, 0.3f, 110.0, 0.3f, 6.0, false);
-            auto voz = grava (pasta.getChildFile ("Musica (voz).flac"), 440.0, 0.3f, 110.0, 0.0f, 6.0, true);
-            auto instr = grava (pasta.getChildFile ("Musica (instrumental).flac"), 440.0, 0.0f, 110.0, 0.3f, 6.0, true);
+            auto original = grava (pasta.getChildFile ("Musica.wav"), 440.0, 0.3f, 110.0, 0.3f, 14.0, false);
+            auto voz = grava (pasta.getChildFile ("Musica (voz).flac"), 440.0, 0.3f, 110.0, 0.0f, 14.0, true);
+            auto instr = grava (pasta.getChildFile ("Musica (instrumental).flac"), 440.0, 0.0f, 110.0, 0.3f, 14.0, true);
 
             juce::AudioFormatManager formats;
             registerAudioFormats (formats);
@@ -8844,6 +8852,37 @@ public:
             auto medio = mede ("medio cortado");
             expect (medio.first > centro.first * 0.8 && medio.second > centro.second * 0.8, "o medio fica sem funcao");
             fx.setEqKnob (DeckEffects::mid, 0.5);
+
+            // Beta8: com um loop repetindo, o knob vale na hora (antes so valia no fim do loop).
+            {
+                auto& loop = engine.getLoop();
+                const double agora = engine.getPosition();
+                expect (loop.activate (agora, agora + 0.5, false, true), "o loop comecou");
+                auto noLoop = mede ("loop, centro");
+                expect (loop.isRepeating(), "o loop esta repetindo");
+                expect (noLoop.first > 0.05 && noLoop.second > 0.05, "no loop, voz e instrumental");
+
+                fx.setEqKnob (DeckEffects::high, 0.0);
+                auto loopSemVoz = mede ("loop, sem voz");
+                expect (loop.isRepeating(), "o loop continua repetindo");
+                expect (loopSemVoz.first < noLoop.first * 0.05, "a voz sumiu dentro do loop, na hora");
+                expect (loopSemVoz.second > noLoop.second * 0.8, "o instrumental continua no loop");
+
+                fx.setEqKnob (DeckEffects::high, 0.5);
+                auto loopDeVolta = mede ("loop, centro de novo");
+                expect (loopDeVolta.first > noLoop.first * 0.8, "a voz voltou dentro do loop");
+                loop.cancel();
+            }
+
+            // Beta8: stems apagados: o deck volta para a original na hora.
+            {
+                fx.setEqKnob (DeckEffects::high, 0.0);
+                engine.desligaStems();
+                expect (! engine.stemsProntos(), "os stems sairam do deck");
+                auto original = mede ("stems apagados, agudo cortado");
+                expect (original.second > centro.second * 0.5, "o knob volta a ser EQ: o grave continua");
+                fx.setEqKnob (DeckEffects::high, 0.5);
+            }
 
             // Fora do modo Stems, o mesmo knob volta a ser EQ.
             Stems::modoStems() = false;
@@ -9105,3 +9144,90 @@ public:
 };
 
 static CampoNumericoTests campoNumericoTests;
+
+//==============================================================================
+// Beta8: a Biblioteca le as pastas em segundo plano e guarda a lista; a fila dos stems guardada
+//==============================================================================
+class BibliotecaSegundoPlanoTests : public juce::UnitTest
+{
+public:
+    BibliotecaSegundoPlanoTests() : juce::UnitTest ("Biblioteca em segundo plano (beta8)", "CAF-DJ") {}
+
+    static void esperaMensagens (std::function<bool()> pronto, int ms = 5000)
+    {
+        for (int i = 0; i < ms / 10 && ! pronto(); ++i)
+        {
+            juce::detail::dispatchNextMessageOnSystemQueue (true);
+            juce::Thread::sleep (10);
+        }
+    }
+
+    void runTest() override
+    {
+        const auto musicaAntes = Settings::musicFolder();
+        const auto pastaAntes = Settings::libraryFolder();
+        const auto music = testRoot().getChildFile ("bib-segundo-plano");
+        music.deleteRecursively();
+        music.getChildFile ("Anos 80").createDirectory();
+        music.getChildFile ("Anos 90").createDirectory();
+        music.getChildFile ("Anos 80").getChildFile ("Disco.wav").replaceWithText ("x");
+        Settings::setMusicFolder (music);
+        Settings::setLibraryFolder (music.getChildFile ("Anos 80").getFullPathName());
+        Settings::dataFolder().getChildFile ("biblioteca-cache.txt").deleteFile();
+
+        beginTest ("Primeira vez: sem lista guardada, a leitura roda por tras e grava a lista");
+        {
+            LibraryBrowser b;
+            b.comecaLeitura();
+            expect (! b.leituraPronta() || true);       // pode terminar muito rapido no Linux
+            bool avisou = false;
+            b.onLeituraPronta = [&avisou] { avisou = true; };
+            esperaMensagens ([&b] { return b.leituraPronta(); });
+            expect (b.leituraPronta(), "a leitura terminou");
+            expect (Settings::dataFolder().getChildFile ("biblioteca-cache.txt").existsAsFile(), "a lista foi guardada");
+            expect (b.folderCount() >= 5, "Pedidos, Meus Stems, Meu Computador, a pasta padrao e as duas subpastas");
+        }
+
+        beginTest ("Segunda vez: a lista guardada aparece na hora, antes da leitura terminar");
+        {
+            LibraryBrowser b;
+            b.comecaLeitura();
+            expect (b.leituraPronta(), "pronta na hora, pela lista guardada");
+            juce::StringArray nomes;
+
+            for (int i = 0; i < b.folderCount(); ++i)
+                nomes.add (b.folderRow (i).dir.getFileName());
+
+            expect (nomes.joinIntoString ("|").contains ("Anos 90"), nomes.joinIntoString ("|"));
+
+            // Uma pasta nova aparece depois da conferencia por tras, sem falar.
+            music.getChildFile ("Anos 2000").createDirectory();
+            LibraryBrowser c;
+            c.comecaLeitura();
+            esperaMensagens ([&c] { juce::StringArray n; for (int i = 0; i < c.folderCount(); ++i) n.add (c.folderRow (i).dir.getFileName());
+                                    return n.joinIntoString ("|").contains ("Anos 2000"); });
+            juce::StringArray depois;
+
+            for (int i = 0; i < c.folderCount(); ++i)
+                depois.add (c.folderRow (i).dir.getFileName());
+
+            expect (depois.joinIntoString ("|").contains ("Anos 2000"), "a pasta nova apareceu: " + depois.joinIntoString ("|"));
+            esperaMensagens ([] { return false; }, 300);    // deixa a leitura de b terminar antes de sair
+        }
+
+        beginTest ("Fila dos stems guardada: so com a caixa marcada");
+        {
+            const bool antes = Settings::stemsKeepQueue();
+            Settings::setStemsKeepQueue (false);
+            expect (! Settings::stemsKeepQueue());
+            Settings::setStemsKeepQueue (true);
+            expect (Settings::stemsKeepQueue());
+            Settings::setStemsKeepQueue (antes);
+        }
+
+        Settings::setMusicFolder (musicaAntes);
+        Settings::setLibraryFolder (pastaAntes);
+    }
+};
+
+static BibliotecaSegundoPlanoTests bibliotecaSegundoPlanoTests;

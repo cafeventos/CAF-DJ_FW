@@ -822,6 +822,41 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.74 Beta 8 (Config reorganizado, Biblioteca sem travar e mais stems):
+- Config reorganizado (agora são 16 seções):
+  - Nova seção "Avisos", logo depois de Controladora, com tudo o que o CAF-DJ
+    informa falando: o valor dos faders e knobs, o BPM ao mover o slider do
+    pitch, a duração, o BPM e o tom ao carregar, o número de itens da pasta, o
+    fim da faixa, 30 segundos antes do fim, Loop In e Loop Out e a posição do
+    jog. Todas começam com "Informar".
+  - Nova seção "NVDA", antes de Sobre: Voz do NVDA no fone, Volume do NVDA e
+    Instalar complemento (saíram do Áudio).
+  - "Dar Play na lista do Auto-CAF ao criar" foi para Opções do Auto-CAF.
+  - "Eco no backspin e no break" foi para Efeitos.
+  - "Interface" foi para Aparência.
+  - "Microfone da controladora" foi para Controladora.
+  - Nenhuma opção foi perdida: o que estava marcado continua marcado.
+- "Freada" agora se chama "Break" (o efeito 8, o Mappers, a caixa do eco, a
+  Ajuda e o diagnóstico).
+- Biblioteca: as pastas são lidas em segundo plano. A janela abre e responde
+  na hora, mesmo no HD antigo. A lista das pastas fica guardada, então a
+  partir da segunda abertura a Biblioteca aparece pronta e a leitura por trás
+  só confere o que mudou, sem falar. Na primeira abertura, quem entrar na
+  Biblioteca antes de terminar ouve "Lendo as pastas".
+- Menu de contexto:
+  - As setas para os lados não saem mais do menu (agora de verdade).
+  - O NVDA diz "Menu" ao abrir, em vez do nome do programa.
+  - Nova opção "Apagar stems", quando a faixa tem stems. Pede confirmação num
+    segundo menu: "Cancelar" vem primeiro; "Sim, apagar" depois; Esc cancela.
+    Se a faixa estiver num deck, ela volta para a música original na hora.
+- Stems:
+  - Loop: com um loop repetindo, mexer no knob da voz ou do instrumental vale
+    na hora (antes só valia quando o loop terminava).
+  - Nova caixa na seção Stems: "Continuar a fila dos stems ao abrir o CAF-DJ".
+    Marcada, a fila que ficou pela metade continua ao abrir, sem aviso.
+  - "Preparar Stems ao Carregar" não fala mais a explicação longa.
+- F1 dentro do Config abre o manual geral (já estava na Beta 7).
+
 Versão 0.74 Beta 7 (ajustes dos stems, menu de contexto e campos numéricos):
 - Config, seção Stems:
   - Os campos agora se chamam "Ao Remover Vocal" e "Ao Isolar o Vocal". Ao

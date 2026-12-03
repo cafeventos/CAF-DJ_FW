@@ -112,8 +112,8 @@ void Estado::run()
 }
 
 //==============================================================================
-Fonte::Fonte (juce::PositionableAudioSource& e, double taxa, std::shared_ptr<Estado> st, bool p)
-    : entrada (e), razao (Estado::Dados::taxa / juce::jmax (1.0, taxa)), estado (std::move (st)), principal (p)
+Fonte::Fonte (juce::PositionableAudioSource& e, double taxa, std::shared_ptr<Estado> st, bool p, int s)
+    : entrada (e), razao (Estado::Dados::taxa / juce::jmax (1.0, taxa)), estado (std::move (st)), principal (p), saida (s)
 {
 }
 
@@ -123,6 +123,34 @@ void Fonte::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
     entrada.getNextAudioBlock (info);
 
     const auto* d = estado != nullptr ? estado->agora() : nullptr;
+
+    // So a voz ou so o instrumental (beta8, para a memoria do loop): troca o som pelo stem.
+    if (saida != 0)
+    {
+        auto& buf = *info.buffer;
+        constexpr float escala = 1.0f / 32767.0f;
+
+        if (d == nullptr)
+        {
+            info.clearActiveBufferRegion();
+            return;
+        }
+
+        for (int ch = 0; ch < juce::jmin (2, buf.getNumChannels()); ++ch)
+        {
+            float* s = buf.getWritePointer (ch, info.startSample);
+            const auto& fonte = saida == 1 ? d->voz[ch] : d->instr[ch];
+
+            for (int k = 0; k < info.numSamples; ++k)
+            {
+                const auto idx = razao == 1.0 ? pos + k : (juce::int64) ((double) (pos + k) * razao);
+                s[k] = idx >= 0 && idx < d->n ? fonte[(size_t) idx] * escala : 0.0f;
+            }
+        }
+
+        return;
+    }
+
     const bool ativo = d != nullptr && modoStems().load();
 
     if (principal && estado != nullptr)

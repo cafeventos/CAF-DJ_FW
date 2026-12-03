@@ -122,50 +122,6 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     };
     addAndMakeVisible (monoBox);
 
-    // Microfone da controladora: abre a entrada de som da mesma placa (a FLX4 manda o microfone pelo USB).
-    micBox.setButtonText (tr (Txt::MicBox));
-    micBox.setHelpText (tr (Txt::MicHint));
-    micBox.setToggleState (Settings::micEnabled(), juce::dontSendNotification);
-    micBox.onClick = [this]
-    {
-        const bool on = micBox.getToggleState();
-        Settings::setMicEnabled (on);
-        const auto error = AudioMemory::applyMic (dm);
-        juce::AudioDeviceManager::AudioDeviceSetup setup;
-        dm.getAudioDeviceSetup (setup);
-
-        if (! on)
-            announce (tr (Txt::MicBoxOff));
-        else if (error.isNotEmpty())
-            announce (tr (Txt::MicBoxError, error));
-        else if (setup.inputDeviceName.isEmpty())
-            announce (tr (Txt::MicBoxNotFound));
-        else
-            announce (tr (Txt::MicBoxOn, setup.inputDeviceName));
-    };
-    addAndMakeVisible (micBox);
-
-    // Voz do NVDA no fone: o CAF-DJ liga o canal sozinho (em meio segundo) quando ha fone.
-    nvdaVoiceBox.setButtonText (tr (Txt::NvdaVoiceBox));
-    nvdaVoiceBox.setHelpText (tr (Txt::NvdaVoiceHint));
-    nvdaVoiceBox.setToggleState (Settings::nvdaVoiceInPhones(), juce::dontSendNotification);
-    nvdaVoiceBox.onClick = [this]
-    {
-        const bool on = nvdaVoiceBox.getToggleState();
-        Settings::setNvdaVoiceInPhones (on);
-
-        if (! on)
-            return;
-
-        if (! NvdaVoice::addonInstalled())
-            announce (tr (Txt::NvdaVoiceNoAddon));
-        else if (masterBox.getSelectedIndex() == phonesBox.getSelectedIndex())
-            announce (tr (Txt::NvdaVoiceNoPhones));
-        else
-            announce (tr (Txt::NvdaVoiceOn));
-    };
-    addAndMakeVisible (nvdaVoiceBox);
-
     typeBox.onChange   = [this] { announce (typeBox.describe());   schedule ([this] { typeChosen(); }); };
     deviceBox.onChange = [this] { announce (deviceBox.describe()); schedule ([this] { deviceChosen(); }); };
     rateBox.onChange   = [this] { announce (rateBox.describe());   schedule ([this] { rateChosen(); }); };
@@ -199,29 +155,6 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     defaultButton.onClick = [this] { restoreDefaults(); };
     addAndMakeVisible (defaultButton);
 
-    // So le a configuracao do NVDA, na hora do clique (o DJ pode ter acabado de mudar o perfil).
-    nvdaButton.setButtonText (tr (Txt::NvdaButton));
-    nvdaButton.setHelpText (tr (Txt::NvdaButtonHint));
-    nvdaButton.onClick = [] { announce (NvdaInfo::describe (NvdaInfo::read())); };
-    addAndMakeVisible (nvdaButton);
-
-    addonButton.setButtonText (tr (Txt::NvdaAddonButton));
-    addonButton.setHelpText (tr (Txt::NvdaAddonHint));
-    addonButton.onClick = []
-    {
-        const auto file = NvdaVoice::addonFile();
-
-        if (! file.existsAsFile())
-        {
-            announce (tr (Txt::NvdaAddonMissing, file.getFileName()));
-            return;
-        }
-
-        announce (tr (Txt::NvdaAddonOpening));
-        file.startAsProcess();      // o Windows entrega o arquivo ao NVDA, que pergunta se instala
-    };
-    addAndMakeVisible (addonButton);
-
     closeButton.setButtonText (tr (Txt::Apply));
     closeButton.getProperties().set ("principal", true);
     closeButton.onClick = [this] { closeParentDialog (*this); };
@@ -230,11 +163,11 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     int order = 1;
 
     for (juce::Component* c : std::initializer_list<juce::Component*> { &typeBox, &deviceBox, &masterBox, &phonesBox, &rateBox,
-                                                                        &bufferBox, &levelBox, &autoGainBox, &monoBox, &micBox, &nvdaVoiceBox, &testButton, &defaultButton,
-                                                                        &nvdaButton, &addonButton, &closeButton })
+                                                                        &bufferBox, &levelBox, &autoGainBox, &monoBox, &testButton, &defaultButton,
+                                                                        &closeButton })
         c->setExplicitFocusOrder (order++);
 
-    for (auto* b : { &testButton, &defaultButton, &nvdaButton, &addonButton, &closeButton })
+    for (auto* b : { &testButton, &defaultButton, &closeButton })
     {
         b->setColour (juce::TextButton::buttonColourId, Tema::botao);
         b->setColour (juce::TextButton::textColourOffId, Tema::gelo);
@@ -549,21 +482,16 @@ void AudioSettingsPanel::resized()
     autoGainBox.setBounds (r.removeFromTop (32));
     r.removeFromTop (4);
     monoBox.setBounds (r.removeFromTop (32));
-    r.removeFromTop (4);
-    micBox.setBounds (r.removeFromTop (32));
-    r.removeFromTop (4);
-    nvdaVoiceBox.setBounds (r.removeFromTop (32));
     r.removeFromTop (8);
 
-    infoLabel.setBounds (getLocalBounds().reduced (16).withY (r.getY()).withHeight (28));
-    r.removeFromTop (40);
+    // O aviso fica logo acima dos botoes (beta8: sem as caixas do microfone e do NVDA, ele subia
+    // e ficava atras dos botoes na janela do Config).
+    infoLabel.setBounds (getLocalBounds().reduced (16).removeFromBottom (44 + 34).removeFromTop (28));
 
     auto buttons = getLocalBounds().reduced (16).removeFromBottom (44);
-    const int w = buttons.getWidth() / (closeButton.isVisible() ? 5 : 4);
+    const int w = buttons.getWidth() / (closeButton.isVisible() ? 3 : 2);
     testButton.setBounds (buttons.removeFromLeft (w).reduced (4, 0));
     defaultButton.setBounds (buttons.removeFromLeft (w).reduced (4, 0));
-    nvdaButton.setBounds (buttons.removeFromLeft (w).reduced (4, 0));
-    addonButton.setBounds (buttons.removeFromLeft (w).reduced (4, 0));
     closeButton.setBounds (buttons.reduced (4, 0));
 }
 
@@ -928,6 +856,21 @@ ConfigPanel::AppearancePage::AppearancePage()
     };
     addAndMakeVisible (avatarBox);
 
+    // Tamanho da interface (beta2): so o desenho muda, na hora, em todas as janelas.
+    interfaceLabel.setText (tr (Txt::InterfaceBox), juce::dontSendNotification);
+    interfaceLabel.setColour (juce::Label::textColourId, Tema::gelo);
+    interfaceLabel.setAccessible (false);      // o NVDA ja fala o nome da caixa
+    addAndMakeVisible (interfaceLabel);
+    interfaceBox.setTitle (tr (Txt::InterfaceBox));
+    interfaceBox.setHelpText (tr (Txt::InterfaceHint));
+    interfaceBox.setOptions (Interface::optionNames (tr (Txt::InterfaceAuto)), Settings::interfaceSize());
+    interfaceBox.onChange = [this]
+    {
+        Settings::setInterfaceSize (interfaceBox.getSelectedIndex());
+        Interface::apply (interfaceBox.getSelectedIndex());
+    };
+    addAndMakeVisible (interfaceBox);
+
     infoLabel.setText (tr (Txt::AppearanceInfo), juce::dontSendNotification);
     infoLabel.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (infoLabel);
@@ -943,6 +886,9 @@ void ConfigPanel::AppearancePage::resized()
     auto r = getLocalBounds().reduced (20);
     avatarLabel.setBounds (r.removeFromTop (28));
     avatarBox.setBounds (r.removeFromTop (38));
+    r.removeFromTop (12);
+    interfaceLabel.setBounds (r.removeFromTop (28));
+    interfaceBox.setBounds (r.removeFromTop (36).removeFromLeft (360));
     r.removeFromTop (16);
     infoLabel.setBounds (r.removeFromTop (60));
 }
@@ -1147,12 +1093,6 @@ ConfigPanel::AdvancedPage::AdvancedPage()
 {
     setTitle (tr (Txt::Avancado));
 
-    playOnCreateBox.setButtonText (tr (Txt::PlayOnCreateBox));
-    playOnCreateBox.setHelpText (tr (Txt::PlayOnCreateHint));
-    playOnCreateBox.setToggleState (Settings::autoCafPlayOnCreate(), juce::dontSendNotification);
-    playOnCreateBox.onClick = [this] { Settings::setAutoCafPlayOnCreate (playOnCreateBox.getToggleState()); };
-    addAndMakeVisible (playOnCreateBox);
-
     loopMidiBox.setButtonText (tr (Txt::FecharLoopmidiEnquantoCafDj));
     loopMidiBox.setToggleState (Settings::stopLoopMidi(), juce::dontSendNotification);
     loopMidiBox.onClick = [this]
@@ -1202,16 +1142,6 @@ ConfigPanel::AdvancedPage::AdvancedPage()
     infoLabel.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (infoLabel);
 
-    // Tamanho da interface (beta2): so o desenho muda, na hora, em todas as janelas.
-    interfaceBox.setTitle (tr (Txt::InterfaceBox));
-    interfaceBox.setHelpText (tr (Txt::InterfaceHint));
-    interfaceBox.setOptions (Interface::optionNames (tr (Txt::InterfaceAuto)), Settings::interfaceSize());
-    interfaceBox.onChange = [this]
-    {
-        Settings::setInterfaceSize (interfaceBox.getSelectedIndex());
-        Interface::apply (interfaceBox.getSelectedIndex());
-    };
-    addAndMakeVisible (interfaceBox);
 
 }
 
@@ -1233,10 +1163,21 @@ ConfigPanel::StemsPage::StemsPage()
 
     // Ao carregar uma faixa sem stems, falar "Sem stems. Ctrl+Shift+S prepara" (beta5).
     stemsOfferBox.setTitle (tr (Txt::StemsOferecerLabel));
-    stemsOfferBox.setHelpText (tr (Txt::StemsOferecerHint));
     stemsOfferBox.setOptions ({ tr (Txt::StemsOferecerSim), tr (Txt::StemsOferecerNao) }, Settings::stemsOffer());
     stemsOfferBox.onChange = [this] { Settings::setStemsOffer (stemsOfferBox.getSelectedIndex()); };
     addAndMakeVisible (stemsOfferBox);
+
+    // Fila guardada (beta8, decisao do DJ de 03/12): marcada, a fila continua ao abrir o CAF-DJ.
+    keepQueueBox.setButtonText (tr (Txt::StemsContinuarFila));
+    keepQueueBox.setToggleState (Settings::stemsKeepQueue(), juce::dontSendNotification);
+    keepQueueBox.onClick = [this]
+    {
+        Settings::setStemsKeepQueue (keepQueueBox.getToggleState());
+
+        if (auto& guardar = Stems::ligacao().guardarFila)
+            guardar();
+    };
+    addAndMakeVisible (keepQueueBox);
 
     // "Quanto extrair" (como o VirtualDJ): 0 = separacao rigida (o padrao); 100 = deixa vazar a original.
     tirarField.setHelpText (tr (Txt::StemsTirarHint));
@@ -1314,7 +1255,12 @@ void ConfigPanel::StemsPage::resized()
     poe (eqBox, 300);
     r.removeFromTop (12);
     poe (stemsOfferBox, 300);
-    r.removeFromTop (12);
+    r.removeFromTop (8);
+    {
+        auto l = r.removeFromTop (34);
+        keepQueueBox.setBounds (l.removeFromLeft (juce::jmin (l.getWidth(), 520)));
+    }
+    r.removeFromTop (8);
     poe (tirarField, 120);
     r.removeFromTop (8);
     poe (isolarField, 120);
@@ -1333,15 +1279,11 @@ void ConfigPanel::AdvancedPage::paint (juce::Graphics& g)
 void ConfigPanel::AdvancedPage::resized()
 {
     auto r = getLocalBounds().reduced (20);
-    playOnCreateBox.setBounds (r.removeFromTop (40));
-    r.removeFromTop (4);
     loopMidiBox.setBounds (r.removeFromTop (54));
     r.removeFromTop (8);
     reconnectButton.setBounds (r.removeFromTop (40).removeFromLeft (300));
     r.removeFromTop (12);
     infoLabel.setBounds (r.removeFromTop (110));
-    r.removeFromTop (12);
-    interfaceBox.setBounds (r.removeFromTop (36).removeFromLeft (360));
 }
 
 //==============================================================================
@@ -1379,9 +1321,23 @@ ConfigPanel::EffectsPage::EffectsPage()
     infoLabel.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (infoLabel);
 
+    // Eco no backspin e no break (veio da Controladora na beta8).
+    tailLabel.setText (tr (Txt::EcoBackspinBreak), juce::dontSendNotification);
+    tailLabel.setColour (juce::Label::textColourId, Tema::gelo);
+    addAndMakeVisible (tailLabel);
+    tailBox.setTitle (tr (Txt::EcoBackspinBreak));
+    tailBox.setOptions ({ tr (Txt::EcoNormal), tr (Txt::EcoLeve), tr (Txt::SemEcoPuro) }, Settings::stopEffectEcho());
+    tailBox.onChange = [this]
+    {
+        Settings::setStopEffectEcho (tailBox.getSelectedIndex());
+        announce (tailBox.describe());
+    };
+    addAndMakeVisible (tailBox);
+
     resetEffects.setExplicitFocusOrder (1);
     resetEq.setExplicitFocusOrder (2);
     startBox.setExplicitFocusOrder (3);
+    tailBox.setExplicitFocusOrder (4);
 }
 
 void ConfigPanel::EffectsPage::paint (juce::Graphics& g)
@@ -1400,6 +1356,10 @@ void ConfigPanel::EffectsPage::resized()
     tempoBox.setBounds (r.removeFromTop (36));
     r.removeFromTop (6);
     startBox.setBounds (r.removeFromTop (36));
+    r.removeFromTop (10);
+    auto tailRow = r.removeFromTop (34);
+    tailLabel.setBounds (tailRow.removeFromLeft (220));
+    tailBox.setBounds (tailRow.withWidth (juce::jmin (tailRow.getWidth(), 360)));
     r.removeFromTop (16);
     infoLabel.setBounds (r.removeFromTop (50));
 }
@@ -1452,6 +1412,12 @@ ConfigPanel::AutoCafPage::AutoCafPage()
     };
     addAndMakeVisible (nextModeBox);
 
+    playOnCreateBox.setButtonText (tr (Txt::PlayOnCreateBox));
+    playOnCreateBox.setHelpText (tr (Txt::PlayOnCreateHint));
+    playOnCreateBox.setToggleState (Settings::autoCafPlayOnCreate(), juce::dontSendNotification);
+    playOnCreateBox.onClick = [this] { Settings::setAutoCafPlayOnCreate (playOnCreateBox.getToggleState()); };
+    addAndMakeVisible (playOnCreateBox);
+
     fadeField.setExplicitFocusOrder (1);
     shuffleBox.setExplicitFocusOrder (2);
     repeatBox.setExplicitFocusOrder (3);
@@ -1459,6 +1425,7 @@ ConfigPanel::AutoCafPage::AutoCafPage()
     folderBox.setExplicitFocusOrder (5);
     mergeBox.setExplicitFocusOrder (6);
     nextModeBox.setExplicitFocusOrder (7);
+    playOnCreateBox.setExplicitFocusOrder (8);
 }
 
 void ConfigPanel::AutoCafPage::paint (juce::Graphics& g)
@@ -1486,24 +1453,145 @@ void ConfigPanel::AutoCafPage::resized()
     auto nextRow = r.removeFromTop (34);
     nextModeLabel.setBounds (nextRow.removeFromLeft (290));
     nextModeBox.setBounds (nextRow.withWidth (juce::jmin (nextRow.getWidth(), 300)));
+    r.removeFromTop (6);
+    playOnCreateBox.setBounds (r.removeFromTop (34));
 
     r.removeFromTop (10);
     infoLabel.setBounds (r.removeFromTop (50));
 }
 
 //==============================================================================
-ConfigPanel::ControllerPage::ControllerPage()
+ConfigPanel::AvisosPage::AvisosPage()
+{
+    setTitle (tr (Txt::AvisosGuia));
+
+    auto option = [this] (CafCheckBox& box, const juce::String& text, bool value, std::function<void (bool)> store)
+    {
+        box.setButtonText (text);
+        box.setToggleState (value, juce::dontSendNotification);
+        box.onClick = [&box, store] { store (box.getToggleState()); };
+        addAndMakeVisible (box);
+    };
+
+    // Na ordem combinada com o DJ (03/12).
+    option (speechBox,   tr (Txt::FalarValorFadersKnobsVolume), Settings::controllerSpeech(), [] (bool v) { Settings::setControllerSpeech (v); });
+    option (tempoBpmBox, tr (Txt::FalarBpmAoMexerFader), Settings::speakTempoBpm(), [] (bool v) { Settings::setSpeakTempoBpm (v); });
+    option (durationBox, tr (Txt::InformarDuracaoFaixaAoCarrega), Settings::speakDurationOnLoad(), [] (bool v) { Settings::setSpeakDurationOnLoad (v); });
+    option (bpmBox,      tr (Txt::InformarBpmFaixaAoCarrega), Settings::speakBpmNotices(), [] (bool v) { Settings::setSpeakBpmNotices (v); });
+    option (keyBox,      tr (Txt::InformarTomFaixaAoCarrega), Settings::speakKeyOnLoad(), [] (bool v) { Settings::setSpeakKeyOnLoad (v); });
+    option (folderBox,   tr (Txt::InformarNumeroItensAoEntrar), Settings::speakFolderCount(), [] (bool v) { Settings::setSpeakFolderCount (v); });
+    option (trackEndBox, tr (Txt::AvisarQuandoFaixaTermina), Settings::speakTrackEnd(), [] (bool v) { Settings::setSpeakTrackEnd (v); });
+    option (thirtyBox,   tr (Txt::AvisarQuandoFaltam30Segundos), Settings::speakThirtySeconds(), [] (bool v) { Settings::setSpeakThirtySeconds (v); });
+    option (loopBox,     tr (Txt::FalarLoopInLoopOut), Settings::speakLoopInOut(), [] (bool v) { Settings::setSpeakLoopInOut (v); });
+    option (jogPosBox,   tr (Txt::FalarPosicaoAoGirarJog), Settings::speakJogPosition(), [] (bool v) { Settings::setSpeakJogPosition (v); });
+
+    int order = 1;
+
+    for (auto* c : { &speechBox, &tempoBpmBox, &durationBox, &bpmBox, &keyBox, &folderBox, &trackEndBox, &thirtyBox, &loopBox, &jogPosBox })
+        c->setExplicitFocusOrder (order++);
+}
+
+void ConfigPanel::AvisosPage::paint (juce::Graphics& g)
+{
+    g.fillAll (Tema::palco);
+}
+
+void ConfigPanel::AvisosPage::resized()
+{
+    auto r = getLocalBounds().reduced (20);
+
+    for (auto* box : { &speechBox, &tempoBpmBox, &durationBox, &bpmBox, &keyBox, &folderBox, &trackEndBox, &thirtyBox, &loopBox, &jogPosBox })
+    {
+        box->setBounds (r.removeFromTop (32));
+        r.removeFromTop (4);
+    }
+}
+
+//==============================================================================
+ConfigPanel::NvdaPage::NvdaPage()
+{
+    setTitle (tr (Txt::NvdaGuia));
+
+    // Voz do NVDA no fone: o CAF-DJ liga o canal sozinho (em meio segundo) quando ha fone.
+    nvdaVoiceBox.setButtonText (tr (Txt::NvdaVoiceBox));
+    nvdaVoiceBox.setHelpText (tr (Txt::NvdaVoiceHint));
+    nvdaVoiceBox.setToggleState (Settings::nvdaVoiceInPhones(), juce::dontSendNotification);
+    nvdaVoiceBox.onClick = [this]
+    {
+        const bool on = nvdaVoiceBox.getToggleState();
+        Settings::setNvdaVoiceInPhones (on);
+
+        if (! on)
+            return;
+
+        if (! NvdaVoice::addonInstalled())
+            announce (tr (Txt::NvdaVoiceNoAddon));
+        else if (Settings::masterPair() == Settings::phonesPair())
+            announce (tr (Txt::NvdaVoiceNoPhones));
+        else
+            announce (tr (Txt::NvdaVoiceOn));
+    };
+    addAndMakeVisible (nvdaVoiceBox);
+
+    // So le a configuracao do NVDA, na hora do clique (o DJ pode ter acabado de mudar o perfil).
+    nvdaButton.setButtonText (tr (Txt::NvdaButton));
+    nvdaButton.setHelpText (tr (Txt::NvdaButtonHint));
+    nvdaButton.onClick = [] { announce (NvdaInfo::describe (NvdaInfo::read())); };
+    addAndMakeVisible (nvdaButton);
+
+    addonButton.setButtonText (tr (Txt::NvdaAddonButton));
+    addonButton.setHelpText (tr (Txt::NvdaAddonHint));
+    addonButton.onClick = []
+    {
+        const auto file = NvdaVoice::addonFile();
+
+        if (! file.existsAsFile())
+        {
+            announce (tr (Txt::NvdaAddonMissing, file.getFileName()));
+            return;
+        }
+
+        announce (tr (Txt::NvdaAddonOpening));
+        file.startAsProcess();      // o Windows entrega o arquivo ao NVDA, que pergunta se instala
+    };
+    addAndMakeVisible (addonButton);
+
+    nvdaVoiceBox.setExplicitFocusOrder (1);
+    nvdaButton.setExplicitFocusOrder (2);
+    addonButton.setExplicitFocusOrder (3);
+
+    for (auto* b : { &nvdaButton, &addonButton })
+    {
+        b->setColour (juce::TextButton::buttonColourId, Tema::botao);
+        b->setColour (juce::TextButton::textColourOffId, Tema::gelo);
+    }
+}
+
+void ConfigPanel::NvdaPage::paint (juce::Graphics& g)
+{
+    g.fillAll (Tema::palco);
+}
+
+void ConfigPanel::NvdaPage::resized()
+{
+    auto r = getLocalBounds().reduced (20);
+    nvdaVoiceBox.setBounds (r.removeFromTop (34));
+    r.removeFromTop (16);
+    auto linha = r.removeFromTop (40);
+    nvdaButton.setBounds (linha.removeFromLeft (260));
+    linha.removeFromLeft (12);
+    addonButton.setBounds (linha.removeFromLeft (260));
+}
+
+//==============================================================================
+ConfigPanel::ControllerPage::ControllerPage (juce::AudioDeviceManager& deviceManager)
+    : dm (deviceManager)
 {
     setTitle (tr (Txt::Controladora));
 
     statusLabel.setFont (juce::FontOptions (18.0f, juce::Font::bold));
     statusLabel.setColour (juce::Label::textColourId, Tema::gelo);
     addAndMakeVisible (statusLabel);
-
-    speechBox.setButtonText (tr (Txt::FalarValorFadersKnobsVolume));
-    speechBox.setToggleState (Settings::controllerSpeech(), juce::dontSendNotification);
-    speechBox.onClick = [this] { Settings::setControllerSpeech (speechBox.getToggleState()); };
-    addAndMakeVisible (speechBox);
 
     // Avisos falados opcionais.
     auto option = [this] (CafCheckBox& box, const juce::String& text, bool value, std::function<void (bool)> store)
@@ -1514,19 +1602,10 @@ ConfigPanel::ControllerPage::ControllerPage()
         addAndMakeVisible (box);
     };
 
-    option (tempoBpmBox, tr (Txt::FalarBpmAoMexerFader), Settings::speakTempoBpm(), [] (bool v) { Settings::setSpeakTempoBpm (v); });
-    option (durationBox, tr (Txt::InformarDuracaoFaixaAoCarrega), Settings::speakDurationOnLoad(), [] (bool v) { Settings::setSpeakDurationOnLoad (v); });
-    option (trackEndBox, tr (Txt::AvisarQuandoFaixaTermina), Settings::speakTrackEnd(), [] (bool v) { Settings::setSpeakTrackEnd (v); });
-    option (thirtyBox,   tr (Txt::AvisarQuandoFaltam30Segundos), Settings::speakThirtySeconds(), [] (bool v) { Settings::setSpeakThirtySeconds (v); });
-    option (bpmBox,      tr (Txt::InformarBpmFaixaAoCarrega), Settings::speakBpmNotices(), [] (bool v) { Settings::setSpeakBpmNotices (v); });
-    option (keyBox,      tr (Txt::InformarTomFaixaAoCarrega), Settings::speakKeyOnLoad(), [] (bool v) { Settings::setSpeakKeyOnLoad (v); });
-    option (folderBox,   tr (Txt::InformarNumeroItensAoEntrar), Settings::speakFolderCount(), [] (bool v) { Settings::setSpeakFolderCount (v); });
     option (faderStartBox, tr (Txt::FaderStartSubirVolumePartir), Settings::faderStart(), [] (bool v) { Settings::setFaderStart (v); });
     option (quantizeLoopBox, tr (Txt::QuantizeNosLoopsBeatJump), Settings::loopQuantize(), [] (bool v) { Settings::setLoopQuantize (v); });
-    option (loopBox,     tr (Txt::FalarLoopInLoopOut), Settings::speakLoopInOut(), [] (bool v) { Settings::setSpeakLoopInOut (v); });
     option (keyLockBox,  tr (Txt::KeyLockOnStartBox), Settings::keyLockOnStart(), [] (bool v) { Settings::setKeyLockOnStart (v); });
     option (vinylBox,    tr (Txt::VinylModeFaixaParadaJog), Settings::vinylMode(), [] (bool v) { Settings::setVinylMode (v); });
-    option (jogPosBox,   tr (Txt::FalarPosicaoAoGirarJog), Settings::speakJogPosition(), [] (bool v) { Settings::setSpeakJogPosition (v); });
     option (backspinBox, tr (Txt::BackspinAoSoltarJog), Settings::jogBackspin(), [] (bool v) { Settings::setJogBackspin (v); });
     option (loadCueBox,  tr (Txt::CarregouLigaCueFone), Settings::loadSetsPhonesCue(), [] (bool v) { Settings::setLoadSetsPhonesCue (v); });
 
@@ -1548,18 +1627,6 @@ ConfigPanel::ControllerPage::ControllerPage()
     };
     addAndMakeVisible (curveBox);
 
-    tailLabel.setText (tr (Txt::EcoBackspinFreada), juce::dontSendNotification);
-    tailLabel.setColour (juce::Label::textColourId, Tema::gelo);
-    addAndMakeVisible (tailLabel);
-    tailBox.setTitle (tr (Txt::EcoBackspinFreada));
-    tailBox.setOptions ({ tr (Txt::EcoNormal), tr (Txt::EcoLeve), tr (Txt::SemEcoPuro) }, Settings::stopEffectEcho());
-    tailBox.onChange = [this]
-    {
-        Settings::setStopEffectEcho (tailBox.getSelectedIndex());
-        announce (tailBox.describe());
-    };
-    addAndMakeVisible (tailBox);
-
     jogLabel.setText (tr (Txt::JogSensibilidade), juce::dontSendNotification);
     jogLabel.setColour (juce::Label::textColourId, Tema::gelo);
     addAndMakeVisible (jogLabel);
@@ -1575,8 +1642,8 @@ ConfigPanel::ControllerPage::ControllerPage()
 
     int order = 1;
 
-    for (juce::Component* c : std::initializer_list<juce::Component*> { &curveBox, &tailBox, &jogBox, &speechBox, &tempoBpmBox, &invertTempoBox, &keyLockBox, &vinylBox, &jogPosBox, &backspinBox,
-                                                                        &loadCueBox, &durationBox, &bpmBox, &keyBox, &folderBox, &faderStartBox, &quantizeLoopBox, &trackEndBox, &thirtyBox, &loopBox })
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &curveBox, &jogBox, &invertTempoBox, &keyLockBox, &vinylBox, &backspinBox,
+                                                                        &loadCueBox, &faderStartBox, &quantizeLoopBox, &micBox })
         c->setExplicitFocusOrder (order++);
 
     invertTempoBox.setButtonText (tr (Txt::InverterSentidoFaderTempo));
@@ -1589,6 +1656,29 @@ ConfigPanel::ControllerPage::ControllerPage()
     infoLabel.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (infoLabel);
 
+    // Microfone da controladora (veio do Audio na beta8): abre a entrada de som da mesma placa (a FLX4 manda o microfone pelo USB).
+    micBox.setButtonText (tr (Txt::MicBox));
+    micBox.setHelpText (tr (Txt::MicHint));
+    micBox.setToggleState (Settings::micEnabled(), juce::dontSendNotification);
+    micBox.onClick = [this]
+    {
+        const bool on = micBox.getToggleState();
+        Settings::setMicEnabled (on);
+        const auto error = AudioMemory::applyMic (dm);
+        juce::AudioDeviceManager::AudioDeviceSetup setup;
+        dm.getAudioDeviceSetup (setup);
+
+        if (! on)
+            announce (tr (Txt::MicBoxOff));
+        else if (error.isNotEmpty())
+            announce (tr (Txt::MicBoxError, error));
+        else if (setup.inputDeviceName.isEmpty())
+            announce (tr (Txt::MicBoxNotFound));
+        else
+            announce (tr (Txt::MicBoxOn, setup.inputDeviceName));
+    };
+    addAndMakeVisible (micBox);
+
     timerCallback();
     startTimer (1000);
 }
@@ -1598,7 +1688,7 @@ void ConfigPanel::ControllerPage::timerCallback()
     const auto name = ControllerHub::current() != nullptr ? ControllerHub::current()->connectedName() : juce::String();
     statusLabel.setText (name.isNotEmpty() ? tr (Txt::ConnectedIs, name) : tr (Txt::NenhumaControladoraConectada),
                          juce::dontSendNotification);
-    speechBox.setHelpText (statusLabel.getText());
+    curveBox.setHelpText (statusLabel.getText());
 }
 
 void ConfigPanel::ControllerPage::paint (juce::Graphics& g)
@@ -1615,16 +1705,12 @@ void ConfigPanel::ControllerPage::resized()
     curveLabel.setBounds (curveRow.removeFromLeft (190));
     curveBox.setBounds (curveRow);
     r.removeFromTop (4);
-    auto tailRow = r.removeFromTop (34);
-    tailLabel.setBounds (tailRow.removeFromLeft (190));
-    tailBox.setBounds (tailRow);
-    r.removeFromTop (4);
     auto jogRow = r.removeFromTop (34);
     jogLabel.setBounds (jogRow.removeFromLeft (190));
     jogBox.setBounds (jogRow);
     r.removeFromTop (6);
 
-    for (auto* box : { &speechBox, &tempoBpmBox, &invertTempoBox, &keyLockBox, &vinylBox, &jogPosBox, &backspinBox, &loadCueBox, &durationBox, &bpmBox, &keyBox, &folderBox, &faderStartBox, &quantizeLoopBox, &trackEndBox, &thirtyBox, &loopBox })
+    for (auto* box : { &invertTempoBox, &keyLockBox, &vinylBox, &backspinBox, &loadCueBox, &faderStartBox, &quantizeLoopBox, &micBox })
     {
         box->setBounds (r.removeFromTop (29));
         r.removeFromTop (1);
@@ -1642,7 +1728,7 @@ ConfigPanel::ConfigPanel (juce::AudioDeviceManager& deviceManager, const juce::F
     setFocusContainerType (FocusContainerType::keyboardFocusContainer);
 
     menu.setTitle (tr (Txt::SecoesConfig));
-    menu.setRowHeight (34);     // 13 secoes cabem sem rolar
+    menu.setRowHeight (30);     // 16 secoes cabem sem rolar (beta8)
     menu.setColour (juce::ListBox::backgroundColourId, Tema::fundoCtrl);
     menu.setExplicitFocusOrder (1);
     addAndMakeVisible (menu);
@@ -1662,7 +1748,8 @@ ConfigPanel::ConfigPanel (juce::AudioDeviceManager& deviceManager, const juce::F
     addSection (tr (Txt::OpcoesAutoCaf),  [] { return new AutoCafPage(); });
     addSection (tr (Txt::ModeSampler),    [] { return new SamplerPage(); });
     addSection (tr (Txt::EffectsLabel),   [] { return new EffectsPage(); });
-    addSection (tr (Txt::Controladora),   [] { return new ControllerPage(); });
+    addSection (tr (Txt::Controladora),   [dm = &deviceManager] { return new ControllerPage (*dm); });
+    addSection (tr (Txt::AvisosGuia),     [] { return new AvisosPage(); });
     addSection (tr (Txt::Mappers),        [] { return new MappersPage(); });
     addSection (tr (Txt::Aparencia),      [] { return new AppearancePage(); });
     addSection (tr (Txt::ModeRecord),     [] { return new RecordingPage(); });
@@ -1675,6 +1762,7 @@ ConfigPanel::ConfigPanel (juce::AudioDeviceManager& deviceManager, const juce::F
     addSection (tr (Txt::LanguagesSection), [] { return new LanguagePage(); });
     addSection (tr (Txt::StemsGuia),      [] { return new StemsPage(); });
     addSection (tr (Txt::Avancado),       [] { return new AdvancedPage(); });
+    addSection (tr (Txt::NvdaGuia),       [] { return new NvdaPage(); });
     addSection (tr (Txt::Sobre),          [] { return new AboutPage(); });
 
     menu.updateContent();
@@ -1798,6 +1886,10 @@ void ConfigPanel::focusCurrentPage()
         page8->focusFirst();
     else if (auto* pageStems = dynamic_cast<StemsPage*> (content))
         pageStems->focusFirst();
+    else if (auto* pageAvisos = dynamic_cast<AvisosPage*> (content))
+        pageAvisos->focusFirst();
+    else if (auto* pageNvda = dynamic_cast<NvdaPage*> (content))
+        pageNvda->focusFirst();
     else if (auto* page11 = dynamic_cast<LanguagePage*> (content))
         page11->focusFirst();
     else if (auto* page9 = dynamic_cast<AutoCafPanel*> (content))

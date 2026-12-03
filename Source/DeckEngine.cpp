@@ -31,6 +31,7 @@ void DeckEngine::soltaStems()
 {
     // So depois de o transporte soltar a fonte: o audio nao a usa mais.
     loop.setEnvolver (nullptr);
+    loop.setStems (nullptr);
     stemsFonte.reset();
     stemsEstado.reset();
     stemsPreparando.store (false);
@@ -78,10 +79,11 @@ bool DeckEngine::load (const juce::File& file)
     stemsEstado = std::make_shared<Stems::Estado> (effects.eqDbRef (DeckEffects::high), effects.eqDbRef (DeckEffects::low),
                                                    effects.eqPlano());
     stemsFonte = std::make_unique<Stems::Fonte> (*readAhead, sourceRate, stemsEstado, true);
-    loop.setEnvolver ([estado = stemsEstado, sourceRate] (juce::PositionableAudioSource& s) -> std::unique_ptr<juce::PositionableAudioSource>
+    loop.setEnvolver ([estado = stemsEstado, sourceRate] (juce::PositionableAudioSource& s, int saida) -> std::unique_ptr<juce::PositionableAudioSource>
     {
-        return std::make_unique<Stems::Fonte> (s, sourceRate, estado, false);
+        return std::make_unique<Stems::Fonte> (s, sourceRate, estado, false, saida);
     });
+    loop.setStems (stemsEstado);
     transport.setSource (stemsFonte.get(), 0, nullptr, sourceRate, 2);
 
     trackName = file.getFileNameWithoutExtension();

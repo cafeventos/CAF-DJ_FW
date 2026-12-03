@@ -122,6 +122,10 @@ namespace cafdj::Stems
         juce::Array<juce::File> faixas();
         /** O arquivo e um stem (esta na pasta dos stems): nao se oferece separar um stem. */
         bool ehStem (const juce::File&);
+        /** Apaga os dois stems da faixa e tira do indice (beta8). false se um arquivo nao saiu. */
+        bool apaga (const juce::File& faixa);
+        /** A fila guardada ao fechar (beta8, caixa "Continuar a fila ao abrir" da Guia Stems). */
+        juce::File arquivoDaFila();
     }
 
     //==============================================================================
@@ -183,6 +187,9 @@ namespace cafdj::Stems
         std::function<juce::String (const juce::File&)> pedir;
         std::function<juce::String (const juce::File&)> estado;
         std::function<juce::Array<juce::File>()> esperando;
+        // Beta8: apagar os stems de uma faixa (devolve o que falar) e gravar a fila na hora.
+        std::function<juce::String (const juce::File&)> apagar;
+        std::function<void()> guardarFila;
     };
 
     Ligacao& ligacao();

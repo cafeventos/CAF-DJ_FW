@@ -320,9 +320,13 @@ void LibraryBrowser::ensureScanned()
         return;
 
     const bool firstTime = ! scanned;
+
+    // A primeira vez usa o que a leitura em segundo plano (ou a lista guardada) ja trouxe (beta8).
+    if (! firstTime || newRoot != root)
+        subfolderCache.clear();
+
     root = newRoot;
     scanned = true;
-    subfolderCache.clear();
     searching = false;
     searchInRequests = false;
     currentPane = folders;
@@ -357,6 +361,248 @@ void LibraryBrowser::ensureScanned()
 
     const SlowLog::Scope slow ("ler as faixas da pasta", 150.0);
     loadTracks();
+}
+
+//==============================================================================
+// Leitura em segundo plano (beta8)
+//==============================================================================
+namespace
+{
+    juce::File arquivoDaBiblioteca()
+    {
+        return Settings::dataFolder().getChildFile ("biblioteca-cache.txt");
+    }
+
+    juce::Array<juce::File> ordena (juce::Array<juce::File> a)
+    {
+        std::sort (a.begin(), a.end(), [] (const juce::File& x, const juce::File& y)
+                   { return x.getFileName().compareNatural (y.getFileName()) < 0; });
+        return a;
+    }
+
+    class LeitorDePastas : public juce::Thread
+    {
+    public:
+        using Mapa = std::map<juce::String, juce::Array<juce::File>>;
+
+        LeitorDePastas (juce::File r, juce::StringArray abertas, juce::File ultima, bool computador,
+                        std::function<void (Mapa, Mapa)> fim)
+            : juce::Thread ("CAF-DJ biblioteca"), root (std::move (r)), open (std::move (abertas)),
+              ultimaPasta (std::move (ultima)), computadorAberto (computador), terminou (std::move (fim))
+        {
+        }
+
+        void run() override
+        {
+            const auto t0 = juce::Time::getMillisecondCounterHiRes();
+            Mapa subs, arquivos;
+
+            std::function<void (const juce::File&, int, bool)> add = [&] (const juce::File& dir, int level, bool underComputer)
+            {
+                if (threadShouldExit())
+                    return;
+
+                const auto filhas = ordena (dir.findChildFiles (juce::File::findDirectories | juce::File::ignoreHiddenFiles, false));
+                subs[dir.getFullPathName()] = filhas;
+
+                if ((level == 0 && ! underComputer) || open.contains (dir.getFullPathName()))
+                    for (auto& f : filhas)
+                        add (f, level + 1, underComputer);
+            };
+
+            if (computadorAberto)
+            {
+                juce::Array<juce::File> roots, prontas;
+                juce::File::findFileSystemRoots (roots);
+
+                for (auto& d : roots)
+                    if (! (d.isOnCDRomDrive() && ! d.exists()) && d.isDirectory())
+                        prontas.add (d);
+
+                subs["::meu-computador"] = prontas;
+
+                for (auto& d : prontas)
+                    add (d, 1, true);
+            }
+
+            add (root, 0, false);
+
+            if (ultimaPasta.isDirectory() && ! threadShouldExit())
+            {
+                juce::Array<juce::File> faixas;
+
+                for (auto& f : ordena (ultimaPasta.findChildFiles (juce::File::findFiles | juce::File::ignoreHiddenFiles, false)))
+                    if (LibraryBrowser::isAudioFile (f))
+                        faixas.add (f);
+
+                arquivos[ultimaPasta.getFullPathName()] = faixas;
+            }
+
+            if (threadShouldExit())
+                return;
+
+            SlowLog::noteEvent ("biblioteca lida em segundo plano: " + juce::String (subs.size()) + " pastas em "
+                                + juce::String (juce::roundToInt (juce::Time::getMillisecondCounterHiRes() - t0)) + " ms");
+            terminou (std::move (subs), std::move (arquivos));
+        }
+
+    private:
+        const juce::File root;
+        const juce::StringArray open;
+        const juce::File ultimaPasta;
+        const bool computadorAberto;
+        std::function<void (Mapa, Mapa)> terminou;
+    };
+}
+
+LibraryBrowser::~LibraryBrowser()
+{
+    vivo->store (false);
+
+    if (leitor != nullptr)
+        leitor->stopThread (3000);
+}
+
+void LibraryBrowser::comecaLeitura()
+{
+    if (leitor != nullptr)
+        return;
+
+    // A lista da ultima vez: a Biblioteca abre na hora, mesmo no HD antigo.
+    pronta = carregaCache();
+
+    const auto abertas = Settings::libraryOpenFolders();
+    auto sinal = vivo;
+
+    leitor = std::make_unique<LeitorDePastas> (Settings::musicFolder(), abertas, juce::File (Settings::libraryFolder()),
+                                               abertas.contains ("::meu-computador"),
+        [this, sinal] (Mapa subs, Mapa arquivos)
+        {
+            juce::MessageManager::callAsync ([this, sinal, s = std::move (subs), a = std::move (arquivos)]() mutable
+            {
+                if (sinal->load())
+                    aplicaLeitura (std::move (s), std::move (a));
+            });
+        });
+    leitor->startThread (juce::Thread::Priority::low);
+}
+
+void LibraryBrowser::aplicaLeitura (Mapa subs, Mapa arquivos)
+{
+    // Ja leu outra pasta padrao no meio do caminho: esta leitura nao vale mais.
+    if (scanned && root != Settings::musicFolder())
+        return;
+
+    bool mudou = ! pronta;
+
+    for (auto& [pasta, filhas] : subs)
+    {
+        auto it = subfolderCache.find (pasta);
+
+        if (it == subfolderCache.end() || it->second != filhas)
+            mudou = true;
+
+        subfolderCache[pasta] = filhas;
+    }
+
+    // O que veio da lista guardada e a leitura nao conferiu (pastas fechadas): le de novo quando abrir.
+    for (auto& pasta : doArquivo)
+        if (subs.find (pasta) == subs.end())
+            subfolderCache.erase (pasta);
+
+    doArquivo.clear();
+
+    for (auto& [pasta, faixas] : arquivos)
+    {
+        if (scanned && tracksOf.getFullPathName() == pasta && ! tracksAreRequests && ! tracksAreStems && ! searching)
+        {
+            // A pasta ja esta na tela: atualiza a lista mantendo a faixa escolhida.
+            if (trackList != faixas)
+            {
+                const auto escolhida = trackList[trackPos];
+                trackList = faixas;
+                trackPos = juce::jmax (0, trackList.indexOf (escolhida));
+                mudou = true;
+            }
+        }
+        else
+        {
+            filesCache[pasta] = faixas;
+        }
+    }
+
+    pronta = true;
+    gravaCache();
+
+    if (mudou && scanned)
+        rebuildRows();
+
+    if (mudou && onLeituraPronta)
+        onLeituraPronta();
+}
+
+bool LibraryBrowser::carregaCache()
+{
+    juce::StringArray linhas;
+    linhas.addLines (arquivoDaBiblioteca().loadFileAsString());
+
+    if (linhas.size() < 2 || linhas[0] != "CAF-DJ biblioteca 1"
+        || linhas[1] != "R\t" + Settings::musicFolder().getFullPathName())
+        return false;
+
+    for (int i = 2; i < linhas.size(); ++i)
+    {
+        auto partes = juce::StringArray::fromTokens (linhas[i], "\t", {});
+
+        if (partes.size() < 2)
+            continue;
+
+        juce::Array<juce::File> lista;
+
+        for (int k = 2; k < partes.size(); ++k)
+            if (juce::File::isAbsolutePath (partes[k]))
+                lista.add (juce::File (partes[k]));
+
+        if (partes[0] == "D")
+        {
+            subfolderCache[partes[1]] = lista;
+            doArquivo.add (partes[1]);
+        }
+        else if (partes[0] == "F")
+            filesCache[partes[1]] = lista;
+    }
+
+    return ! subfolderCache.empty();
+}
+
+void LibraryBrowser::gravaCache()
+{
+    juce::String texto;
+    texto << "CAF-DJ biblioteca 1\n" << "R\t" << Settings::musicFolder().getFullPathName() << "\n";
+
+    auto linha = [&texto] (const char* tipo, const juce::String& pasta, const juce::Array<juce::File>& lista)
+    {
+        texto << tipo << "\t" << pasta;
+
+        for (auto& f : lista)
+            texto << "\t" << f.getFullPathName();
+
+        texto << "\n";
+    };
+
+    for (auto& [pasta, filhas] : subfolderCache)
+        linha ("D", pasta, filhas);
+
+    // As faixas da pasta da ultima vez (a que abre primeiro).
+    const auto ultima = Settings::libraryFolder();
+
+    if (auto it = filesCache.find (ultima); it != filesCache.end())
+        linha ("F", ultima, it->second);
+    else if (tracksOf.getFullPathName() == ultima && ! tracksAreRequests && ! tracksAreStems && ! searching)
+        linha ("F", ultima, trackList);
+
+    Settings::dataFolder().createDirectory();
+    arquivoDaBiblioteca().replaceWithText (texto, false, false, "\n");
 }
 
 juce::Array<juce::File> LibraryBrowser::subfoldersOf (const juce::File& dir)
@@ -650,6 +896,14 @@ void LibraryBrowser::loadTracks()
     tracksOf = dir;
     trackList.clearQuick();
     trackPos = 0;
+
+    // Ja lidas em segundo plano (beta8): usa uma vez; da proxima vez que entrar, le de novo.
+    if (auto it = filesCache.find (dir.getFullPathName()); it != filesCache.end())
+    {
+        trackList = it->second;
+        filesCache.erase (it);
+        return;
+    }
 
     auto files = dir.findChildFiles (juce::File::findFiles | juce::File::ignoreHiddenFiles, false);
     std::sort (files.begin(), files.end(), [] (const juce::File& a, const juce::File& b)
@@ -1349,6 +1603,64 @@ bool LibraryPanel::PaneList::keyStateChanged (bool isKeyDown)
     return false;
 }
 
+void LibraryPanel::PaneList::confirmarApagar (const juce::File& faixa)
+{
+    if (faixa == juce::File())
+        return;
+
+    juce::PopupMenu menu;
+    menu.addSectionHeader (tr (Txt::StemsApagarPergunta, faixa.getFileNameWithoutExtension()));
+    menu.addItem (1, tr (Txt::StemsApagarCancelar));
+    menu.addItem (2, tr (Txt::StemsApagarSim));
+
+    auto area = getRowPosition (juce::jmax (0, getSelectedRow()), true);
+    auto opcoes = juce::PopupMenu::Options().withTargetComponent (this)
+                      .withTargetScreenArea (localAreaToGlobal (area));
+
+    juce::Component::SafePointer<PaneList> eu (this);
+    menuAberto = true;
+    owner.say (tr (Txt::StemsApagarPergunta, faixa.getFileNameWithoutExtension()));
+
+    menu.showMenuAsync (opcoes, [eu, faixa] (int escolha)
+    {
+        if (eu == nullptr)
+            return;
+
+        eu->menuAberto = false;
+
+        if (escolha == 2)
+        {
+            if (auto& apagar = Stems::ligacao().apagar)
+                eu->owner.say (apagar (faixa));
+
+            eu->owner.browser.stemsChanged();
+            eu->owner.syncFromBrowser();
+        }
+        else
+        {
+            eu->owner.say (tr (Txt::StemsApagarCancelado));
+        }
+
+        if (eu != nullptr)
+            eu->grabKeyboardFocus();
+    });
+
+    nomeiaMenu();
+}
+
+void LibraryPanel::PaneList::nomeiaMenu()
+{
+    // O menu e uma janelinha sem nome: o NVDA falava o nome do programa. Agora diz "Menu" (beta8).
+    for (int i = juce::Desktop::getInstance().getNumComponents(); --i >= 0;)
+        if (auto* c = juce::Desktop::getInstance().getComponent (i))
+            if (auto* h = c->getAccessibilityHandler())
+                if (h->getRole() == juce::AccessibilityRole::popupMenu)
+                {
+                    c->setName (tr (Txt::LibMenuTitulo));
+                    c->setTitle (tr (Txt::LibMenuTitulo));
+                }
+}
+
 void LibraryPanel::PaneList::abrirMenu()
 {
     auto& b = owner.browser;
@@ -1368,6 +1680,10 @@ void LibraryPanel::PaneList::abrirMenu()
 
         menu.addItem (1, tr (Txt::LibMenuPrepararStems));
         menu.addItem (2, b.showingRequests() ? tr (Txt::LibMenuTirarPedidos) : tr (Txt::LibMenuMandarPedidos));
+
+        // Apagar stems (beta8): so quando a faixa tem stems guardados.
+        if (Stems::Guardados::voz (b.selectedTrack()) != juce::File())
+            menu.addItem (4, tr (Txt::LibMenuApagarStems));
     }
     else
     {
@@ -1427,12 +1743,21 @@ void LibraryPanel::PaneList::abrirMenu()
         {
             dono.prepararPasta();
         }
+        else if (escolha == 4)
+        {
+            // Confirmar antes (decisao do DJ, 03/12): um segundo menu, com Cancelar primeiro.
+            const auto f = br.selectedTrack();
+            eu->confirmarApagar (f);
+            return;
+        }
 
         dono.syncFromBrowser();
 
         if (eu != nullptr)
             eu->grabKeyboardFocus();
     });
+
+    nomeiaMenu();
 }
 
 void LibraryPanel::prepararPasta()
@@ -1463,6 +1788,12 @@ void LibraryPanel::prepararPasta()
 
 bool LibraryPanel::PaneList::keyPressed (const juce::KeyPress& key)
 {
+    // Com o menu aberto, o JUCE repassa as setas para os lados de volta para a lista (pensado para
+    // barras de menu). O DJ se perdia entre os paineis (02/12;
+    // na beta7 esta conferencia ficou depois das setas e nao valia): o foco fica preso no menu.
+    if (menuAberto)
+        return true;
+
     const bool plain = ! key.getModifiers().isAnyModifierKeyDown();
 
     // Setas direita e esquerda: de um painel para o outro, como no VirtualDJ com o MallMuzik.
@@ -1495,11 +1826,6 @@ bool LibraryPanel::PaneList::keyPressed (const juce::KeyPress& key)
 
         return true;
     }
-
-    // Com o menu aberto, o JUCE repassa as setas para os lados de volta para a lista (pensado para
-    // barras de menu). O DJ se perdia entre os paineis (02/12): o foco fica preso no menu.
-    if (menuAberto)
-        return true;
 
     // Menu de contexto (beta6, decisao do DJ de 02/12): Shift+F10 (a tecla de Aplicacao chega pelo
     // keyStateChanged).
@@ -1594,6 +1920,22 @@ LibraryPanel::LibraryPanel (LibraryBrowser& b, std::function<void (int, const ju
 
     if (embedded)
         forward = nullptr;      // as teclas sobem sozinhas para a janela principal
+
+    // Beta8: a leitura em segundo plano terminou (ou trouxe mudancas): atualiza sem falar.
+    if (embedded)
+        browser.onLeituraPronta = [this]
+        {
+            if (active)
+            {
+                folderList.updateContent();
+                trackList.updateContent();
+                syncFromBrowser();
+            }
+            else if (esperandoLeitura)
+            {
+                activate();
+            }
+        };
 
     folderLabel.setFont (juce::FontOptions (18.0f, juce::Font::bold));
     folderLabel.setColour (juce::Label::textColourId, Tema::gelo);
@@ -1707,6 +2049,22 @@ void LibraryPanel::activate()
     if (active)
         return;
 
+    // Beta8: as pastas ainda estao sendo lidas por tras (primeira vez, sem lista guardada). A
+    // janela nao para: a Biblioteca aparece quando a leitura terminar.
+    if (embedded && ! browser.leituraPronta())
+    {
+        esperandoLeitura = true;
+        updateTabStops();       // o Tab ja para so no painel de pastas, como depois de ler
+
+        if (hasFocusInside() && ! avisouLendo)
+        {
+            avisouLendo = true;
+            say (tr (Txt::LibLendoPastas));
+        }
+
+        return;
+    }
+
     const SlowLog::Scope slow ("ler as pastas da Biblioteca");
     active = true;
     syncFromBrowser();
@@ -1729,6 +2087,9 @@ void LibraryPanel::updateTabStops()
 
 LibraryPanel::~LibraryPanel()
 {
+    if (embedded)
+        browser.onLeituraPronta = nullptr;
+
     browser.onChanged = nullptr;
 }
 

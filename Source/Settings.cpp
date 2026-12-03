@@ -146,6 +146,8 @@ void setStemsBleedRemove (int v)            { grava ("stemsBleedRemove", juce::j
 int stemsBleedIsolate()                     { return juce::jlimit (0, 100, file()->getIntValue ("stemsBleedIsolate", 0)); }
 void setStemsBleedIsolate (int v)           { grava ("stemsBleedIsolate", juce::jlimit (0, 100, v)); file()->saveIfNeeded(); }
 void setStemsOffer (int v)                  { grava ("stemsOffer", juce::jlimit (0, 1, v)); file()->saveIfNeeded(); }
+bool stemsKeepQueue()                       { return file()->getBoolValue ("stemsKeepQueue", false); }
+void setStemsKeepQueue (bool on)            { grava ("stemsKeepQueue", on); file()->saveIfNeeded(); }
 
 bool recordWaitForPlay()                    { return file()->getBoolValue ("recordWaitForPlay", true); }
 void setRecordWaitForPlay (bool on)         { grava ("recordWaitForPlay", on); file()->saveIfNeeded(); }

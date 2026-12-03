@@ -212,6 +212,9 @@ MainComponent::MainComponent()
     }, nullptr, true);
     addAndMakeVisible (*libraryPanel);
 
+    // As pastas sao lidas em segundo plano desde ja (beta8); a lista da ultima vez aparece na hora.
+    library.comecaLeitura();
+
     // As pastas sao lidas logo depois de abrir, sem atrasar a abertura.
     juce::Timer::callAfterDelay (2000, [safe = juce::Component::SafePointer<MainComponent> (this)]
     {
@@ -292,12 +295,32 @@ MainComponent::MainComponent()
         announce (fala, false);     // sem cortar o que o NVDA estiver falando
     };
     filaStems.testeRodando = [this] { return stems.rodando(); };
-    filaStems.mudou = [this] { library.stemsChanged(); atualizaStemsDosDecks(); };
+    filaStems.mudou = [this] { library.stemsChanged(); atualizaStemsDosDecks(); guardaFilaStems(); };
     Stems::lerDoConfig();
     Stems::ligacao().pedir = [this] (const juce::File& f) { return filaStems.pedir (f); };
     ConfigPanel::abrirManual = [this] { showHelp(); };
     Stems::ligacao().estado = [this] (const juce::File& f) { return filaStems.estado (f); };
     Stems::ligacao().esperando = [this] { return filaStems.esperando(); };
+    Stems::ligacao().apagar = [this] (const juce::File& f) { return apagaStems (f); };
+    Stems::ligacao().guardarFila = [this] { guardaFilaStems(); };
+
+    // Fila dos stems guardada (beta8): so com a caixa marcada na Guia Stems. Sem fala (decisao do DJ).
+    if (Settings::stemsKeepQueue())
+    {
+        juce::StringArray guardada;
+        guardada.addLines (Stems::Guardados::arquivoDaFila().loadFileAsString());
+        int quantas = 0;
+
+        for (auto& caminho : guardada)
+            if (caminho.isNotEmpty() && juce::File::isAbsolutePath (caminho) && juce::File (caminho).existsAsFile())
+            {
+                filaStems.pedir (juce::File (caminho));
+                ++quantas;
+            }
+
+        if (quantas > 0)
+            SlowLog::noteEvent ("fila dos stems continuada: " + juce::String (quantas) + " faixas");
+    }
 
     // O desenho pelo processador ja escolhido em outra vez vale desde o comeco (beta3).
     if (Settings::drawWithCpu())
@@ -2998,6 +3021,57 @@ void MainComponent::oferecerStems (int deck)
         return;
 
     announce (tr (Txt::StemsOferta, deck == 0 ? "Ctrl+Shift+S" : "Alt+Shift+S"), false);
+}
+
+void MainComponent::guardaFilaStems()
+{
+    const auto arq = Stems::Guardados::arquivoDaFila();
+
+    if (! Settings::stemsKeepQueue())
+    {
+        filaGuardada.clear();
+        arq.deleteFile();
+        return;
+    }
+
+    juce::StringArray linhas;
+
+    for (auto& f : filaStems.esperando())
+        linhas.add (f.getFullPathName());
+
+    const auto texto = linhas.joinIntoString ("\r\n");
+
+    if (texto == filaGuardada && arq.existsAsFile() == linhas.size() > 0)
+        return;
+
+    filaGuardada = texto;
+
+    if (linhas.isEmpty())
+        arq.deleteFile();
+    else
+    {
+        arq.getParentDirectory().createDirectory();
+        arq.replaceWithText (texto + "\r\n", false, false, "\r\n");
+    }
+}
+
+juce::String MainComponent::apagaStems (const juce::File& faixa)
+{
+    if (! Stems::Guardados::tem (faixa) && Stems::Guardados::voz (faixa) == juce::File())
+        return tr (Txt::StemsApagarNaoTem);
+
+    if (! Stems::Guardados::apaga (faixa))
+        return tr (Txt::StemsApagarFalhou);
+
+    // O deck que toca esta faixa volta para a original na hora.
+    for (auto* engine : { &engineA, &engineB })
+        if (engine->isLoaded() && engine->getFile() == faixa)
+            engine->desligaStems();
+
+    SlowLog::noteEvent ("stems apagados: " + faixa.getFileName());
+    library.stemsChanged();
+    atualizaStemsDosDecks();
+    return tr (Txt::StemsApagados, faixa.getFileNameWithoutExtension());
 }
 
 void MainComponent::atualizaStemsDosDecks()

@@ -46,7 +46,10 @@ namespace cafdj::Stems
 
         /** Comeca a carregar os dois arquivos (FLAC). Uma vez so por faixa. */
         void carregar (const juce::File& voz, const juce::File& instrumental);
-        bool pronto() const                     { return dados.load() != nullptr; }
+        bool pronto() const                     { return agora() != nullptr; }
+        /** Os stems da faixa foram apagados (beta8): o deck volta a tocar a original na hora. Os dados
+            ficam na memoria ate a faixa sair do deck (o audio pode estar lendo). */
+        void desligar()                         { desligado.store (true); }
         bool carregando() const                 { return isThreadRunning(); }
         juce::File arquivoVoz() const           { return arqVoz; }
 
@@ -57,7 +60,7 @@ namespace cafdj::Stems
             juce::int64 n = 0;
         };
 
-        const Dados* agora() const              { return dados.load(); }
+        const Dados* agora() const              { return desligado.load() ? nullptr : dados.load(); }
         const std::atomic<float>& alto;
         const std::atomic<float>& baixo;
         std::atomic<bool>& plano;
@@ -67,6 +70,7 @@ namespace cafdj::Stems
         juce::File arqVoz, arqInstr;
         std::unique_ptr<Dados> dono;
         std::atomic<const Dados*> dados { nullptr };
+        std::atomic<bool> desligado { false };
     };
 
     //==============================================================================
@@ -78,8 +82,10 @@ namespace cafdj::Stems
     {
     public:
         /** taxaDaFonte: a taxa da faixa (a posicao que o leitor informa e nessa taxa).
-            principal: so a do deck liga e desliga o EQ plano (a do loop nao). */
-        Fonte (juce::PositionableAudioSource& entrada, double taxaDaFonte, std::shared_ptr<Estado> estado, bool principal);
+            principal: so a do deck liga e desliga o EQ plano (a do loop nao).
+            saida (beta8, para a memoria do loop): 0 = a mistura com o EQ; 1 = so a voz; 2 = so o
+            instrumental (sem EQ; o loop mistura na hora, com o knob do momento). */
+        Fonte (juce::PositionableAudioSource& entrada, double taxaDaFonte, std::shared_ptr<Estado> estado, bool principal, int saida = 0);
 
         void prepareToPlay (int blockSize, double sampleRate) override  { entrada.prepareToPlay (blockSize, sampleRate); }
         void releaseResources() override                                { entrada.releaseResources(); }
@@ -95,6 +101,7 @@ namespace cafdj::Stems
         const double razao;                 // amostras do stem por amostra da faixa
         std::shared_ptr<Estado> estado;
         const bool principal;
+        const int saida;
         float gVozAntes = 1.0f, gInstrAntes = 1.0f;
     };
 }

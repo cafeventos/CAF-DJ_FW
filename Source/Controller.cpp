@@ -1164,7 +1164,7 @@ void ControllerHub::handleFxPad (int deck, int pad)
         if (pad == padBrake)
         {
             if (act.brake) act.brake (deck);
-            what = "freada";
+            what = "break";
         }
         else
         {

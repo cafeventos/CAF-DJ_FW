@@ -56,8 +56,8 @@ namespace cafdj
 
         juce::Label typeLabel, deviceLabel, masterLabel, phonesLabel, rateLabel, bufferLabel, levelLabel, infoLabel;
         CafSelector typeBox, deviceBox, masterBox, phonesBox, rateBox, bufferBox, levelBox;
-        CafCheckBox autoGainBox, monoBox, micBox, nvdaVoiceBox;
-        CafButton testButton, defaultButton, nvdaButton, addonButton, closeButton;
+        CafCheckBox autoGainBox, monoBox;       // microfone foi para a Controladora; NVDA para a guia NVDA (beta8)
+        CafButton testButton, defaultButton, closeButton;
 
         juce::Array<double> rates;
         juce::Array<int> buffers;
@@ -114,7 +114,7 @@ namespace cafdj
     {
     public:
         /** As secoes, na ordem do menu. */
-        enum Section { library, autoCaf, autoCafOptions, sampler, effects, controller, mappers, appearance, recording, audio, languages, stems, advanced, about };
+        enum Section { library, autoCaf, autoCafOptions, sampler, effects, controller, avisos, mappers, appearance, recording, audio, languages, stems, advanced, nvda, about };
 
         ConfigPanel (juce::AudioDeviceManager& deviceManager, const juce::File& audioSettingsFile,
                      AutoCaf& autoCaf, bool openAutoCafExplorer, Section startSection = library);
@@ -177,8 +177,9 @@ namespace cafdj
             void resized() override;
             void paint (juce::Graphics&) override;
         private:
-            juce::Label avatarLabel, infoLabel;
+            juce::Label avatarLabel, infoLabel, interfaceLabel;
             CafSelector avatarBox;
+            CafSelector interfaceBox;       // tamanho da interface (beta2; veio do Avancado na beta8)
         };
 
         /** Guia Efeitos: o que zerar ao carregar uma faixa nova. */
@@ -193,6 +194,8 @@ namespace cafdj
             juce::Label titleLabel, infoLabel;
             CafCheckBox resetEffects, resetEq, startBox;
             CafSelector tempoBox;
+            juce::Label tailLabel;
+            CafSelector tailBox;            // eco no backspin e no break (veio da Controladora na beta8)
         };
 
         /** Guia Auto-CAF: tempo de transicao, aleatorio, repetir e ultima pasta. */
@@ -207,6 +210,7 @@ namespace cafdj
             juce::Label infoLabel;
             CafNumberField fadeField { tr (Txt::FadeInterval), 0, 60, tr (Txt::Segundo), tr (Txt::Segundos) };
             CafCheckBox shuffleBox, repeatBox, folderBox, cueBox, mergeBox;
+            CafCheckBox playOnCreateBox;    // veio do Avancado (beta8)
             juce::Label nextModeLabel;
             CafSelector nextModeBox;    // Modo Desfile: o que o F7 faz com a faixa que sai
         };
@@ -265,14 +269,38 @@ namespace cafdj
         {
         public:
             AdvancedPage();
-            void focusFirst()   { playOnCreateBox.grabKeyboardFocus(); }
+            void focusFirst()   { loopMidiBox.grabKeyboardFocus(); }
             void resized() override;
             void paint (juce::Graphics&) override;
         private:
             juce::Label infoLabel;
-            CafCheckBox loopMidiBox, playOnCreateBox;
+            CafCheckBox loopMidiBox;
             CafButton reconnectButton;
-            CafSelector interfaceBox;       // tamanho da interface (beta2)
+        };
+
+        /** Guia Avisos (beta8, decisao do DJ de 03/12): tudo o que o CAF-DJ informa falando. */
+        class AvisosPage : public juce::Component
+        {
+        public:
+            AvisosPage();
+            void focusFirst()   { speechBox.grabKeyboardFocus(); }
+            void resized() override;
+            void paint (juce::Graphics&) override;
+        private:
+            CafCheckBox speechBox, tempoBpmBox, durationBox, bpmBox, keyBox, folderBox, trackEndBox, thirtyBox, loopBox, jogPosBox;
+        };
+
+        /** Guia NVDA (beta8): tudo o que tem ligacao com o leitor de tela. */
+        class NvdaPage : public juce::Component
+        {
+        public:
+            NvdaPage();
+            void focusFirst()   { nvdaVoiceBox.grabKeyboardFocus(); }
+            void resized() override;
+            void paint (juce::Graphics&) override;
+        private:
+            CafCheckBox nvdaVoiceBox;
+            CafButton nvdaButton, addonButton;
         };
 
         /** Guia Stems (beta6, decisao do DJ de 02/12): tudo dos stems junto. */
@@ -288,6 +316,7 @@ namespace cafdj
             void atualizaStems();
             CafSelector eqBox;              // "EQ atua como": Equalizador / Stems
             CafSelector stemsOfferBox;      // "Preparar Stems ao Carregar" (beta5)
+            CafCheckBox keepQueueBox;       // "Continuar a fila dos stems ao abrir" (beta8)
             CafNumberField tirarField { tr (Txt::StemsTirarVoz), 0, 100, {}, {} };     // so o numero (DJ, 02/12)
             CafNumberField isolarField { tr (Txt::StemsIsolarVoz), 0, 100, {}, {} };
             CafButton stemsA, stemsB;       // teste dos stems, etapa 0 (beta4)
@@ -298,16 +327,18 @@ namespace cafdj
         class ControllerPage : public juce::Component, private juce::Timer
         {
         public:
-            ControllerPage();
+            explicit ControllerPage (juce::AudioDeviceManager& deviceManager);
             void focusFirst()   { curveBox.grabKeyboardFocus(); }
             void resized() override;
             void paint (juce::Graphics&) override;
         private:
             void timerCallback() override;
+            juce::AudioDeviceManager& dm;
             juce::Label statusLabel, infoLabel;
-            CafCheckBox speechBox, tempoBpmBox, invertTempoBox, keyLockBox, durationBox, keyBox, folderBox, faderStartBox, quantizeLoopBox, trackEndBox, thirtyBox, bpmBox, loopBox, vinylBox, jogPosBox, backspinBox, loadCueBox;
-            juce::Label curveLabel, tailLabel, jogLabel;
-            CafSelector curveBox, tailBox, jogBox;   // tailBox: eco no backspin e na freada; jogBox: peso do pitch bend
+            CafCheckBox invertTempoBox, keyLockBox, faderStartBox, quantizeLoopBox, vinylBox, backspinBox, loadCueBox;
+            CafCheckBox micBox;             // veio do Audio (beta8)
+            juce::Label curveLabel, jogLabel;
+            CafSelector curveBox, jogBox;   // jogBox: peso do pitch bend
         };
 
         /** Lista que fala a linha atual e chama acoes no Enter e no Delete. */

@@ -123,6 +123,15 @@ namespace cafdj
         /** Chamado quando algo muda (a janela F5 acompanha o BROWSE). */
         std::function<void()> onChanged;
 
+        /** Beta8: as pastas sao lidas em segundo plano ao abrir o CAF-DJ (no HD antigo a janela
+            parava ate 15 s). A lista da ultima vez (biblioteca-cache.txt) aparece na hora; a leitura
+            por tras so confere o que mudou e atualiza sem falar. */
+        void comecaLeitura();
+        bool leituraPronta() const              { return pronta; }
+        /** Na thread da janela: a primeira leitura terminou, ou a conferencia trouxe mudancas. */
+        std::function<void()> onLeituraPronta;
+        ~LibraryBrowser();
+
         static bool isAudioFile (const juce::File&);
 
         // Compatibilidade: o painel atual.
@@ -139,9 +148,19 @@ namespace cafdj
         void changed()                          { if (onChanged) onChanged(); }
         juce::String folderText (int i, bool withLevel);
 
+        using Mapa = std::map<juce::String, juce::Array<juce::File>>;
+        void aplicaLeitura (Mapa subpastas, Mapa arquivos);
+        bool carregaCache();
+        void gravaCache();
+
         juce::File root;
         std::vector<FolderRow> rows;
         std::map<juce::String, juce::Array<juce::File>> subfolderCache;
+        Mapa filesCache;                // faixas de pastas lidas em segundo plano (usadas uma vez)
+        juce::StringArray doArquivo;    // pastas que vieram da lista guardada, ainda nao conferidas
+        bool pronta = false;
+        std::shared_ptr<std::atomic<bool>> vivo = std::make_shared<std::atomic<bool>> (true);
+        std::unique_ptr<juce::Thread> leitor;
         juce::StringArray openFolders;
         juce::Array<juce::File> trackList;
         juce::File tracksOf;            // pasta das faixas mostradas
@@ -210,6 +229,9 @@ namespace cafdj
             /** A tecla de Aplicacao: o JUCE a trata como modificadora (como o Shift) e ela nunca chega
                 ao keyPressed; so aparece como mudanca no estado das teclas (beta7). */
             bool keyStateChanged (bool isKeyDown) override;
+            /** "Apagar stems": confirma num segundo menu (Cancelar primeiro) antes de apagar (beta8). */
+            void confirmarApagar (const juce::File& faixa);
+            void nomeiaMenu();
         private:
             LibraryPanel& owner;
             bool menuAberto = false;        // o menu segura as setas para os lados (beta7)
@@ -244,6 +266,7 @@ namespace cafdj
         std::function<void (int, const juce::File&)> loadCallback;
         std::function<bool (const juce::KeyPress&)> forward;
         bool quiet = false;
+        bool esperandoLeitura = false, avisouLendo = false;     // beta8
         bool searchEverywhere = true;
         juce::File searchWithin;        // Ctrl+F no painel de pastas: so dentro desta pasta (vazio = tudo)
 

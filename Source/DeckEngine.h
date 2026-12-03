@@ -36,7 +36,9 @@ namespace cafdj
 
         // --- Stems (etapa 2, beta6) ---
         /** Carrega a voz e o instrumental desta faixa na memoria (em segundo plano). */
-        void carregaStems (const juce::File& voz, const juce::File& instrumental);
+        /** Os stems da faixa do deck foram apagados (beta8): volta a original na hora. */
+    void desligaStems()                     { if (stemsEstado != nullptr) stemsEstado->desligar(); }
+    void carregaStems (const juce::File& voz, const juce::File& instrumental);
         bool stemsProntos() const               { return stemsEstado != nullptr && stemsEstado->pronto(); }
         bool stemsCarregando() const            { return stemsEstado != nullptr && (stemsEstado->carregando() || stemsEstado->pronto()); }
         /** A faixa esta na fila dos stems: no modo Stems, o EQ dela fica sem efeito (decisao de 28/11). */

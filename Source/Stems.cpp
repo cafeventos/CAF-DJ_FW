@@ -535,6 +535,32 @@ bool ehStem (const juce::File& f)
 {
     return f.isAChildOf (pasta());
 }
+
+bool apaga (const juce::File& faixa)
+{
+    auto linhas = le();
+    auto* l = acha (linhas, faixa);
+
+    if (l == nullptr)
+        return true;
+
+    const auto v = arquivo (l->base, "voz"), i = arquivo (l->base, "instrumental");
+    const bool ok = (! v.exists() || v.deleteFile()) && (! i.exists() || i.deleteFile());
+
+    if (ok)
+    {
+        const auto caminho = faixa.getFullPathName();
+        linhas.erase (std::remove_if (linhas.begin(), linhas.end(), [&] (const Linha& x) { return x.caminho == caminho; }), linhas.end());
+        grava (linhas);
+    }
+
+    return ok;
+}
+
+juce::File arquivoDaFila()
+{
+    return pasta().getChildFile ("fila.txt");
+}
 }
 
 //==============================================================================
