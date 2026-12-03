@@ -1678,12 +1678,19 @@ void LibraryPanel::PaneList::abrirMenu()
             return;
         }
 
-        menu.addItem (1, tr (Txt::LibMenuPrepararStems));
         menu.addItem (2, b.showingRequests() ? tr (Txt::LibMenuTirarPedidos) : tr (Txt::LibMenuMandarPedidos));
 
-        // Apagar stems (beta8): so quando a faixa tem stems guardados.
-        if (Stems::Guardados::voz (b.selectedTrack()) != juce::File())
+        // A opcao dos stems conforme a faixa (0.75, pedido do DJ de 03/12): em Meus Stems nao fazia
+        // sentido "Preparar stems" numa faixa que ja tem ou que ja esta na fila.
+        const auto faixa = b.selectedTrack();
+        auto& estado = Stems::ligacao().estado;
+
+        if (Stems::Guardados::voz (faixa) != juce::File())
             menu.addItem (4, tr (Txt::LibMenuApagarStems));
+        else if (estado && estado (faixa).isNotEmpty())
+            menu.addItem (5, tr (Txt::LibMenuApagarFila));
+        else
+            menu.addItem (1, tr (Txt::LibMenuPrepararStems));
     }
     else
     {
@@ -1742,6 +1749,13 @@ void LibraryPanel::PaneList::abrirMenu()
         else if (escolha == 3)
         {
             dono.prepararPasta();
+        }
+        else if (escolha == 5)
+        {
+            if (auto& tirar = Stems::ligacao().tirarDaFila)
+                dono.say (tirar (br.selectedTrack()));
+
+            br.stemsChanged();
         }
         else if (escolha == 4)
         {
@@ -1859,6 +1873,12 @@ bool LibraryPanel::PaneList::keyPressed (const juce::KeyPress& key)
         owner.cancelSearch();
         return true;
     }
+
+    // Ctrl+Page Up e Ctrl+Page Down sao as paginas do sampler: a lista nao pode "roubar" (0.75;
+    // o ListBox anda pelas faixas com Page Down sem olhar o Ctrl).
+    if (key.getModifiers().isCtrlDown()
+        && (key.isKeyCode (juce::KeyPress::pageUpKey) || key.isKeyCode (juce::KeyPress::pageDownKey)))
+        return false;
 
     const int before = getSelectedRow();
     const bool handled = juce::ListBox::keyPressed (key);
@@ -2320,6 +2340,7 @@ void LibraryPanel::resized()
         folderLabel.setVisible (false);
         auto topo = r.removeFromTop (30);
         r.removeFromTop (4);
+        areaDoTopo = {};
 
         if (searchBox.isVisible())
         {
@@ -2333,8 +2354,15 @@ void LibraryPanel::resized()
             tracksTitle.setVisible (false);
             folderList.setBounds ({});
             trackList.setBounds ({});
+
+            if (onLayout)
+                onLayout();
+
             return;
         }
+
+        if (reservaTopo > 0)
+            areaDoTopo = topo.removeFromRight (juce::jmin (reservaTopo, topo.getWidth() - 380)).reduced (0, 1);
 
         searchButton.setBounds (topo.removeFromLeft (100).reduced (2, 0));
         topo.removeFromLeft (8);
@@ -2352,6 +2380,10 @@ void LibraryPanel::resized()
         tracksTitle.setBounds (r.removeFromTop (22));
         r.removeFromTop (18);       // os titulos das colunas
         trackList.setBounds (r);
+
+        if (onLayout)
+            onLayout();
+
         return;
     }
 

@@ -330,8 +330,8 @@ NoteBFlat = "Si bemolle"
 ; original: Si
 NoteB = "Si"
 ; na tela, no lugar do grid
-; original: BPM ainda não detectado
-BpmNotDetectedScreen = "BPM non ancora rilevato"
+; original: BPM em análise
+BpmNotDetectedScreen = "BPM in analisi"
 ; @1 = A ou B, @2 = como 128 BPM
 ; original: BPM @1, dobro: @2
 BpmDouble = "BPM @1, doppio: @2"
@@ -970,10 +970,10 @@ AddButton = "Aggiungi"
 ; original: Abre o Explorer. Dá para escolher várias faixas de uma vez com Ctrl ou Shift.
 AddHint = "Apre Esplora file. Puoi scegliere più tracce insieme con Ctrl o Shift."
 ; botão
-; original: Remover
+; original: Apagar
 RemoveButton = "Rimuovi"
 ; dica do botão Remover
-; original: Remove a faixa escolhida na lista. Atalho na lista: Delete
+; original: Apaga a faixa escolhida da lista (o arquivo continua no computador). Atalho na lista: Delete
 RemoveHint = "Rimuove la traccia scelta dalla lista. Scorciatoia nella lista: Canc"
 ; caixa de marcar: toca a lista embaralhada
 ; original: Aleatório
@@ -1031,10 +1031,10 @@ OneAdded = "1 traccia aggiunta. Totale: @1."
 ; @1 = quantas, @2 = total na lista
 ; original: @1 faixas adicionadas. Total: @2.
 ManyAdded = "@1 tracce aggiunte. Totale: @2."
-; original: Pare o Auto-CAF para remover faixas.
+; original: Pare o Auto-CAF para apagar faixas.
 StopToRemove = "Ferma l'Auto-CAF per rimuovere tracce."
 ; @1 = faixa, @2 = quantas restam
-; original: Removida: @1. Restam @2.
+; original: Apagada: @1. Restam @2.
 Removed = "Rimossa: @1. Ne restano @2."
 ; original: Adicione faixas antes de criar a lista.
 AddBeforeCreate = "Aggiungi tracce prima di creare la lista."
@@ -1227,7 +1227,7 @@ RequestAdded = "Brano richiesto."
 ; original: Já está nos Pedidos.
 RequestAlready = "È già nelle Richieste."
 ; Delete em Pedidos; @1 = a faixa (o arquivo continua no computador)
-; original: Retirada dos Pedidos: @1.
+; original: Apagada dos Pedidos: @1.
 RequestRemoved = "Tolta dalle Richieste: @1."
 ; painel de faixas vazio; @1 = pasta
 ; original: Nenhuma faixa em @1
@@ -1602,7 +1602,7 @@ AbreExplorerEscolherVariosSons = "Apre Esplora file. Puoi scegliere più suoni i
 ; original: Muda o nome do som escolhido na lista. Dica: comece com 01, 02, 03 para escolher o pad
 MudaNomeSomEscolhidoLista = "Rinomina il suono scelto nella lista. Suggerimento: inizia con 01, 02, 03 per scegliere il pad"
 ; Config (F3), texto da tela ou falado
-; original: Tira o som do sampler sem apagar: o arquivo vai para a pasta del_sample, dentro da pasta Samples. Atalho na lista: Delete
+; original: Apaga o som do sampler. O arquivo fica guardado na pasta del_sample, dentro da pasta Samples. Atalho na lista: Delete
 TiraSomSamplerSemApagar = "Toglie il suono dal sampler senza cancellarlo: il file va nella cartella del_sample, dentro la cartella Samples. Scorciatoia nella lista: Canc"
 ; Config (F3), texto da tela ou falado
 ; original: Duplicar
@@ -1626,7 +1626,7 @@ Cancelado = "Annullato"
 ; original: Não consegui renomear o arquivo
 NaoConseguiRenomearArquivo = "Non sono riuscito a rinominare il file"
 ; Config (F3), texto da tela ou falado
-; original: Não consegui remover o som
+; original: Não consegui apagar o som
 NaoConseguiRemoverSom = "Non sono riuscito a rimuovere il suono"
 ; Config (F3), texto da tela ou falado
 ; original: Funções
@@ -1691,7 +1691,7 @@ SoundNameExists = "Esiste già un suono con il nome @1"
 ; original: Renomeado: @1
 SoundRenamed = "Rinominato: @1"
 ; @1 = nome do som, @2 = quantos restam
-; original: Removido do sampler: @1. O arquivo ficou guardado na pasta del_sample. Restam @2.
+; original: Apagado do sampler: @1. O arquivo ficou guardado na pasta del_sample. Restam @2.
 SoundRemoved = "Rimosso dal sampler: @1. Il file è stato conservato nella cartella del_sample. Ne restano @2."
 ; texto da seção Mappers; ^ = quebra de linha
 ; original: Escolha a controladora, ande pela lista de funções e aperte Enter (ou Aprender).^Depois mexa o controle da mesa: o CAF-DJ fala o que ficou ligado. Esc cancela.^O que você ensina vale mais que o mapa pronto da mesa.
@@ -2469,7 +2469,7 @@ HelpNumarkMixtrackProEHercul14 = "Meno è il tasto del trattino e Uguale quello 
 ; original: Na FLX4, o botão SAMPLER apertado de novo troca de página
 HelpNumarkMixtrackProEHercul15 = "Sulla FLX4, premere di nuovo il pulsante SAMPLER cambia pagina"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: Config, seção Sampler: Carregar copia os sons para a pasta Samples; Posição do Sample escolhe a página e o pad de cada som; Renomear (Enter na lista) e Remover (Delete na lista; o arquivo vai para a pasta del_sample, dentro de Samples). Grupo: modo, corte e volume de cada linha de pads
+; original: Config, seção Sampler: Carregar copia os sons para a pasta Samples; Posição do Sample escolhe a página e o pad de cada som; Renomear (Enter na lista) e Apagar (Delete na lista; o arquivo fica guardado na pasta del_sample, dentro de Samples). Grupo: modo, corte e volume de cada linha de pads
 HelpNumarkMixtrackProEHercul16 = "Impostazioni, sezione Sampler: Carica copia i suoni nella cartella Samples; Posizione del Sample sceglie la pagina e il pad di ogni suono; Rinomina (Invio nella lista) e Rimuovi (Canc nella lista; il file va nella cartella del_sample, dentro Samples). Gruppo: modalità, taglio e volume di ogni riga di pad"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: MIXER
@@ -2511,7 +2511,7 @@ HelpGeral07 = "Impostazioni, sezione Aspetto: il DJ avatar (DJ con gli occhiali 
 ; original: Se a tela ficar parada, o CAF-DJ anota em lentidao.txt, na pasta CAF-DJ do AppData, e o Shift+F2 fala a última vez
 HelpGeral08 = "Se lo schermo si blocca, CAF-DJ lo annota in lentidao.txt, nella cartella CAF-DJ di AppData, e Shift+F2 dice l'ultima volta"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: Biblioteca: fica na janela principal, entre a Ajuda e o Config (o Tab chega nela; F5 leva direto). Pastas à esquerda e faixas à direita: setas para a direita e para a esquerda trocam de painel, Enter abre e fecha a pasta (numa pasta sem subpastas, vai para as faixas), Ctrl+F busca (no painel de pastas, na biblioteca inteira; no de faixas, só na pasta), Esc limpa a busca, Ctrl+L carrega no Deck A, Alt+L no Deck B. O BROWSE da controladora mexe na mesma lista. Shift+P manda a faixa para Pedidos (a primeira linha das pastas); em Pedidos, Delete tira a faixa da lista sem apagar o arquivo. Shift+Enter fecha a pasta; duas vezes rápido, fecha todas. Meu Computador (logo depois de Pedidos e Meus Stems; Backspace na pasta padrão leva até ele) mostra as unidades C:, D:...; Shift+F faz da pasta escolhida a pasta padrão
+; original: Biblioteca: fica na janela principal, entre a Ajuda e o Config (o Tab chega nela; F5 leva direto). Pastas à esquerda e faixas à direita: setas para a direita e para a esquerda trocam de painel, Enter abre e fecha a pasta (numa pasta sem subpastas, vai para as faixas), Ctrl+F busca (no painel de pastas, na biblioteca inteira; no de faixas, só na pasta), Esc limpa a busca, Ctrl+L carrega no Deck A, Alt+L no Deck B. O BROWSE da controladora mexe na mesma lista. Shift+P manda a faixa para Pedidos (a primeira linha das pastas); em Pedidos, Delete apaga a faixa da lista (o arquivo continua no computador). Shift+Enter fecha a pasta; duas vezes rápido, fecha todas. Meu Computador (logo depois de Pedidos e Meus Stems; Backspace na pasta padrão leva até ele) mostra as unidades C:, D:...; Shift+F faz da pasta escolhida a pasta padrão
 HelpGeral09 = "Libreria: è nella finestra principale, tra Aiuto e Config (il Tab ci arriva; F5 va diretto). Cartelle a sinistra e brani a destra: le frecce destra e sinistra cambiano pannello, Invio apre e chiude la cartella (in una cartella senza sottocartelle, va ai brani), Ctrl+F cerca (nel pannello delle cartelle, in tutta la libreria; in quello dei brani, solo in quella cartella), Esc cancella la ricerca, Ctrl+L carica nel Deck A, Alt+L nel Deck B. Il BROWSE del controller si muove nella stessa lista. Shift+P manda il brano alle Richieste (la prima riga delle cartelle); nelle Richieste, Canc toglie il brano dalla lista senza cancellare il file. Shift+Invio chiude la cartella; due volte veloce, le chiude tutte. Il mio computer (subito dopo Richieste e I miei stem; Backspace sulla cartella predefinita porta lì) mostra le unità C:, D:...; Shift+F rende la cartella scelta la cartella predefinita"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: Shift+F4: fala a faixa do Auto-CAF e quanto falta para a lista acabar (ou Função Off)
@@ -2523,7 +2523,7 @@ HelpGeral11 = "Ctrl+F4: Play e Stop della lista dell'Auto-CAF, senza aprire la f
 ; original: Pausar ou dar cue no deck que está tocando desliga o Auto-CAF: o DJ assumiu. Em Config, seção Auto-CAF, dá para bloquear o Cue durante a mixagem
 HelpGeral12 = "Mettere in pausa o dare cue al deck in riproduzione disattiva l'Auto-CAF: il DJ ha preso il controllo. In Impostazioni, sezione Auto-CAF, si può bloccare il Cue durante il mix"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: F6: Show Me, as fotos da festa no telão. Na página Fotos escolha a pasta (Delete tira uma foto da exibição, sem apagar o arquivo); na página Exibição, a tela, o tempo por foto e a transição; na página Música, as músicas e o deck que vai tocá-las. Durante a exibição: espaço pausa, setas trocam de foto, B tela preta, F diz em que foto você está e quanto falta, Esc termina
+; original: F6: Show Me, as fotos da festa no telão. Na página Fotos escolha a pasta (Delete apaga uma foto da exibição; o arquivo continua no computador); na página Exibição, a tela, o tempo por foto e a transição; na página Música, as músicas e o deck que vai tocá-las. Durante a exibição: espaço pausa, setas trocam de foto, B tela preta, F diz em que foto você está e quanto falta, Esc termina
 HelpGeral13 = "F6: Show Me, le foto della festa sul grande schermo. Nella pagina Foto scegli la cartella (Delete toglie una foto dalla proiezione, senza cancellare il file); nella pagina Proiezione, lo schermo, il tempo per foto e la transizione; nella pagina Musica, le musiche e il deck che le suonerà. Durante la proiezione: spazio mette in pausa, frecce cambiano foto, B schermo nero, F dice su quale foto sei e quanto manca, Esc termina"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: AUTO-CAF
@@ -2535,7 +2535,7 @@ HelpAutoCaf02 = "La prima volta, Esplora file si apre da solo: scegli più tracc
 ; original: Adicionar: abre o Explorer de novo; as faixas vão para o fim da lista e o foco volta ao Adicionar. Abrir lista: junta uma lista salva (.m3u, .m3u8 ou .pls)
 HelpAutoCaf03 = "Aggiungi: apre di nuovo Esplora file; le tracce vanno in fondo alla lista e il focus torna su Aggiungi. Apri lista: aggiunge una lista salvata (.m3u, .m3u8 o .pls)"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: Na lista, as setas falam cada faixa e Delete remove a faixa escolhida
+; original: Na lista, as setas falam cada faixa e Delete apaga a faixa escolhida da lista
 HelpAutoCaf04 = "Nella lista, le frecce dicono ogni traccia e Canc rimuove la traccia scelta"
 ; linha da Ajuda completa (F1 duas vezes)
 ; original: Criar: fecha a janela com a lista pronta (com Salvar lista marcado, grava a lista na pasta playlists; com a opção do Config, seção Opções do Auto-CAF, já dá o Play)
@@ -2889,7 +2889,7 @@ ShowMeFolderNone = "Nessuna cartella scelta"
 ; original: Pasta @1, @2 fotos na exibição
 ShowMeFolderChosen = "Cartella @1, @2 foto nella proiezione"
 ; janela Show Me: a lista; o G gira um quarto de volta para a direita, Shift+G para a esquerda
-; original: Lista das fotos. Delete tira da exibição, G gira a foto
+; original: Lista das fotos. Delete apaga da exibição (o arquivo continua), G gira a foto
 ShowMePhotoList = "Elenco delle foto. Canc la toglie dalla proiezione, G ruota la foto"
 ; janela Show Me: a lista; Delete tira a música
 ; original: Músicas da exibição
@@ -3135,11 +3135,11 @@ MouseKeyLock = "Blocco tonalità"
 ; original: Tempo original
 MouseTempoOriginal = "Tempo originale"
 ; botão do deck só para o mouse: enquanto apertado, acelera um pouco (como empurrar o prato)
-; original: + Empurrar
-MouseBendUp = "+ Spingi"
+; original: Bend +
+MouseBendUp = "Bend +"
 ; botão do deck só para o mouse: enquanto apertado, freia um pouco (como segurar o prato)
-; original: − Frear
-MouseBendDown = "− Frena"
+; original: Bend −
+MouseBendDown = "Bend −"
 ; botão da barra de cima, só para o mouse: grava o som em WAV
 ; original: Gravar
 MouseRecord = "Registra"
@@ -3320,7 +3320,7 @@ LibMenuPrepararStems = "Prepara gli stem"
 ; original: Pedir Música
 LibMenuMandarPedidos = "Richiedi Brano"
 ; opção do menu de contexto da Biblioteca, dentro de Pedidos
-; original: Remover
+; original: Apagar
 LibMenuTirarPedidos = "Rimuovi"
 ; opção do menu de contexto da Biblioteca (pastas): stems de todas as faixas da pasta
 ; original: Preparar a pasta inteira
@@ -3340,8 +3340,8 @@ LibPastaSemFaixas = "Nessun brano nuovo da preparare in questa cartella"
 ; original: EQ atua como Stems: numa faixa com stems prontos, o agudo é a voz e o grave é o instrumental; o médio fica sem função. Do centro para a direita a parte fica inteira; para a esquerda vai sumindo até zerar. Nenhum controle fala. Vale para a controladora, o teclado e a tela. Faixa sem stems: o EQ continua sendo EQ. Enquanto a faixa do deck é preparada, o EQ dela fica sem efeito
 HelpStems05 = "L'EQ agisce come Stem: su un brano con gli stem pronti, gli alti sono la voce e i bassi la base; i medi non fanno nulla. Dal centro a destra la parte resta intera; a sinistra svanisce fino a sparire. Nessun controllo parla. Vale per il controller, la tastiera e lo schermo. Brano senza stem: l'EQ resta un EQ. Mentre il brano del deck viene preparato, il suo EQ non ha effetto"
 ; linha da Ajuda completa (F1 duas vezes)
-; original: Menu de contexto da Biblioteca (Shift+F10, tecla de Aplicação ou botão direito): nas faixas, Preparar stems, Pedir Música (em Pedidos, Remover) e, se a faixa tem stems, Apagar stems (pede confirmação); nas pastas, Preparar a pasta inteira. Setas para cima e para baixo escolhem, Enter executa, Esc fecha
-HelpStems06 = "Menu contestuale della Libreria (Shift+F10, tasto Applicazioni o clic destro): sui brani, Prepara gli stem, Richiedi Brano (nelle Richieste, Rimuovi) e, se il brano ha gli stem, Elimina gli stem (chiede conferma); sulle cartelle, Prepara l'intera cartella. Frecce su e giù scelgono, Invio esegue, Esc chiude"
+; original: Menu de contexto da Biblioteca (Shift+F10, tecla de Aplicação ou botão direito): nas faixas, Pedir Música (em Pedidos, Apagar) e a opção dos stems conforme a faixa: Preparar stems (sem stems), Apagar da fila (na fila) ou Apagar stems (com stems, pede confirmação); nas pastas, Preparar a pasta inteira. Setas para cima e para baixo escolhem, Enter executa, Esc fecha
+HelpStems06 = "Menu contestuale della Libreria (Shift+F10, tasto Applicazioni o clic destro): sui brani, Richiedi Brano (nelle Richieste, Rimuovi) e l'opzione degli stem secondo il brano: Prepara gli stem (senza stem), Togli dalla coda (in coda) o Elimina gli stem (con stem, chiede conferma); sulle cartelle, Prepara l'intera cartella. Frecce su e giù scelgono, Invio esegue, Esc chiude"
 
 [Stems]
 ; tela: nome do knob agudo no modo Stems (curto)
@@ -3351,17 +3351,17 @@ StemsKnobVoz = "Voce"
 ; original: Instrum.
 StemsKnobInstrumental = "Base"
 ; tela: etiqueta do deck, stems tocando pelo EQ
-; original: Stems no EQ
-StemsTagEq = "Stem sull'EQ"
+; original: Stems: no EQ
+StemsTagEq = "Stem: sull'EQ"
 ; tela: etiqueta do deck
-; original: Stems prontos
-StemsTagProntos = "Stem pronti"
+; original: Stems: prontos
+StemsTagProntos = "Stem: pronti"
 ; tela: etiqueta do deck
-; original: Stems na fila
-StemsTagFila = "Stem in coda"
+; original: Stems: na fila
+StemsTagFila = "Stem: in coda"
 ; tela: etiqueta do deck; @1 = por cento preparado
-; original: Stems @1%
-StemsTagPreparando = "Stem @1%"
+; original: Stems: preparando @1%
+StemsTagPreparando = "Stem: preparazione @1%"
 
 [Biblioteca]
 ; nome do menu de contexto, dito pelo NVDA ao abrir
@@ -3409,3 +3409,108 @@ NvdaGuia = "NVDA"
 ; fala: a Biblioteca ainda está lendo as pastas em segundo plano
 ; original: Lendo as pastas
 LibLendoPastas = "Lettura delle cartelle"
+; opção do menu de contexto: faixa na fila dos stems
+; original: Apagar da fila
+LibMenuApagarFila = "Togli dalla coda"
+
+[Stems]
+; fala; @1 = faixa
+; original: Apagada da fila dos stems: @1.
+StemsApagadaDaFila = "Tolta dalla coda degli stem: @1."
+
+[Bpm]
+; fala: A ou L enquanto a análise roda; @1 = Deck A ou Deck B
+; original: @1: BPM em análise
+BpmEmAnalise = "@1: BPM in analisi"
+; fala: a análise terminou sem achar o BPM; @1 = Deck A ou Deck B
+; original: @1: BPM não detectado. Use o tap
+BpmNaoDetectado = "@1: BPM non rilevato. Usa il tap"
+
+[TelaMouse]
+; tela, botão de hot cue (o NVDA ouve); @1 = número, @2 = A ou B
+; original: Hot cue @1 @2
+MouseHotCueTitle = "Hot cue @1 @2"
+; dica do botão de hot cue
+; original: Clique: marca o ponto ou toca dele. Shift+clique: apaga
+MouseHotCueHint = "Clic: segna il punto o suona da lì. Shift+clic: cancella"
+; tela: botão (curto)
+; original: Loop 4
+MouseLoop4 = "Loop 4"
+; título do botão (o NVDA ouve); @1 = A ou B
+; original: Loop de 4 batidas @1
+MouseLoop4Title = "Loop di 4 battute @1"
+; tela: botão (curto)
+; original: In/Out
+MouseLoopInOut = "In/Out"
+; título do botão; @1 = A ou B
+; original: Loop In e Loop Out @1
+MouseLoopInOutTitle = "Loop In e Loop Out @1"
+; tela: botão (curto)
+; original: Reloop
+MouseReloop = "Reloop"
+; título do botão; @1 = A ou B
+; original: Reloop @1
+MouseReloopTitle = "Reloop @1"
+; tela: botão, metade do loop
+; original: ½
+MouseLoopHalf = "½"
+; título do botão; @1 = A ou B
+; original: Loop pela metade @1
+MouseLoopHalfTitle = "Dimezza il loop @1"
+; tela: botão, loop em dobro
+; original: ×2
+MouseLoopDouble = "×2"
+; título do botão; @1 = A ou B
+; original: Loop em dobro @1
+MouseLoopDoubleTitle = "Raddoppia il loop @1"
+; tela: botão, sair do loop
+; original: Sair
+MouseLoopExit = "Esci"
+; título do botão; @1 = A ou B
+; original: Sair do loop @1
+MouseLoopExitTitle = "Esci dal loop @1"
+; tela: botão, volta 5 segundos
+; original: −5 s
+MouseBack5 = "−5 s"
+; título do botão; @1 = A ou B
+; original: Voltar 5 segundos @1
+MouseBack5Title = "Indietro 5 secondi @1"
+; tela: botão, avança 5 segundos
+; original: +5 s
+MouseForward5 = "+5 s"
+; título do botão; @1 = A ou B
+; original: Avançar 5 segundos @1
+MouseForward5Title = "Avanti 5 secondi @1"
+; tela: página do sampler; @1 = página, @2 = total
+; original: Sampler @1/@2
+MouseSamplerPage = "Sampler @1/@2"
+; título do botão ◄
+; original: Página anterior do sampler
+MouseSamplerPrev = "Pagina precedente del sampler"
+; título do botão ►
+; original: Próxima página do sampler
+MouseSamplerNext = "Pagina successiva del sampler"
+; título do pad; @1 = número, @2 = som
+; original: Pad @1 do sampler: @2
+MouseSamplerPadTitle = "Pad @1 del sampler: @2"
+; pad do sampler sem som
+; original: vazio
+MouseSamplerPadVazio = "vuoto"
+; dica do pad do sampler
+; original: Clique: toca o som (como Ctrl e o número). Shift+clique: Shift mais o pad
+MouseSamplerPadHint = "Clic: suona il suono (come Ctrl e il numero). Shift+clic: Shift più il pad"
+; tela: botão do loop ligado; @1 = batidas
+; original: Loop @1
+MouseLoopBatidas = "Loop @1"
+; título do botão (o NVDA ouve); @1 = batidas, @2 = A ou B
+; original: Loop de @1 batidas @2
+MouseLoopBatidasTitle = "Loop di @1 battute @2"
+; tela: loop ligado que não cai em batidas; @1 = segundos
+; original: Loop @1 s
+MouseLoopSegundos = "Loop @1 s"
+; título do botão; @1 = segundos, @2 = A ou B
+; original: Loop de @1 segundos @2
+MouseLoopSegundosTitle = "Loop di @1 secondi @2"
+; caixinha do mouse no hot cue marcado; @1 = número, @2 = tempo
+; original: Hot cue @1: @2
+MouseHotCueDica = "Hot cue @1: @2"

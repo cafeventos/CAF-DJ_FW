@@ -149,6 +149,9 @@ namespace cafdj
         /** Esquece o BPM e o grid guardados (inclusive os do tap) e analisa a faixa de novo.
             waitForResult = true: na hora, sem thread (para os testes). */
         void reanalyseBpm (bool waitForResult = false, bool speakStart = true);
+        /** A ou L sem BPM: "BPM em analise" ou, se a analise ja falhou, "BPM nao detectado. Use o tap". */
+        juce::String textoSemBpm() const;
+        juce::File bpmFalhouPara;       // a faixa cuja analise terminou sem BPM
         /** "Doubles": carrega a mesma faixa do outro deck, no mesmo ponto e no mesmo tempo
             (e ja tocando, se o outro estiver tocando). */
         void cloneFrom (const DeckEngine& other, double otherTempoPercent, const juce::String& otherLetter);
@@ -247,6 +250,11 @@ namespace cafdj
         GridView gridView;
         juce::Label effectsLabel, eqLabel;
         CafButton effectButtons[DeckEffects::numEffects];
+        // Fase 2 da tela (0.75): hot cues 1 a 8 e a fileira dos loops e do avanco de 5 s. So mouse.
+        static constexpr int hotCuesNaTela = 8;
+        CafButton hotCueButtons[hotCuesNaTela];
+        enum BotaoLoop { loop4, loopInOutB, reloopB, loopMetade, loopDobro, loopSair, volta5, avanca5, botoesLoop };
+        CafButton loopButtons[botoesLoop];
 
         std::unique_ptr<juce::FileChooser> chooser;
         bool warnedThirtySeconds = false;

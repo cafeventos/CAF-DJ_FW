@@ -140,6 +140,9 @@ namespace cafdj::Stems
 
         /** Poe a faixa na fila e devolve o que falar ("Stems na fila...", "ja tem stems"...). */
         juce::String pedir (const juce::File& faixa);
+        /** Tira a faixa da fila; se ela esta sendo preparada, para a preparacao (beta 0.75).
+            false se a faixa nao estava na fila. */
+        bool tirar (const juce::File& faixa);
         /** Continua a fila (depois que o teste do Config terminou). */
         void retomar()                          { proxima(); }
 
@@ -190,6 +193,8 @@ namespace cafdj::Stems
         // Beta8: apagar os stems de uma faixa (devolve o que falar) e gravar a fila na hora.
         std::function<juce::String (const juce::File&)> apagar;
         std::function<void()> guardarFila;
+        // 0.75: tirar uma faixa da fila (devolve o que falar).
+        std::function<juce::String (const juce::File&)> tirarDaFila;
     };
 
     Ligacao& ligacao();

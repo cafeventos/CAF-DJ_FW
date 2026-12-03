@@ -109,9 +109,11 @@ void GridView::paint (juce::Graphics& g)
     }
     else
     {
-        g.setColour (colours.beat);
-        g.setFont (juce::FontOptions (13.0f));
-        g.drawText (tr (Txt::BpmNotDetectedScreen), area, juce::Justification::centred);
+        // 0.75 (Be My Eyes): o texto ficava apagado e passava por baixo da agulha do meio. Agora fica
+        // claro e na metade da esquerda.
+        g.setColour (juce::Colours::white.withAlpha (0.85f));
+        g.setFont (juce::FontOptions (14.0f, juce::Font::bold));
+        g.drawText (tr (Txt::BpmNotDetectedScreen), area.withWidth (area.getWidth() / 2 - 16), juce::Justification::centred);
     }
 
     // Agulha no meio

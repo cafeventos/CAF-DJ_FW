@@ -267,6 +267,15 @@ namespace cafdj
         std::function<bool (const juce::KeyPress&)> forward;
         bool quiet = false;
         bool esperandoLeitura = false, avisouLendo = false;     // beta8
+    public:
+        /** Fase 2 da tela (0.75): a ponta direita da linha de cima fica para os pads do sampler (a
+            janela principal poe la). Vazio enquanto a busca esta aberta. */
+        void reservaNoTopo (int largura)            { reservaTopo = largura; resized(); }
+        juce::Rectangle<int> areaReservada() const  { return areaDoTopo; }
+        std::function<void()> onLayout;
+    private:
+        int reservaTopo = 0;
+        juce::Rectangle<int> areaDoTopo;
         bool searchEverywhere = true;
         juce::File searchWithin;        // Ctrl+F no painel de pastas: so dentro desta pasta (vazio = tudo)
 

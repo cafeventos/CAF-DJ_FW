@@ -73,9 +73,9 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
     etiquetaStems.setInterceptsMouseClicks (false, false);
     etiquetaStems.setJustificationType (juce::Justification::centred);
     etiquetaStems.setFont (juce::FontOptions (13.0f, juce::Font::bold));
-    etiquetaStems.setColour (juce::Label::backgroundColourId, Tema::selecao);
-    etiquetaStems.setColour (juce::Label::textColourId, Tema::gelo);
-    etiquetaStems.setColour (juce::Label::outlineColourId, Tema::linha);
+    // Texto colorido, sem caixa (0.75): com caixa parecia um botao.
+    etiquetaStems.setJustificationType (juce::Justification::centredRight);
+    etiquetaStems.setColour (juce::Label::textColourId, Tema::amarelo);
     addChildComponent (etiquetaStems);
 
     addAndMakeVisible (waveform);
@@ -215,6 +215,49 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
         addAndMakeVisible (b);
     }
 
+    // Fase 2 da tela (0.75): hot cues 1 a 8 (clique marca ou toca; Shift+clique apaga) e os loops
+    // e o avanco de 5 s. Os mesmos caminhos das teclas e dos pads; fora do Tab (o teclado tem os
+    // modos do F11); o NVDA ouve o nome completo pelo titulo.
+    for (int i = 0; i < hotCuesNaTela; ++i)
+    {
+        auto& b = hotCueButtons[i];
+        b.setButtonText (juce::String (i + 1));
+        b.setTitle (tr (Txt::MouseHotCueTitle, i + 1, letter));
+        b.setHelpText (tr (Txt::MouseHotCueHint));
+        b.setToggleable (true);
+        // Laranja = ponto marcado (a mesma cor do numero na barrinha da faixa); verde fica para
+        // "ligado ou tocando" (0.75, Be My Eyes). A cor e posta depois da paleta, mais abaixo.
+        b.onClick = [this, i] { hotCue (i, juce::ModifierKeys::currentModifiers.isShiftDown(), false); atualizaTelaMouse(); };
+        TelaMouse::soMouse (b);
+        addAndMakeVisible (b);
+    }
+
+    const std::pair<Txt, Txt> nomesLoop[botoesLoop] = {
+        { Txt::MouseLoop4, Txt::MouseLoop4Title },       { Txt::MouseLoopInOut, Txt::MouseLoopInOutTitle },
+        { Txt::MouseReloop, Txt::MouseReloopTitle },     { Txt::MouseLoopHalf, Txt::MouseLoopHalfTitle },
+        { Txt::MouseLoopDouble, Txt::MouseLoopDoubleTitle }, { Txt::MouseLoopExit, Txt::MouseLoopExitTitle },
+        { Txt::MouseBack5, Txt::MouseBack5Title },       { Txt::MouseForward5, Txt::MouseForward5Title } };
+
+    for (int i = 0; i < botoesLoop; ++i)
+    {
+        auto& b = loopButtons[i];
+        b.setButtonText (tr (nomesLoop[i].first));
+        b.setTitle (tr (nomesLoop[i].second, letter));
+        b.getProperties().set ("letraMiuda", true);
+        TelaMouse::soMouse (b);
+        addAndMakeVisible (b);
+    }
+
+    loopButtons[loop4].setToggleable (true);
+    loopButtons[loop4].onClick      = [this] { beatLoop (4.0); atualizaTelaMouse(); };
+    loopButtons[loopInOutB].onClick = [this] { loopInOut(); atualizaTelaMouse(); };
+    loopButtons[reloopB].onClick    = [this] { reloopOnly(); atualizaTelaMouse(); };
+    loopButtons[loopMetade].onClick = [this] { loopResize (0.5); };
+    loopButtons[loopDobro].onClick  = [this] { loopResize (2.0); };
+    loopButtons[loopSair].onClick   = [this] { exitLoop(); atualizaTelaMouse(); };
+    loopButtons[volta5].onClick     = [this] { seek (-5.0); };
+    loopButtons[avanca5].onClick    = [this] { seek (5.0); };
+
     // Ordem do Tab dentro do deck.
     loadButton.setExplicitFocusOrder (1);
     playButton.setExplicitFocusOrder (2);
@@ -222,6 +265,13 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
     tempoSlider.setExplicitFocusOrder (4);
 
     applyPalette (*this, palette);
+
+    // Hot cue aceso em laranja, depois da paleta (que pinta todos os botoes com a cor do deck).
+    for (auto& b : hotCueButtons)
+    {
+        b.setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xffff7a00));
+        b.setColour (juce::TextButton::textColourOnId, juce::Colours::black);
+    }
     tempoSlider.setColour (juce::Slider::backgroundColourId, Tema::fundoCtrl);
     atualizaTelaMouse();
 
@@ -689,7 +739,7 @@ void DeckPanel::beatLoop (double beats)
 
     if (! engine.getBeats().known())
     {
-        announce (tr (Txt::BpmUnknownDeck, name));
+        announce (textoSemBpm());
         return;
     }
 
@@ -897,7 +947,7 @@ void DeckPanel::scaleBpm (double factor)
     if (! b.known())
     {
         if (Settings::speakBpmNotices())
-            announce (tr (Txt::BpmUnknownDeck, name));
+            announce (textoSemBpm());
         return;
     }
 
@@ -916,7 +966,7 @@ void DeckPanel::shiftDownbeat (int beatsToMove)
 
     if (! b.known())
     {
-        announce (tr (Txt::BpmUnknownDeck, name));
+        announce (textoSemBpm());
         return;
     }
 
@@ -936,7 +986,7 @@ void DeckPanel::downbeatHere()
 
     if (! engine.isLoaded() || ! b.known())
     {
-        announce (tr (engine.isLoaded() ? Txt::BpmUnknownDeck : Txt::Empty, name));
+        announce (engine.isLoaded() ? textoSemBpm() : tr (Txt::Empty, name));
         return;
     }
 
@@ -962,7 +1012,7 @@ void DeckPanel::speakGridPosition()
 
     if (! engine.isLoaded() || ! b.known())
     {
-        announce (tr (engine.isLoaded() ? Txt::BpmUnknownDeck : Txt::Empty, name));
+        announce (engine.isLoaded() ? textoSemBpm() : tr (Txt::Empty, name));
         return;
     }
 
@@ -981,7 +1031,7 @@ void DeckPanel::nudgeGrid (double milliseconds)
     if (! b.known())
     {
         if (Settings::speakBpmNotices())
-            announce (tr (Txt::BpmUnknownDeck, name));
+            announce (textoSemBpm());
         return;
     }
 
@@ -1006,7 +1056,7 @@ void DeckPanel::toggleMetronome (bool hasHeadphoneOutput)
     if (! engine.getBeats().known())
     {
         if (Settings::speakBpmNotices())
-            announce (tr (Txt::BpmUnknownDeck, name));
+            announce (textoSemBpm());
         return;
     }
 
@@ -1048,7 +1098,7 @@ void DeckPanel::syncTo (const DeckEngine& other, const juce::String& otherLetter
     if (! engine.isLoaded() || ! mine.known())
     {
         if (Settings::speakBpmNotices())
-            announce (tr (Txt::BpmUnknownDeck, name));
+            announce (textoSemBpm());
         return;
     }
 
@@ -1412,6 +1462,8 @@ bool DeckPanel::loadFile (const juce::File& file)
 
                 if (! result.known())
                 {
+                    safe->bpmFalhouPara = file;
+
                     if (tagBpm <= 0.0 && Settings::speakBpmNotices())
                         announce (tr (Txt::BpmFailed, safe->name), false);
                     return;
@@ -1433,6 +1485,15 @@ bool DeckPanel::loadFile (const juce::File& file)
 
         return true;
     }
+}
+
+juce::String DeckPanel::textoSemBpm() const
+{
+    // 0.75 (pedido do DJ): enquanto a analise roda, "BPM em analise"; so depois que ela terminou
+    // sem achar o BPM e que vale a dica do tap.
+    return engine.isLoaded() && bpmFalhouPara == engine.getFile()
+               ? tr (Txt::BpmNaoDetectado, name)
+               : tr (Txt::BpmEmAnalise, name);
 }
 
 void DeckPanel::autoPlay()
@@ -2357,6 +2418,7 @@ void DeckPanel::reanalyseBpm (bool waitForResult, bool speakStart)
 
     if (speakStart)
         announce (tr (Txt::Analysing, letter));
+    bpmFalhouPara = juce::File();
     clearTaps();
     gridShiftMs = 0.0;
 
@@ -2365,6 +2427,7 @@ void DeckPanel::reanalyseBpm (bool waitForResult, bool speakStart)
     {
         if (! result.known())
         {
+            panel.bpmFalhouPara = panel.engine.getFile();
             announce (tr (Txt::BpmFailed, panel.name));
             return;
         }
@@ -2803,7 +2866,7 @@ void DeckPanel::resized()
         auto linhaEfeitos = area.removeFromTop (18);
 
         if (etiquetaStems.isVisible())
-            etiquetaStems.setBounds (linhaEfeitos.removeFromRight (juce::jmin (130, linhaEfeitos.getWidth() / 2)).expanded (0, 1));
+            etiquetaStems.setBounds (linhaEfeitos.removeFromRight (juce::jmin (220, linhaEfeitos.getWidth() * 2 / 3)).expanded (0, 1));
 
         effectsLabel.setBounds (linhaEfeitos);
     }
@@ -2819,15 +2882,51 @@ void DeckPanel::resized()
     for (int i = 0; i < DeckEffects::numEffects; ++i)
         effectButtons[i].setBounds ((i < porFileira ? fxCima : fxBaixo).removeFromLeft (w).reduced (2, 0));
 
-    // O EQ em texto (o NVDA le) embaixo; o lugar dos hot cues e loops da fase 2 fica livre.
-    area.removeFromTop (6);
+    // O EQ em texto (o NVDA le) embaixo.
+    area.removeFromTop (4);
     eqLabel.setJustificationType (juce::Justification::centredLeft);
     eqLabel.setFont (juce::FontOptions (13.0f));
-    eqLabel.setBounds (area.removeFromTop (20));
+    eqLabel.setBounds (area.removeFromTop (18));
+
+    // Fase 2 (0.75): hot cues 1 a 8 numa fileira; loops e avanco de 5 s na outra.
+    area.removeFromTop (4);
+    // Larguras pelo tamanho do nome: "Reloop" precisa de mais que "½" (no notebook cortava).
+    auto fileira = [&area] (CafButton* botoes, int n, const float* pesos)
+    {
+        auto l = area.removeFromTop (26);
+        float total = 0.0f;
+
+        for (int i = 0; i < n; ++i)
+            total += pesos != nullptr ? pesos[i] : 1.0f;
+
+        const float largura = (float) l.getWidth();
+        float x = (float) l.getX();
+
+        for (int i = 0; i < n; ++i)
+        {
+            const float w = largura * (pesos != nullptr ? pesos[i] : 1.0f) / total;
+            botoes[i].setBounds (juce::Rectangle<int> (juce::roundToInt (x), l.getY(), juce::roundToInt (w), l.getHeight()).reduced (2, 0));
+            x += w;
+        }
+
+        area.removeFromTop (4);
+    };
+
+    static const float pesosLoop[botoesLoop] = { 1.3f, 1.3f, 1.4f, 0.65f, 0.75f, 1.0f, 1.0f, 1.0f };
+    fileira (hotCueButtons, hotCuesNaTela, nullptr);
+    fileira (loopButtons, botoesLoop, pesosLoop);
 }
 
 juce::String DeckPanel::dicaEm (juce::Point<int> ponto)
 {
+    // Hot cue marcado: o tempo do ponto na caixinha do mouse (0.75, Be My Eyes).
+    for (int i = 0; i < hotCuesNaTela; ++i)
+        if (hotCueButtons[i].getBounds().contains (ponto) && engine.hasHotCue (i))
+        {
+            const int s = (int) engine.getHotCue (i);
+            return tr (Txt::MouseHotCueDica, i + 1, juce::String (s / 60) + ":" + juce::String (s % 60).paddedLeft ('0', 2));
+        }
+
     // So para quem enxerga: o leitor de tela ja recebe o nome inteiro do rotulo.
     if (! trackLabel.getBounds().contains (ponto))
         return {};
@@ -2862,6 +2961,52 @@ void DeckPanel::atualizaTelaMouse()
 
     if (keyLockButton.getToggleState() != engine.keyLock())
         keyLockButton.setToggleState (engine.keyLock(), juce::dontSendNotification);
+
+    // Hot cue marcado aceso; loop repetindo acende o "Loop 4" (0.75).
+    for (int i = 0; i < hotCuesNaTela; ++i)
+        if (hotCueButtons[i].getToggleState() != engine.hasHotCue (i))
+            hotCueButtons[i].setToggleState (engine.hasHotCue (i), juce::dontSendNotification);
+
+    const bool repetindo = engine.getLoop().isActive();
+
+    if (loopButtons[loop4].getToggleState() != repetindo)
+        loopButtons[loop4].setToggleState (repetindo, juce::dontSendNotification);
+
+    // O tamanho real do loop enquanto ele esta ligado (0.75): "Loop 8", "Loop 2", ou em segundos
+    // quando nao cai em batidas inteiras (In/Out). Desligado, volta a ser "Loop 4".
+    {
+        juce::String curto = tr (Txt::MouseLoop4), titulo = tr (Txt::MouseLoop4Title, letter);
+
+        if (repetindo)
+        {
+            const double periodo = engine.getBeats().period();
+            const double batidas = periodo > 0.0 ? engine.getLoop().length() / periodo : 0.0;
+
+            if (batidas > 0.0 && std::abs (batidas - std::round (batidas)) < 0.05)
+            {
+                curto = tr (Txt::MouseLoopBatidas, juce::roundToInt (batidas));
+                titulo = tr (Txt::MouseLoopBatidasTitle, juce::roundToInt (batidas), letter);
+            }
+            else if (batidas > 0.0 && std::abs (batidas * 4.0 - std::round (batidas * 4.0)) < 0.05)
+            {
+                const auto fracao = juce::String (batidas, 2).trimCharactersAtEnd ("0").trimCharactersAtEnd (".").replace (".", ",");
+                curto = tr (Txt::MouseLoopBatidas, fracao);
+                titulo = tr (Txt::MouseLoopBatidasTitle, fracao, letter);
+            }
+            else
+            {
+                const auto seg = juce::String (engine.getLoop().length(), 1).replace (".", ",");
+                curto = tr (Txt::MouseLoopSegundos, seg);
+                titulo = tr (Txt::MouseLoopSegundosTitle, seg, letter);
+            }
+        }
+
+        if (loopButtons[loop4].getButtonText() != curto)
+        {
+            loopButtons[loop4].setButtonText (curto);
+            loopButtons[loop4].setTitle (titulo);
+        }
+    }
 
     const double pct = tempoSlider.getValue();
     const bool zero = std::abs (pct) < 0.005;

@@ -625,6 +625,32 @@ juce::String Fila::pedir (const juce::File& f)
     return frente == 0 ? tr (Txt::StemsNaFilaAgora, nome) : tr (Txt::StemsNaFila, nome, frente);
 }
 
+bool Fila::tirar (const juce::File& f)
+{
+    if (fila.contains (f))
+    {
+        fila.removeAllInstancesOf (f);
+
+        if (mudou)
+            mudou();
+
+        return true;
+    }
+
+    if (emPreparo == f && separador.rodando())
+    {
+        // So avisa: a separacao para no proximo pedaco e o terminou() chama a proxima.
+        separador.parar (0);
+
+        if (mudou)
+            mudou();
+
+        return true;
+    }
+
+    return false;
+}
+
 juce::String Fila::estado (const juce::File& f) const
 {
     if (emPreparo == f && separador.rodando())

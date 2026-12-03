@@ -212,6 +212,11 @@ MainComponent::MainComponent()
     }, nullptr, true);
     addAndMakeVisible (*libraryPanel);
 
+    // Fase 2 da tela (0.75): pads do sampler para o mouse, por cima da linha de cima da Biblioteca.
+    samplerNaTela = std::make_unique<SamplerNaTela> (sampler);
+    addAndMakeVisible (*samplerNaTela);
+    libraryPanel->onLayout = [this] { posicionaSamplerNaTela(); };
+
     // As pastas sao lidas em segundo plano desde ja (beta8); a lista da ultima vez aparece na hora.
     library.comecaLeitura();
 
@@ -303,6 +308,10 @@ MainComponent::MainComponent()
     Stems::ligacao().esperando = [this] { return filaStems.esperando(); };
     Stems::ligacao().apagar = [this] (const juce::File& f) { return apagaStems (f); };
     Stems::ligacao().guardarFila = [this] { guardaFilaStems(); };
+    Stems::ligacao().tirarDaFila = [this] (const juce::File& f)
+    {
+        return filaStems.tirar (f) ? tr (Txt::StemsApagadaDaFila, f.getFileNameWithoutExtension()) : juce::String();
+    };
 
     // Fila dos stems guardada (beta8): so com a caixa marcada na Guia Stems. Sem fala (decisao do DJ).
     if (Settings::stemsKeepQueue())
@@ -447,6 +456,9 @@ MainComponent::~MainComponent()
 {
     Stems::ligacao() = {};
     ConfigPanel::abrirManual = nullptr;
+    if (libraryPanel != nullptr)
+        libraryPanel->onLayout = nullptr;
+    samplerNaTela.reset();
     stems.aoTerminar = nullptr;
     filaStems.avisar = nullptr;
     filaStems.mudou = nullptr;
@@ -2657,7 +2669,8 @@ void MainComponent::resized()
     deckB.gradeDoAlto().setBounds (ondas.reduced (0, 1));
     area.removeFromTop (4);
 
-    auto meio = area.removeFromTop (juce::jmax (348, juce::roundToInt (area.getHeight() * 0.6)));
+    // 0.75: um pouco mais alto, para os hot cues e os loops no pe dos decks (fase 2 da tela).
+    auto meio = area.removeFromTop (juce::jmax (382, juce::roundToInt (area.getHeight() * 0.64)));
     const int mixerWidth = juce::jlimit (280, 340, meio.getWidth() / 4);
     const int deckWidth = (meio.getWidth() - mixerWidth - 8) / 2;
     deckA.setBounds (meio.removeFromLeft (deckWidth));
@@ -2666,7 +2679,23 @@ void MainComponent::resized()
     area.removeFromTop (4);
 
     if (libraryPanel != nullptr)
+    {
+        libraryPanel->reservaNoTopo (juce::jlimit (0, 720, area.getWidth() - 520));
         libraryPanel->setBounds (area);
+        posicionaSamplerNaTela();
+    }
+}
+
+void MainComponent::posicionaSamplerNaTela()
+{
+    // Os pads do sampler na ponta direita da linha de cima da Biblioteca (fase 2, 0.75). Com a busca
+    // aberta, a linha e do campo de busca: os pads somem.
+    if (samplerNaTela == nullptr || libraryPanel == nullptr)
+        return;
+
+    const auto r = libraryPanel->areaReservada();
+    samplerNaTela->setVisible (! r.isEmpty());
+    samplerNaTela->setBounds (r + libraryPanel->getPosition());
 }
 
 void MainComponent::desenharPeloProcessador()

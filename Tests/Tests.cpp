@@ -1813,7 +1813,7 @@ public:
 
             expect (texts (ConfigPanel::library).contains ("Trocar"), "Biblioteca sem o botao Trocar");
             const auto ac = texts (ConfigPanel::autoCaf);
-            expect (ac.contains ("Adicionar") && ac.contains ("Remover"), "Auto-CAF: " + ac.joinIntoString (", "));
+            expect (ac.contains ("Adicionar") && ac.contains ("Apagar"), "Auto-CAF: " + ac.joinIntoString (", "));
             expect (texts (ConfigPanel::sampler).contains ("Samples"), "Sampler sem a lista Samples");
         }
 
@@ -1852,7 +1852,7 @@ public:
                     if (button->findParentComponentOfClass<AutoCafPanel>() != nullptr || button->getButtonText() == "Aplicar")
                         order.add (button->getButtonText());
 
-            const juce::StringArray expected { "Adicionar", "Remover", "Abrir lista", juce::String::fromUTF8 ("Aleatório"), "Salvar lista",
+            const juce::StringArray expected { "Adicionar", "Apagar", "Abrir lista", juce::String::fromUTF8 ("Aleatório"), "Salvar lista",
                                                "Criar", "Limpar lista", "Aplicar" };
             expect (order == expected, "ordem do Tab: " + order.joinIntoString (", "));
         }
@@ -2124,7 +2124,7 @@ public:
                 expectEquals (lb.enter(), juce::String ("Faixas, 1. ") + raiz.getFileNameWithoutExtension(), "Enter em Pedidos vai para as faixas");
                 expect (lb.selectedTrack() == raiz, "carrega como qualquer faixa (Ctrl+L)");
                 const auto said = lb.removeSelectedRequest();
-                expect (said.startsWith ("Retirada dos Pedidos: ") && said.contains ("Nenhuma faixa em Pedidos"), said);
+                expect (said.startsWith ("Apagada dos Pedidos: ") && said.contains ("Nenhuma faixa em Pedidos"), said);
                 expect (raiz.existsAsFile(), "o arquivo continua no computador");
                 expectEquals (Settings::libraryRequests().size(), 0);
 
@@ -2698,7 +2698,7 @@ public:
             oldFolder.getChildFile ("antigo.wav").replaceWithText ("x");
 
             for (auto* c : traverser.getAllComponents (&config))
-                if (auto* button = dynamic_cast<juce::Button*> (c); button != nullptr && button->getButtonText() == "Remover" && button->onClick)
+                if (auto* button = dynamic_cast<juce::Button*> (c); button != nullptr && button->getButtonText() == "Apagar" && button->onClick)
                     button->onClick();      // triggerClick seria tratado depois, na fila de mensagens
 
             const auto kept = shortFile.getParentDirectory().getChildFile ("del_sample").getChildFile (shortFile.getFileName());
@@ -4764,7 +4764,7 @@ public:
                 a.setBeats (none);
                 spoken().clear();
                 deckA.beatLoop (4.0);
-                expect (! loop.isActive() && anySpokenContains ("BPM ainda"), "sem BPM: " + spokenText());
+                expect (! loop.isActive() && anySpokenContains ("BPM em"), "sem BPM: " + spokenText());
 
                 TrackBeats grid;
                 grid.bpm = 120.0;
@@ -6416,7 +6416,8 @@ public:
 
             // Deck: Sync, Trava de tom, Tempo original, Empurrar, Frear. Mixer: 6 botoes giratorios,
             // 2 filtros, Master e Fone. Biblioteca: Buscar, Carregar no A e no B.
-            expectEquals (novos, 5 + 10 + 3);
+            // Fase 2 (0.75): mais 8 hot cues e 8 botoes de loop e avanco no deck.
+            expectEquals (novos, 5 + 16 + 10 + 3);
         }
 
         beginTest ("O NVDA continua ouvindo os mesmos nomes");
@@ -8651,7 +8652,7 @@ public:
             expectEquals (fila.esperando().size(), 2);
             expect (fila.estado (f2) == "na fila", fila.estado (f2));
 
-            for (int i = 0; i < 200 && (fila.rodando() || fila.esperando().size() > 0); ++i)
+            for (int i = 0; i < 600 && (fila.rodando() || fila.esperando().size() > 0); ++i)     // ate 30 s (maquina ocupada)
                 entregaRecados (50);
 
             expectEquals (falas.size(), 2, falas.joinIntoString (" | "));

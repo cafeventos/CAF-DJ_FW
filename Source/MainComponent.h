@@ -15,6 +15,7 @@
 #include "Library.h"
 #include "ShowMeWindow.h"
 #include "Stems.h"
+#include "TelaSampler.h"
 
 namespace cafdj
 {
@@ -172,6 +173,9 @@ namespace cafdj
         // Etapa 2 (beta6): carregar os stems da faixa de cada deck e marcar a que esta na fila.
         int stemsTicks = 0;
         void atualizaStemsDosDecks();
+    /** Fase 2 da tela (0.75): os pads do sampler na linha de cima da Biblioteca. */
+    std::unique_ptr<SamplerNaTela> samplerNaTela;
+    void posicionaSamplerNaTela();
     /** Grava a fila dos stems (com a caixa da Guia Stems marcada), para continuar ao abrir (beta8). */
     void guardaFilaStems();
     juce::String filaGuardada;
@@ -222,6 +226,10 @@ namespace cafdj
             deckA.setEtiquetaStems (tr (Txt::StemsTagEq));
             deckB.setEtiquetaStems (tr (Txt::StemsTagPreparando, 40));
             mixerPanel.stemsParaFoto (0);
+            // Fase 2 (0.75): hot cues 1, 2 e 5 marcados no Deck A, para a foto mostrar como ficam acesos.
+            for (int i : { 0, 1, 4 })
+                engineA.setHotCue (i, 2.0 + i * 3.0);
+            deckA.refresh();
         }
         /** Para a foto: uma faixa em cada deck e a biblioteca lida (sem esperar os 2 s do comeco). */
         void loadForPhoto (const juce::File& faixaA, const juce::File& faixaB)

@@ -822,6 +822,33 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.75 Beta 1 (tela fase 2: hot cues, loops e sampler para o mouse):
+- Tela para o mouse, fase 2 (só mouse, fora do Tab; o teclado e o NVDA não
+  mudam):
+  - No pé de cada deck, hot cues de 1 a 8: o clique marca o ponto ou toca dele;
+    Shift+clique apaga. Marcado, o botão fica laranja (a mesma cor do número
+    na barrinha da faixa). A caixinha do mouse mostra o tempo do ponto.
+  - Fileira de loops e avanço: Loop 4, In/Out, Reloop, ½, ×2, Sair, −5 s e
+    +5 s. Com um loop ligado, o botão mostra o tamanho real ("Loop 8",
+    "Loop 2" ou em segundos).
+  - Sampler na linha de cima da Biblioteca: « e » trocam a página; os 8 pads
+    da página com o nome do som; o clique toca como Ctrl e o número
+    (Shift+clique, como Ctrl+Shift); o pad tocando fica aceso.
+  - "+ Empurrar" e "− Frear" agora se chamam "Bend +" e "Bend −".
+  - Etiqueta dos stems como texto amarelo: "Stems: no EQ", "Stems: prontos",
+    "Stems: na fila", "Stems: preparando 40%".
+  - Na onda: "BPM em análise", em letra clara, longe da agulha.
+- Menu de contexto da Biblioteca: a opção dos stems conforme a faixa:
+  "Preparar stems" (sem stems), "Apagar da fila" (na fila; se estiver sendo
+  preparada, a preparação para) ou "Apagar stems" (com stems).
+- "Apagar" no lugar de "Remover" e "Tirar" nos Pedidos, na lista do
+  Auto-CAF, no sampler e no Show Me. Onde o arquivo continua no computador,
+  a frase diz isso.
+- Sampler: Ctrl+Page Up e Ctrl+Page Down trocam a página mesmo com o foco na
+  Biblioteca (a lista roubava essas teclas e andava pelas faixas).
+- A ou L sem BPM: "BPM em análise" enquanto a análise roda; só se ela
+  terminar sem achar o BPM, "BPM não detectado. Use o tap".
+
 Versão 0.74 Beta 8 (Config reorganizado, Biblioteca sem travar e mais stems):
 - Config reorganizado (agora são 16 seções):
   - Nova seção "Avisos", logo depois de Controladora, com tudo o que o CAF-DJ

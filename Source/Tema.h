@@ -50,8 +50,12 @@ namespace cafdj
             setColour (juce::AlertWindow::outlineColourId,        Tema::linha);
         }
 
-        juce::Font getTextButtonFont (juce::TextButton&, int buttonHeight) override
+        juce::Font getTextButtonFont (juce::TextButton& b, int buttonHeight) override
         {
+            // Fileiras apertadas da tela (loops do deck, pads do sampler, 0.75): letra miuda.
+            if (b.getProperties().contains ("letraMiuda"))
+                return Tema::fonte (11.5f);
+
             return Tema::fonte (juce::jlimit (13.0f, 19.0f, (float) buttonHeight * 0.38f), buttonHeight >= 44);
         }
 
@@ -112,7 +116,8 @@ namespace cafdj
             g.setColour (! b.isEnabled() ? Tema::apagado : (principal ? Tema::palco : b.findColour (id)));
             g.setFont (getTextButtonFont (b, b.getHeight()));
 
-            auto area = b.getLocalBounds().reduced (10, 2);
+            // Botoes da fileira apertada (letra miuda) tem pouca margem: senao "½" e "Sair" viravam "...".
+            auto area = b.getLocalBounds().reduced (b.getProperties().contains ("letraMiuda") ? 2 : 10, 2);
             const auto icone = b.getProperties()["icone"].toString();
 
             // Desenho so onde ele e conhecido do mundo inteiro (tocar, pausar, cue). Efeitos como
@@ -127,7 +132,8 @@ namespace cafdj
                 area = area.withTrimmedLeft ((int) (h + 9.0f));
             }
 
-            g.drawFittedText (b.getButtonText(), area, juce::Justification::centred, 2, 0.9f);
+            g.drawFittedText (b.getButtonText(), area, juce::Justification::centred,
+                              b.getProperties().contains ("letraMiuda") ? 1 : 2, b.getProperties().contains ("letraMiuda") ? 0.75f : 0.9f);
         }
 
         /** A caixa de marcar do V4 ja fica boa no escuro; o que faltava era o anel de foco, sem o
