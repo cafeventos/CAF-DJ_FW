@@ -107,6 +107,9 @@ endif()
 juce_add_gui_app(CAFDJ
     PRODUCT_NAME "${CAFDJ_PRODUTO}"
     COMPANY_NAME "CAF-DJ"
+    # Icone do .exe (0.75, decisao do DJ): o DJ de oculos rosa no grande, so o texto no pequeno.
+    ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/msix/Assets/icone-grande.png"
+    ICON_SMALL "${CMAKE_CURRENT_SOURCE_DIR}/msix/Assets/icone-pequeno.png"
     VERSION ${PROJECT_VERSION})
 
 juce_generate_juce_header(CAFDJ)

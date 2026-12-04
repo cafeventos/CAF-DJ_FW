@@ -37,6 +37,7 @@
 #include "Loudness.h"
 #include "AvatarView.h"
 #include "Suporte.h"
+
 #include "DeckEffects.h"
 #include "Lang.h"
 #include "TranslationEditor.h"
@@ -54,6 +55,8 @@
 #include <set>
 
 using namespace cafdj;
+
+static juce::Image desenhaIcone (int estilo, int tamanho);   // icones do CAF-DJ (0.75)
 
 namespace
 {
@@ -6548,39 +6551,7 @@ public:
         // 0.75: propostas de icone para a loja (MSIX): o DJ de oculos rosa, o DJ Anderson Farias e so
         // o texto. Cada uma em 300 x 300 e, ao lado, como ficaria pequena (44 e 24 pontos).
         {
-            AudioMeter parado;
-
-            auto desenha = [&parado] (int estilo, int tamanho) -> juce::Image
-            {
-                juce::Image img (juce::Image::ARGB, tamanho, tamanho, true);
-                juce::Graphics g (img);
-                const float t = (float) tamanho;
-                g.setColour (Tema::palco);
-                g.fillRoundedRectangle (0.0f, 0.0f, t, t, t * 0.18f);
-
-                if (estilo < 2)
-                {
-                    AvatarView dj (parado);
-                    dj.setPreview (estilo, 0);
-                    dj.setBounds (0, 0, tamanho, juce::roundToInt (t * 0.78f));
-                    dj.paintEntireComponent (g, false);
-
-                    g.setColour (Tema::amarelo);
-                    g.setFont (Tema::fonte (t * 0.17f).boldened());
-                    g.drawText ("CAF-DJ", juce::Rectangle<float> (0.0f, t * 0.76f, t, t * 0.22f), juce::Justification::centred);
-                }
-                else
-                {
-                    g.setColour (Tema::amarelo);
-                    g.setFont (Tema::fonte (t * 0.30f).boldened());
-                    g.drawText ("CAF", juce::Rectangle<float> (0.0f, t * 0.12f, t, t * 0.40f), juce::Justification::centred);
-                    g.setColour (Tema::gelo);
-                    g.setFont (Tema::fonte (t * 0.24f).boldened());
-                    g.drawText ("DJ", juce::Rectangle<float> (0.0f, t * 0.52f, t, t * 0.34f), juce::Justification::centred);
-                }
-
-                return img;
-            };
+            auto desenha = [] (int estilo, int tamanho) { return desenhaIcone (estilo, tamanho); };
 
             for (int estilo = 0; estilo < 3; ++estilo)
             {
@@ -6591,6 +6562,27 @@ public:
                 g.drawImageAt (desenha (estilo, 44), 330, 60);
                 g.drawImageAt (desenha (estilo, 24), 340, 140);
                 gravaFoto (prancha, foto + "/icone-" + juce::String::charToString ((juce::juce_wchar) ('a' + estilo)) + ".png");
+            }
+
+            // CAFDJ_ICONES=pasta: os icones do pacote MSIX e do .exe (decisao do DJ em 04/12: o DJ de
+            // oculos rosa no tamanho grande, so o texto nos pequenos).
+            if (auto pasta = juce::SystemStats::getEnvironmentVariable ("CAFDJ_ICONES", {}); pasta.isNotEmpty())
+            {
+                juce::File dir (pasta);
+                dir.createDirectory();
+                const std::pair<const char*, std::pair<int, int>> lista[] = {
+                    { "Square150x150Logo.png", { 0, 150 } },
+                    { "icone-grande.png", { 0, 256 } },      { "logo-loja-1080.png", { 0, 1080 } },
+                    { "Square44x44Logo.png", { 2, 44 } },    { "StoreLogo.png", { 2, 50 } },
+                    { "icone-pequeno.png", { 2, 32 } } };
+
+                for (auto& [nome, e] : lista)
+                {
+                    auto f = dir.getChildFile (nome);
+                    f.deleteFile();
+                    juce::FileOutputStream os (f);
+                    juce::PNGImageFormat().writeImageToStream (desenhaIcone (e.first, e.second), os);
+                }
             }
         }
 
@@ -9329,6 +9321,40 @@ public:
 };
 
 static GerarLogsTests gerarLogsTests;
+
+/** Icone do CAF-DJ (0.75): 0 = DJ de oculos rosa, 1 = DJ Anderson, 2 = so o texto. */
+static juce::Image desenhaIcone (int estilo, int tamanho)
+{
+    AudioMeter parado;
+    juce::Image img (juce::Image::ARGB, tamanho, tamanho, true);
+    juce::Graphics g (img);
+    const float t = (float) tamanho;
+    g.setColour (Tema::palco);
+    g.fillRoundedRectangle (0.0f, 0.0f, t, t, t * 0.18f);
+
+    if (estilo < 2)
+    {
+        AvatarView dj (parado);
+        dj.setPreview (estilo, 0);
+        dj.setBounds (0, 0, tamanho, juce::roundToInt (t * 0.78f));
+        dj.paintEntireComponent (g, false);
+
+        g.setColour (Tema::amarelo);
+        g.setFont (Tema::fonte (t * 0.17f).boldened());
+        g.drawText ("CAF-DJ", juce::Rectangle<float> (0.0f, t * 0.76f, t, t * 0.22f), juce::Justification::centred);
+    }
+    else
+    {
+        g.setColour (Tema::amarelo);
+        g.setFont (Tema::fonte (t * 0.30f).boldened());
+        g.drawText ("CAF", juce::Rectangle<float> (0.0f, t * 0.12f, t, t * 0.40f), juce::Justification::centred);
+        g.setColour (Tema::gelo);
+        g.setFont (Tema::fonte (t * 0.24f).boldened());
+        g.drawText ("DJ", juce::Rectangle<float> (0.0f, t * 0.52f, t, t * 0.34f), juce::Justification::centred);
+    }
+
+    return img;
+}
 
 //==============================================================================
 class ColetarDadosTests : public juce::UnitTest

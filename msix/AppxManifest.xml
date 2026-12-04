@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CAF-DJ for Windows: modelo do pacote MSIX (0.75). O CI troca os @...@:
+     - teste (ramo biblioteca): identidade "CAFDJ.Teste", publicador "CN=CAF-DJ Teste" (o certificado de
+       teste gratuito, msix/teste/CAF-DJ-teste.cer) e o CAF-DJ-teste.exe;
+     - loja: a identidade do Partner Center (Nome, Publicador) - a preencher antes de enviar.
+     FileSystemWriteVirtualization desligado: o CAF-DJ grava em %APPDATA%\CAF-DJ de verdade, como na
+     versao em zip (o Bloco de Notas acha o atalhos.txt, o NVDA acha o complemento, as configuracoes
+     sao as mesmas). Pede a permissao unvirtualizedResources (justificar no envio para a loja). -->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
+         IgnorableNamespaces="uap rescap desktop6">
+  <Identity Name="@NOME@" Publisher="@PUBLICADOR@" Version="@VERSAO@" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>@TITULO@</DisplayName>
+    <PublisherDisplayName>@NOME_PUBLICADOR@</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="pt-BR" />
+    <Resource Language="en-US" />
+    <Resource Language="es-ES" />
+    <Resource Language="it-IT" />
+  </Resources>
+  <Applications>
+    <Application Id="CAFDJ" Executable="@EXE@" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="@TITULO@"
+                          Description="Software de DJ acessível, feito para leitor de tela desde o início."
+                          BackgroundColor="transparent"
+                          Square150x150Logo="Assets\Square150x150Logo.png"
+                          Square44x44Logo="Assets\Square44x44Logo.png" />
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+    <rescap:Capability Name="unvirtualizedResources" />
+    <DeviceCapability Name="microphone" />
+  </Capabilities>
+</Package>

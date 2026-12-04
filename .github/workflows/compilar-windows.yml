@@ -132,6 +132,59 @@ jobs:
 
           Compress-Archive -Force "$out/*" "$env:NOME_PACOTE.zip"
 
+      # MSIX de teste (0.75-beta2): o mesmo formato da loja, assinado com o certificado de teste
+      # gratuito (msix/teste). So no ramo biblioteca. O pacote da loja sai depois, sem assinatura
+      # (a Microsoft assina), com a identidade do Partner Center.
+      - name: Montar o MSIX de teste
+        if: env.TESTE == 'ON'
+        shell: pwsh
+        env:
+          PFX_BASE64: ${{ secrets.CAFDJ_TESTE_PFX }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $kits = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+          $makeappx = Get-ChildItem $kits -Recurse -Filter makeappx.exe | Where-Object { $_.FullName -match '\\x64\\' } | Sort-Object FullName -Descending | Select-Object -First 1
+          $signtool = Get-ChildItem $kits -Recurse -Filter signtool.exe | Where-Object { $_.FullName -match '\\x64\\' } | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $makeappx -or -not $signtool) { throw 'makeappx ou signtool nao encontrados' }
+
+          # 0.75-beta2 -> 0.75.0.2 (o MSIX quer quatro numeros)
+          $rotulo = (Select-String -Path CMakeLists.txt -Pattern 'CAFDJ_ROTULO_TESTE "([^"]+)"').Matches[0].Groups[1].Value
+          if ($rotulo -notmatch '^(\d+)\.(\d+)-beta(\d+)$') { throw "Rotulo inesperado: $rotulo" }
+          $versao = "$($Matches[1]).$($Matches[2]).0.$($Matches[3])"
+
+          $pac = 'msix-pacote'
+          New-Item -ItemType Directory -Force $pac | Out-Null
+          Copy-Item -Recurse 'CAF-DJ_pronto/*' $pac
+          New-Item -ItemType Directory -Force "$pac/Assets" | Out-Null
+          Copy-Item 'msix/Assets/Square150x150Logo.png', 'msix/Assets/Square44x44Logo.png', 'msix/Assets/StoreLogo.png' "$pac/Assets/"
+          $m = Get-Content 'msix/AppxManifest.xml' -Raw -Encoding utf8
+          $m = $m.Replace('@NOME@', 'CAFDJ.Teste').Replace('@PUBLICADOR@', 'CN=CAF-DJ Teste').Replace('@VERSAO@', $versao)
+          $m = $m.Replace('@TITULO@', 'CAF-DJ teste').Replace('@NOME_PUBLICADOR@', 'CAF-DJ').Replace('@EXE@', $env:EXE)
+          [IO.File]::WriteAllText((Join-Path $PWD "$pac/AppxManifest.xml"), $m, (New-Object Text.UTF8Encoding $false))
+
+          New-Item -ItemType Directory -Force 'msix-pronto' | Out-Null
+          & $makeappx.FullName pack /o /d $pac /p 'msix-pronto/CAF-DJ-teste.msix'
+          if ($LASTEXITCODE -ne 0) { throw 'makeappx falhou' }
+
+          # O certificado: do segredo CAFDJ_TESTE_PFX (base64) ou, sem ele, do arquivo no repositorio.
+          $pfx = Join-Path $PWD 'teste.pfx'
+          if ($env:PFX_BASE64) { [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_BASE64)) }
+          else { Copy-Item 'msix/teste/CAF-DJ-teste.pfx' $pfx }
+          & $signtool.FullName sign /fd SHA256 /f $pfx /p 'cafdj-teste' 'msix-pronto/CAF-DJ-teste.msix'
+          if ($LASTEXITCODE -ne 0) { throw 'signtool falhou' }
+          Remove-Item $pfx
+
+          Copy-Item 'msix/teste/CAF-DJ-teste.cer', 'msix/teste/instalar-certificado.cmd', 'msix/teste/COMO-INSTALAR.txt' 'msix-pronto/'
+          Write-Output "::notice::MSIX de teste $versao pronto"
+
+      - name: Guardar o MSIX de teste
+        if: env.TESTE == 'ON'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NOME_PACOTE }}-msix
+          path: msix-pronto/
+          retention-days: 30
+
       - name: Guardar o programa compilado
         uses: actions/upload-artifact@v4
         with:

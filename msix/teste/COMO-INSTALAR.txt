@@ -1,0 +1,15 @@
+Como instalar o CAF-DJ de teste em MSIX (o mesmo formato da loja da Microsoft)
+
+Uma vez so, em cada computador:
+1. Abra o arquivo instalar-certificado.cmd (Enter nele).
+2. O Windows pergunta se permite fazer alteracoes: escolha Sim (Alt+S).
+3. Quando aparecer "Pronto", aperte qualquer tecla.
+
+Depois, e a cada beta nova:
+4. Abra o arquivo CAF-DJ-teste.msix (Enter nele) e escolha Instalar.
+5. O CAF-DJ teste aparece no menu Iniciar.
+
+O certificado e gratuito e foi criado so para os testes do CAF-DJ. Ele vai para a lista "Pessoas Confiaveis"
+do Windows, e nao para a lista de certificados raiz.
+Para tirar o CAF-DJ de teste: Configuracoes, Aplicativos, CAF-DJ teste, Desinstalar.
+As configuracoes ficam as mesmas da versao em zip (pasta %APPDATA%\CAF-DJ).
