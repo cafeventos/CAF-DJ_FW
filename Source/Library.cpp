@@ -1653,7 +1653,23 @@ void LibraryPanel::PaneList::confirmarApagar (const juce::File& faixa, bool daFi
             eu->grabKeyboardFocus();
     });
 
-    nomeiaMenu();
+    nomeiaMenu();   // tambem prende o Tab no menu
+}
+
+namespace
+{
+    // 0.75-beta2 (teste do DJ, 04/12): com o menu aberto, quem recebe as teclas e a janelinha do menu.
+    // Ela nao usa o Tab e o devolvia, e o foco ia para os decks (Play, Cue...). Agora o Tab e o
+    // Shift+Tab ficam no menu, como as setas para os lados.
+    struct TabPresoNoMenu : juce::KeyListener
+    {
+        bool keyPressed (const juce::KeyPress& k, juce::Component*) override
+        {
+            return k.isKeyCode (juce::KeyPress::tabKey);
+        }
+    };
+
+    TabPresoNoMenu tabPresoNoMenu;
 }
 
 void LibraryPanel::PaneList::nomeiaMenu()
@@ -1666,6 +1682,8 @@ void LibraryPanel::PaneList::nomeiaMenu()
                 {
                     c->setName (tr (Txt::LibMenuTitulo));
                     c->setTitle (tr (Txt::LibMenuTitulo));
+                    c->removeKeyListener (&tabPresoNoMenu);
+                    c->addKeyListener (&tabPresoNoMenu);
                 }
 }
 
