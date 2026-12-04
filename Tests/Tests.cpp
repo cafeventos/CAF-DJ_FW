@@ -9292,6 +9292,9 @@ public:
         dados.getChildFile ("eventos.txt").replaceWithText ("evento de teste");
         dados.getChildFile ("travou-teste.dmp").replaceWithText ("dmp");
         dados.getChildFile ("biblioteca-cache.txt").replaceWithText ("pastas");
+        dados.getChildFile ("indice_biblioteca.txt").replaceWithText ("D:\\musica.mp3");
+        dados.getChildFile ("batidas.xml").replaceWithText ("<batidas/>");
+        Settings::setLibraryFolder ("C:\\Users\\fulano\\Musicas");
 
         const auto destino = testRoot().getChildFile ("logs-destino");
         destino.deleteRecursively();
@@ -9310,12 +9313,27 @@ public:
         expect (nomes.contains ("lentidao.txt") && nomes.contains ("eventos.txt") && nomes.contains ("travou-teste.dmp"),
                 nomes.joinIntoString (", "));
         expect (! nomes.contains ("biblioteca-cache.txt"), "a lista da Biblioteca ficou de fora");
+        expect (! nomes.contains ("indice_biblioteca.txt") && ! nomes.contains ("batidas.xml"),
+                "os dados das musicas ficam de fora: " + nomes.joinIntoString (", "));
+
+        expect (nomes.contains ("CAF-DJ.xml"), "as configuracoes vao junto");
+
+        if (true)
+            if (auto* e = z.getEntry ("CAF-DJ.xml"))
+                if (std::unique_ptr<juce::InputStream> in (z.createStreamForEntry (*e)); in != nullptr)
+                {
+                    const auto texto = in->readEntireStreamAsString();
+                    expect (! texto.contains ("fulano") && texto.contains ("(caminho omitido)"), texto.substring (0, 300));
+                }
 
         // Um segundo zip no mesmo minuto nao apaga o primeiro.
         const auto outro = ConfigPanel::gerarLogs (destino);
         expect (outro.existsAsFile() && outro != zip, "o segundo zip ganhou outro nome");
 
         dados.getChildFile ("travou-teste.dmp").deleteFile();
+        dados.getChildFile ("indice_biblioteca.txt").deleteFile();
+        dados.getChildFile ("batidas.xml").deleteFile();
+        Settings::setLibraryFolder ({});
         destino.deleteRecursively();
     }
 };

@@ -1184,21 +1184,45 @@ juce::File ConfigPanel::gerarLogs (const juce::File& pasta)
 
 juce::File ConfigPanel::AdvancedPage::geraLogs (const juce::File& pasta)
 {
-    // Os registros (txt), as configuracoes (xml) e as fotos das travadas (dmp, o programa ja guarda so
-    // as mais novas). A lista das pastas da Biblioteca fica de fora (nao ajuda e mostra a colecao).
+    // So o que ajuda o suporte (decisao do DJ, 04/12): os registros, as configuracoes e as fotos das
+    // travadas (dmp, o programa ja guarda so as mais novas). Ficam de fora os dados das musicas
+    // (indice da biblioteca, batidas, volume, tons, loops, hot cues), a fila e os atalhos.
+    static const char* const registros[] = { "eventos.txt", "lentidao.txt", "diagnostico.txt", "config-mudancas.txt",
+                                             "audio.xml", "placas.xml", "mapeamentos.xml" };
     juce::ZipFile::Builder zip;
     int quantos = 0;
+    const auto dados = Settings::dataFolder();
 
-    for (auto& f : Settings::dataFolder().findChildFiles (juce::File::findFiles, false))
-    {
-        const auto ext = f.getFileExtension().toLowerCase();
-
-        if ((ext == ".txt" || ext == ".xml" || ext == ".dmp") && f.getFileName() != "biblioteca-cache.txt")
+    for (auto* nome : registros)
+        if (auto f = dados.getChildFile (nome); f.existsAsFile())
         {
-            zip.addFile (f, ext == ".dmp" ? 9 : 6);
+            zip.addFile (f, 6);
             ++quantos;
         }
+
+    for (auto& f : dados.findChildFiles (juce::File::findFiles, false, "*.dmp"))
+    {
+        zip.addFile (f, 9);
+        ++quantos;
     }
+
+    // As configuracoes vao sem os caminhos (pastas de musica, pedidos, o nome do usuario do Windows).
+    if (auto config = dados.getChildFile ("CAF-DJ.xml"); config.existsAsFile())
+        if (auto xml = juce::parseXML (config))
+        {
+            for (auto* v : xml->getChildIterator())
+            {
+                const auto val = v->getStringAttribute ("val");
+
+                if (val.contains (":\\") || val.contains (":/") || val.startsWith ("\\\\") || val.startsWith ("/"))
+                    v->setAttribute ("val", "(caminho omitido)");
+            }
+
+            const auto texto = xml->toString();
+            zip.addEntry (new juce::MemoryInputStream (juce::MemoryBlock (texto.toRawUTF8(), texto.getNumBytesAsUTF8()), true),
+                          6, "CAF-DJ.xml", juce::Time::getCurrentTime());
+            ++quantos;
+        }
 
     if (quantos == 0)
         return {};
