@@ -16,6 +16,10 @@ Componentes de terceiros:
   ThirdParty/soundtouch do projeto (licenca em COPYING.TXT).
 - demucs.cpp, de Sevag H (https://github.com/sevagh/demucs.cpp) - MIT. Baixado na
   compilacao; o CAF-DJ troca so a funcao que abre o arquivo do modelo (para aceitar acentos).
+- Mixxx (https://mixxx.org), do Mixxx Development Team - GPL 2 ou posterior
+  (compativel com a AGPLv3). O CAF-DJ adapta a logica do Sync do Mixxx (bpmcontrol.cpp:
+  a correcao das batidas pela velocidade; o Play, a previa do Cue e os hot cues no
+  tempo do outro deck) e usa os codigos MIDI dos mapeamentos das controladoras.
 - Eigen (https://eigen.tuxfamily.org) - MPL 2.0. Baixado na compilacao, sem modificacoes.
 - Modelo Demucs v4 (htdemucs), de Alexandre Defossez e Simon Rouard, Meta AI Research
   (https://github.com/facebookresearch/demucs) - MIT. Vai na pasta modelos do zip.
