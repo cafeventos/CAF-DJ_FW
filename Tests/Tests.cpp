@@ -6544,6 +6544,55 @@ public:
             juce::PNGImageFormat().writeImageToStream (img, os);
         }
 
+        // 0.75: propostas de icone para a loja (MSIX): o DJ de oculos rosa, o DJ Anderson Farias e so
+        // o texto. Cada uma em 300 x 300 e, ao lado, como ficaria pequena (44 e 24 pontos).
+        {
+            AudioMeter parado;
+
+            auto desenha = [&parado] (int estilo, int tamanho) -> juce::Image
+            {
+                juce::Image img (juce::Image::ARGB, tamanho, tamanho, true);
+                juce::Graphics g (img);
+                const float t = (float) tamanho;
+                g.setColour (Tema::palco);
+                g.fillRoundedRectangle (0.0f, 0.0f, t, t, t * 0.18f);
+
+                if (estilo < 2)
+                {
+                    AvatarView dj (parado);
+                    dj.setPreview (estilo, 0);
+                    dj.setBounds (0, 0, tamanho, juce::roundToInt (t * 0.78f));
+                    dj.paintEntireComponent (g, false);
+
+                    g.setColour (Tema::amarelo);
+                    g.setFont (Tema::fonte (t * 0.17f).boldened());
+                    g.drawText ("CAF-DJ", juce::Rectangle<float> (0.0f, t * 0.76f, t, t * 0.22f), juce::Justification::centred);
+                }
+                else
+                {
+                    g.setColour (Tema::amarelo);
+                    g.setFont (Tema::fonte (t * 0.30f).boldened());
+                    g.drawText ("CAF", juce::Rectangle<float> (0.0f, t * 0.12f, t, t * 0.40f), juce::Justification::centred);
+                    g.setColour (Tema::gelo);
+                    g.setFont (Tema::fonte (t * 0.24f).boldened());
+                    g.drawText ("DJ", juce::Rectangle<float> (0.0f, t * 0.52f, t, t * 0.34f), juce::Justification::centred);
+                }
+
+                return img;
+            };
+
+            for (int estilo = 0; estilo < 3; ++estilo)
+            {
+                juce::Image prancha (juce::Image::ARGB, 420, 300, true);
+                juce::Graphics g (prancha);
+                g.fillAll (juce::Colours::white);
+                g.drawImageAt (desenha (estilo, 300), 0, 0);
+                g.drawImageAt (desenha (estilo, 44), 330, 60);
+                g.drawImageAt (desenha (estilo, 24), 340, 140);
+                gravaFoto (prancha, foto + "/icone-" + juce::String::charToString ((juce::juce_wchar) ('a' + estilo)) + ".png");
+            }
+        }
+
         // Beta7: a mesma janela com stems (Deck A tocando stems no EQ, Deck B preparando).
         {
             mc->setSize (1280, 690);
@@ -9232,3 +9281,50 @@ public:
 };
 
 static BibliotecaSegundoPlanoTests bibliotecaSegundoPlanoTests;
+
+//==============================================================================
+// 0.75: Gerar Logs (tudo num .zip para o suporte)
+//==============================================================================
+class GerarLogsTests : public juce::UnitTest
+{
+public:
+    GerarLogsTests() : juce::UnitTest ("Gerar Logs (0.75)", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        beginTest ("O zip leva os registros, as configuracoes e os dmp; nao leva a lista da Biblioteca");
+        const auto dados = Settings::dataFolder();
+        dados.createDirectory();
+        dados.getChildFile ("lentidao.txt").replaceWithText ("parada de teste");
+        dados.getChildFile ("eventos.txt").replaceWithText ("evento de teste");
+        dados.getChildFile ("travou-teste.dmp").replaceWithText ("dmp");
+        dados.getChildFile ("biblioteca-cache.txt").replaceWithText ("pastas");
+
+        const auto destino = testRoot().getChildFile ("logs-destino");
+        destino.deleteRecursively();
+        destino.createDirectory();
+
+        const auto zip = ConfigPanel::gerarLogs (destino);
+        expect (zip.existsAsFile(), "o zip foi gravado");
+        expect (zip.getFileName().startsWith ("CAF-DJ-logs-") && zip.hasFileExtension (".zip"), zip.getFileName());
+
+        juce::ZipFile z (zip);
+        juce::StringArray nomes;
+
+        for (int i = 0; i < z.getNumEntries(); ++i)
+            nomes.add (z.getEntry (i)->filename);
+
+        expect (nomes.contains ("lentidao.txt") && nomes.contains ("eventos.txt") && nomes.contains ("travou-teste.dmp"),
+                nomes.joinIntoString (", "));
+        expect (! nomes.contains ("biblioteca-cache.txt"), "a lista da Biblioteca ficou de fora");
+
+        // Um segundo zip no mesmo minuto nao apaga o primeiro.
+        const auto outro = ConfigPanel::gerarLogs (destino);
+        expect (outro.existsAsFile() && outro != zip, "o segundo zip ganhou outro nome");
+
+        dados.getChildFile ("travou-teste.dmp").deleteFile();
+        destino.deleteRecursively();
+    }
+};
+
+static GerarLogsTests gerarLogsTests;

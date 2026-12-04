@@ -1603,13 +1603,14 @@ bool LibraryPanel::PaneList::keyStateChanged (bool isKeyDown)
     return false;
 }
 
-void LibraryPanel::PaneList::confirmarApagar (const juce::File& faixa)
+void LibraryPanel::PaneList::confirmarApagar (const juce::File& faixa, bool daFila)
 {
     if (faixa == juce::File())
         return;
 
+    const auto pergunta = tr (daFila ? Txt::StemsApagarFilaPergunta : Txt::StemsApagarPergunta, faixa.getFileNameWithoutExtension());
     juce::PopupMenu menu;
-    menu.addSectionHeader (tr (Txt::StemsApagarPergunta, faixa.getFileNameWithoutExtension()));
+    menu.addSectionHeader (pergunta);
     menu.addItem (1, tr (Txt::StemsApagarCancelar));
     menu.addItem (2, tr (Txt::StemsApagarSim));
 
@@ -1619,9 +1620,9 @@ void LibraryPanel::PaneList::confirmarApagar (const juce::File& faixa)
 
     juce::Component::SafePointer<PaneList> eu (this);
     menuAberto = true;
-    owner.say (tr (Txt::StemsApagarPergunta, faixa.getFileNameWithoutExtension()));
+    owner.say (pergunta);
 
-    menu.showMenuAsync (opcoes, [eu, faixa] (int escolha)
+    menu.showMenuAsync (opcoes, [eu, faixa, daFila] (int escolha)
     {
         if (eu == nullptr)
             return;
@@ -1630,15 +1631,22 @@ void LibraryPanel::PaneList::confirmarApagar (const juce::File& faixa)
 
         if (escolha == 2)
         {
-            if (auto& apagar = Stems::ligacao().apagar)
+            if (daFila)
+            {
+                if (auto& tirar = Stems::ligacao().tirarDaFila)
+                    eu->owner.say (tirar (faixa));
+            }
+            else if (auto& apagar = Stems::ligacao().apagar)
+            {
                 eu->owner.say (apagar (faixa));
+            }
 
             eu->owner.browser.stemsChanged();
             eu->owner.syncFromBrowser();
         }
         else
         {
-            eu->owner.say (tr (Txt::StemsApagarCancelado));
+            eu->owner.say (tr (daFila ? Txt::StemsApagarFilaCancelado : Txt::StemsApagarCancelado));
         }
 
         if (eu != nullptr)
@@ -1752,16 +1760,15 @@ void LibraryPanel::PaneList::abrirMenu()
         }
         else if (escolha == 5)
         {
-            if (auto& tirar = Stems::ligacao().tirarDaFila)
-                dono.say (tirar (br.selectedTrack()));
-
-            br.stemsChanged();
+            // Confirmar antes (pedido do DJ, 03/12), como no "Apagar stems".
+            eu->confirmarApagar (br.selectedTrack(), true);
+            return;
         }
         else if (escolha == 4)
         {
             // Confirmar antes (decisao do DJ, 03/12): um segundo menu, com Cancelar primeiro.
             const auto f = br.selectedTrack();
-            eu->confirmarApagar (f);
+            eu->confirmarApagar (f, false);
             return;
         }
 

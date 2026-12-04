@@ -2152,8 +2152,8 @@ FolderIs = "Carpeta: @1"
 ; original: Pasta atual: @1
 CurrentFolderIs = "Carpeta actual: @1"
 ; seção Sobre; @1 = versão. Cadê a Faixa DJ é o nome do programa: pode manter ou explicar entre parênteses
-; original: CAF-DJ: Cadê a Faixa DJ? — Versão @1^^Idealizado por DJ Anderson Farias para aproximar mais pessoas cegas ou com baixa visão do universo da discotecagem. Sem abrir mão de ferramentas completas como o VirtualDJ, o CAF-DJ nasce como uma alternativa leve, acessível e intuitiva, desenvolvida para tornar o aprendizado e a prática da mixagem cada vez mais inclusivos.
-AboutText = "CAF-DJ: Cadê a Faixa DJ? (¿Dónde está la pista, DJ?) — Versión @1^^Ideado por DJ Anderson Farias para acercar a más personas ciegas o con baja visión al universo del DJ. Sin renunciar a herramientas completas como VirtualDJ, CAF-DJ nace como una alternativa ligera, accesible e intuitiva, desarrollada para que el aprendizaje y la práctica de la mezcla sean cada vez más inclusivos."
+; original: CAF-DJ: Cadê a Faixa DJ? — Versão @1^^Idealizado por DJ Anderson Farias para aproximar mais pessoas cegas ou com baixa visão do universo da discotecagem. Sem abrir mão de ferramentas completas como o VirtualDJ, o CAF-DJ nasce como uma alternativa leve, acessível e intuitiva, desenvolvida para tornar o aprendizado e a prática da mixagem cada vez mais inclusivos.^^Suporte: www.cafeventos.com.br/cafdjfw
+AboutText = "CAF-DJ: Cadê a Faixa DJ? (¿Dónde está la pista, DJ?) — Versión @1^^Ideado por DJ Anderson Farias para acercar a más personas ciegas o con baja visión al universo del DJ. Sin renunciar a herramientas completas como VirtualDJ, CAF-DJ nace como una alternativa ligera, accesible e intuitiva, desarrollada para que el aprendizaje y la práctica de la mezcla sean cada vez más inclusivos.^^Soporte: www.cafeventos.com.br/cafdjfw"
 ; seção Avançado
 ; original: O loopMIDI cria portas MIDI virtuais (usadas, por exemplo, com o rekordbox). Com ele aberto, algumas controladoras, como a Numark Mixtrack Pro, conectam mas não mandam nenhum comando.^Marcado: o CAF-DJ fecha o loopMIDI ao abrir e o abre de novo ao sair.
 LoopMidiInfo = "loopMIDI crea puertos MIDI virtuales (usados, por ejemplo, con rekordbox). Con él abierto, algunas controladoras, como la Numark Mixtrack Pro, se conectan pero no envían ningún comando.^Marcado: CAF-DJ cierra loopMIDI al abrirse y lo vuelve a abrir al salir."
@@ -3514,3 +3514,28 @@ MouseLoopSegundosTitle = "Loop de @1 segundos @2"
 ; caixinha do mouse no hot cue marcado; @1 = número, @2 = tempo
 ; original: Hot cue @1: @2
 MouseHotCueDica = "Hot cue @1: @2"
+
+[Stems]
+; fala e título do menu de confirmação; @1 = faixa
+; original: Apagar da fila dos stems: @1?
+StemsApagarFilaPergunta = "¿Quitar de la cola de stems: @1?"
+; fala: confirmação cancelada
+; original: Cancelado. A faixa continua na fila.
+StemsApagarFilaCancelado = "Cancelado. La pista sigue en la cola."
+
+[Config]
+; botão da seção Avançado
+; original: Gerar Logs
+GerarLogs = "Generar Logs"
+; ajuda do botão Gerar Logs
+; original: Junta os registros do CAF-DJ num arquivo .zip, na pasta que você escolher, para mandar ao suporte (www.cafeventos.com.br/cafdjfw)
+GerarLogsHint = "Junta los registros de CAF-DJ en un archivo .zip, en la carpeta que elija, para enviar al soporte (www.cafeventos.com.br/cafdjfw)"
+; título da janela de escolher a pasta
+; original: Escolha a pasta onde gravar os logs
+GerarLogsEscolha = "Elija la carpeta donde guardar los registros"
+; fala; @1 = arquivo .zip, @2 = pasta
+; original: Logs gravados: @1, na pasta @2
+GerarLogsPronto = "Registros guardados: @1, en la carpeta @2"
+; fala
+; original: Não consegui gerar os logs.
+GerarLogsFalhou = "No pude generar los registros."

@@ -1,6 +1,11 @@
 CAF-DJ for Windows
-Versão 0.72 - protótipo
+Versão 0.75
 Software de DJ feito para ser usado com leitor de tela desde o início.
+
+Suporte: www.cafeventos.com.br/cafdjfw
+(Para mandar os registros de um problema: Config, seção Avançado, botão
+"Gerar Logs". Ele grava um arquivo .zip na pasta que você escolher; mande
+esse arquivo por e-mail.)
 
 
 COMO USAR (NÃO PRECISA INSTALAR)

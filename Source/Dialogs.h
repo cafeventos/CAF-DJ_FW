@@ -123,6 +123,9 @@ namespace cafdj
             liga isto ao abrir; o Config e uma janela a parte e o F1 nao chegava nela. */
         inline static std::function<void()> abrirManual;
 
+        /** Gerar Logs (0.75): junta os registros num .zip dentro de pasta (vazio se falhou). */
+        static juce::File gerarLogs (const juce::File& pasta);
+
         /** "Auto-CAF, 2 de 10" */
         juce::String describeSection (int index) const;
         /** Vai para a secao, como o DJ pelo menu (fala o nome e poe o foco nos controles). */
@@ -276,6 +279,12 @@ namespace cafdj
             juce::Label infoLabel;
             CafCheckBox loopMidiBox;
             CafButton reconnectButton;
+            CafButton logsButton;           // "Gerar Logs" (0.75): tudo num .zip, na pasta que o DJ escolher
+        public:
+            /** Junta os registros num .zip dentro de pasta; devolve o .zip (vazio se falhou). */
+            static juce::File geraLogs (const juce::File& pasta);
+        private:
+            std::unique_ptr<juce::FileChooser> escolhePasta;
         };
 
         /** Guia Avisos (beta8, decisao do DJ de 03/12): tudo o que o CAF-DJ informa falando. */

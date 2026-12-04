@@ -1142,7 +1142,68 @@ ConfigPanel::AdvancedPage::AdvancedPage()
     infoLabel.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (infoLabel);
 
+    // Gerar Logs (0.75, ideia do DJ): no MSIX da loja a pasta dos registros fica escondida; o
+    // botao junta tudo num .zip na pasta que o DJ escolher, para mandar para o suporte.
+    logsButton.setButtonText (tr (Txt::GerarLogs));
+    logsButton.setHelpText (tr (Txt::GerarLogsHint));
+    logsButton.onClick = [this]
+    {
+        escolhePasta = std::make_unique<juce::FileChooser> (tr (Txt::GerarLogsEscolha),
+                                                            juce::File::getSpecialLocation (juce::File::userDocumentsDirectory));
+        escolhePasta->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories,
+                                   [] (const juce::FileChooser& fc)
+        {
+            const auto pasta = fc.getResult();
 
+            if (pasta == juce::File())
+                return;
+
+            const auto zip = geraLogs (pasta);
+            announce (zip.existsAsFile() ? tr (Txt::GerarLogsPronto, zip.getFileName(), pasta.getFullPathName())
+                                         : tr (Txt::GerarLogsFalhou));
+        });
+    };
+    addAndMakeVisible (logsButton);
+}
+
+juce::File ConfigPanel::gerarLogs (const juce::File& pasta)
+{
+    return AdvancedPage::geraLogs (pasta);
+}
+
+juce::File ConfigPanel::AdvancedPage::geraLogs (const juce::File& pasta)
+{
+    // Os registros (txt), as configuracoes (xml) e as fotos das travadas (dmp, o programa ja guarda so
+    // as mais novas). A lista das pastas da Biblioteca fica de fora (nao ajuda e mostra a colecao).
+    juce::ZipFile::Builder zip;
+    int quantos = 0;
+
+    for (auto& f : Settings::dataFolder().findChildFiles (juce::File::findFiles, false))
+    {
+        const auto ext = f.getFileExtension().toLowerCase();
+
+        if ((ext == ".txt" || ext == ".xml" || ext == ".dmp") && f.getFileName() != "biblioteca-cache.txt")
+        {
+            zip.addFile (f, ext == ".dmp" ? 9 : 6);
+            ++quantos;
+        }
+    }
+
+    if (quantos == 0)
+        return {};
+
+    const auto destino = pasta.getNonexistentChildFile ("CAF-DJ-logs-" + juce::Time::getCurrentTime().formatted ("%Y-%m-%d-%H%M"), ".zip", false);
+    juce::FileOutputStream out (destino);
+
+    if (! out.openedOk() || ! zip.writeToStream (out, nullptr))
+    {
+        out.flush();
+        destino.deleteFile();
+        return {};
+    }
+
+    out.flush();
+    return destino;
 }
 
 //==============================================================================
@@ -1282,6 +1343,8 @@ void ConfigPanel::AdvancedPage::resized()
     loopMidiBox.setBounds (r.removeFromTop (54));
     r.removeFromTop (8);
     reconnectButton.setBounds (r.removeFromTop (40).removeFromLeft (300));
+    r.removeFromTop (8);
+    logsButton.setBounds (r.removeFromTop (40).removeFromLeft (300));
     r.removeFromTop (12);
     infoLabel.setBounds (r.removeFromTop (110));
 }
@@ -1552,7 +1615,12 @@ ConfigPanel::NvdaPage::NvdaPage()
         }
 
         announce (tr (Txt::NvdaAddonOpening));
-        file.startAsProcess();      // o Windows entrega o arquivo ao NVDA, que pergunta se instala
+
+        // Uma copia na pasta temporaria do Windows (0.75): no MSIX da loja a pasta do programa e
+        // protegida, e o NVDA (outro programa) pode nao conseguir abrir o arquivo de la.
+        const auto copia = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile (file.getFileName());
+        const auto abrir = file.copyFileTo (copia) ? copia : file;
+        abrir.startAsProcess();     // o Windows entrega o arquivo ao NVDA, que pergunta se instala
     };
     addAndMakeVisible (addonButton);
 

@@ -230,7 +230,7 @@ namespace cafdj
                 ao keyPressed; so aparece como mudanca no estado das teclas (beta7). */
             bool keyStateChanged (bool isKeyDown) override;
             /** "Apagar stems": confirma num segundo menu (Cancelar primeiro) antes de apagar (beta8). */
-            void confirmarApagar (const juce::File& faixa);
+            void confirmarApagar (const juce::File& faixa, bool daFila);
             void nomeiaMenu();
         private:
             LibraryPanel& owner;
