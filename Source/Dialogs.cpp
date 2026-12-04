@@ -1164,6 +1164,17 @@ ConfigPanel::AdvancedPage::AdvancedPage()
         });
     };
     addAndMakeVisible (logsButton);
+
+    // Coletar Dados para Suporte (0.75): comeca desmarcada; nada sai do computador sozinho.
+    coletaBox.setButtonText (tr (Txt::ColetarDados));
+    coletaBox.setHelpText (tr (Txt::ColetarDadosHint));
+    coletaBox.setToggleState (Settings::supportData(), juce::dontSendNotification);
+    coletaBox.onClick = [this]
+    {
+        Settings::setSupportAsked (true);
+        Settings::setSupportData (coletaBox.getToggleState());
+    };
+    addAndMakeVisible (coletaBox);
 }
 
 juce::File ConfigPanel::gerarLogs (const juce::File& pasta)
@@ -1345,6 +1356,8 @@ void ConfigPanel::AdvancedPage::resized()
     reconnectButton.setBounds (r.removeFromTop (40).removeFromLeft (300));
     r.removeFromTop (8);
     logsButton.setBounds (r.removeFromTop (40).removeFromLeft (300));
+    r.removeFromTop (8);
+    coletaBox.setBounds (r.removeFromTop (54));
     r.removeFromTop (12);
     infoLabel.setBounds (r.removeFromTop (110));
 }

@@ -28,6 +28,13 @@ namespace cafdj
         /** Guia Stems (beta8): ao abrir, continuar a fila dos stems de onde parou. Desmarcada: a fila
             nao sobrevive a fechar o CAF-DJ. */
         bool stemsKeepQueue();          void setStemsKeepQueue (bool);
+        /** Guia Avancado (0.75): "Coletar Dados para Suporte". Ligada, o retrato do Shift+F2 e gravado
+            sozinho no diagnostico.txt a cada 10 minutos com musica tocando e ao fechar. Nada sai do
+            computador: so pelo "Gerar Logs". Comeca desligada; a pergunta vem na primeira abertura. */
+        bool supportData();             void setSupportData (bool);
+        bool supportAsked();            void setSupportAsked (bool);
+        /** Os testes automaticos usam uma pasta propria (sem perguntas na abertura). */
+        bool usingTestFolder();
         /** Guia Stems (beta6): "EQ atua como" 0 = Equalizador (padrao), 1 = Stems. */
         int eqActsAs();                 void setEqActsAs (int);
         /** "Quanto extrair", de 0 a 100 (como o VirtualDJ): ao tirar a voz e ao isolar a voz. 0 = rigido. */

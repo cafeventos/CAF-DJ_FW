@@ -12,6 +12,7 @@
 #include "Platform.h"
 #include "SmartFader.h"
 #include "Settings.h"
+#include "Suporte.h"
 #include "AutoCafPanel.h"
 #include "AudioMemory.h"
 
@@ -448,12 +449,23 @@ void MainComponent::activateWindowAndFocus (bool firstTime)
                     welcome << tr (Txt::WelcomePhonesSamePair);
 
             announce (welcome, false);
+
+            // Depois da saudacao, a pergunta da coleta de dados (so na primeira abertura).
+            juce::Timer::callAfterDelay (5000, [safe]
+            {
+                if (safe != nullptr)
+                    safe->perguntaColetaDeDados();
+            });
         });
     });
 }
 
 MainComponent::~MainComponent()
 {
+    // "Coletar Dados para Suporte": o ultimo retrato, ao fechar (aqui mesmo, sem segundo plano).
+    if (tocouDesdeRetrato && Settings::supportData())
+        audioDiagnosis (false, true, false);
+
     Stems::ligacao() = {};
     ConfigPanel::abrirManual = nullptr;
     if (libraryPanel != nullptr)
@@ -714,7 +726,7 @@ juce::String MainComponent::recordingReport()
     return s;
 }
 
-juce::String MainComponent::audioDiagnosis (bool reset)
+juce::String MainComponent::audioDiagnosis (bool reset, bool automatico, bool emSegundoPlano)
 {
     auto ms = [] (double v) { return tr (Txt::DiagMs, juce::String (v, 1).replaceCharacter ('.', ',')); };
 
@@ -824,8 +836,9 @@ juce::String MainComponent::audioDiagnosis (bool reset)
         s << tr (Txt::DiagScreenFrozen, SlowLog::last());
 
     // Guarda tambem num arquivo, para mandar junto com o relato.
-    auto log = Settings::dataFolder().getChildFile ("diagnostico.txt");
-    log.appendText (juce::Time::getCurrentTime().toString (true, true) + "  CAF-DJ " + appVersion() + "  " + s + "  "
+    // Automatico (0.75): marcado, para o suporte saber que nao foi o DJ que apertou o Shift+F2.
+    const auto linha = juce::Time::getCurrentTime().toString (true, true) + "  CAF-DJ " + appVersion() + "  "
+                    + (automatico ? T ("(retrato automático)  ") : juce::String()) + s + "  "
                     + AudioSettingsPanel::describe (deviceManager) + "  "
                     + (controller != nullptr ? controller->midiReport() : juce::String())
                     + (SlowLog::recentControls().isEmpty() ? juce::String()
@@ -835,7 +848,12 @@ juce::String MainComponent::audioDiagnosis (bool reset)
                     + jogAndHotCueReport()
                     + (controller != nullptr && controller->userMappingCount() > 0
                            ? T ("  Mapeamentos seus: ") + controller->userMappingNames().joinIntoString (", ") + "." : juce::String())
-                    + T ("  Últimas teclas recebidas: ") + SlowLog::recentKeys().joinIntoString (", ") + ".\r\n");
+                    + T ("  Últimas teclas recebidas: ") + SlowLog::recentKeys().joinIntoString (", ") + ".\r\n";
+
+    if (automatico && emSegundoPlano)
+        juce::Thread::launch ([linha] { Suporte::gravaDiagnostico (linha, true); });   // o disco fora da janela
+    else
+        Suporte::gravaDiagnostico (linha, automatico);
 
     if (reset)
     {
@@ -859,6 +877,45 @@ juce::String MainComponent::audioDiagnosis (bool reset)
     }
 
     return s;
+}
+
+void MainComponent::retratoParaSuporte()
+{
+    // "Coletar Dados para Suporte" (0.75): a cada 10 minutos, mas so se tocou musica nesse tempo
+    // (o arquivo nao cresce com o programa parado). Nao fala nada e nao zera as contagens.
+    if (engineA.isPlaying() || engineB.isPlaying())
+        tocouDesdeRetrato = true;
+
+    const auto agora = juce::Time::getMillisecondCounterHiRes();
+
+    if (ultimoRetratoMs == 0.0)
+        ultimoRetratoMs = agora;
+
+    if (agora - ultimoRetratoMs < 10.0 * 60.0 * 1000.0)
+        return;
+
+    ultimoRetratoMs = agora;
+
+    if (tocouDesdeRetrato && Settings::supportData())
+        audioDiagnosis (false, true);
+
+    tocouDesdeRetrato = false;
+}
+
+void MainComponent::perguntaColetaDeDados()
+{
+    // Primeira abertura (0.75, decisao do DJ): a caixa comeca desmarcada e a pergunta vem uma vez so.
+    // O foco comeca no "Nao". Fechar a janela tambem conta como "Nao".
+    if (Settings::supportAsked() || Settings::usingTestFolder())
+        return;
+
+    openDialog (new ConfirmPanel (tr (Txt::ColetarDadosPergunta), [] (bool sim)
+                {
+                    Settings::setSupportAsked (true);
+                    Settings::setSupportData (sim);
+                    announce (tr (sim ? Txt::ColetarDadosLigado : Txt::ColetarDadosDesligado));
+                }),
+                tr (Txt::ColetarDadosTitulo), this);
 }
 
 void MainComponent::renderAudio (const juce::AudioSourceChannelInfo& bufferToFill)
@@ -1828,6 +1885,7 @@ bool MainComponent::KeyRescue::keyStateChanged (bool isKeyDown, juce::Component*
 void MainComponent::timerCallback()
 {
     Watchdog::beatIfRunning();      // o vigia da janela sabe que ela esta viva
+    retratoParaSuporte();
 
     // As teclas que chegam a janela sem controle em foco tambem valem (e o foco volta).
     if (keyRescueWindow == nullptr)

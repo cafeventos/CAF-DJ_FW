@@ -280,6 +280,7 @@ namespace cafdj
             CafCheckBox loopMidiBox;
             CafButton reconnectButton;
             CafButton logsButton;           // "Gerar Logs" (0.75): tudo num .zip, na pasta que o DJ escolher
+            CafCheckBox coletaBox;          // "Coletar Dados para Suporte" (0.75): o retrato do Shift+F2 sozinho
         public:
             /** Junta os registros num .zip dentro de pasta; devolve o .zip (vazio se falhou). */
             static juce::File geraLogs (const juce::File& pasta);

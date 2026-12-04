@@ -3539,3 +3539,21 @@ GerarLogsPronto = "Log salvati: @1, nella cartella @2"
 ; fala
 ; original: Não consegui gerar os logs.
 GerarLogsFalhou = "Non sono riuscito a generare i log."
+; caixa da guia Avançado
+; original: Coletar Dados para Suporte
+ColetarDados = "Raccogli dati per il supporto"
+; dica da caixa
+; original: Grava sozinho o diagnóstico do Shift+F2 a cada 10 minutos com música tocando e ao fechar. Os dados ficam só neste computador e só saem dele se você enviar pelo botão Gerar Logs.
+ColetarDadosHint = "Salva da solo la diagnosi di Shift+F2 ogni 10 minuti con la musica in riproduzione e alla chiusura. I dati restano solo su questo computer e ne escono solo se li invii con il pulsante Genera Log."
+; pergunta da primeira abertura
+; original: Coletar dados para suporte? Eles ficam só neste computador e só saem dele se você enviar pelo botão Gerar Logs.
+ColetarDadosPergunta = "Raccogliere dati per il supporto? Restano solo su questo computer e ne escono solo se li invii con il pulsante Genera Log."
+; título da pergunta da primeira abertura, falado ao abrir
+; original: Coletar dados para suporte? Eles ficam só neste computador e só saem dele se você enviar pelo botão Gerar Logs. Sim ou Não
+ColetarDadosTitulo = "Raccogliere dati per il supporto? Restano solo su questo computer e ne escono solo se li invii con il pulsante Genera Log. Sì o No"
+; fala
+; original: Coleta de dados ligada. Você pode mudar em Config, guia Avançado.
+ColetarDadosLigado = "Raccolta dati attivata. Puoi cambiarlo in Config, scheda Avanzate."
+; fala
+; original: Coleta de dados desligada. Você pode mudar em Config, guia Avançado.
+ColetarDadosDesligado = "Raccolta dati disattivata. Puoi cambiarlo in Config, scheda Avanzate."

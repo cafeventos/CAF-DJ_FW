@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.75
+Versão 0.75 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 Suporte: www.cafeventos.com.br/cafdjfw
@@ -826,6 +826,23 @@ Visual novo (16/11/2026)
 - A mesinha do avatar ficou com as cores da interface, para o avatar parecer
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
+
+Versão 0.75 Beta 2 (preparando a loja da Microsoft):
+- "Apagar da fila" (Meus Stems, tecla Aplicativos) agora pergunta antes, num
+  menu: Cancelar vem primeiro. Esc também cancela.
+- Config, guia Avançado:
+  - Botão "Gerar Logs": junta os registros do CAF-DJ (e os .dmp dos
+    travamentos) num .zip, na pasta que você escolher, para mandar ao suporte
+    (www.cafeventos.com.br/cafdjfw). Na versão da loja a pasta dos registros fica
+    escondida no Windows; este botão resolve.
+  - Caixa "Coletar Dados para Suporte" (começa desmarcada): grava sozinho o
+    diagnóstico do Shift+F2 a cada 10 minutos com música tocando e ao fechar,
+    guardando só os últimos 7 dias. Nada sai do computador: só se você mandar
+    pelo "Gerar Logs". Na primeira vez que o CAF-DJ abre, ele pergunta se você
+    quer ligar (o foco começa no "Não").
+- Guia NVDA, "Instalar complemento": o arquivo é copiado para a pasta
+  temporária antes de abrir (o NVDA instala ele mesmo).
+- Seção Sobre: o e-mail de suporte.
 
 Versão 0.75 Beta 1 (tela fase 2: hot cues, loops e sampler para o mouse):
 - Tela para o mouse, fase 2 (só mouse, fora do Tab; o teclado e o NVDA não

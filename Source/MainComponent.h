@@ -303,7 +303,15 @@ namespace cafdj
         // contado pelas amostras. A trava do Sync usa para saber quanto a musica andou de verdade.
         juce::uint32 playheadBlock = 0;
         double playheadClockMs = 0.0;
-        juce::String audioDiagnosis (bool reset);
+        /** Shift+F2. automatico (0.75, "Coletar Dados para Suporte"): so grava, em segundo plano,
+            marcado como automatico e tirando do arquivo o que passou de 7 dias. */
+        juce::String audioDiagnosis (bool reset, bool automatico = false, bool emSegundoPlano = true);
+        /** "Coletar Dados para Suporte": o retrato a cada 10 minutos com musica tocando. */
+        void retratoParaSuporte();
+        double ultimoRetratoMs = 0.0;
+        bool tocouDesdeRetrato = false;
+        /** A pergunta da primeira abertura (0.75). */
+        void perguntaColetaDeDados();
         /** Para o diagnostico.txt: o jog e o Sync, os hot cues disparados e o ultimo pulo de cada deck. */
         juce::String jogAndHotCueReport();
         juce::String recordingReport();

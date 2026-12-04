@@ -51,6 +51,8 @@ juce::File dataFolder()
     return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("CAF-DJ");
 }
 
+bool usingTestFolder()                      { return testFolder != juce::File(); }
+
 juce::File stemsFolder()
 {
     if (testFolder != juce::File())
@@ -148,6 +150,10 @@ void setStemsBleedIsolate (int v)           { grava ("stemsBleedIsolate", juce::
 void setStemsOffer (int v)                  { grava ("stemsOffer", juce::jlimit (0, 1, v)); file()->saveIfNeeded(); }
 bool stemsKeepQueue()                       { return file()->getBoolValue ("stemsKeepQueue", false); }
 void setStemsKeepQueue (bool on)            { grava ("stemsKeepQueue", on); file()->saveIfNeeded(); }
+bool supportData()                          { return file()->getBoolValue ("supportData", false); }
+void setSupportData (bool on)               { grava ("supportData", on); file()->saveIfNeeded(); }
+bool supportAsked()                         { return file()->getBoolValue ("supportAsked", false); }
+void setSupportAsked (bool on)              { grava ("supportAsked", on); file()->saveIfNeeded(); }
 
 bool recordWaitForPlay()                    { return file()->getBoolValue ("recordWaitForPlay", true); }
 void setRecordWaitForPlay (bool on)         { grava ("recordWaitForPlay", on); file()->saveIfNeeded(); }

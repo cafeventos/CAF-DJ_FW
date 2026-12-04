@@ -36,6 +36,7 @@
 #include "GridView.h"
 #include "Loudness.h"
 #include "AvatarView.h"
+#include "Suporte.h"
 #include "DeckEffects.h"
 #include "Lang.h"
 #include "TranslationEditor.h"
@@ -9328,3 +9329,79 @@ public:
 };
 
 static GerarLogsTests gerarLogsTests;
+
+//==============================================================================
+class ColetarDadosTests : public juce::UnitTest
+{
+public:
+    ColetarDadosTests() : juce::UnitTest ("Coletar Dados para Suporte (0.75)", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        beginTest ("Comeca desligada e sem pergunta feita");
+        Settings::setSupportData (false);
+        expect (! Settings::supportData());
+
+        beginTest ("A data no comeco da linha, como o Shift+F2 grava");
+        const auto hoje = juce::Time (2026, 11, 4, 10, 6);      // 4 de dezembro (mes 11 = dezembro)
+        expect (Suporte::dataDaLinha (hoje.toString (true, true) + "  CAF-DJ 0.75") != juce::Time());
+        expect (Suporte::dataDaLinha ("Mensagens da controladora") == juce::Time());
+
+        beginTest ("Fica so o que tem ate 7 dias; a linha sem data acompanha a de cima");
+        auto linha = [] (juce::Time t, const juce::String& txt) { return t.toString (true, true) + "  " + txt + "\r\n"; };
+        const auto texto = linha (hoje - juce::RelativeTime::days (10), "velho") + "continuacao do velho\r\n"
+                         + linha (hoje - juce::RelativeTime::days (6), "seis dias") + "continuacao dos seis\r\n"
+                         + linha (hoje, "hoje");
+        const auto podado = Suporte::podaPorDias (texto, hoje);
+        expect (! podado.contains ("velho"), podado);
+        expect (podado.contains ("seis dias") && podado.contains ("continuacao dos seis") && podado.contains ("hoje"), podado);
+
+        beginTest ("Gravar com poda no arquivo de verdade");
+        Suporte::arquivoDiagnostico().replaceWithText (linha (juce::Time::getCurrentTime() - juce::RelativeTime::days (30), "antigo"));
+        Suporte::gravaDiagnostico (linha (juce::Time::getCurrentTime(), "novo"), true);
+        const auto agora = Suporte::arquivoDiagnostico().loadFileAsString();
+        expect (! agora.contains ("antigo") && agora.contains ("novo"), agora);
+
+        beginTest ("A caixa na guia Avancado liga e desliga");
+        {
+            juce::AudioFormatManager formats;
+            registerAudioFormats (formats);
+            juce::TimeSliceThread thread ("coleta");
+            DeckEngine a (formats, thread), b (formats, thread);
+            const DeckKeys keys { "Q", "W", "Ctrl+L", "modo BPM" };
+            DeckPanel deckA ("A", a, keys, Palette::deckA()), deckB ("B", b, keys, Palette::deckB());
+            AudioMeter meter;
+            MixerPanel mixer (a, b, meter);
+            AutoCaf autoCaf (deckA, deckB, a, b, mixer);
+            juce::AudioDeviceManager dm;
+            ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, ConfigPanel::advanced);
+            config.setSize (900, 560);
+
+            juce::ToggleButton* caixa = nullptr;
+            std::function<void (juce::Component&)> procura = [&] (juce::Component& c)
+            {
+                if (auto* t = dynamic_cast<juce::ToggleButton*> (&c); t != nullptr && t->getButtonText() == tr (Txt::ColetarDados))
+                    caixa = t;
+
+                for (auto* filho : c.getChildren())
+                    procura (*filho);
+            };
+            procura (config);
+
+            expect (caixa != nullptr, "a caixa esta na guia Avancado");
+
+            if (caixa != nullptr)
+            {
+                expect (! caixa->getToggleState(), "comeca desmarcada");
+                caixa->setToggleState (true, juce::sendNotificationSync);
+                expect (Settings::supportData() && Settings::supportAsked());
+                caixa->setToggleState (false, juce::sendNotificationSync);
+                expect (! Settings::supportData());
+            }
+
+            juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
+        }
+    }
+};
+
+static ColetarDadosTests coletarDadosTests;
