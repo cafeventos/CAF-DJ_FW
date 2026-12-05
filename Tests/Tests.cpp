@@ -4287,6 +4287,20 @@ public:
         hub.simulateMessage (platFx, note (0x91, 0x00));                  // Play B
         hub.simulateMessage (platFx, note (0x94, 0x15));                  // pad 2 do deck A: hot cue 2
         expect (rec.calls == juce::StringArray ({ "play 1", "hotcue 0 1" }), "Platinum FX fez: " + rec.text());
+
+        beginTest ("Deck 3 ou 4 na mesa: avisa, uma vez a cada 5 segundos");
+        spoken().clear();
+        hub.simulateMessage (sb3, note (0x92, 0x0B));                     // Play do deck 3 da SB3
+        expect (anySpokenContains (tr (Txt::QuatroDecksAindaNao)), spokenText());
+        spoken().clear();
+        hub.simulateMessage (sb3, note (0xB2, 0x13, 64));                 // e o fader logo depois: sem repetir
+        expect (! anySpokenContains (tr (Txt::QuatroDecksAindaNao)), spokenText());
+        spoken().clear();
+        hub.simulateMessage (plat, note (0x93, 0x00));                    // Play do deck 4 da Platinum
+        expect (anySpokenContains (tr (Txt::QuatroDecksAindaNao)), spokenText());
+        spoken().clear();
+        hub.simulateMessage (inpulse, note (0x93, 0x00));                 // na Inpulse o canal 4 e o Browser com SHIFT
+        expect (! anySpokenContains (tr (Txt::QuatroDecksAindaNao)), spokenText());
     }
 };
 

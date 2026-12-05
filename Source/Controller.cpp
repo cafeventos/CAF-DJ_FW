@@ -28,6 +28,21 @@ namespace
 {
     ControllerHub* currentHub = nullptr;
 
+    /** Mesas de 4 decks virtuais: os decks 3 e 4 vem nos canais MIDI 3 e 4 (e os pads da SB3, no 10 e 11). */
+    bool mandaDeck3ou4 (const juce::String& model, int status)
+    {
+        const int canal = status & 0x0F, tipo = status & 0xF0;
+
+        if (model == "Pioneer DDJ-SB3")
+            return ((tipo == 0x90 || tipo == 0xB0) && (canal == 2 || canal == 3))
+                || (tipo == 0x90 && (canal == 9 || canal == 10));
+
+        if (model == "Numark Mixtrack Platinum" || model == "Numark Mixtrack Platinum FX")
+            return (tipo == 0x90 || tipo == 0xB0) && (canal == 2 || canal == 3);
+
+        return false;
+    }
+
     constexpr double speechDelayMs = 400.0;     // fala quando o controle fica parado por este tempo
     constexpr int timerMs = 10;
 
@@ -653,6 +668,14 @@ void ControllerHub::process (OtherDevice* other, juce::MidiInput* source, const 
         {
             ++stats.recognised;
             runEntry (*entry, value, other->state, status, data1);
+        }
+        else if (mandaDeck3ou4 (other->model, status) && (type == 0xB0 || value > 0)
+                 && nowMs() - other->state.avisoQuatroDecks > 5000.0)
+        {
+            // A mesa foi trocada para o deck 3 ou 4 (DDJ-SB3, Mixtrack Platinum): sem o aviso, os controles
+            // "morrem" sem explicacao. Texto do DJ (05/12): esperanca, nao decepcao.
+            other->state.avisoQuatroDecks = nowMs();
+            announce (tr (Txt::QuatroDecksAindaNao));
         }
 
         return;

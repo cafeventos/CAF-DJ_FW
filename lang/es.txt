@@ -3557,3 +3557,6 @@ ColetarDadosLigado = "Recopilación de datos activada. Puede cambiarlo en Config
 ; fala
 ; original: Coleta de dados desligada. Você pode mudar em Config, guia Avançado.
 ColetarDadosDesligado = "Recopilación de datos desactivada. Puede cambiarlo en Config, pestaña Avanzado."
+; fala, quando a controladora é trocada para o deck 3 ou 4
+; original: Suporte a 4 decks ainda não disponível
+QuatroDecksAindaNao = "Soporte para 4 decks aún no disponible"

@@ -166,6 +166,7 @@ namespace cafdj
             double jogSecondsPerTick = 0.01;           // quanto da faixa cada dente do jog anda (vinyl mode)
             bool jogTouchSeen[2] = { false, false };   // o jog desta controladora sente a mao (RMX 2)
             bool jogTouched[2] = { false, false };     // mao em cima do jog agora
+            double avisoQuatroDecks = -1.0e12;          // ultimo aviso "4 decks ainda nao" (um a cada 5 s)
             std::map<int, double> lastLogged;          // acao -> ultima vez anotada (faders nao enchem o registro)
 
             // Knobs sem fim (Eco, nivel do efeito, Gain): um "tremido" de um passo para frente e outro para tras,

@@ -853,6 +853,8 @@ Versão 0.75 Beta 3:
     seguem o modo da mesa: Hot Cue (com SHIFT apagam) e Auto Loop (1, 2, 4 e 8
     batidas).
   - Ainda não acendem as luzes da mesa.
+  - Na DDJ-SB3 e nas Mixtrack Platinum, ao trocar a mesa para o deck 3 ou 4, o
+    CAF-DJ avisa: "Suporte a 4 decks ainda não disponível".
 - Biblioteca: com um menu aberto, o Tab e o Shift+Tab não levam mais o foco
   para os decks.
 - Gerar Logs: o .zip leva só o que ajuda o suporte. As configurações vão sem os

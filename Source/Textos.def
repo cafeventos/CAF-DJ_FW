@@ -1220,3 +1220,4 @@ TXT (Config, ColetarDadosPergunta, "Coletar dados para suporte? Eles ficam só n
 TXT (Config, ColetarDadosTitulo, "Coletar dados para suporte? Eles ficam só neste computador e só saem dele se você enviar pelo botão Gerar Logs. Sim ou Não", "título da pergunta da primeira abertura, falado ao abrir")
 TXT (Config, ColetarDadosLigado, "Coleta de dados ligada. Você pode mudar em Config, guia Avançado.", "fala")
 TXT (Config, ColetarDadosDesligado, "Coleta de dados desligada. Você pode mudar em Config, guia Avançado.", "fala")
+TXT (Config, QuatroDecksAindaNao, "Suporte a 4 decks ainda não disponível", "fala, quando a controladora é trocada para o deck 3 ou 4")
