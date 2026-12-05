@@ -261,6 +261,8 @@ public:
         expectEquals (ControllerMap::knownModel ("DJControl Inpulse 500"), juce::String ("Hercules DJControl Inpulse 500"));
         expect (ControllerMap::knownModel ("DJControl Inpulse 300").isEmpty(), "a Inpulse 300 e outra mesa");
         expectEquals (ControllerMap::knownModel ("PIONEER DDJ-SB3"), juce::String ("Pioneer DDJ-SB3"));
+        expectEquals (ControllerMap::knownModel ("Mixtrack Platinum"), juce::String ("Numark Mixtrack Platinum"));
+        expectEquals (ControllerMap::knownModel ("Mixtrack Platinum FX"), juce::String ("Numark Mixtrack Platinum FX"));
         expect (! ControllerMap::isFlx4Family ("PIONEER DDJ-SB3"), "a SB3 nao entra no caminho da FLX4");
         expectEquals (ControllerMap::knownModel ("Hercules DJ Console RMX2"), juce::String ("Hercules DJ Console RMX 2"));
         expectEquals (ControllerMap::knownModel ("DDJ-FLX4"), juce::String ("DDJ-FLX4"));
@@ -279,7 +281,7 @@ public:
         expect (ControllerMap::findAction ("play_A") != nullptr && ControllerMap::findAction ("play_B") != nullptr);
 
         beginTest ("Mapas prontos: nenhum controle repetido");
-        for (auto name : { "MixTrack Pro", "Hercules DJ Console RMX2", "DJControl Inpulse 500", "Mixtrack Pro FX", "DDJ-SB3" })
+        for (auto name : { "MixTrack Pro", "Hercules DJ Console RMX2", "DJControl Inpulse 500", "Mixtrack Pro FX", "DDJ-SB3", "Mixtrack Platinum", "Mixtrack Platinum FX" })
         {
             std::set<std::pair<int, int>> seen;
 
@@ -4188,7 +4190,7 @@ static ControllerTests controllerTests;
 class MesasNovasTests : public juce::UnitTest
 {
 public:
-    MesasNovasTests() : juce::UnitTest ("Mesas novas: Inpulse 500, Mixtrack Pro FX e DDJ-SB3", "CAF-DJ") {}
+    MesasNovasTests() : juce::UnitTest ("Mesas novas: Inpulse 500, Mixtrack Pro FX, DDJ-SB3 e Platinum", "CAF-DJ") {}
 
     void runTest() override
     {
@@ -4263,6 +4265,28 @@ public:
         hub.simulateMessage (sb3, note (0xB0, 0x00, 127));                // tempo A, 14 bits, ao contrario
         hub.simulateMessage (sb3, note (0xB0, 0x20, 127));
         expect (rec.has ("tempo 0 -8.0"), "SB3: tempo como o invert do Mixxx " + rec.text());
+
+        beginTest ("Numark Mixtrack Platinum e Platinum FX");
+        const juce::String plat = "Mixtrack Platinum", platFx = "Mixtrack Platinum FX";
+        rec.calls.clear();
+        hub.simulateMessage (plat, note (0x90, 0x00));                    // Play A
+        hub.simulateMessage (plat, note (0x95, 0x19));                    // pad 2 do deck B no modo Hot Cue
+        hub.simulateMessage (plat, note (0x94, 0x16));                    // pad 3 do deck A no modo Auto Loop: 4 batidas
+        hub.simulateMessage (plat, note (0x94, 0x38));                    // Loop In A
+        expect (rec.calls == juce::StringArray ({ "play 0", "hotcue 1 1", "autoloop 0 4.00", "loopin 0" }),
+                "Platinum fez: " + rec.text());
+
+        rec.calls.clear();
+        hub.simulateMessage (plat, note (0xB0, 0x09, 127));               // tempo A: parte alta em 0x09...
+        hub.simulateMessage (plat, note (0xB0, 0x77, 127));               // ...e parte baixa em 0x77
+        expect (rec.has ("tempo 0 -8.0"), "Platinum: tempo de 14 bits, parte baixa em 0x77 " + rec.text());
+        hub.simulateMessage (plat, note (0xB0, 0x06, 1));
+        expectWithinAbsoluteError (rec.jogTick, 1.8 / 1240.0, 1e-9);
+
+        rec.calls.clear();
+        hub.simulateMessage (platFx, note (0x91, 0x00));                  // Play B
+        hub.simulateMessage (platFx, note (0x94, 0x15));                  // pad 2 do deck A: hot cue 2
+        expect (rec.calls == juce::StringArray ({ "play 1", "hotcue 0 1" }), "Platinum FX fez: " + rec.text());
     }
 };
 

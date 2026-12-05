@@ -346,7 +346,7 @@ namespace
     // Numark Mixtrack Pro FX (Mixxx: Numark Mixtrack Pro FX.midi.xml). Deck A no canal 1, B no 2; os pads
     // nos canais 5 e 6 mandam sempre as mesmas notas (o modo dos pads, no Mixxx, e do programa): aqui eles
     // sao os hot cues 1 a 8, e com SHIFT apagam. O SHIFT muda a nota dos botoes (Play 0x00 -> 0x04...).
-    std::vector<MapEntry> numarkMixtrackProFx()
+    std::vector<MapEntry> numarkMixtrackProFx (bool platinumFx = false)
     {
         std::vector<MapEntry> m;
 
@@ -400,8 +400,9 @@ namespace
 
         m.push_back (e (0xBF, 0x08, Act::crossfader, 0, 0, Style::absolute));
         m.push_back (e (0xBE, 0x23, Act::masterVolume, 0, 0, Style::absolute));
-        m.push_back (e (0xBE, 0x2F, Act::phonesVolume, 0, 0, Style::absolute));
-        m.push_back (e (0xBE, 0x27, Act::headMix, 0, 0, Style::absolute));
+        // Knobs do fone: na Platinum FX ficam em outro lugar (Mixxx: cueGain 0xBF 0x0C, cueMix 0xBF 0x0D).
+        m.push_back (e (platinumFx ? 0xBF : 0xBE, platinumFx ? 0x0C : 0x2F, Act::phonesVolume, 0, 0, Style::absolute));
+        m.push_back (e (platinumFx ? 0xBF : 0xBE, platinumFx ? 0x0D : 0x27, Act::headMix, 0, 0, Style::absolute));
         m.push_back (e (0xBF, 0x00, Act::browse, 0, 0, Style::relative));
         m.push_back (e (0xBF, 0x01, Act::browse, 0, 0, Style::relative));      // com SHIFT
         m.push_back (e (0x9F, 0x07, Act::browseEnter));
@@ -413,6 +414,67 @@ namespace
     // Loop e no Sync, e sem o tratamento especial da FLX4 (que fica intocado). Deck A no canal 1, B no 2
     // (os decks 3 e 4 da mesa ficam de fora); pads nos canais 8 (A) e 9 (B). Faders de 14 bits com a
     // parte baixa 32 codigos depois. O jog manda 64 +/- o giro.
+    // Numark Mixtrack Platinum (Mixxx: Numark Mixtrack Platinum.midi.xml). Os mesmos codigos da Pro FX no
+    // deck (Play 0x00, Cue 0x01, Sync 0x02...), mas 4 pads que mudam de nota conforme o modo escolhido na
+    // mesa (Auto Loop 0x14, Hot Cue 0x18, Roll 0x1C; com SHIFT o hot cue apaga em 0x20), Load no canal do
+    // deck e o tempo de 14 bits com a parte baixa em 0x77 (110 codigos depois). Jog: 1240 dentes por volta.
+    std::vector<MapEntry> numarkMixtrackPlatinum()
+    {
+        std::vector<MapEntry> m;
+        constexpr double autoLoops[4] = { 1.0, 2.0, 4.0, 8.0 };
+
+        for (int d = 0; d < 2; ++d)
+        {
+            const int N = 0x90 + d, C = 0xB0 + d, P = 0x94 + d;
+
+            m.push_back (e (N, 0x00, Act::play, d));
+            m.push_back (e (N, 0x04, Act::cuePlay, d));              // SHIFT + Play
+            m.push_back (e (N, 0x01, Act::cue, d));
+            m.push_back (e (N, 0x05, Act::toStart, d));              // SHIFT + Cue
+            m.push_back (e (N, 0x02, Act::sync, d));
+            m.push_back (e (N, 0x03, Act::keyLock, d));              // SHIFT + Sync
+            m.push_back (e (N, 0x1B, Act::pfl, d));
+            m.push_back (e (N, 0x10, Act::load, d));
+            m.push_back (e (N, 0x07, Act::vinylMode, d));            // botao do jog (scratch)
+            m.push_back (e (N, 0x0B, Act::bendUp, d));
+            m.push_back (e (N, 0x0C, Act::bendDown, d));
+            m.push_back (e (0x98 + d, 0x04, Act::tap, d));
+
+            m.push_back (e (N, 0x06, Act::jogTouch, d));
+            m.push_back (e (C, 0x06, Act::jog, d, 0, Style::relative));
+
+            m.push_back (e (C, 0x1C, Act::volume, d, 0, Style::absolute));
+            m.push_back (e (C, 0x09, Act::tempo, d, 1, Style::msb14));
+            m.push_back (e (C, 0x77, Act::tempo, d, 1, Style::lsb14, 110.0));
+            m.push_back (e (C, 0x17, Act::eq, d, 0, Style::absolute));
+            m.push_back (e (C, 0x18, Act::eq, d, 1, Style::absolute));
+            m.push_back (e (C, 0x19, Act::eq, d, 2, Style::absolute));
+            m.push_back (e (C, 0x16, Act::trim, d, 0, Style::absolute));
+            m.push_back (e (C, 0x1A, Act::filter, d, 0, Style::absolute));
+
+            m.push_back (e (P, 0x38, Act::loopIn, d));
+            m.push_back (e (P, 0x39, Act::loopOut, d));
+            m.push_back (e (P, 0x32, Act::reloop, d));
+            m.push_back (e (P, 0x34, Act::loopHalf, d));
+            m.push_back (e (P, 0x35, Act::loopDouble, d));
+
+            for (int i = 0; i < 4; ++i)
+            {
+                m.push_back (e (P, 0x14 + i, Act::autoLoop, d, 0, Style::button, autoLoops[i]));   // AUTO LOOP
+                m.push_back (e (P, 0x18 + i, Act::hotCue, d, i));                                  // HOT CUE
+                m.push_back (e (P, 0x20 + i, Act::hotCueClear, d, i));                             // SHIFT: apaga
+            }
+        }
+
+        m.push_back (e (0xBF, 0x08, Act::crossfader, 0, 0, Style::absolute));
+        m.push_back (e (0xBF, 0x0A, Act::masterVolume, 0, 0, Style::absolute));
+        m.push_back (e (0xBF, 0x0C, Act::phonesVolume, 0, 0, Style::absolute));
+        m.push_back (e (0xBF, 0x0D, Act::headMix, 0, 0, Style::absolute));
+        m.push_back (e (0xBF, 0x00, Act::browse, 0, 0, Style::relative));
+        m.push_back (e (0x9F, 0x1F, Act::browseEnter));
+        return m;
+    }
+
     std::vector<MapEntry> pioneerDdjSb3()
     {
         std::vector<MapEntry> m;
@@ -545,6 +607,9 @@ juce::String knownModel (const juce::String& name)
     if (n.contains ("mixtrack") && n.contains ("pro") && n.contains ("fx"))
         return "Numark Mixtrack Pro FX";
 
+    if (n.contains ("mixtrack") && n.contains ("platinum"))
+        return n.contains ("fx") ? "Numark Mixtrack Platinum FX" : "Numark Mixtrack Platinum";
+
     return {};
 }
 
@@ -562,6 +627,8 @@ std::vector<MapEntry> builtIn (const juce::String& name)
     if (model == "Hercules DJControl Inpulse 500")  return herculesInpulse500();
     if (model == "Numark Mixtrack Pro FX")      return numarkMixtrackProFx();
     if (model == "Pioneer DDJ-SB3")             return pioneerDdjSb3();
+    if (model == "Numark Mixtrack Platinum FX") return numarkMixtrackProFx (true);
+    if (model == "Numark Mixtrack Platinum")    return numarkMixtrackPlatinum();
     return {};
 }
 

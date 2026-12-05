@@ -19,6 +19,8 @@ namespace cafdj
         if (model == "Hercules DJControl Inpulse 500")  return 1.8 / 720.0;    // 720 dentes por volta (Mixxx)
         if (model == "Numark Mixtrack Pro FX")          return 1.8 / 1024.0;   // 1024 dentes por volta (Mixxx)
         if (model == "Pioneer DDJ-SB3")                 return 1.8 / 720.0;    // 720 dentes por volta (Mixxx)
+        if (model == "Numark Mixtrack Platinum FX")     return 1.8 / 1024.0;   // como a Pro FX
+        if (model == "Numark Mixtrack Platinum")        return 1.8 / 1240.0;   // 1240 dentes por volta (Mixxx)
         return otherSecondsPerTick;
     }
 
