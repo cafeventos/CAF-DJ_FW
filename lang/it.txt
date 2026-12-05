@@ -3563,3 +3563,27 @@ ColetarDadosDesligado = "Raccolta dati disattivata. Puoi cambiarlo in Config, sc
 ; spoken when the controller is switched to deck 3 or 4
 ; original: Suporte a 4 decks ainda não disponível
 QuatroDecksAindaNao = "Supporto a 4 deck non ancora disponibile"
+; button of the Languages section
+; original: Procurar traduções atualizadas
+TraducoesBotao = "Cerca traduzioni aggiornate"
+; tip of the Check for updated translations button
+; original: Baixa do site do CAF-DJ os idiomas que mudaram. Só aqui o programa usa a internet, e só quando você aperta.
+TraducoesBotaoHint = "Scarica dal sito di CAF-DJ le lingue che sono cambiate. Solo qui il programma usa internet, e solo quando lo premi."
+; spoken when pressing the button
+; original: Procurando traduções no site...
+TraducoesProcurando = "Cerco le traduzioni sul sito..."
+; spoken with no internet or the website down
+; original: Não consegui falar com o site do CAF-DJ. Confira a internet e tente de novo.
+TraducoesSemSite = "Non sono riuscito a raggiungere il sito di CAF-DJ. Controlla internet e riprova."
+; spoken, nothing to download
+; original: As traduções estão em dia.
+TraducoesEmDia = "Le traduzioni sono aggiornate."
+; spoken; @1 = the languages downloaded
+; original: Traduções atualizadas: @1. Valem ao abrir o CAF-DJ de novo.
+TraducoesBaixadas = "Traduzioni aggiornate: @1. Valgono alla prossima apertura di CAF-DJ."
+; spoken; @1 = the languages the translator changed
+; original: @1 tem alterações suas no editor de tradução e não foi substituído.
+TraducoesComEdicoes = "@1 ha tue modifiche nell'editor di traduzione e non è stato sostituito."
+; spoken; @1 = the languages that did not arrive correctly
+; original: Não consegui baixar: @1.
+TraducoesFalharam = "Non sono riuscito a scaricare: @1."

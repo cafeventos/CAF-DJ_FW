@@ -37,6 +37,7 @@
 #include "Loudness.h"
 #include "AvatarView.h"
 #include "Suporte.h"
+#include "Traducoes.h"
 
 #include "DeckEffects.h"
 #include "Lang.h"
@@ -9599,3 +9600,104 @@ public:
 };
 
 static ColetarDadosTests coletarDadosTests;
+
+//==============================================================================
+class TraducoesTests : public juce::UnitTest
+{
+public:
+    TraducoesTests() : juce::UnitTest ("Procurar traducoes atualizadas (0.75-beta4)", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        const auto raiz = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("cafdj-traducoes");
+        raiz.deleteRecursively();
+        const auto programa = raiz.getChildFile ("programa"), usuario = raiz.getChildFile ("usuario");
+        programa.createDirectory();
+
+        auto arquivo = [] (const juce::String& nome, const juce::String& codigo, const juce::String& loop)
+        {
+            Lang::File f;
+            f.name = nome; f.code = codigo; f.version = "0.75";
+            f.translations["LoopFailed"] = { loop, Lang::portuguese (Txt::LoopFailed) };
+            return Lang::write (f);
+        };
+
+        // O que vem com o programa (CRLF) e o site, que tem o ingles revisado e um frances novo.
+        const auto enPrograma = arquivo ("English", "en", "Could not loop");
+        const auto enSite = arquivo ("English", "en", "Could not create the loop").replace ("\r\n", "\n");   // LF no site
+        const auto frSite = arquivo (juce::String::fromUTF8 ("Français"), "fr", "Pas de boucle");
+        const auto esPrograma = arquivo (juce::String::fromUTF8 ("Español"), "es", "Sin loop");
+        programa.getChildFile ("en.txt").replaceWithText (enPrograma);
+        programa.getChildFile ("es.txt").replaceWithText (esPrograma);
+
+        std::map<juce::String, juce::String> site;
+        auto publica = [&site] ()
+        {
+            juce::String lista = "; CAF-DJ: traducoes publicadas\n";
+            for (auto& [nome, texto] : site)
+                if (nome != "lista.txt")
+                {
+                    const auto f = Lang::parse (texto);
+                    lista << f.code << "|" << f.name << "|" << Traducoes::md5 (texto) << "\n";
+                }
+            site["lista.txt"] = lista;
+        };
+        site["en.txt"] = enSite; site["fr.txt"] = frSite; site["es.txt"] = esPrograma;
+        publica();
+        auto baixa = [&site] (const juce::String& a) { auto it = site.find (a); return it != site.end() ? it->second : juce::String(); };
+
+        beginTest ("O md5 ignora a marca do UTF-8 e o tipo de quebra de linha");
+        // O mesmo valor que o gerador do site calcula em Python (FNV-1a 64 bits do UTF-8).
+        expectEquals (Traducoes::md5 (juce::String::fromUTF8 ("Olá, CAF-DJ!\r\nLinha 2\n")), juce::String ("cddc6b3d54c50c72"));
+        expectEquals (Traducoes::md5 (enSite), Traducoes::md5 (enSite.replace ("\n", "\r\n")));
+        expectEquals (Traducoes::md5 (juce::String::charToString ((juce::juce_wchar) 0xFEFF) + enSite), Traducoes::md5 (enSite));
+
+        beginTest ("Baixa o que mudou e o idioma novo; o que esta igual fica");
+        auto r = Traducoes::atualiza (baixa, programa, usuario);
+        expect (! r.semSite);
+        expect (r.baixados.contains ("English") && r.baixados.contains (juce::String::fromUTF8 ("Français")), r.baixados.joinIntoString (", "));
+        expect (! r.baixados.contains (juce::String::fromUTF8 ("Español")), "o espanhol ja estava igual");
+        expect (Lang::parse (Lang::readFile (usuario.getChildFile ("en.txt"))).translations["LoopFailed"].text == "Could not create the loop");
+        expect (Traducoes::fala (r).contains ("English"), Traducoes::fala (r));
+
+        beginTest ("Na segunda vez, esta tudo em dia");
+        r = Traducoes::atualiza (baixa, programa, usuario);
+        expect (r.baixados.isEmpty() && r.comEdicoes.isEmpty() && r.falharam.isEmpty());
+        expectEquals (Traducoes::fala (r), tr (Txt::TraducoesEmDia));
+
+        beginTest ("Um ingles novo no site substitui o baixado antes (nao e edicao do tradutor)");
+        site["en.txt"] = arquivo ("English", "en", "Loop failed, sorry");
+        publica();
+        r = Traducoes::atualiza (baixa, programa, usuario);
+        expect (r.baixados.contains ("English") && r.comEdicoes.isEmpty(), Traducoes::fala (r));
+
+        beginTest ("O que o tradutor mudou no editor nao e substituido");
+        usuario.getChildFile ("fr.txt").replaceWithText (arquivo (juce::String::fromUTF8 ("Français"), "fr", "Boucle impossible"));
+        site["fr.txt"] = arquivo (juce::String::fromUTF8 ("Français"), "fr", "Pas de boucle, desole");
+        publica();
+        r = Traducoes::atualiza (baixa, programa, usuario);
+        expect (r.comEdicoes.contains (juce::String::fromUTF8 ("Français")), Traducoes::fala (r));
+        expect (Lang::readFile (usuario.getChildFile ("fr.txt")).contains ("Boucle impossible"), "o arquivo do tradutor ficou");
+
+        beginTest ("Arquivo cortado no caminho nao entra");
+        site["es.txt"] = arquivo (juce::String::fromUTF8 ("Español"), "es", "Sin loop nuevo");
+        publica();
+        site["es.txt"] = site["es.txt"].substring (0, 200);                   // chegou pela metade
+        r = Traducoes::atualiza (baixa, programa, usuario);
+        expect (r.falharam.contains (juce::String::fromUTF8 ("Español")), Traducoes::fala (r));
+        expect (! usuario.getChildFile ("es.txt").existsAsFile(), "nada gravado");
+
+        beginTest ("Sem site, avisa");
+        r = Traducoes::atualiza ([] (const juce::String&) { return juce::String(); }, programa, usuario);
+        expect (r.semSite);
+        expectEquals (Traducoes::fala (r), tr (Txt::TraducoesSemSite));
+
+        beginTest ("A lista nao aceita codigos estranhos (nem o pt-br, que vem no programa)");
+        const auto l = Traducoes::leLista ("; comentario\nen|English|abc\npt-br|Portugues|x\n../x|Mal|y\n");
+        expect (l.size() == 1 && l[0].codigo == "en");
+
+        raiz.deleteRecursively();
+    }
+};
+
+static TraducoesTests traducoesTests;

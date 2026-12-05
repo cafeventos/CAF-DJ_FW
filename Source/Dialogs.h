@@ -265,6 +265,7 @@ namespace cafdj
             CafSelector languageBox;
             juce::StringArray languageCodes;      // "auto", "pt-br", "es"... na ordem da caixa
             CafButton translateButton;
+            CafButton atualizarButton;      // "Procurar traducoes atualizadas" (0.75-beta4): baixa do site
         };
 
         /** Secao Avancado: ajustes para problemas do Windows com algumas controladoras. */

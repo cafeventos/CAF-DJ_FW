@@ -6,6 +6,7 @@
 #include "SlowLog.h"
 #include "Lang.h"
 #include "Dialogs.h"
+#include "Traducoes.h"
 #include "TranslationEditor.h"
 #include "Loudness.h"
 #include "Speech.h"
@@ -1065,6 +1066,25 @@ ConfigPanel::LanguagePage::LanguagePage()
     translateButton.onClick = [this] { TranslationEditor::open (this); };
     addAndMakeVisible (translateButton);
 
+    // Procurar traducoes atualizadas (0.75-beta4): so aqui o CAF-DJ fala com a internet, e so quando o DJ
+    // aperta. Baixa do site os idiomas que mudaram; o que o tradutor mexeu no editor nao e substituido.
+    atualizarButton.setButtonText (tr (Txt::TraducoesBotao));
+    atualizarButton.setHelpText (tr (Txt::TraducoesBotaoHint));
+    atualizarButton.onClick = [this]
+    {
+        atualizarButton.setEnabled (false);
+        announce (tr (Txt::TraducoesProcurando));
+        juce::Component::SafePointer<LanguagePage> eu (this);
+        Traducoes::procura ([eu] (const Traducoes::Resultado& r)
+        {
+            if (eu != nullptr)
+                eu->atualizarButton.setEnabled (true);
+
+            announce (Traducoes::fala (r));
+        });
+    };
+    addAndMakeVisible (atualizarButton);
+
     infoLabel.setText (tr (Txt::LanguagesInfo), juce::dontSendNotification);
     infoLabel.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (infoLabel);
@@ -1085,6 +1105,8 @@ void ConfigPanel::LanguagePage::resized()
     }
     r.removeFromTop (16);
     translateButton.setBounds (r.removeFromTop (40).removeFromLeft (300));
+    r.removeFromTop (12);
+    atualizarButton.setBounds (r.removeFromTop (40).removeFromLeft (380));
     r.removeFromTop (16);
     infoLabel.setBounds (r.removeFromTop (140));
 }

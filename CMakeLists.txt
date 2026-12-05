@@ -150,6 +150,7 @@ set(CAFDJ_SOURCES
     Source/Loudness.cpp
     Source/Lang.cpp
     Source/TranslationEditor.cpp
+    Source/Traducoes.cpp
     Source/NvdaInfo.cpp
     Source/NvdaVoice.cpp
     Source/Mic.cpp

@@ -827,6 +827,16 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.75 Beta 4:
+- Config, guia Idiomas: botão "Procurar traduções atualizadas". Baixa do site do
+  CAF-DJ os idiomas que mudaram (valem ao abrir o programa de novo). É o único
+  lugar em que o CAF-DJ usa a internet, e só quando você aperta. O que você mudou
+  no editor de tradução não é substituído.
+- Arquivos de idioma (en, es, it e novos): o topo, as notas de cada frase e as
+  marcas agora estão em inglês (TRANSLATE e REVIEW), para quem traduz de qualquer
+  país. Arquivos antigos, com as marcas TRADUZIR e REVISAR, continuam valendo.
+- Gerar Logs: depois de escolher a pasta, o NVDA fala "Logs gerados com sucesso!".
+
 Versão 0.75 Beta 3:
 - Cinco controladoras novas, reconhecidas sozinhas (mapas do Mixxx, EXPERIMENTAIS
   até os voluntários testarem cada botão):
