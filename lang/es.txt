@@ -3533,9 +3533,9 @@ GerarLogsHint = "Junta los registros de CAF-DJ en un archivo .zip, en la carpeta
 ; título da janela de escolher a pasta
 ; original: Escolha a pasta onde gravar os logs
 GerarLogsEscolha = "Elija la carpeta donde guardar los registros"
-; fala; @1 = arquivo .zip, @2 = pasta
-; original: Logs gravados: @1, na pasta @2
-GerarLogsPronto = "Registros guardados: @1, en la carpeta @2"
+; fala, depois de escolher a pasta do Gerar Logs
+; original: Logs gerados com sucesso!
+GerarLogsPronto = "¡Logs generados con éxito!"
 ; fala
 ; original: Não consegui gerar os logs.
 GerarLogsFalhou = "No pude generar los registros."

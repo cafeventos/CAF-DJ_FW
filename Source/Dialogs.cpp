@@ -1158,9 +1158,10 @@ ConfigPanel::AdvancedPage::AdvancedPage()
             if (pasta == juce::File())
                 return;
 
-            const auto zip = geraLogs (pasta);
-            announce (zip.existsAsFile() ? tr (Txt::GerarLogsPronto, zip.getFileName(), pasta.getFullPathName())
-                                         : tr (Txt::GerarLogsFalhou));
+            // O aviso espera o Windows fechar a janela da pasta: na hora, o NVDA anunciava a volta do foco
+            // ao Config e cortava a fala (teste do DJ, 05/12: "senti falta de um aviso").
+            const bool ok = geraLogs (pasta).existsAsFile();
+            juce::Timer::callAfterDelay (900, [ok] { announce (tr (ok ? Txt::GerarLogsPronto : Txt::GerarLogsFalhou)); });
         });
     };
     addAndMakeVisible (logsButton);

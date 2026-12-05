@@ -1212,7 +1212,7 @@ TXT (Stems, StemsApagarFilaCancelado, "Cancelado. A faixa continua na fila.", "f
 TXT (Config, GerarLogs, "Gerar Logs", "botão da seção Avançado")
 TXT (Config, GerarLogsHint, "Junta os registros do CAF-DJ num arquivo .zip, na pasta que você escolher, para mandar ao suporte (www.cafeventos.com.br/cafdjfw)", "ajuda do botão Gerar Logs")
 TXT (Config, GerarLogsEscolha, "Escolha a pasta onde gravar os logs", "título da janela de escolher a pasta")
-TXT (Config, GerarLogsPronto, "Logs gravados: @1, na pasta @2", "fala; @1 = arquivo .zip, @2 = pasta")
+TXT (Config, GerarLogsPronto, "Logs gerados com sucesso!", "fala, depois de escolher a pasta do Gerar Logs")
 TXT (Config, GerarLogsFalhou, "Não consegui gerar os logs.", "fala")
 TXT (Config, ColetarDados, "Coletar Dados para Suporte", "caixa da guia Avançado")
 TXT (Config, ColetarDadosHint, "Grava sozinho o diagnóstico do Shift+F2 a cada 10 minutos com música tocando e ao fechar. Os dados ficam só neste computador e só saem dele se você enviar pelo botão Gerar Logs.", "dica da caixa")
