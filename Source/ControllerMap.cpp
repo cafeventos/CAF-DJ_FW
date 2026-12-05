@@ -263,6 +263,152 @@ namespace
         return m;
     }
 
+    // ----- 0.75-beta3: mapas do Mixxx para as mesas dos voluntarios novos (experimentais ate o teste) -----
+    // Hercules DJControl Inpulse 500 (Mixxx: Hercules_DJControl_Inpulse_500.midi.xml). Cada deck num canal
+    // MIDI (A = 2, B = 3); com o SHIFT do deck, os botoes vem no canal 5 (A) e 6 (B); os pads, nos canais 7 (A)
+    // e 8 (B), mudam de nota conforme o modo escolhido na propria mesa (hot cue, loop, sampler, efeitos...).
+    // Faders de 14 bits com a parte baixa 32 codigos depois (amount = 32).
+    std::vector<MapEntry> herculesInpulse500()
+    {
+        std::vector<MapEntry> m;
+        constexpr double loopSizes[8] = { 0.125, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0 };
+
+        for (int d = 0; d < 2; ++d)
+        {
+            const int N = 0x91 + d, C = 0xB1 + d, NS = 0x94 + d, CS = 0xB4 + d, P = 0x96 + d;
+
+            m.push_back (e (N, 0x07, Act::play, d));
+            m.push_back (e (N, 0x06, Act::cue, d));
+            m.push_back (e (N, 0x05, Act::sync, d));
+            m.push_back (e (N, 0x0C, Act::pfl, d));
+            m.push_back (e (N, 0x0D, Act::load, d));
+            m.push_back (e (NS, 0x0D, Act::load, d));
+            m.push_back (e (N, 0x03, Act::vinylMode, d));            // VINYL: scratch com o jog
+            m.push_back (e (NS, 0x07, Act::cuePlay, d));             // SHIFT + Play: stutter
+            m.push_back (e (NS, 0x06, Act::toStart, d));             // SHIFT + Cue: volta ao inicio
+            m.push_back (e (NS, 0x02, Act::keyLock, d));             // SHIFT + Quant: trava de tom
+            m.push_back (e (N, 0x09, Act::loopIn, d));
+            m.push_back (e (N, 0x0A, Act::loopOut, d));
+            m.push_back (e (N, 0x2C, Act::reloop, d));               // aperta o knob do loop
+            m.push_back (e (NS, 0x2C, Act::reloop, d));
+            m.push_back (e (C, 0x0E, Act::loopHalf, d, 0, Style::relative));   // gira o knob: metade / dobro
+
+            // Jog: com a mao em cima (sensor de toque), scratch; sem a mao, empurra. Com SHIFT, o mesmo.
+            m.push_back (e (N, 0x08, Act::jogTouch, d));
+            m.push_back (e (NS, 0x08, Act::jogTouch, d));
+            for (int c : { C, CS })
+            {
+                m.push_back (e (c, 0x0A, Act::jog, d, 0, Style::relative));
+                m.push_back (e (c, 0x09, Act::jog, d, 0, Style::relative));
+            }
+
+            // Faders e knobs de 14 bits (no SHIFT tambem, como no Mixxx).
+            for (int c : { C, CS })
+            {
+                m.push_back (e (c, 0x00, Act::volume, d, 0, Style::msb14));
+                m.push_back (e (c, 0x20, Act::volume, d, 0, Style::lsb14, 32.0));
+                m.push_back (e (c, 0x08, Act::tempo, d, 0, Style::msb14));
+                m.push_back (e (c, 0x28, Act::tempo, d, 0, Style::lsb14, 32.0));
+            }
+            m.push_back (e (C, 0x04, Act::eq, d, 0, Style::msb14));      // agudo
+            m.push_back (e (C, 0x24, Act::eq, d, 0, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x03, Act::eq, d, 1, Style::msb14));      // medio
+            m.push_back (e (C, 0x23, Act::eq, d, 1, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x02, Act::eq, d, 2, Style::msb14));      // grave
+            m.push_back (e (C, 0x22, Act::eq, d, 2, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x05, Act::trim, d, 0, Style::msb14));    // gain
+            m.push_back (e (C, 0x25, Act::trim, d, 0, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x01, Act::filter, d, 0, Style::absolute));
+
+            // Pads: o modo e escolhido na mesa; cada modo manda outras notas.
+            for (int i = 0; i < 8; ++i)
+            {
+                m.push_back (e (P, 0x00 + i, Act::hotCue, d, i));                    // HOT CUE
+                m.push_back (e (P, 0x08 + i, Act::hotCueClear, d, i));               // SHIFT + pad: apaga
+                m.push_back (e (P, 0x10 + i, Act::autoLoop, d, 0, Style::button, loopSizes[i]));   // LOOP
+                m.push_back (e (P, 0x30 + i, Act::sample, d, i));                    // SAMPLER
+                m.push_back (e (P, 0x70 + i, (i % 2) == 0 ? Act::seekBack : Act::seekForward, d));  // BEATJUMP
+            }
+
+            // FX: filtro, eco, reverb, passa-altas, flanger, phaser e Loop Out; o oitavo desliga tudo.
+            for (int i = 0; i < 7; ++i)
+                m.push_back (e (P, 0x60 + i, Act::effect, d, i));
+            m.push_back (e (P, 0x67, Act::effectsOff, d));
+        }
+
+        m.push_back (e (0xB0, 0x00, Act::crossfader, 0, 0, Style::absolute));
+        m.push_back (e (0xB0, 0x01, Act::browse, 0, 0, Style::relative));
+        m.push_back (e (0x90, 0x00, Act::browseEnter));
+        m.push_back (e (0x93, 0x00, Act::browseUp));                 // SHIFT + botao do Browser
+        return m;
+    }
+
+    // Numark Mixtrack Pro FX (Mixxx: Numark Mixtrack Pro FX.midi.xml). Deck A no canal 1, B no 2; os pads
+    // nos canais 5 e 6 mandam sempre as mesmas notas (o modo dos pads, no Mixxx, e do programa): aqui eles
+    // sao os hot cues 1 a 8, e com SHIFT apagam. O SHIFT muda a nota dos botoes (Play 0x00 -> 0x04...).
+    std::vector<MapEntry> numarkMixtrackProFx()
+    {
+        std::vector<MapEntry> m;
+
+        for (int d = 0; d < 2; ++d)
+        {
+            const int N = 0x90 + d, C = 0xB0 + d, P = 0x94 + d;
+
+            m.push_back (e (N, 0x00, Act::play, d));
+            m.push_back (e (N, 0x04, Act::cuePlay, d));              // SHIFT + Play: stutter
+            m.push_back (e (N, 0x01, Act::cue, d));
+            m.push_back (e (N, 0x05, Act::toStart, d));              // SHIFT + Cue: volta ao inicio
+            m.push_back (e (N, 0x02, Act::sync, d));
+            m.push_back (e (N, 0x03, Act::keyLock, d));              // SHIFT + Sync
+            m.push_back (e (N, 0x1B, Act::pfl, d));
+            m.push_back (e (N, 0x07, Act::vinylMode, d));            // SCRATCH
+            m.push_back (e (N, 0x0B, Act::bendUp, d));
+            m.push_back (e (N, 0x0C, Act::bendDown, d));
+            m.push_back (e (N, 0x2B, Act::seekForward, d));          // SHIFT + bend: anda 5 segundos
+            m.push_back (e (N, 0x2C, Act::seekBack, d));
+            m.push_back (e (0x9F, 0x02 + d, Act::load, d));
+            m.push_back (e (0x98 + d, 0x09, Act::tap, d));
+
+            // Jog com sensor de toque; 1024 dentes por volta.
+            m.push_back (e (N, 0x06, Act::jogTouch, d));
+            m.push_back (e (C, 0x06, Act::jog, d, 0, Style::relative));
+
+            m.push_back (e (C, 0x1C, Act::volume, d, 0, Style::absolute));
+            // Tempo de 14 bits, ao contrario do Hercules (param 1 = invertido, como o "invert" do Mixxx).
+            m.push_back (e (C, 0x09, Act::tempo, d, 1, Style::msb14));
+            m.push_back (e (C, 0x29, Act::tempo, d, 1, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x17, Act::eq, d, 0, Style::absolute));
+            m.push_back (e (C, 0x18, Act::eq, d, 1, Style::absolute));
+            m.push_back (e (C, 0x19, Act::eq, d, 2, Style::absolute));
+            m.push_back (e (C, 0x16, Act::trim, d, 0, Style::absolute));
+            m.push_back (e (C, 0x1A, Act::filter, d, 0, Style::absolute));
+
+            // Loop: liga um loop de 4 batidas; SHIFT, reloop. Metade e dobro (com e sem SHIFT).
+            m.push_back (e (P, 0x40, Act::autoLoop, d, 0, Style::button, 4.0));
+            m.push_back (e (P, 0x41, Act::reloop, d));
+            m.push_back (e (P, 0x34, Act::loopHalf, d));
+            m.push_back (e (P, 0x36, Act::loopHalf, d));
+            m.push_back (e (P, 0x35, Act::loopDouble, d));
+            m.push_back (e (P, 0x37, Act::loopDouble, d));
+
+            for (int i = 0; i < 8; ++i)
+            {
+                m.push_back (e (P, 0x14 + i, Act::hotCue, d, i));
+                m.push_back (e (P, 0x1C + i, Act::hotCueClear, d, i));
+            }
+        }
+
+        m.push_back (e (0xBF, 0x08, Act::crossfader, 0, 0, Style::absolute));
+        m.push_back (e (0xBE, 0x23, Act::masterVolume, 0, 0, Style::absolute));
+        m.push_back (e (0xBE, 0x2F, Act::phonesVolume, 0, 0, Style::absolute));
+        m.push_back (e (0xBE, 0x27, Act::headMix, 0, 0, Style::absolute));
+        m.push_back (e (0xBF, 0x00, Act::browse, 0, 0, Style::relative));
+        m.push_back (e (0xBF, 0x01, Act::browse, 0, 0, Style::relative));      // com SHIFT
+        m.push_back (e (0x9F, 0x07, Act::browseEnter));
+        m.push_back (e (0x9F, 0x06, Act::browseUp));                         // SHIFT + aperta o Browser
+        return m;
+    }
+
     juce::File userMapFile()
     {
         return Settings::dataFolder().getChildFile ("mapeamentos.xml");
@@ -318,6 +464,12 @@ juce::String knownModel (const juce::String& name)
     if (n.contains ("rmx2") || n.contains ("rmx 2"))
         return "Hercules DJ Console RMX 2";
 
+    if (n.contains ("inpulse") && n.contains ("500"))
+        return "Hercules DJControl Inpulse 500";
+
+    if (n.contains ("mixtrack") && n.contains ("pro") && n.contains ("fx"))
+        return "Numark Mixtrack Pro FX";
+
     return {};
 }
 
@@ -332,6 +484,8 @@ std::vector<MapEntry> builtIn (const juce::String& name)
 
     if (model == "Numark Mixtrack Pro")         return numarkMixtrackPro();
     if (model == "Hercules DJ Console RMX 2")   return herculesRmx2();
+    if (model == "Hercules DJControl Inpulse 500")  return herculesInpulse500();
+    if (model == "Numark Mixtrack Pro FX")      return numarkMixtrackProFx();
     return {};
 }
 

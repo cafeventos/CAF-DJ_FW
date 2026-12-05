@@ -15,7 +15,10 @@ namespace cafdj
     /** Um disco de vinil a 33 rpm da uma volta em 1,8 s: cada dente do jog anda 1,8 s / dentes por volta. */
     double jogTickFor (const juce::String& model)
     {
-        return model == "Numark Mixtrack Pro" ? numarkSecondsPerTick : otherSecondsPerTick;
+        if (model == "Numark Mixtrack Pro")             return numarkSecondsPerTick;
+        if (model == "Hercules DJControl Inpulse 500")  return 1.8 / 720.0;    // 720 dentes por volta (Mixxx)
+        if (model == "Numark Mixtrack Pro FX")          return 1.8 / 1024.0;   // 1024 dentes por volta (Mixxx)
+        return otherSecondsPerTick;
     }
 
 namespace
@@ -1435,8 +1438,10 @@ std::vector<MapEntry> ControllerHub::buildMap (const juce::String& deviceName)
 
     for (auto& e : ControllerMap::builtIn (deviceName))
     {
-        const bool partnerTaken = (e.style == Style::msb14 && taken (e.status, e.data1 + 1))
-                               || (e.style == Style::lsb14 && taken (e.status, e.data1 - 1));
+        // A parte baixa do fader de 14 bits: logo depois (RMX 2) ou 32 depois (padrao MIDI).
+        const int distancia = e.style == Style::lsb14 && e.amount > 0.0 ? (int) e.amount : 1;
+        const bool partnerTaken = (e.style == Style::msb14 && (taken (e.status, e.data1 + 1) || taken (e.status, e.data1 + 32)))
+                               || (e.style == Style::lsb14 && taken (e.status, e.data1 - distancia));
 
         if (! taken (e.status, e.data1) && ! partnerTaken)
             map.push_back (e);
@@ -1837,7 +1842,8 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
     }
     else if (e.style == Style::lsb14)
     {
-        auto it = st.msb.find ((status << 8) | (data1 - 1));
+        const int distancia = e.amount > 0.0 ? (int) e.amount : 1;
+        auto it = st.msb.find ((status << 8) | (data1 - distancia));
         v = (((it != st.msb.end() ? it->second : 0) << 7) | value) / 16383.0;
     }
 
@@ -2067,6 +2073,12 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                 break;
             case Act::browse:   if (act.browse) announce (act.browse (delta)); break;
 
+            // Knob sem fim do loop (Inpulse 500): para a direita dobra, para a esquerda corta pela metade.
+            case Act::loopHalf:
+            case Act::loopDouble:
+                if (act.loopResize) act.loopResize (d, delta > 0 ? 2.0 : 0.5);
+                break;
+
             case Act::trim:
                 st.trim[d] = juce::jlimit (0.0, 1.0, st.trim[d] + delta / 100.0);
                 if (act.setTrim) say ("trim" + L, act.setTrim (d, st.trim[d]));
@@ -2151,7 +2163,8 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
 
         case Act::tempo:
         {
-            const double sign = Settings::controllerTempoInverted() ? -1.0 : 1.0;
+            // param 1: o fader desta mesa e ao contrario (Mixtrack Pro FX, como o "invert" do Mixxx).
+            const double sign = (Settings::controllerTempoInverted() ? -1.0 : 1.0) * (e.param == 1 ? -1.0 : 1.0);
             // O fader de tempo tem a sua propria opcao de fala (o BPM), separada dos outros faders.
             if (act.setTempo) sayTempo ("tempo" + L, act.setTempo (d, sign * (v * 2.0 - 1.0) * 8.0));
             break;

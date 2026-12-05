@@ -255,7 +255,11 @@ public:
         expectEquals (ControllerMap::knownModel ("MixTrack Pro"), juce::String ("Numark Mixtrack Pro"));
         expectEquals (ControllerMap::knownModel ("2- MixTrack Pro"), juce::String ("Numark Mixtrack Pro"));
         expect (ControllerMap::knownModel ("Mixtrack Pro 3").isEmpty(), "Mixtrack Pro 3 e outra mesa");
-        expect (ControllerMap::knownModel ("Mixtrack Pro FX").isEmpty(), "Mixtrack Pro FX e outra mesa");
+        // 0.75-beta3: a Mixtrack Pro FX tem mapa proprio (do Mixxx), diferente da Mixtrack Pro original.
+        expectEquals (ControllerMap::knownModel ("Mixtrack Pro FX"), juce::String ("Numark Mixtrack Pro FX"));
+        expectEquals (ControllerMap::knownModel ("2- MIXTRACK PRO FX"), juce::String ("Numark Mixtrack Pro FX"));
+        expectEquals (ControllerMap::knownModel ("DJControl Inpulse 500"), juce::String ("Hercules DJControl Inpulse 500"));
+        expect (ControllerMap::knownModel ("DJControl Inpulse 300").isEmpty(), "a Inpulse 300 e outra mesa");
         expectEquals (ControllerMap::knownModel ("Hercules DJ Console RMX2"), juce::String ("Hercules DJ Console RMX 2"));
         expectEquals (ControllerMap::knownModel ("DDJ-FLX4"), juce::String ("DDJ-FLX4"));
         expect (ControllerMap::knownModel ("loopMIDI Port").isEmpty());
@@ -273,7 +277,7 @@ public:
         expect (ControllerMap::findAction ("play_A") != nullptr && ControllerMap::findAction ("play_B") != nullptr);
 
         beginTest ("Mapas prontos: nenhum controle repetido");
-        for (auto name : { "MixTrack Pro", "Hercules DJ Console RMX2" })
+        for (auto name : { "MixTrack Pro", "Hercules DJ Console RMX2", "DJControl Inpulse 500", "Mixtrack Pro FX" })
         {
             std::set<std::pair<int, int>> seen;
 
@@ -4175,6 +4179,71 @@ public:
 
 static MapTests mapTests;
 static ControllerTests controllerTests;
+
+//==============================================================================
+// 0.75-beta3: as mesas dos voluntarios novos (mapas do Mixxx), com mensagens simuladas
+//==============================================================================
+class MesasNovasTests : public juce::UnitTest
+{
+public:
+    MesasNovasTests() : juce::UnitTest ("Mesas novas: Inpulse 500 e Mixtrack Pro FX", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        ActionRecorder rec;
+        auto acoes = rec.actions();
+        acoes.loopResize = [&rec] (int d, double f) { rec.add ("loopresize " + juce::String (d) + " " + juce::String (f, 1)); };
+        ControllerHub hub (acoes, true);
+        const juce::String inpulse = "DJControl Inpulse 500", fx = "Mixtrack Pro FX";
+
+        beginTest ("Hercules DJControl Inpulse 500");
+        rec.calls.clear();
+        hub.simulateMessage (inpulse, note (0x91, 0x07));                 // Play A
+        hub.simulateMessage (inpulse, note (0x92, 0x07));                 // Play B
+        hub.simulateMessage (inpulse, note (0xB1, 0x00, 127));            // volume A, 14 bits: parte alta...
+        hub.simulateMessage (inpulse, note (0xB1, 0x20, 127));            // ...e parte baixa, 32 codigos depois
+        hub.simulateMessage (inpulse, note (0x96, 0x02));                 // pad 3 no modo HOT CUE, deck A
+        hub.simulateMessage (inpulse, note (0x96, 0x0A));                 // SHIFT + pad 3: apaga
+        hub.simulateMessage (inpulse, note (0x97, 0x13));                 // pad 4 no modo LOOP, deck B: 1 batida
+        hub.simulateMessage (inpulse, note (0xB1, 0x0E, 1));              // knob do loop para a direita
+        hub.simulateMessage (inpulse, note (0xB1, 0x0E, 127));            // e para a esquerda
+        expect (rec.calls == juce::StringArray ({ "play 0", "play 1", "volume 0 0.99", "volume 0 1.00", "hotcue 0 2", "hotcue 0 2 apagar",
+                                                  "autoloop 1 1.00", "loopresize 0 2.0", "loopresize 0 0.5" }),
+                "Inpulse 500 fez: " + rec.text());
+
+        rec.calls.clear();
+        hub.simulateMessage (inpulse, note (0xB1, 0x09, 1));              // jog A sem a mao em cima
+        expect (rec.has ("jog 0 1"), rec.text());
+        expectWithinAbsoluteError (rec.jogTick, 1.8 / 720.0, 1e-9);       // 720 dentes por volta
+
+        rec.calls.clear();
+        hub.simulateMessage (inpulse, note (0xB1, 0x08, 127));            // tempo A no fim
+        hub.simulateMessage (inpulse, note (0xB1, 0x28, 127));
+        expect (rec.has ("tempo 0 8.0"), "Inpulse: tempo no sentido do Mixxx " + rec.text());
+
+        beginTest ("Numark Mixtrack Pro FX");
+        rec.calls.clear();
+        hub.simulateMessage (fx, note (0x90, 0x00));                      // Play A
+        hub.simulateMessage (fx, note (0x91, 0x01));                      // Cue B
+        hub.simulateMessage (fx, note (0x95, 0x15));                      // pad 2 do deck B: hot cue 2
+        hub.simulateMessage (fx, note (0x94, 0x1C));                      // SHIFT + pad 1 do deck A: apaga
+        hub.simulateMessage (fx, note (0x94, 0x40));                      // LOOP: 4 batidas
+        expect (rec.calls == juce::StringArray ({ "play 0", "cue 1", "hotcue 1 1", "hotcue 0 0 apagar", "autoloop 0 4.00" }),
+                "Mixtrack Pro FX fez: " + rec.text());
+
+        rec.calls.clear();
+        hub.simulateMessage (fx, note (0xB0, 0x09, 127));                 // tempo A, parte alta
+        hub.simulateMessage (fx, note (0xB0, 0x29, 127));                 // parte baixa
+        expect (rec.has ("tempo 0 -8.0"), "Pro FX: o fader e ao contrario, como o invert do Mixxx " + rec.text());
+
+        rec.calls.clear();
+        hub.simulateMessage (fx, note (0xB0, 0x06, 127));                 // jog A para tras
+        expect (rec.has ("jog 0 -1"), rec.text());
+        expectWithinAbsoluteError (rec.jogTick, 1.8 / 1024.0, 1e-9);      // 1024 dentes por volta
+    }
+};
+
+static MesasNovasTests mesasNovasTests;
 
 //==============================================================================
 // PAD FX1 da DDJ-FLX4: oito efeitos por deck (pedido do DJ, 23/11)

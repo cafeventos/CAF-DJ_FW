@@ -48,7 +48,8 @@ namespace cafdj
         int deck = 0;           // 0 = A, 1 = B
         int param = 0;          // numero do hot cue, banda do EQ, efeito, sample...
         Style style = Style::button;
-        double amount = 0.0;    // tamanho do loop automatico, por exemplo
+        double amount = 0.0;    // tamanho do loop automatico, por exemplo; no lsb14, a distancia ate a parte
+                                // alta (1 na RMX 2; 32 na Inpulse 500 e na Mixtrack Pro FX, o padrao MIDI)
         bool user = false;      // ensinado pelo usuario (Mappers)
     };
 

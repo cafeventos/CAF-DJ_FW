@@ -827,6 +827,27 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.75 Beta 3:
+- Duas controladoras novas, reconhecidas sozinhas (mapas do Mixxx, EXPERIMENTAIS
+  até os voluntários testarem cada botão):
+  - Hercules DJControl Inpulse 500: Play, Cue, Sync, fone, Load, Vinyl, loop
+    (In, Out, knob do loop: aperta = reloop, gira = metade ou dobro), jog com
+    sensor de toque, volume, tempo, EQ, gain, filtro e crossfader. Os pads seguem
+    o modo escolhido na mesa: Hot Cue (com SHIFT apaga), Loop, Sampler, FX
+    (filtro, eco, reverb, passa-altas, flanger, phaser, Loop Out; o 8 desliga
+    tudo) e Beatjump (volta ou avança 5 segundos). SHIFT + Play = Cue e Play;
+    SHIFT + Cue = início da faixa; SHIFT + Quant = trava de tom.
+  - Numark Mixtrack Pro FX: Play, Cue, Sync, fone, Load, Scratch, Pitch Bend,
+    Tap, jog com sensor de toque, volume, tempo, EQ, gain, filtro, crossfader,
+    Master, fone e Cue Mix. Os 8 pads são os hot cues (com SHIFT apagam); o Loop
+    liga 4 batidas (SHIFT = reloop) e os botões ao lado cortam ou dobram.
+  - Ainda não acendem as luzes da mesa.
+- Biblioteca: com um menu aberto, o Tab e o Shift+Tab não levam mais o foco
+  para os decks.
+- Gerar Logs: o .zip leva só o que ajuda o suporte. As configurações vão sem os
+  caminhos das suas pastas, e os dados das suas músicas ficam de fora.
+- Sobre: "como o MallMuzik / VirtualDJ".
+
 Versão 0.75 Beta 2 (preparando a loja da Microsoft):
 - "Apagar da fila" (Meus Stems, tecla Aplicativos) agora pergunta antes, num
   menu: Cancelar vem primeiro. Esc também cancela.
