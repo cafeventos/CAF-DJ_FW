@@ -260,6 +260,8 @@ public:
         expectEquals (ControllerMap::knownModel ("2- MIXTRACK PRO FX"), juce::String ("Numark Mixtrack Pro FX"));
         expectEquals (ControllerMap::knownModel ("DJControl Inpulse 500"), juce::String ("Hercules DJControl Inpulse 500"));
         expect (ControllerMap::knownModel ("DJControl Inpulse 300").isEmpty(), "a Inpulse 300 e outra mesa");
+        expectEquals (ControllerMap::knownModel ("PIONEER DDJ-SB3"), juce::String ("Pioneer DDJ-SB3"));
+        expect (! ControllerMap::isFlx4Family ("PIONEER DDJ-SB3"), "a SB3 nao entra no caminho da FLX4");
         expectEquals (ControllerMap::knownModel ("Hercules DJ Console RMX2"), juce::String ("Hercules DJ Console RMX 2"));
         expectEquals (ControllerMap::knownModel ("DDJ-FLX4"), juce::String ("DDJ-FLX4"));
         expect (ControllerMap::knownModel ("loopMIDI Port").isEmpty());
@@ -277,7 +279,7 @@ public:
         expect (ControllerMap::findAction ("play_A") != nullptr && ControllerMap::findAction ("play_B") != nullptr);
 
         beginTest ("Mapas prontos: nenhum controle repetido");
-        for (auto name : { "MixTrack Pro", "Hercules DJ Console RMX2", "DJControl Inpulse 500", "Mixtrack Pro FX" })
+        for (auto name : { "MixTrack Pro", "Hercules DJ Console RMX2", "DJControl Inpulse 500", "Mixtrack Pro FX", "DDJ-SB3" })
         {
             std::set<std::pair<int, int>> seen;
 
@@ -4186,7 +4188,7 @@ static ControllerTests controllerTests;
 class MesasNovasTests : public juce::UnitTest
 {
 public:
-    MesasNovasTests() : juce::UnitTest ("Mesas novas: Inpulse 500 e Mixtrack Pro FX", "CAF-DJ") {}
+    MesasNovasTests() : juce::UnitTest ("Mesas novas: Inpulse 500, Mixtrack Pro FX e DDJ-SB3", "CAF-DJ") {}
 
     void runTest() override
     {
@@ -4240,6 +4242,27 @@ public:
         hub.simulateMessage (fx, note (0xB0, 0x06, 127));                 // jog A para tras
         expect (rec.has ("jog 0 -1"), rec.text());
         expectWithinAbsoluteError (rec.jogTick, 1.8 / 1024.0, 1e-9);      // 1024 dentes por volta
+
+        beginTest ("Pioneer DDJ-SB3");
+        const juce::String sb3 = "PIONEER DDJ-SB3";
+        rec.calls.clear();
+        hub.simulateMessage (sb3, note (0x90, 0x0B));                     // Play A
+        hub.simulateMessage (sb3, note (0x91, 0x0C));                     // Cue B
+        hub.simulateMessage (sb3, note (0x90, 0x61));                     // Loop In A (na 400 e 0x10)
+        hub.simulateMessage (sb3, note (0x98, 0x0B));                     // SHIFT + pad 4 do deck B: apaga
+        expect (rec.calls == juce::StringArray ({ "play 0", "cue 1", "loopin 0", "hotcue 1 3 apagar" }),
+                "DDJ-SB3 fez: " + rec.text());
+
+        rec.calls.clear();
+        hub.simulateMessage (sb3, note (0xB0, 0x21, 65));                 // aro do jog A: um passo para frente
+        hub.simulateMessage (sb3, note (0xB1, 0x21, 62));                 // jog B: dois para tras
+        expect (rec.has ("jog 0 1") && rec.has ("jog 1 -2"), "jog da Pioneer, 64 +/- o giro: " + rec.text());
+        expectWithinAbsoluteError (rec.jogTick, 1.8 / 720.0, 1e-9);
+
+        rec.calls.clear();
+        hub.simulateMessage (sb3, note (0xB0, 0x00, 127));                // tempo A, 14 bits, ao contrario
+        hub.simulateMessage (sb3, note (0xB0, 0x20, 127));
+        expect (rec.has ("tempo 0 -8.0"), "SB3: tempo como o invert do Mixxx " + rec.text());
     }
 };
 

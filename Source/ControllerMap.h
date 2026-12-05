@@ -37,7 +37,8 @@ namespace cafdj
         absoluteInvert, // ao contrario (127 = esquerda)
         msb14,          // fader de 14 bits: parte alta neste codigo...
         lsb14,          // ...e parte baixa em outro
-        relative        // knob sem fim ou jog: 1 a 63 para um lado, 65 a 127 para o outro
+        relative,       // knob sem fim ou jog: 1 a 63 para um lado, 65 a 127 para o outro
+        relative64      // jog da Pioneer (DDJ-SB3): 64 parado, 65 = um passo para frente, 63 = para tras
     };
 
     struct MapEntry

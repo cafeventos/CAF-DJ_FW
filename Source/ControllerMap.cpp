@@ -409,6 +409,78 @@ namespace
         return m;
     }
 
+    // Pioneer DDJ-SB3 (Mixxx: Pioneer-DDJ-SB3.midi.xml). Parecida com a DDJ-400, mas com outros codigos no
+    // Loop e no Sync, e sem o tratamento especial da FLX4 (que fica intocado). Deck A no canal 1, B no 2
+    // (os decks 3 e 4 da mesa ficam de fora); pads nos canais 8 (A) e 9 (B). Faders de 14 bits com a
+    // parte baixa 32 codigos depois. O jog manda 64 +/- o giro.
+    std::vector<MapEntry> pioneerDdjSb3()
+    {
+        std::vector<MapEntry> m;
+
+        for (int d = 0; d < 2; ++d)
+        {
+            const int N = 0x90 + d, C = 0xB0 + d, P = 0x97 + d;
+
+            m.push_back (e (N, 0x0B, Act::play, d));
+            m.push_back (e (N, 0x0C, Act::cue, d));
+            m.push_back (e (N, 0x48, Act::brake, d));                // SHIFT + Cue: freada (break no Mixxx)
+            m.push_back (e (N, 0x58, Act::sync, d));
+            m.push_back (e (N, 0x54, Act::pfl, d));
+            m.push_back (e (0x96, 0x46 + d, Act::load, d));
+            m.push_back (e (N, 0x17, Act::vinylMode, d));            // VINYL
+            m.push_back (e (N, 0x1A, Act::keyLock, d));
+            m.push_back (e (N, 0x61, Act::loopIn, d));
+            m.push_back (e (N, 0x62, Act::loopOut, d));
+            m.push_back (e (N, 0x14, Act::autoLoop, d, 0, Style::button, 4.0));
+            m.push_back (e (N, 0x50, Act::reloop, d));
+            m.push_back (e (N, 0x12, Act::loopHalf, d));
+            m.push_back (e (N, 0x13, Act::loopDouble, d));
+
+            // Jog: toque (com e sem Vinyl, e com SHIFT); o prato (mao em cima) e o aro (sem a mao).
+            for (int t : { 0x36, 0x35, 0x67 })
+                m.push_back (e (N, t, Act::jogTouch, d));
+            for (int j : { 0x22, 0x23, 0x21, 0x1F, 0x26 })
+                m.push_back (e (C, j, Act::jog, d, 0, Style::relative64));
+
+            m.push_back (e (C, 0x13, Act::volume, d, 0, Style::msb14));
+            m.push_back (e (C, 0x33, Act::volume, d, 0, Style::lsb14, 32.0));
+            // Tempo: ao contrario, como o "invert" do Mixxx (param 1). Com SHIFT, o mesmo fader.
+            for (int t : { 0x00, 0x05 })
+            {
+                m.push_back (e (C, t, Act::tempo, d, 1, Style::msb14));
+                m.push_back (e (C, t + 0x20, Act::tempo, d, 1, Style::lsb14, 32.0));
+            }
+            m.push_back (e (C, 0x07, Act::eq, d, 0, Style::msb14));      // HI
+            m.push_back (e (C, 0x27, Act::eq, d, 0, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x0B, Act::eq, d, 1, Style::msb14));      // MID
+            m.push_back (e (C, 0x2B, Act::eq, d, 1, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x0F, Act::eq, d, 2, Style::msb14));      // LOW
+            m.push_back (e (C, 0x2F, Act::eq, d, 2, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x04, Act::trim, d, 0, Style::msb14));    // TRIM
+            m.push_back (e (C, 0x24, Act::trim, d, 0, Style::lsb14, 32.0));
+            m.push_back (e (0xB6, 0x17 + d, Act::filter, d, 0, Style::msb14));      // FILTER
+            m.push_back (e (0xB6, 0x37 + d, Act::filter, d, 0, Style::lsb14, 32.0));
+
+            // Pads no modo HOT CUE (com SHIFT apagam).
+            for (int i = 0; i < 8; ++i)
+            {
+                m.push_back (e (P, 0x00 + i, Act::hotCue, d, i));
+                m.push_back (e (P, 0x08 + i, Act::hotCueClear, d, i));
+            }
+        }
+
+        m.push_back (e (0xB6, 0x1F, Act::crossfader, 0, 0, Style::msb14));
+        m.push_back (e (0xB6, 0x3F, Act::crossfader, 0, 0, Style::lsb14, 32.0));
+        m.push_back (e (0xB6, 0x08, Act::masterVolume, 0, 0, Style::msb14));
+        m.push_back (e (0xB6, 0x28, Act::masterVolume, 0, 0, Style::lsb14, 32.0));
+        m.push_back (e (0xB6, 0x0D, Act::phonesVolume, 0, 0, Style::msb14));
+        m.push_back (e (0xB6, 0x2D, Act::phonesVolume, 0, 0, Style::lsb14, 32.0));
+        m.push_back (e (0xB6, 0x40, Act::browse, 0, 0, Style::relative));
+        m.push_back (e (0x96, 0x41, Act::browseEnter));
+        m.push_back (e (0x96, 0x42, Act::browseUp));                 // SHIFT + aperta o Browse
+        return m;
+    }
+
     juce::File userMapFile()
     {
         return Settings::dataFolder().getChildFile ("mapeamentos.xml");
@@ -464,6 +536,9 @@ juce::String knownModel (const juce::String& name)
     if (n.contains ("rmx2") || n.contains ("rmx 2"))
         return "Hercules DJ Console RMX 2";
 
+    if (n.contains ("ddj-sb3"))
+        return "Pioneer DDJ-SB3";
+
     if (n.contains ("inpulse") && n.contains ("500"))
         return "Hercules DJControl Inpulse 500";
 
@@ -486,6 +561,7 @@ std::vector<MapEntry> builtIn (const juce::String& name)
     if (model == "Hercules DJ Console RMX 2")   return herculesRmx2();
     if (model == "Hercules DJControl Inpulse 500")  return herculesInpulse500();
     if (model == "Numark Mixtrack Pro FX")      return numarkMixtrackProFx();
+    if (model == "Pioneer DDJ-SB3")             return pioneerDdjSb3();
     return {};
 }
 

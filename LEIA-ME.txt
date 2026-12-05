@@ -828,7 +828,7 @@ Visual novo (16/11/2026)
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
 Versão 0.75 Beta 3:
-- Duas controladoras novas, reconhecidas sozinhas (mapas do Mixxx, EXPERIMENTAIS
+- Três controladoras novas, reconhecidas sozinhas (mapas do Mixxx, EXPERIMENTAIS
   até os voluntários testarem cada botão):
   - Hercules DJControl Inpulse 500: Play, Cue, Sync, fone, Load, Vinyl, loop
     (In, Out, knob do loop: aperta = reloop, gira = metade ou dobro), jog com
@@ -841,6 +841,11 @@ Versão 0.75 Beta 3:
     Tap, jog com sensor de toque, volume, tempo, EQ, gain, filtro, crossfader,
     Master, fone e Cue Mix. Os 8 pads são os hot cues (com SHIFT apagam); o Loop
     liga 4 batidas (SHIFT = reloop) e os botões ao lado cortam ou dobram.
+  - Pioneer DDJ-SB3: Play, Cue (SHIFT + Cue = freada), Sync, fone, Load, Vinyl,
+    trava de tom, Loop In e Out, Auto Loop (4 batidas), Reloop, metade e dobro,
+    jog com sensor de toque, volume, tempo, EQ, trim, filtro, crossfader, Master
+    e fone. Os pads, no modo Hot Cue (com SHIFT apagam). Os decks 3 e 4 da mesa
+    ficam de fora. A SB3 não usa o caminho da FLX4 e da DDJ-400, que continua igual.
   - Ainda não acendem as luzes da mesa.
 - Biblioteca: com um menu aberto, o Tab e o Shift+Tab não levam mais o foco
   para os decks.

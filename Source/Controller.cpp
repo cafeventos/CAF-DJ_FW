@@ -18,6 +18,7 @@ namespace cafdj
         if (model == "Numark Mixtrack Pro")             return numarkSecondsPerTick;
         if (model == "Hercules DJControl Inpulse 500")  return 1.8 / 720.0;    // 720 dentes por volta (Mixxx)
         if (model == "Numark Mixtrack Pro FX")          return 1.8 / 1024.0;   // 1024 dentes por volta (Mixxx)
+        if (model == "Pioneer DDJ-SB3")                 return 1.8 / 720.0;    // 720 dentes por volta (Mixxx)
         return otherSecondsPerTick;
     }
 
@@ -1783,7 +1784,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
     const bool quiet = nowMs() < quietUntil;
     const int d = e.deck;
     const juce::String L = deckLetter (d);
-    int delta = value < 64 ? value : value - 128;
+    int delta = e.style == Style::relative64 ? value - 64 : (value < 64 ? value : value - 128);
 
     // Valor de 0 a 1 para faders e knobs.
     double v = value / 127.0;
@@ -2033,7 +2034,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
     }
 
     // Knobs sem fim e jogs.
-    if (e.style == Style::relative)
+    if (e.style == Style::relative || e.style == Style::relative64)
     {
         if (quiet)
             return;
