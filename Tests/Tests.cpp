@@ -5247,7 +5247,12 @@ public:
             expect (es.needsReview (Txt::HotCueSet) && ! es.needsReview (Txt::LoopFailed), "so o HotCueSet para revisar");
 
             const auto esText = Lang::write (es);
-            expect (esText.contains ("; TRADUZIR") && esText.contains ("; REVISAR"), "marcas no arquivo");
+            // 0.75-beta4: os arquivos dos outros idiomas saem com o topo, as notas e as marcas em ingles.
+            expect (esText.contains ("; TRANSLATE") && esText.contains ("; REVIEW"), "marcas no arquivo");
+            expect (esText.contains ("; Language: ") && esText.contains ("; Notes for translators:"), "topo em ingles");
+            expect (esText.contains ("; " + Lang::contextFor (Txt::LoopFailed, true)), "nota da frase em ingles");
+            expect (Lang::contextFor (Txt::GerarLogsPronto, true) == "spoken, after choosing the Generate Logs folder",
+                    Lang::contextFor (Txt::GerarLogsPronto, true));
 
             // Lido de novo: o que esta marcado TRADUZIR nao vale como traducao; o REVISAR continua.
             auto esBack = Lang::parse (esText);
@@ -5259,8 +5264,23 @@ public:
             expect (esBack.missing() == Lang::count - 2);
 
             // O tradutor confere e apaga a linha do REVISAR: a frase fica em dia.
-            auto edited = esText.replace ("; REVISAR. Antes: Hot cue @1 marcado\r\n", "");
+            auto edited = esText.replace ("; REVIEW. Before: Hot cue @1 marcado\r\n", "");
             expect (! Lang::parse (edited).needsReview (Txt::HotCueSet), "sem a marca, a frase fica em dia");
+
+            for (int i = 0; i < Lang::count; ++i)
+                if (const char* c = Lang::entry ((Txt) i).context; c != nullptr && c[0] != 0)
+                    expect (Lang::contextFor ((Txt) i, true) != juce::String::fromUTF8 (c)
+                              || juce::String::fromUTF8 (c).containsOnly ("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+ "),
+                            juce::String ("falta a nota em ingles de ") + Lang::entry ((Txt) i).key);
+
+            // Arquivos antigos, com o topo e as marcas em portugues, continuam valendo.
+            {
+                auto antigo = Lang::parse (juce::String::fromUTF8 ("; Idioma: Velho\n; Código: vv\n[Deck]\n; TRADUZIR\nLoopFailed = \"x\"\n"
+                                                                   "; REVISAR. Antes: y\nHotCueSet = \"z\"\n"));
+                expect (antigo.name == "Velho" && antigo.code == "vv", "topo antigo");
+                expect (antigo.translations.count ("LoopFailed") == 0, "TRADUZIR antigo");
+                expect (antigo.needsReview (Txt::HotCueSet), "REVISAR antigo");
+            }
 
             // Aspas no meio e ^ (quebra de linha).
             auto odd = Lang::parse (juce::String::fromUTF8 ("; Idioma: X\n; Código: xx\n[Deck]\nLoopFailed = \"Diga \"oi\"^agora\"\n"));

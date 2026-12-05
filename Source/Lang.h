@@ -33,6 +33,9 @@ namespace cafdj
         /** A frase do catalogo (nome, portugues, contexto). */
         const Entry& entry (Txt);
         juce::String portuguese (Txt);
+        /** Onde a frase aparece, para quem traduz: em ingles (ContextosEn.def), ou em portugues se nao houver.
+            Os arquivos de idioma e o editor (com o programa fora do portugues) usam esta (0.75-beta4). */
+        juce::String contextFor (Txt, bool english);
         /** O nome da frase no arquivo ("DeckEmpty"); Txt::count se nao existir. */
         Txt find (const juce::String& key);
 

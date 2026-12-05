@@ -293,7 +293,7 @@ juce::String TranslationEditor::phraseSummary() const
     const auto t = currentPhrase();
     const auto it = languageFile.translations.find (Lang::entry (t).key);
     const auto current = it != languageFile.translations.end() ? it->second.text : juce::String();
-    const auto context = juce::String::fromUTF8 (Lang::entry (t).context);
+    const auto context = Lang::contextFor (t, Lang::currentCode() != "pt-br");
 
     return tr (Txt::EditorPhrase, index + 1, (int) phrases.size(), Lang::portuguese (t),
                context.isNotEmpty() ? context : tr (Txt::EditorNoContext),
@@ -315,7 +315,7 @@ void TranslationEditor::showPhrase (bool speak)
     {
         const auto it = languageFile.translations.find (Lang::entry (t).key);
         originalText.setText (Lang::portuguese (t), false);
-        contextText.setText (juce::String::fromUTF8 (Lang::entry (t).context), false);
+        contextText.setText (Lang::contextFor (t, Lang::currentCode() != "pt-br"), false);
         // Sem traducao: o campo comeca vazio (o tradutor escreve do zero, sem apagar o portugues).
         translation.setText (it != languageFile.translations.end() ? it->second.text : juce::String(), false);
         translation.selectAll();

@@ -1,5 +1,7 @@
 #include "Lang.h"
 #include "Settings.h"
+#include <map>
+#include <string>
 
 namespace cafdj::Lang
 {
@@ -13,6 +15,30 @@ namespace
     };
 
     static_assert (sizeof (entries) / sizeof (entries[0]) == (size_t) count, "catalogo incompleto");
+
+    // O contexto de cada frase em ingles (decisao do DJ de 04/12): quem traduz para qualquer idioma le
+    // ingles com mais facilidade que portugues. Procurado pelo contexto em portugues (muitos se repetem).
+    struct ContextoEn { const char* pt; const char* en; };
+    const ContextoEn contextosEn[] =
+    {
+       #define CTX(pt, en) { pt, en },
+       #include "ContextosEn.def"
+       #undef CTX
+    };
+
+    const char* contextoEmIngles (const char* pt)
+    {
+        static const std::map<std::string, const char*> mapa = []
+        {
+            std::map<std::string, const char*> m;
+            for (auto& c : contextosEn)
+                m[c.pt] = c.en;
+            return m;
+        }();
+
+        const auto it = mapa.find (pt != nullptr ? pt : "");
+        return it != mapa.end() ? it->second : nullptr;
+    }
 
     /** As frases do idioma em uso (vazio = portugues). Trocado so pela janela; lido de qualquer thread. */
     std::shared_ptr<const std::vector<juce::String>> current;
@@ -61,6 +87,17 @@ const Entry& entry (Txt t)
 juce::String portuguese (Txt t)
 {
     return fromFile (juce::String::fromUTF8 (entry (t).portuguese));     // ^ = quebra de linha, como no arquivo
+}
+
+juce::String contextFor (Txt t, bool english)
+{
+    const char* pt = entry (t).context;
+
+    if (english)
+        if (const char* en = contextoEmIngles (pt))
+            return juce::String::fromUTF8 (en);
+
+    return juce::String::fromUTF8 (pt != nullptr ? pt : "");
 }
 
 Txt find (const juce::String& key)
@@ -192,13 +229,17 @@ File parse (const juce::String& content)
         if (line.startsWithChar (';'))
         {
             // "; REVISAR. Antes: ..." continua marcado ate o tradutor apagar a linha.
-            if (line.substring (1).trim().startsWithIgnoreCase ("REVISAR"))
+            if (line.substring (1).trim().startsWithIgnoreCase ("REVISAR") || line.substring (1).trim().startsWithIgnoreCase ("REVIEW"))
                 pendingReview = fromFile (line.fromFirstOccurrenceOf (":", false, false).trim());
             else if (auto v = headerValue (line, "Idioma"); v.isNotEmpty())          f.name = v;
+            else if (auto v2 = headerValue (line, "Language"); v2.isNotEmpty())     f.name = v2;
             else if (auto c = headerValue (line, "Código"); c.isNotEmpty())     f.code = c.toLowerCase();
+            else if (auto c2 = headerValue (line, "Code"); c2.isNotEmpty())          f.code = c2.toLowerCase();
             else if (auto r = headerValue (line, "Versão"); r.isNotEmpty())     f.version = r;
+            else if (auto r2 = headerValue (line, "Version"); r2.isNotEmpty())       f.version = r2;
             else if (auto o = headerValue (line, "original"); o.isNotEmpty())   pendingOriginal = fromFile (o);
-            else if (line.substring (1).trim().equalsIgnoreCase ("TRADUZIR"))  pendingTodo = true;
+            else if (line.substring (1).trim().equalsIgnoreCase ("TRADUZIR")
+                     || line.substring (1).trim().equalsIgnoreCase ("TRANSLATE"))  pendingTodo = true;
 
             continue;
         }
@@ -223,6 +264,29 @@ File parse (const juce::String& content)
 juce::String write (const File& f, bool portugueseItself)
 {
     juce::String out;
+
+    // Os arquivos dos outros idiomas saem com o topo, as notas e as marcas em ingles (0.75-beta4); o do
+    // portugues continua todo em portugues. A leitura aceita os dois jeitos (arquivos antigos).
+    if (! portugueseItself)
+        out << "; CAF-DJ for Windows - language file\n"
+            << "; Language: " << f.name << "\n"
+            << "; Code: " << f.code << "\n"
+            << "; Version: " << f.version << "\n"
+            << ";\n"
+            << "; Notes for translators:\n"
+               "; - Translate only the text in quotes. The name before the = does not change.\n"
+               "; - @1, @2, @3 are values that CAF-DJ fills in at the moment (the deck, a number, the\n"
+               ";   track name...). Keep all of them in the sentence, in the order that sounds best in\n"
+               ";   your language.\n"
+               "; - ^ is a line break.\n"
+               "; - The comment line above each sentence says where it appears. The original line\n"
+               ";   shows the sentence in Portuguese (Brazil), the language CAF-DJ is written in; the\n"
+               ";   English file (en.txt) can help as a reference.\n"
+               "; - TRANSLATE: new sentence, still in Portuguese. REVIEW: the original changed after\n"
+               ";   the translation. Translate or check it, and delete the mark.\n"
+               "; - The sentences are short on purpose: many are spoken by the screen reader in the\n"
+               ";   middle of a party.\n";
+    else
     out << "; CAF-DJ for Windows - " << juce::String::fromUTF8 ("arquivo de idioma") << "\n"
         << "; Idioma: " << f.name << "\n"
         << juce::String::fromUTF8 ("; Código: ") << f.code << "\n"
@@ -253,7 +317,7 @@ juce::String write (const File& f, bool portugueseItself)
         }
 
         if (e.context != nullptr && e.context[0] != 0)
-            out << "; " << juce::String::fromUTF8 (e.context) << "\n";
+            out << "; " << contextFor ((Txt) i, ! portugueseItself) << "\n";
 
         if (portugueseItself)
         {
@@ -265,14 +329,14 @@ juce::String write (const File& f, bool portugueseItself)
 
         if (it == f.translations.end())
         {
-            out << "; TRADUZIR\n"
+            out << "; TRANSLATE\n"
                 << "; original: " << toFile (pt) << "\n"
                 << e.key << " = \"" << toFile (pt) << "\"\n";
             continue;
         }
 
         if (it->second.original.isNotEmpty() && it->second.original.trim() != pt.trim())
-            out << "; REVISAR. Antes: " << toFile (it->second.original) << "\n";
+            out << "; REVIEW. Before: " << toFile (it->second.original) << "\n";
 
         out << "; original: " << toFile (pt) << "\n"
             << e.key << " = \"" << toFile (it->second.text) << "\"\n";
