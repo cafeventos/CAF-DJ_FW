@@ -849,6 +849,18 @@ Versão 0.75 Beta 5:
   o idioma inteiro na sua pasta). Agora salva com Ctrl+S ou com o botão Salvar.
 - Gerar Logs: o zip traz também idiomas.txt, a lista dos arquivos de idioma do
   programa e da sua pasta, com data, tamanho e versão.
+- Tela para quem usa o mouse, fases 3 e 4 (conferidas com o Be My Eyes). Nada
+  mudou no Tab nem no que o NVDA fala; tudo isto só aparece para o mouse:
+  - Mixer: Trim de cada deck (antes do Agudo), botões de fone 🎧 A e 🎧 B
+    embaixo dos volumes (ligado fica preenchido com a cor do deck), Mix do fone
+    (Pré / Caixas), e o microfone num quadrinho próprio (Mic: On fica vermelho,
+    e o Vol. mic). Divisórias entre canal A, Master e Fone, e canal B.
+  - Decks: Tap, ½, ×2 e Metrônomo na linha do EQ; o quadrinho "Ajuste" com a
+    Força dos efeitos ligados e o tempo do Eco.
+  - Barra de cima: Auto-CAF (Play e Stop da lista, como o Ctrl+F4) e Smart
+    Fader. O Gravar fica vermelho enquanto grava.
+  - Alça do pitch na cor do deck, "(faltam 2:23)" em negrito, ponteiro dos
+    botões giratórios mais grosso e textos pequenos mais claros.
 
 Versão 0.75 Beta 4:
 - Config, guia Idiomas: botão "Procurar traduções atualizadas". Baixa do site do

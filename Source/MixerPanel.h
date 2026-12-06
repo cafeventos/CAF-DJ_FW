@@ -86,6 +86,23 @@ namespace cafdj
         /** Faders Master e Fone: posicao do knob, de 0 a 1 (a mesma curva do knob da controladora). */
         std::function<void (double)> onMaster, onPhones;
         std::function<double()> masterAgora, phonesAgora;
+        // --- Fase 3 e 4 da tela (0.75-beta5) ---
+        /** Trim de cada deck, knob de 0 a 1 (meio = 0 dB), e onde ele esta agora. */
+        std::function<void (int deck, double value01)> onTrim;
+        std::function<double (int deck)> trimAgora;
+        /** Pre-escuta no fone (como o CUE do fone da controladora) e se esta ligada. */
+        std::function<void (int deck)> onCue;
+        std::function<bool (int deck)> cueAgora;
+        /** Mix do fone: -1 so pre-escuta, +1 so caixas. */
+        std::function<void (double)> onHeadMix;
+        std::function<double()> headMixAgora;
+        /** Microfone: clique = mudo (como o 0 do modo Microfone). Estado: 0 sem microfone, 1 aberto, 2 mudo. */
+        std::function<void()> onMic;
+        std::function<int()> micEstado;
+        /** Volume do microfone em dB (-24 a +12, de 3 em 3). */
+        std::function<void (int db)> onMicVolume;
+        std::function<int()> micVolumeAgora;
+
         /** Poe os botoes e faders do mouse em dia (a controladora e o teclado tambem mexem nisso). */
         void atualizaTelaMouse();
         /** So para a foto dos stems (beta7): desenha o deck como se tocasse stems no EQ. */
@@ -106,6 +123,9 @@ namespace cafdj
         ClockView clock;
 
         juce::Slider eqKnob[2][3], filterKnob[2], masterFader, phonesFader;
+        juce::Slider trimKnob[2], headMixKnob, micVolKnob;      // fase 3 e 4 (0.75-beta5)
+        CafButton cueButtons[2], micButton;
+        juce::Rectangle<int> caixaMic, rotuloMix, divisorias[2];
         NivelView nivelA, nivelB;
         juce::Rectangle<int> rotulosEq[2];      // onde escrever "Agudo, Medio, Grave, Filtro" de cada fileira
         juce::Rectangle<int> rotulosFaders;     // onde escrever o nome de cada fader

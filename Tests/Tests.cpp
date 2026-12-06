@@ -6613,7 +6613,9 @@ public:
             // Deck: Sync, Trava de tom, Tempo original, Empurrar, Frear. Mixer: 6 botoes giratorios,
             // 2 filtros, Master e Fone. Biblioteca: Buscar, Carregar no A e no B.
             // Fase 2 (0.75): mais 8 hot cues e 8 botoes de loop e avanco no deck.
-            expectEquals (novos, 5 + 16 + 10 + 3);
+            // Fase 3 e 4 (0.75-beta5): no deck, Tap, metade, dobro, metronomo, Forca e Eco; no mixer,
+            // 2 Trim, 2 fones, Mix do fone, Mic e Vol. mic.
+            expectEquals (novos, 5 + 16 + 6 + 10 + 7 + 3);
         }
 
         beginTest ("O NVDA continua ouvindo os mesmos nomes");
@@ -6670,6 +6672,83 @@ public:
 
         }
 
+        beginTest ("Fase 3 e 4 (0.75-beta5): fone, microfone, metronomo, Forca e tempo do Eco pelo mouse");
+        {
+            auto botao = [&] (juce::Component& raiz, const juce::String& titulo) -> juce::Button*
+            {
+                for (auto* c : todos (raiz))
+                    if (auto* b = dynamic_cast<juce::Button*> (c); b != nullptr && b->getTitle() == titulo)
+                        return b;
+                return nullptr;
+            };
+
+            // Fone do A: o clique faz o mesmo que o Ctrl+H, e o botao acende.
+            mixer.onCue = [&] (int d) { if (d == 0) deck.toggleHeadphoneCue (true); };
+            mixer.cueAgora = [&] (int d) { return d == 0 && a.isHeadphoneCue(); };
+            auto* fone = botao (mixer, tr (Txt::MapPfl, "A"));
+            expect (fone != nullptr, "sem o botao do fone A");
+            if (fone != nullptr)
+            {
+                const bool antes = a.isHeadphoneCue();
+                fone->onClick();      // o triggerClick e assincrono
+                expect (a.isHeadphoneCue() != antes, "o fone do A nao mudou");
+                expect (fone->getToggleState() == a.isHeadphoneCue(), "o botao nao acompanhou");
+            }
+
+            // Microfone: o clique pede o mudo; sem microfone o botao diz "Mic: Off".
+            int pedidos = 0;
+            mixer.onMic = [&] { ++pedidos; };
+            mixer.micEstado = [] { return 0; };
+            if (auto* mic = botao (mixer, tr (Txt::MouseMicTitle)))
+            {
+                mic->onClick();      // o triggerClick e assincrono
+                expectEquals (pedidos, 1);
+                expectEquals (mic->getButtonText(), tr (Txt::MouseMicOff));
+                mixer.micEstado = [] { return 1; };
+                mixer.atualizaTelaMouse();
+                expect (mic->getToggleState(), "microfone aberto deveria acender (vermelho)");
+            }
+            else
+                expect (false, "sem o botao do microfone");
+
+            // Metronomo: o mesmo do Ctrl+M do modo BPM (precisa do BPM).
+            {
+                TrackBeats tb;
+                tb.bpm = 120.0;
+                tb.anchor = 0.0;
+                a.setBeats (tb);
+            }
+            if (auto* metro = botao (deck, tr (Txt::MouseMetronomoTitle, "A")))
+            {
+                const bool antes = a.isMetronomeOn();
+                metro->onClick();      // o triggerClick e assincrono
+                expect (a.isMetronomeOn() != antes, "o metronomo nao mudou");
+                if (a.isMetronomeOn() != antes)
+                    a.setMetronome (antes);
+            }
+            else
+                expect (false, "sem o botao do metronomo");
+
+            // Forca e tempo do Eco: os dois botoes giratorios do "Ajuste".
+            juce::Array<juce::Slider*> giratorios;
+            for (auto* c : todos (deck))
+                if (auto* s = dynamic_cast<juce::Slider*> (c); s != nullptr && (bool) s->getProperties()["soMouse"])
+                    giratorios.add (s);
+            expectEquals (giratorios.size(), 2);
+
+            if (giratorios.size() == 2)
+            {
+                // Sem efeito ligado, a Forca vale para o Eco.
+                giratorios[0]->setValue (0.3, juce::sendNotificationSync);
+                expectWithinAbsoluteError (a.getEffects().getDepth (DeckEffects::echo), 0.3f, 0.01f);
+                giratorios[1]->setValue (1.0, juce::sendNotificationSync);
+                expectEquals (a.getEffects().echoStep(), 1);
+                giratorios[1]->setValue (5.0, juce::sendNotificationSync);
+                expectEquals (a.getEffects().echoStep(), 5);
+                a.getEffects().setDepth (DeckEffects::echo, 1.0f);
+            }
+        }
+
         beginTest ("Arrastar uma faixa da biblioteca: o deck so aceita faixa");
         {
             juce::DragAndDropTarget::SourceDetails faixa ({ "cafdj-faixa:C:\\musica.mp3" }, nullptr, {});
@@ -6716,15 +6795,15 @@ public:
         musicas.deleteRecursively();
         for (auto pasta : { "anos60", "anos70", "anos80", "flashback" })
             musicas.getChildFile (pasta).createDirectory();
-        for (auto nome : { "Bee Gees - Stayin' Alive", "Chic - Le Freak", "Donna Summer - Hot Stuff",
-                           "Earth, Wind & Fire - September", "Gloria Gaynor - I Will Survive",
-                           "KC & The Sunshine Band - That's the Way (I Like It)" })
-            musicas.getChildFile (juce::String (nome) + ".mp3").create();
+        // Nomes inventados (decisao do DJ, 06/12): nada de musica de verdade nas fotos (loja, site).
+        for (auto nome : { "CAF-DJ - Mão pra Cima", "CAF-DJ - Vibe da Noite" })
+            musicas.getChildFile (juce::String::fromUTF8 (nome) + ".mp3").create();
         Settings::setMusicFolder (musicas);
 
         auto mc = std::make_unique<MainComponent>();
         mc->sendLookAndFeelChange();
-        mc->loadForPhoto (writeTone ("Earth, Wind & Fire - September.wav", 40.0), writeTone ("Chic - Le Freak.wav", 40.0));
+        mc->loadForPhoto (writeTone (juce::String::fromUTF8 ("CAF-DJ - Mão pra Cima.wav"), 215.0),
+                          writeTone ("CAF-DJ - Vibe da Noite.wav", 190.0));
         juce::Thread::sleep (2000);     // a onda e a analise do BPM sao feitas em outras threads
 
         // No tamanho em que a janela abre (1280 por 690) e no menor para o qual a tela foi desenhada.
@@ -6776,6 +6855,15 @@ public:
                     juce::PNGImageFormat().writeImageToStream (desenhaIcone (e.first, e.second), os);
                 }
             }
+        }
+
+        // 0.75-beta5: a janela com o fone do A, o Eco, o metronomo, o Smart Fader e a gravacao ligados.
+        {
+            mc->setSize (1280, 690);
+            mc->ligadosParaFoto();
+            gravaFoto (mc->createComponentSnapshot (mc->getLocalBounds(), true, 1.0f), foto + "/janela-ligados.png");
+            // Em dobro, para as aproximacoes que o Be My Eyes le melhor.
+            gravaFoto (mc->createComponentSnapshot (mc->getLocalBounds(), true, 2.0f), foto + "/janela-ligados-2x.png");
         }
 
         // Beta7: a mesma janela com stems (Deck A tocando stems no EQ, Deck B preparando).

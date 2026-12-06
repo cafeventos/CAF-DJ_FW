@@ -3520,6 +3520,72 @@ MouseLoopSegundosTitle = "Loop de @1 segundos @2"
 ; mouse tooltip on the set hot cue; @1 = number, @2 = time
 ; original: Hot cue @1: @2
 MouseHotCueDica = "Hot cue @1: @2"
+; rotary knob on the mixer, mouse only: deck gain
+; original: Trim
+MouseTrim = "Trim"
+; mixer rotary knob: blends cue and master in the headphones
+; original: Mix do fone
+MouseHeadMix = "Mezcla auricular"
+; left side of the headphone mix: cue only
+; original: Pré
+MouseHeadMixPre = "Pre"
+; right side of the headphone mix: master only
+; original: Caixas
+MouseHeadMixCaixas = "Salida"
+; mixer microphone button, no microphone
+; original: Mic: Off
+MouseMicOff = "Mic: Off"
+; mixer microphone button, microphone open (turns red)
+; original: Mic: On
+MouseMicOn = "Mic: On"
+; mixer microphone button, microphone muted
+; original: Mic: mudo
+MouseMicMudo = "Mic: silenciado"
+; title of the mixer microphone button
+; original: Microfone
+MouseMicTitle = "Micrófono"
+; rotary knob for the microphone volume, on the mixer
+; original: Vol. mic
+MouseMicVol = "Vol. mic"
+; deck button, mouse only: tap to the beat to set the BPM
+; original: Tap
+MouseTap = "Tap"
+; button title; @1 = A or B
+; original: Tap @1
+MouseTapTitle = "Tap @1"
+; deck button: half the BPM
+; original: ½
+MouseBpmMetade = "½"
+; button title; @1 = A or B
+; original: BPM pela metade @1
+MouseBpmMetadeTitle = "BPM a la mitad @1"
+; deck button: double the BPM
+; original: ×2
+MouseBpmDobro = "×2"
+; button title; @1 = A or B
+; original: BPM em dobro @1
+MouseBpmDobroTitle = "BPM al doble @1"
+; deck button: turns the metronome in the headphones on and off
+; original: Metrônomo
+MouseMetronomo = "Metrónomo"
+; button title; @1 = A or B
+; original: Metrônomo @1
+MouseMetronomoTitle = "Metrónomo @1"
+; title of the small box with Strength and Echo, next to the effects
+; original: Ajuste
+MouseAjuste = "Ajuste"
+; rotary knob: intensity of the effects that are on
+; original: Força
+MouseForca = "Fuerza"
+; rotary knob: echo time
+; original: Eco
+MouseEco = "Eco"
+; top bar button: plays the Auto-CAF list (Ctrl+F4)
+; original: Auto-CAF ▶
+MouseAutoCafPlay = "Auto-CAF ▶"
+; the same button while Auto-CAF is playing: stops the automatic mix
+; original: Auto-CAF ■
+MouseAutoCafStop = "Auto-CAF ■"
 
 [Stems]
 ; spoken and title of the confirmation menu; @1 = track

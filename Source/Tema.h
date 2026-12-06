@@ -102,8 +102,11 @@ namespace cafdj
             // Botao ligado nao precisa de borda: o preenchimento ja diz tudo.
             if (! on && ! principal)
             {
-                g.setColour (pode ? Tema::linha : Tema::linha.withAlpha (0.6f));
-                g.drawRoundedRectangle (r.reduced (Tema::borda * 0.5f), Tema::raio, Tema::borda);
+                // Fase 3 da tela (0.75-beta5): os botoes do fone tem a borda na cor do deck (Be My AI).
+                const auto& corBorda = b.getProperties()["bordaCor"];
+                const auto borda = corBorda.isVoid() ? Tema::linha : juce::Colour ((juce::uint32) (juce::int64) corBorda);
+                g.setColour (pode ? borda : borda.withAlpha (0.6f));
+                g.drawRoundedRectangle (r.reduced (Tema::borda * 0.5f), Tema::raio, corBorda.isVoid() ? Tema::borda : 1.6f);
             }
 
             desenhaFoco (g, b);
@@ -209,10 +212,13 @@ namespace cafdj
             g.setColour (cor);
             g.strokePath (valor, juce::PathStrokeType (3.0f));
 
+            // Ponteiro mais grosso e com uma bolinha na ponta (0.75-beta5, Be My AI: "discreto" nos
+            // botoes pequenos).
             const auto ponta = c.getPointOnCircumference (raio - 6.0f, angulo);
             const auto base  = c.getPointOnCircumference (raio * 0.15f, angulo);
             g.setColour (Tema::gelo);
-            g.drawLine ({ base, ponta }, 2.0f);
+            g.drawLine ({ base, ponta }, 3.0f);
+            g.fillEllipse (juce::Rectangle<float> (4.5f, 4.5f).withCentre (ponta));
             desenhaFoco (g, s);
         }
 

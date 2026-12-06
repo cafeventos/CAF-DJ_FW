@@ -150,6 +150,7 @@ void DeckEngine::clearHotCue (int index)
 juce::String DeckEngine::setTrimKnob (double v)
 {
     v = juce::jlimit (0.0, 1.0, v);
+    trimKnob.store ((float) v);
 
     // Meio do knob (com uma folguinha) = 0 dB; esquerda ate -24 dB e, no fim, mudo; direita ate +9 dB.
     double db = 0.0;

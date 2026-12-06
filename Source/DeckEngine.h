@@ -204,6 +204,8 @@ namespace cafdj
         /** Trim (ganho do canal), knob de 0 a 1: esquerda mudo, meio 0 dB, direita +9 dB.
             Devolve o texto em dB. */
         juce::String setTrimKnob (double value01);
+        /** Onde o knob do Trim esta (0 a 1, meio = 0 dB), para o botao da tela acompanhar (0.75-beta5). */
+        float getTrimKnob() const                   { return trimKnob.load(); }
         /** Ganho automatico da faixa (Loudness), em dB; 0 = sem ajuste. */
         void setAutoGainDb (double db)              { autoGainDb.store ((float) db); }
         float getAutoGainDb() const                 { return autoGainDb.load(); }
@@ -270,6 +272,7 @@ namespace cafdj
         juce::File currentFile;
         HotCues::Set hotCues {};
         std::atomic<float> trimGain { 1.0f };
+        std::atomic<float> trimKnob { 0.5f };
         std::atomic<float> autoGainDb { 0.0f };
         double cuePoint = 0.0;
         float volume = 0.8f;

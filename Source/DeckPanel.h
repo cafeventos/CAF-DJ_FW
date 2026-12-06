@@ -138,6 +138,8 @@ namespace cafdj
         /** Dobro (2) ou metade (0,5) do BPM. */
         void scaleBpm (double factor);
         void toggleMetronome (bool hasHeadphoneOutput);
+        /** A janela diz se ha saida de fone (o metronomo pelo botao da tela precisa saber). */
+        std::function<bool()> temSaidaDeFone;
         /** Modo Grid: o 1 do compasso passa para a batida anterior (-1) ou para a seguinte (+1). */
         void shiftDownbeat (int beats);
         /** Modo Grid: "a batida 1 e aqui" (o 1 do compasso fica onde a agulha esta). */
@@ -255,6 +257,14 @@ namespace cafdj
         CafButton hotCueButtons[hotCuesNaTela];
         enum BotaoLoop { loop4, loopInOutB, reloopB, loopMetade, loopDobro, loopSair, volta5, avanca5, botoesLoop };
         CafButton loopButtons[botoesLoop];
+
+        // Fase 4 da tela (0.75-beta5): Tap, BPM pela metade e em dobro, metronomo (na linha do EQ),
+        // e o "Ajuste" do efeito: Forca e tempo do Eco (no lugar vazio ao lado do Loop Out).
+        enum BotaoBpm { bTap, bMetade, bDobro, bMetronomo, botoesBpm };
+        CafButton bpmButtons[botoesBpm];
+        juce::Slider forcaKnob, ecoKnob;
+        juce::Rectangle<int> caixaAjuste;
+        float forcaDoEfeito() const;
 
         std::unique_ptr<juce::FileChooser> chooser;
         bool warnedThirtySeconds = false;

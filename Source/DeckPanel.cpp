@@ -258,6 +258,61 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
     loopButtons[volta5].onClick     = [this] { seek (-5.0); };
     loopButtons[avanca5].onClick    = [this] { seek (5.0); };
 
+    // Fase 4 da tela (0.75-beta5): os mesmos caminhos das teclas do modo BPM e dos knobs do Beat FX.
+    const std::pair<Txt, Txt> nomesBpm[botoesBpm] = {
+        { Txt::MouseTap, Txt::MouseTapTitle },       { Txt::MouseBpmMetade, Txt::MouseBpmMetadeTitle },
+        { Txt::MouseBpmDobro, Txt::MouseBpmDobroTitle }, { Txt::MouseMetronomo, Txt::MouseMetronomoTitle } };
+
+    for (int i = 0; i < botoesBpm; ++i)
+    {
+        auto& b = bpmButtons[i];
+        b.setButtonText (tr (nomesBpm[i].first));
+        b.setTitle (tr (nomesBpm[i].second, letter));
+        b.getProperties().set ("letraMiuda", true);
+        TelaMouse::soMouse (b);
+        addAndMakeVisible (b);
+    }
+
+    bpmButtons[bTap].onClick       = [this] { tap(); };
+    bpmButtons[bMetade].onClick    = [this] { scaleBpm (0.5); };
+    bpmButtons[bDobro].onClick     = [this] { scaleBpm (2.0); };
+    bpmButtons[bMetronomo].setToggleable (true);
+    bpmButtons[bMetronomo].onClick = [this] { toggleMetronome (temSaidaDeFone == nullptr || temSaidaDeFone()); atualizaTelaMouse(); };
+
+    for (auto* k : { &forcaKnob, &ecoKnob })
+    {
+        k->setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+        k->setTextBoxStyle (juce::Slider::NoTextBox, true, 0, 0);
+        k->setColour (juce::Slider::rotarySliderFillColourId, palette.accent);
+        k->setAccessible (false);       // o teclado e a controladora ja tem os seus caminhos
+        TelaMouse::soMouse (*k);
+        addAndMakeVisible (*k);
+    }
+
+    // Forca: vale para os efeitos ligados do deck; sem nenhum ligado, para o Eco (o mais usado).
+    forcaKnob.setRange (0.0, 1.0, 0.01);
+    forcaKnob.setValue (forcaDoEfeito(), juce::dontSendNotification);
+    forcaKnob.onValueChange = [this]
+    {
+        auto& fx = engine.getEffects();
+        bool algum = false;
+
+        for (int i = 0; i < DeckEffects::numEffects; ++i)
+            if (fx.isOn ((DeckEffects::Effect) i))
+            {
+                fx.setDepth ((DeckEffects::Effect) i, (float) forcaKnob.getValue());
+                algum = true;
+            }
+
+        if (! algum)
+            fx.setDepth (DeckEffects::echo, (float) forcaKnob.getValue());
+    };
+
+    // Tempo do Eco: 6 posicoes, as mesmas do BEAT da FLX4.
+    ecoKnob.setRange (0.0, 5.0, 1.0);
+    ecoKnob.setValue (engine.getEffects().echoStep(), juce::dontSendNotification);
+    ecoKnob.onValueChange = [this] { engine.getEffects().setEchoStep (juce::roundToInt (ecoKnob.getValue())); };
+
     // Ordem do Tab dentro do deck.
     loadButton.setExplicitFocusOrder (1);
     playButton.setExplicitFocusOrder (2);
@@ -278,7 +333,13 @@ DeckPanel::DeckPanel (const juce::String& deckLetter, DeckEngine& deckEngine, co
     // Depois da paleta: o nome do deck fica na cor do deck (e a primeira coisa que quem enxerga
     // procura na tela) e o tempo decorrido fica mais discreto que o nome da faixa.
     titleLabel.setColour (juce::Label::textColourId, palette.accent);
-    timeLabel.setColour (juce::Label::textColourId, Tema::nevoa);
+    // O tempo e desenhado pelo paint (0.75-beta5: o "faltam" em negrito); o rotulo continua com o
+    // texto para o NVDA, mas sem cor.
+    timeLabel.setColour (juce::Label::textColourId, juce::Colours::transparentBlack);
+    // A alca do tempo na cor do deck (0.75-beta5, Be My AI), como o "0,0%" embaixo dela.
+    tempoSlider.setColour (juce::Slider::thumbColourId, palette.accent);
+    // O texto do EQ mais claro (contraste, Be My AI).
+    eqLabel.setColour (juce::Label::textColourId, Tema::gelo);
 
     engine.onPlayStateChanged = [this] { playStateChanged(); };
 }
@@ -1787,6 +1848,7 @@ void DeckPanel::unload()
         waveform.clear();
         trackLabel.setText (tr (Txt::NoTrackLoaded), juce::dontSendNotification);
         timeLabel.setText ("0:00 / 0:00", juce::dontSendNotification);
+        repaint (timeLabel.getBounds());
         warnedThirtySeconds = false;
         updatePlayButton();
     }
@@ -2741,6 +2803,7 @@ void DeckPanel::refresh (bool updateText)
     timeLabel.setText (tr (Txt::TimeWithRemaining, timeShort (engine.getPosition()), timeShort (engine.getLength()),
                           timeShort (engine.getRemaining())),
                        juce::dontSendNotification);
+    repaint (timeLabel.getBounds());      // o tempo e desenhado pelo paint (0.75-beta5)
 
     // Aviso falado quando faltam 30 segundos: hora de preparar a proxima faixa.
     if (engine.isPlaying() && engine.getLength() > 60.0 && ! automixing
@@ -2795,6 +2858,40 @@ void DeckPanel::paint (juce::Graphics& g)
     faixa.addRoundedRectangle (r.getX(), r.getY(), r.getWidth(), 5.0f, 3.0f, 3.0f, true, true, false, false);
     g.setColour (palette.accent);
     g.fillPath (faixa);
+
+    // O tempo da faixa: "1:12 / 3:35" discreto e "(faltam 2:23)" em negrito, o numero que mais
+    // importa na mixagem (0.75-beta5, Be My AI).
+    if (! timeLabel.getBounds().isEmpty())
+    {
+        const auto texto = timeLabel.getText();
+        const int abre = texto.indexOfChar ('(');
+        juce::AttributedString a;
+        const auto fonte = juce::FontOptions (14.0f);
+        a.append (abre >= 0 ? texto.substring (0, abre) : texto, fonte, Tema::nevoa);
+
+        if (abre >= 0)
+            a.append (texto.substring (abre), fonte.withStyle ("Bold"), Tema::gelo);
+
+        a.setJustification (juce::Justification::centredLeft);
+        a.setWordWrap (juce::AttributedString::none);
+        a.draw (g, timeLabel.getBounds().toFloat().withTrimmedLeft (2.0f));
+    }
+
+    // O "Ajuste" do efeito num quadrinho proprio, separado dos botoes de efeito.
+    if (! caixaAjuste.isEmpty())
+    {
+        g.setColour (Tema::fundoCtrl.withAlpha (0.7f));
+        g.fillRoundedRectangle (caixaAjuste.toFloat(), 5.0f);
+        g.setColour (Tema::linha);
+        g.drawRoundedRectangle (caixaAjuste.toFloat().reduced (0.5f), 5.0f, 1.0f);
+        g.setColour (Tema::gelo.withAlpha (0.9f));
+        g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
+        g.drawText (tr (Txt::MouseAjuste), caixaAjuste.withHeight (12).translated (0, 1), juce::Justification::centred, false);
+        g.setFont (juce::FontOptions (9.5f));
+        for (auto [k, t] : { std::pair<juce::Slider*, Txt> { &forcaKnob, Txt::MouseForca }, { &ecoKnob, Txt::MouseEco } })
+            g.drawText (tr (t), juce::Rectangle<int> (k->getBounds().getCentreX() - 22, k->getBottom(), 44, 10),
+                        juce::Justification::centred, false);
+    }
 
     // Uma faixa arrastada da biblioteca por cima: o deck acende, para quem solta saber onde vai cair.
     if (arrastandoFaixa)
@@ -2881,18 +2978,38 @@ void DeckPanel::resized()
     // Duas fileiras (4 em cima, 3 embaixo): numa so, os nomes nao cabiam no notebook.
     constexpr int porFileira = (DeckEffects::numEffects + 1) / 2;
     auto fxCima = area.removeFromTop (28);
-    area.removeFromTop (4);
-    auto fxBaixo = area.removeFromTop (28);
+    area.removeFromTop (3);
+    // A fileira de baixo e mais alta: no lugar vazio ao lado do Loop Out mora o "Ajuste" (0.75-beta5).
+    auto fxBaixo = area.removeFromTop (40);
     const int w = fxCima.getWidth() / porFileira;
 
     for (int i = 0; i < DeckEffects::numEffects; ++i)
-        effectButtons[i].setBounds ((i < porFileira ? fxCima : fxBaixo).removeFromLeft (w).reduced (2, 0));
+        effectButtons[i].setBounds ((i < porFileira ? fxCima : fxBaixo).removeFromLeft (w).reduced (2, 0)
+                                        .withSizeKeepingCentre (w - 4, 28));
 
-    // O EQ em texto (o NVDA le) embaixo.
-    area.removeFromTop (4);
+    caixaAjuste = fxBaixo.reduced (2, 0);
+    {
+        // "Ajuste" em cima; embaixo, cada botao giratorio com o nome logo abaixo dele.
+        auto c = caixaAjuste.withTrimmedTop (11).withTrimmedBottom (10);
+        const int metade = c.getWidth() / 2;
+        forcaKnob.setBounds (c.removeFromLeft (metade).withSizeKeepingCentre (19, 19));
+        ecoKnob.setBounds (c.withSizeKeepingCentre (19, 19));
+    }
+
+    // O EQ em texto (o NVDA le) embaixo; Tap, metade, dobro e metronomo a direita (0.75-beta5).
+    area.removeFromTop (3);
+    auto linhaEq = area.removeFromTop (20);
+    {
+        static const int larguras[botoesBpm] = { 36, 26, 28, 76 };
+        for (int i = botoesBpm - 1; i >= 0; --i)
+        {
+            bpmButtons[i].setBounds (linhaEq.removeFromRight (larguras[i]).reduced (1, 0));
+            linhaEq.removeFromRight (2);
+        }
+    }
     eqLabel.setJustificationType (juce::Justification::centredLeft);
-    eqLabel.setFont (juce::FontOptions (13.0f));
-    eqLabel.setBounds (area.removeFromTop (18));
+    eqLabel.setFont (juce::FontOptions (12.0f));
+    eqLabel.setBounds (linhaEq);
 
     // Fase 2 (0.75): hot cues 1 a 8 numa fileira; loops e avanco de 5 s na outra.
     area.removeFromTop (4);
@@ -2945,6 +3062,18 @@ juce::String DeckPanel::dicaEm (juce::Point<int> ponto)
 //==============================================================================
 // Tela para o mouse (fase 1, beta2)
 //==============================================================================
+float DeckPanel::forcaDoEfeito() const
+{
+    // A forca do primeiro efeito ligado; sem nenhum, a do Eco.
+    auto& fx = engine.getEffects();
+
+    for (int i = 0; i < DeckEffects::numEffects; ++i)
+        if (fx.isOn ((DeckEffects::Effect) i))
+            return fx.getDepth ((DeckEffects::Effect) i);
+
+    return fx.getDepth (DeckEffects::echo);
+}
+
 void DeckPanel::atualizaTelaMouse()
 {
     // Empurrar e Frear: enquanto o botao esta apertado, empurra o andamento a cada quadro, como a
@@ -2956,6 +3085,16 @@ void DeckPanel::atualizaTelaMouse()
         else if (bendDownButton.isDown())
             engine.nudge (-1.5);
     }
+
+    // Fase 4 (0.75-beta5): o metronomo aceso; a Forca e o tempo do Eco acompanham a controladora.
+    if (bpmButtons[bMetronomo].getToggleState() != engine.isMetronomeOn())
+        bpmButtons[bMetronomo].setToggleState (engine.isMetronomeOn(), juce::dontSendNotification);
+
+    if (! forcaKnob.isMouseButtonDown())
+        forcaKnob.setValue (forcaDoEfeito(), juce::dontSendNotification);
+
+    if (! ecoKnob.isMouseButtonDown())
+        ecoKnob.setValue (engine.getEffects().echoStep(), juce::dontSendNotification);
 
     const bool travado = isSyncLocked();
 

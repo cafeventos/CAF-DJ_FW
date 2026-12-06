@@ -109,6 +109,28 @@ juce::String DeckEffects::nudgeEchoTime (int direction)
     return tr (Txt::EchoTime, echoMs.load());
 }
 
+int DeckEffects::echoStep() const
+{
+    if (beatSeconds.load() > 0.0)
+        return echoBeatIndex.load();
+
+    int nearest = 0;
+
+    for (int i = 1; i < numEchoSteps; ++i)
+        if (std::abs (echoSteps[i] - echoMs.load()) < std::abs (echoSteps[nearest] - echoMs.load()))
+            nearest = i;
+
+    return nearest;
+}
+
+void DeckEffects::setEchoStep (int step)
+{
+    if (beatSeconds.load() > 0.0)
+        echoBeatIndex.store (juce::jlimit (0, numEchoBeats - 1, step));
+    else
+        echoMs.store (echoSteps[juce::jlimit (0, numEchoSteps - 1, step)]);
+}
+
 bool DeckEffects::toggle (Effect e)
 {
     const bool now = ! enabled[e].load();

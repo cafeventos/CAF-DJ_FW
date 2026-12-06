@@ -153,6 +153,7 @@ namespace cafdj
         CafButton helpButton, configButton;
         // Barra de cima, so para o mouse (fase 1, beta2): o teclado tem o F6 e o modo Gravacao.
         CafButton showMeButton, recordButton;
+        CafButton autoCafButton, smartFaderButton;      // barra de cima, fase 4 da tela (0.75-beta5)
         juce::String ultimaPlacaAnotada;    // a placa de som do ultimo evento anotado (Shift+F2, beta3)
 
         // Desenho da tela (beta3): tela leve com leitor de tela, e o desenho pelo processador quando a
@@ -231,6 +232,19 @@ namespace cafdj
             for (int i : { 0, 1, 4 })
                 engineA.setHotCue (i, 2.0 + i * 3.0);
             deckA.refresh();
+        }
+        /** Fase 3 e 4 da tela (0.75-beta5), so para a foto: o fone do A, o Eco do A, o metronomo do B,
+            o Smart Fader e a gravacao ligados, para mostrar como ficam acesos. */
+        void ligadosParaFoto()
+        {
+            engineA.setHeadphoneCue (true);
+            deckA.setEffect (DeckEffects::echo, true);
+            engineB.setMetronome (true);
+            smartFader = true;
+            recordButton.setToggleState (true, juce::dontSendNotification);
+            recordButton.setButtonText (tr (Txt::MouseRecording));
+            deckA.refresh(); deckB.refresh(); mixerPanel.atualizaTelaMouse();
+            smartFaderButton.setToggleState (true, juce::dontSendNotification);
         }
         /** Para a foto: uma faixa em cada deck e a biblioteca lida (sem esperar os 2 s do comeco). */
         void loadForPhoto (const juce::File& faixaA, const juce::File& faixaB)

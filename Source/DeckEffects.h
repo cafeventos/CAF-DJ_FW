@@ -139,6 +139,10 @@ namespace cafdj
         /** Tempo do Eco (BEAT esquerda e direita). Com o BPM conhecido, em batidas: 1/8, 1/4, 1/2, 3/4,
             1 ou 2 (o eco acompanha a musica); sem BPM, 125 a 1000 ms. */
         juce::String nudgeEchoTime (int direction);
+        /** O tempo do Eco como uma das 6 posicoes (0 a 5) do botao giratorio da tela (0.75-beta5): com
+            BPM, 1/8 a 2 batidas; sem BPM, 125 a 1000 ms. */
+        int echoStep() const;
+        void setEchoStep (int step);
         /** Duracao de uma batida agora (60 / BPM tocando), ou 0 sem BPM. A janela atualiza sempre. */
         void setBeatSeconds (double s)          { beatSeconds.store (s > 0.2 && s < 2.0 ? s : 0.0); }
 

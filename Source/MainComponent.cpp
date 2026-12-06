@@ -247,6 +247,25 @@ MainComponent::MainComponent()
     mixerPanel.masterAgora = [this] { return std::sqrt ((double) masterVolume.load()); };
     mixerPanel.phonesAgora = [this] { return std::sqrt ((double) phonesVolume.load()); };
 
+    // Fase 3 e 4 da tela (0.75-beta5): Trim, fone de cada deck, Mix do fone e microfone, pelos mesmos
+    // caminhos da controladora e do teclado. Os botoes falam (como as teclas); os botoes giratorios
+    // ficam calados (quem usa o mouse esta vendo).
+    mixerPanel.onTrim = [this] (int d, double v) { (d == 0 ? deckA : deckB).setTrimFromController (v); };
+    mixerPanel.trimAgora = [this] (int d) { return (double) (d == 0 ? engineA : engineB).getTrimKnob(); };
+    mixerPanel.onCue = [this] (int d) { announce ((d == 0 ? deckA : deckB).toggleHeadphoneCue (hasPhonesOutput())); };
+    mixerPanel.cueAgora = [this] (int d) { return (d == 0 ? engineA : engineB).isHeadphoneCue(); };
+    mixerPanel.onHeadMix = [this] (double v) { headMix.store ((float) v); };
+    mixerPanel.headMixAgora = [this] { return (double) headMix.load(); };
+    mixerPanel.onMic = [this]
+    {
+        KeyModes::Command c;
+        c.kind = KeyModes::Command::micMute;
+        micCommand (c);
+    };
+    mixerPanel.micEstado = [this] { return micInputs.load() <= 0 ? 0 : mic.isMuted() ? 2 : 1; };
+    mixerPanel.onMicVolume = [this] (int db) { mic.nudgeVolume ((db - mic.volumeDb()) / 3); };
+    mixerPanel.micVolumeAgora = [this] { return mic.volumeDb(); };
+
     showMeButton.setButtonText ("Show Me");
     showMeButton.onClick = [this] { showShowMe(); };
     recordButton.setButtonText (tr (Txt::MouseRecord));
@@ -261,13 +280,35 @@ MainComponent::MainComponent()
         atualizaBarraDeCima();
     };
 
-    for (auto* b : { &showMeButton, &recordButton })
+    // Fase 4 da tela (0.75-beta5): Auto-CAF (o mesmo do Ctrl+F4) e Smart Fader (Ctrl+F), juntos,
+    // um pouco separados dos outros botoes da barra.
+    autoCafButton.setButtonText (tr (Txt::MouseAutoCafPlay));
+    autoCafButton.setTitle (tr (Txt::AutoCafTitle));
+    autoCafButton.setToggleable (true);
+    autoCafButton.onClick = [this]
+    {
+        keyPressed (juce::KeyPress (juce::KeyPress::F4Key, juce::ModifierKeys::ctrlModifier, 0));
+        atualizaBarraDeCima();
+    };
+    smartFaderButton.setButtonText ("Smart Fader");
+    smartFaderButton.setToggleable (true);
+    smartFaderButton.onClick = [this] { toggleSmartFader(); atualizaBarraDeCima(); };
+
+    for (auto* b : { &showMeButton, &recordButton, &autoCafButton, &smartFaderButton })
     {
         TelaMouse::soMouse (*b);
         b->setColour (juce::TextButton::buttonColourId, Tema::botao);
         b->setColour (juce::TextButton::textColourOffId, Tema::gelo);
         addAndMakeVisible (*b);
     }
+
+    // Gravando: vermelho (0.75-beta5, Be My AI), como a luz REC de um gravador.
+    recordButton.setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xffb3261e));
+    recordButton.setColour (juce::TextButton::textColourOnId, juce::Colours::white);
+
+    // O metronomo pelo botao da tela precisa saber se ha saida de fone.
+    deckA.temSaidaDeFone = [this] { return hasPhonesOutput(); };
+    deckB.temSaidaDeFone = [this] { return hasPhonesOutput(); };
 
     tituloDaTela.setText ("CAF-DJ", juce::dontSendNotification);
     tituloDaTela.setFont (juce::FontOptions (18.0f, juce::Font::bold));
@@ -2734,6 +2775,9 @@ void MainComponent::resized()
     helpButton.setBounds (barra.removeFromRight (100).reduced (2));
     recordButton.setBounds (barra.removeFromRight (110).reduced (2));
     showMeButton.setBounds (barra.removeFromRight (110).reduced (2));
+    barra.removeFromRight (16);         // espaco entre os grupos (0.75-beta5)
+    smartFaderButton.setBounds (barra.removeFromRight (114).reduced (2));
+    autoCafButton.setBounds (barra.removeFromRight (114).reduced (2));
     tituloDaTela.setBounds (barra.withTrimmedRight (8));     // "CAF-DJ", ou com o aviso da tela leve
     area.removeFromTop (4);
 
@@ -2865,6 +2909,18 @@ void MainComponent::atualizaBarraDeCima()
         recordButton.setToggleState (gravando, juce::dontSendNotification);
         recordButton.setButtonText (tr (gravando ? Txt::MouseRecording : Txt::MouseRecord));
     }
+
+    // Fase 4 (0.75-beta5): Auto-CAF tocando e Smart Fader ligado ficam acesos.
+    const bool autoCafTocando = autoCaf.isRunning();
+
+    if (autoCafButton.getToggleState() != autoCafTocando)
+    {
+        autoCafButton.setToggleState (autoCafTocando, juce::dontSendNotification);
+        autoCafButton.setButtonText (tr (autoCafTocando ? Txt::MouseAutoCafStop : Txt::MouseAutoCafPlay));
+    }
+
+    if (smartFaderButton.getToggleState() != smartFader)
+        smartFaderButton.setToggleState (smartFader, juce::dontSendNotification);
 }
 //==============================================================================
 // Smart Fader
