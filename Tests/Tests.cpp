@@ -4331,6 +4331,34 @@ public:
         hub.simulateMessage (sb3, note (0xB0, 0x20, 127));
         expect (rec.has ("tempo 0 -8.0"), "SB3: tempo como o invert do Mixxx " + rec.text());
 
+        // 0.76 (VirtualDJ como referencia, decisao do DJ): SHIFT+Cue = inicio, SHIFT+Play = Cue e Play,
+        // SHIFT+PFL = Tap, MASTER CUE alterna o Mix do fone, e a secao de efeitos.
+        {
+            bool ligado[2][7] = {};
+            float level[2][7] = {};
+            auto acoesSb3 = rec.actions();
+            acoesSb3.setEffect = [&ligado] (int d, int f, bool on) { ligado[d][f] = on; };
+            acoesSb3.isEffectOn = [&ligado] (int d, int f) { return ligado[d][f]; };
+            acoesSb3.setEffectDepth = [&level] (int d, int f, float v) { level[d][f] = v; };
+            ControllerHub mesa (acoesSb3, true);
+
+            rec.calls.clear();
+            mesa.simulateMessage (sb3, note (0x90, 0x48));                // SHIFT + Cue A
+            mesa.simulateMessage (sb3, note (0x91, 0x47));                // SHIFT + Play B
+            mesa.simulateMessage (sb3, note (0x90, 0x68));                // SHIFT + PFL A
+            mesa.simulateMessage (sb3, note (0x96, 0x5B));                // MASTER CUE: so Master
+            mesa.simulateMessage (sb3, note (0x96, 0x5B));                // de novo: so pre-escuta
+            expect (rec.calls == juce::StringArray ({ "inicio 0", "cueplay 1", "tap 0", "headmix 1.00", "headmix -1.00" }),
+                    "SB3 0.76 fez: " + rec.text());
+
+            mesa.simulateMessage (sb3, note (0x94, 0x47));                // FX1 do lado esquerdo: Eco no A
+            mesa.simulateMessage (sb3, note (0x95, 0x49));                // FX3 do lado direito: Flanger no B
+            expect (ligado[0][DeckEffects::echo] && ligado[1][DeckEffects::flanger], "efeitos da SB3");
+            mesa.simulateMessage (sb3, note (0xB4, 0x06, 64));            // knob do lado esquerdo no meio
+            mesa.simulateMessage (sb3, note (0xB4, 0x26, 0));
+            expectWithinAbsoluteError (level[0][DeckEffects::echo], 0.5f, 0.02f);
+        }
+
         beginTest ("Numark Mixtrack Platinum e Platinum FX");
         const juce::String plat = "Mixtrack Platinum", platFx = "Mixtrack Platinum FX";
         rec.calls.clear();

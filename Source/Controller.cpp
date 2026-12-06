@@ -2005,6 +2005,13 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                 }
                 break;
 
+            // MASTER CUE da DDJ-SB3 (0.76, como no VirtualDJ): o Mix do fone vai todo para o Master e,
+            // no aperto seguinte, volta todo para a pre-escuta.
+            case Act::headMix:
+                st.headMixNoMaster = ! st.headMixNoMaster;
+                if (act.setHeadMix) announce (act.setHeadMix (st.headMixNoMaster ? 1.0 : -1.0));
+                break;
+
             case Act::smartFader:   if (act.smartFader) act.smartFader(); break;
             case Act::tempoReset:   if (act.resetTempo) act.resetTempo (d); break;
             case Act::unload:       if (act.unload) act.unload (d); break;
@@ -2239,9 +2246,33 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
         case Act::filter:       if (act.setFilter) say ("filtro" + L, act.setFilter (d, v * 2.0 - 1.0)); break;
         case Act::trim:         if (act.setTrim) say ("trim" + L, act.setTrim (d, v)); break;
         case Act::effectDepth:
-            if (act.setEffectDepth) act.setEffectDepth (d, e.param, (float) v);
-            say ("depth" + L, tr (Txt::EffectLevelDeck, fxName (e.param), L, juce::roundToInt (v * 100.0)));
+        {
+            // param -1 (0.76, knob de efeito da DDJ-SB3): o Level dos efeitos ligados; sem nenhum, o do Eco.
+            int primeiro = e.param;
+
+            if (e.param < 0)
+            {
+                primeiro = -1;
+
+                for (int fx = 0; fx < numFx; ++fx)
+                    if (act.isEffectOn && act.isEffectOn (d, fx))
+                    {
+                        if (act.setEffectDepth) act.setEffectDepth (d, fx, (float) v);
+                        if (primeiro < 0) primeiro = fx;
+                    }
+
+                if (primeiro < 0)
+                {
+                    primeiro = (int) DeckEffects::echo;
+                    if (act.setEffectDepth) act.setEffectDepth (d, primeiro, (float) v);
+                }
+            }
+            else if (act.setEffectDepth)
+                act.setEffectDepth (d, e.param, (float) v);
+
+            say ("depth" + L, tr (Txt::EffectLevelDeck, fxName (primeiro), L, juce::roundToInt (v * 100.0)));
             break;
+        }
         case Act::crossfader:   if (act.setCrossfader) say ("xf", act.setCrossfader (v * 2.0 - 1.0)); break;
         case Act::headMix:      if (act.setHeadMix) say ("headmix", act.setHeadMix (v * 2.0 - 1.0)); break;
         case Act::masterVolume: if (act.setMasterVolume) say ("master", act.setMasterVolume (v)); break;

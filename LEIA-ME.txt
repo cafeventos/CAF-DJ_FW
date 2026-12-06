@@ -866,6 +866,11 @@ Versão 0.76 Beta 1 (era a 0.75 Beta 5):
   - Numark Mixtrack Pro (teste no VirtualDJ): ao lado do SELECT, o CONTROL 1
     muda o Level dos efeitos ligados e o CONTROL 2 o tempo do Eco (antes eram o
     tempo do Eco e o Trim).
+  - Pioneer DDJ-SB3, mais perto do VirtualDJ: SHIFT + Cue volta ao início da
+    faixa (antes era a freada), SHIFT + Play faz o Cue e Play, SHIFT + PFL é o
+    Tap, MASTER CUE alterna o Mix do fone entre só pré-escuta e só Master, e a
+    seção de efeitos de cada lado funciona: FX1 Eco, FX2 Reverb, FX3 Flanger, e
+    o knob é o Level dos efeitos ligados.
   - Alça do pitch na cor do deck, "(faltam 2:23)" em negrito, ponteiro dos
     botões giratórios mais grosso e textos pequenos mais claros.
 

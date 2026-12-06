@@ -1,5 +1,6 @@
 #include "Lang.h"
 #include "ControllerMap.h"
+#include "DeckEffects.h"
 #include "Settings.h"
 #include "Speech.h"
 
@@ -488,7 +489,13 @@ namespace
 
             m.push_back (e (N, 0x0B, Act::play, d));
             m.push_back (e (N, 0x0C, Act::cue, d));
-            m.push_back (e (N, 0x48, Act::brake, d));                // SHIFT + Cue: freada (break no Mixxx)
+            // SHIFT + Cue: inicio da faixa, como no VirtualDJ e na FLX4 (0.76; no Mixxx era a freada).
+            m.push_back (e (N, 0x48, Act::toStart, d));
+            // SHIFT + Play: Cue e Play (o "stutter" do VirtualDJ, 0.76).
+            m.push_back (e (N, 0x47, Act::cuePlay, d));
+            // SHIFT + PFL: Tap (VirtualDJ, 0.76). O mapa do Mixxx avisa que os decks podem vir cruzados:
+            // conferir com a mesa na mao.
+            m.push_back (e (N, 0x68, Act::tap, d));
             m.push_back (e (N, 0x58, Act::sync, d));
             m.push_back (e (N, 0x54, Act::pfl, d));
             m.push_back (e (0x96, 0x46 + d, Act::load, d));
@@ -532,6 +539,16 @@ namespace
                 m.push_back (e (P, 0x00 + i, Act::hotCue, d, i));
                 m.push_back (e (P, 0x08 + i, Act::hotCueClear, d, i));
             }
+
+            // Efeitos (0.76): a seção de efeito de cada lado (lado esquerdo 0x94 = Deck A, direito 0x95 =
+            // Deck B, pelo mapa do Mixxx). FX1 Eco, FX2 Reverb, FX3 Flanger; o knob e o Level dos
+            // efeitos ligados (como o CONTROL 1 da Mixtrack Pro).
+            const int fxN = 0x94 + d, fxC = 0xB4 + d;
+            m.push_back (e (fxN, 0x47, Act::effect, d, DeckEffects::echo));
+            m.push_back (e (fxN, 0x48, Act::effect, d, DeckEffects::reverb));
+            m.push_back (e (fxN, 0x49, Act::effect, d, DeckEffects::flanger));
+            m.push_back (e (fxC, 0x06, Act::effectDepth, d, -1, Style::msb14));
+            m.push_back (e (fxC, 0x26, Act::effectDepth, d, -1, Style::lsb14, 32.0));
         }
 
         m.push_back (e (0xB6, 0x1F, Act::crossfader, 0, 0, Style::msb14));
@@ -543,6 +560,8 @@ namespace
         m.push_back (e (0xB6, 0x40, Act::browse, 0, 0, Style::relative));
         m.push_back (e (0x96, 0x41, Act::browseEnter));
         m.push_back (e (0x96, 0x42, Act::browseUp));                 // SHIFT + aperta o Browse
+        // MASTER CUE (0.76, como no VirtualDJ): alterna o Mix do fone entre so pre-escuta e so Master.
+        m.push_back (e (0x96, 0x5B, Act::headMix, 0, 0, Style::button));
         return m;
     }
 
