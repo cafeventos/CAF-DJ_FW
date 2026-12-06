@@ -670,3 +670,7 @@ CTX ("botão giratório: intensidade dos efeitos ligados", "rotary knob: intensi
 CTX ("botão giratório: tempo do eco", "rotary knob: echo time")
 CTX ("botão da barra de cima: dá Play na lista do Auto-CAF (Ctrl+F4)", "top bar button: plays the Auto-CAF list (Ctrl+F4)")
 CTX ("o mesmo botão com o Auto-CAF tocando: para a mixagem automática", "the same button while Auto-CAF is playing: stops the automatic mix")
+CTX ("botão giratório Level: intensidade dos efeitos ligados (como o LEVEL/DEPTH da FLX4)", "Level rotary knob: intensity of the effects that are on (like the FLX4 LEVEL/DEPTH)")
+CTX ("título do quadrinho com Level e Eco, ao lado dos efeitos", "title of the small box with Level and Echo, next to the effects")
+CTX ("botão giratório do mixer: mistura a pré-escuta e o Master no fone", "mixer rotary knob: blends cue and master in the headphones")
+CTX ("lado direito do Mix do fone: só o Master (o que o público ouve)", "right side of the headphone mix: master only (what the audience hears)")

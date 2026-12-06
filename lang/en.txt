@@ -351,8 +351,8 @@ MetronomeOn = "Metronome @1, On"
 ; original: Metrônomo @1, Off
 MetronomeOff = "Metronome @1, Off"
 ; continues the metronome message
-; original: . Atenção: sem saída de fone, o metrônomo vai para as caixas.
-MetronomeNoPhones = ". Warning: no headphone output, the metronome goes to the speakers."
+; original: . Atenção: sem saída de fone, o metrônomo vai para o Master.
+MetronomeNoPhones = ". Warning: no headphone output, the metronome goes to the master."
 
 [Grid]
 ; Grid mode; @1 = A or B
@@ -706,10 +706,10 @@ PhonesVolumeValue = "Headphone volume @1%"
 ; original: Mix do fone: só pré-escuta
 HeadMixCueOnly = "Headphone mix: cue only"
 ; headphone mix knob all the way to the right
-; original: Mix do fone: só caixas
+; original: Mix do fone: só Master
 HeadMixMasterOnly = "Headphone mix: master only"
 ; headphone mix knob; @1 and @2 = percentages
-; original: Mix do fone: pré-escuta @1%, caixas @2%
+; original: Mix do fone: pré-escuta @1%, Master @2%
 HeadMixValue = "Headphone mix: cue @1%, master @2%"
 ; Ctrl+F
 ; original: Smart Fader On
@@ -820,8 +820,8 @@ SamplerVolume = "Sampler volume @1%"
 ; original: @1 vazio
 SlotEmpty = "@1 empty"
 ; Alt+9 in Sampler mode, with no headphone output
-; original: Sem saída de fone: o sampler fica nas caixas
-NoPhonesSampler = "No headphone output: the sampler stays on the speakers"
+; original: Sem saída de fone: o sampler fica no Master
+NoPhonesSampler = "No headphone output: the sampler stays on the master"
 ; Alt+9 in Sampler mode
 ; original: Sampler só no fone
 SamplerPhonesOnly = "Sampler in headphones only"
@@ -2602,11 +2602,11 @@ DiagWorstAt = " The slowest block was at @1."
 ; original:  Deck @1: vazio.
 DiagDeckEmpty = " Deck @1: empty."
 ; @1 = A or B; @2 to @5 = percentages
-; original:  Deck @1: tocando, som da faixa @2, depois do Trim @3, volume vezes crossfader @4, para as caixas @5
-DiagDeckPlaying = " Deck @1: playing, track sound @2, after Trim @3, volume times crossfader @4, to the speakers @5"
+; original:  Deck @1: tocando, som da faixa @2, depois do Trim @3, volume vezes crossfader @4, para o Master @5
+DiagDeckPlaying = " Deck @1: playing, track sound @2, after Trim @3, volume times crossfader @4, to the master @5"
 ; @1 = A or B; @2 to @5 = percentages
-; original:  Deck @1: parado, som da faixa @2, depois do Trim @3, volume vezes crossfader @4, para as caixas @5
-DiagDeckStopped = " Deck @1: stopped, track sound @2, after Trim @3, volume times crossfader @4, to the speakers @5"
+; original:  Deck @1: parado, som da faixa @2, depois do Trim @3, volume vezes crossfader @4, para o Master @5
+DiagDeckStopped = " Deck @1: stopped, track sound @2, after Trim @3, volume times crossfader @4, to the master @5"
 ; @1 = effects on
 ; original: , efeitos @1
 DiagEffects = ", effects @1"
@@ -3529,8 +3529,8 @@ MouseHeadMix = "Headphone mix"
 ; left side of the headphone mix: cue only
 ; original: Pré
 MouseHeadMixPre = "Cue"
-; right side of the headphone mix: master only
-; original: Caixas
+; right side of the headphone mix: master only (what the audience hears)
+; original: Master
 MouseHeadMixCaixas = "Master"
 ; mixer microphone button, no microphone
 ; original: Mic: Off
@@ -3571,12 +3571,12 @@ MouseMetronomo = "Metronome"
 ; button title; @1 = A or B
 ; original: Metrônomo @1
 MouseMetronomoTitle = "Metronome @1"
-; title of the small box with Strength and Echo, next to the effects
+; title of the small box with Level and Echo, next to the effects
 ; original: Ajuste
 MouseAjuste = "Adjust"
-; rotary knob: intensity of the effects that are on
-; original: Força
-MouseForca = "Depth"
+; Level rotary knob: intensity of the effects that are on (like the FLX4 LEVEL/DEPTH)
+; original: Level
+MouseForca = "Level"
 ; rotary knob: echo time
 ; original: Eco
 MouseEco = "Echo"

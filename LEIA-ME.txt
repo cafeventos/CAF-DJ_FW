@@ -853,12 +853,16 @@ Versão 0.75 Beta 5:
   mudou no Tab nem no que o NVDA fala; tudo isto só aparece para o mouse:
   - Mixer: Trim de cada deck (antes do Agudo), botões de fone 🎧 A e 🎧 B
     embaixo dos volumes (ligado fica preenchido com a cor do deck), Mix do fone
-    (Pré / Caixas), e o microfone num quadrinho próprio (Mic: On fica vermelho,
+    (Pré / Master), e o microfone num quadrinho próprio (Mic: On fica vermelho,
     e o Vol. mic). Divisórias entre canal A, Master e Fone, e canal B.
-  - Decks: Tap, ½, ×2 e Metrônomo na linha do EQ; o quadrinho "Ajuste" com a
-    Força dos efeitos ligados e o tempo do Eco.
+  - Decks: Tap, ½, ×2 e Metrônomo na linha do EQ; o quadrinho "Ajuste" com o
+    Level (intensidade dos efeitos ligados, como o LEVEL/DEPTH da FLX4) e o
+    tempo do Eco.
   - Barra de cima: Auto-CAF (Play e Stop da lista, como o Ctrl+F4) e Smart
     Fader. O Gravar fica vermelho enquanto grava.
+  - Em todo o programa, o som que vai para o público se chama "Master" (antes,
+    em alguns lugares, "caixas"): Mix do fone, avisos do metrônomo e do sampler
+    sem fone, e o Shift+F2. O botão do Key Lock na tela também ficou "Key Lock".
   - Alça do pitch na cor do deck, "(faltam 2:23)" em negrito, ponteiro dos
     botões giratórios mais grosso e textos pequenos mais claros.
 
