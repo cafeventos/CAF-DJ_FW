@@ -9313,7 +9313,10 @@ public:
             expectEquals (fila.esperando().size(), 2);
             expect (fila.estado (f2) == "na fila", fila.estado (f2));
 
-            for (int i = 0; i < 600 && (fila.rodando() || fila.esperando().size() > 0); ++i)     // ate 30 s (maquina ocupada)
+            // Espera tambem o recado da ultima: a separacao termina (a thread sai) um instante antes de o
+            // aviso chegar pela fila de mensagens. Sem isto, no Windows do GitHub o teste as vezes saia
+            // antes do "Stems prontos" da segunda (compilacao da 0.76-beta1).
+            for (int i = 0; i < 600 && (fila.rodando() || fila.esperando().size() > 0 || falas.size() < 2); ++i)     // ate 30 s (maquina ocupada)
                 entregaRecados (50);
 
             expectEquals (falas.size(), 2, falas.joinIntoString (" | "));
@@ -9360,6 +9363,8 @@ public:
 
                 for (int i = 0; i < 200 && fila.rodando(); ++i)
                     entregaRecados (50);
+
+                entregaRecados (300);       // o recado do fim da separacao
             }
             Stems::ligacao() = {};
 
