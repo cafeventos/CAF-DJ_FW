@@ -266,6 +266,7 @@ namespace cafdj
             juce::StringArray languageCodes;      // "auto", "pt-br", "es"... na ordem da caixa
             CafButton translateButton;
             CafButton atualizarButton;      // "Procurar traducoes atualizadas" (0.75-beta4): baixa do site
+            bool procurando = false;        // 0.75-beta5: ignora o segundo clique enquanto procura
         };
 
         /** Secao Avancado: ajustes para problemas do Windows com algumas controladoras. */

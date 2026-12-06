@@ -1072,15 +1072,23 @@ ConfigPanel::LanguagePage::LanguagePage()
     atualizarButton.setHelpText (tr (Txt::TraducoesBotaoHint));
     atualizarButton.onClick = [this]
     {
-        atualizarButton.setEnabled (false);
+        // 0.75-beta5 (teste do DJ, 06/12): o botao era desligado durante a procura, e desligar o botao
+        // com o foco nele tirava o foco da janela: o Tab parava ate apertar Esc. Agora o botao fica
+        // ligado e com o foco; um segundo clique durante a procura e ignorado.
+        if (procurando)
+            return;
+
+        procurando = true;
         announce (tr (Txt::TraducoesProcurando));
         juce::Component::SafePointer<LanguagePage> eu (this);
         Traducoes::procura ([eu] (const Traducoes::Resultado& r)
         {
             if (eu != nullptr)
-                eu->atualizarButton.setEnabled (true);
+                eu->procurando = false;
 
-            announce (Traducoes::fala (r));
+            // Como o "Logs gerados com sucesso!": um instante depois, para o NVDA nao cortar a fala.
+            const auto texto = Traducoes::fala (r);
+            juce::Timer::callAfterDelay (400, [texto] { announce (texto); });
         });
     };
     addAndMakeVisible (atualizarButton);

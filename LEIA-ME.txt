@@ -842,6 +842,9 @@ Versão 0.75 Beta 5:
   Numark): agora aceleram ou freiam enquanto estão apertados e voltam ao soltar,
   como os botões Empurrar e Frear da tela. Antes davam só um empurrãozinho que
   sumia em menos de meio segundo, e não dava para ouvir.
+- Config, guia Idiomas: depois de apertar "Procurar traduções atualizadas", o
+  Tab não fica mais travado (antes era preciso apertar Esc). O foco continua no
+  botão e o resultado é falado logo depois, sem ser cortado.
 
 Versão 0.75 Beta 4:
 - Config, guia Idiomas: botão "Procurar traduções atualizadas". Baixa do site do
