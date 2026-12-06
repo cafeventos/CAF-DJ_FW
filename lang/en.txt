@@ -446,6 +446,54 @@ FxPhaser = "Phaser"
 ; effect name: 1-beat loop that fades out
 ; original: Loop Out
 FxLoopOut = "Loop Out"
+; PAD FX2 effect name
+; original: Beatgrid
+FxBeatgrid = "Beatgrid"
+; PAD FX2 effect name
+; original: Pan
+FxPan = "Pan"
+; PAD FX2 effect name
+; original: Noise
+FxNoise = "Noise"
+; PAD FX2 effect name
+; original: Cut
+FxCut = "Cut"
+; PAD FX2 effect name
+; original: Crush
+FxCrush = "Crush"
+; PAD FX2 effect name
+; original: Gate
+FxGate = "Gate"
+; PAD FX2 effect name
+; original: Distortion
+FxDistortion = "Distortion"
+; PAD FX2 effect name
+; original: Pitch
+FxPitch = "Pitch"
+; PAD FX2, Pan and Cut speed; @1 = 1/2, 1/4 or 1/8
+; original: @1 de batida
+Fx2BeatFraction = "@1 beat"
+; PAD FX2, Pan and Cut speed
+; original: 1 batida
+Fx2BeatOne = "1 beat"
+; PAD FX2, Pan and Cut speed; @1 = 2 or 4
+; original: @1 batidas
+Fx2BeatsMany = "@1 beats"
+; PAD FX2, Pitch; @1 = +1 or -1
+; original: @1 semitom
+Fx2Semitone = "@1 semitone"
+; PAD FX2, Pitch; @1 = like +3 or -2
+; original: @1 semitons
+Fx2Semitones = "@1 semitones"
+; PAD FX2, Beatgrid: order of the 4 beats; @1 = like 1-2-1-2
+; original: padrão @1
+Fx2Pattern = "pattern @1"
+; PAD FX2 knob; @1 = effect, @2 = A or B, @3 = value
+; original: @1, @2: @3
+Fx2Value = "@1, @2: @3"
+; PAD FX2 without BPM; @1 = effect, @2 = A or B
+; original: @1, @2: precisa do BPM da faixa
+Fx2NeedsBpm = "@1, @2: needs the track's BPM"
 ; EQ band
 ; original: Agudo
 BandHigh = "High"
@@ -891,6 +939,9 @@ PadModeBeatLoop = "Beat Loop, @1"
 ; PAD FX1 button of the pads (the pads turn effects on and off); @1 = A or B
 ; original: Pad FX, @1
 PadModeFx = "Pad FX, @1"
+; PAD FX2 button of the pads (SHIFT + PAD FX1); @1 = A or B
+; original: Pad FX 2, @1
+PadModeFx2 = "Pad FX 2, @1"
 ; SAMPLER button; @1 = A or B
 ; original: Sampler, @1, nenhum som na pasta Samples
 SamplerNoSounds = "Sampler, @1, no sounds in the Samples folder"

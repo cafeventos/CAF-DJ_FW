@@ -125,6 +125,7 @@ set(CAFDJ_SOURCES
     Source/ShowMeTela.cpp
     Source/ShowMeWindow.cpp
     Source/DeckEffects.cpp
+    Source/PadFx2.cpp
     Source/MixerPanel.cpp
     Source/WaveformView.cpp
     Source/Dialogs.cpp

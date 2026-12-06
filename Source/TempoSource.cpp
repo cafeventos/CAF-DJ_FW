@@ -150,7 +150,7 @@ void TempoSource::brakeBlock (const juce::AudioSourceChannelInfo& info, double b
     // Com trava ou tom mudado: o SoundTouch muda velocidade e tom juntos (ate 1/4 da velocidade;
     // dali para baixo o volume ja esta sumindo).
     const double tempo = juce::jlimit (0.25, 4.0, ratio_.load() * brake);
-    const double pitch = std::pow (2.0, semitones_.load() / 12.0) * tempo;
+    const double pitch = std::pow (2.0, totalSemitones() / 12.0) * tempo;
 
     if (tempo != appliedTempo)  { st->setTempo (tempo); appliedTempo = tempo; }
     if (pitch != appliedPitch)  { st->setPitch (pitch); appliedPitch = pitch; }
@@ -170,7 +170,7 @@ void TempoSource::stretchBlock (const juce::AudioSourceChannelInfo& info, bool k
 
     if (! keepSettings)
     {
-        const double shift = std::pow (2.0, semitones_.load() / 12.0);
+        const double shift = std::pow (2.0, totalSemitones() / 12.0);
         const double pitch = keyLock_.load() ? shift : shift * tempo;
 
         if (tempo != appliedTempo)  { st->setTempo (tempo); appliedTempo = tempo; }

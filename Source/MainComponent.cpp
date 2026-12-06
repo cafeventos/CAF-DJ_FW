@@ -2452,6 +2452,20 @@ void MainComponent::setupController()
     a.setEffectDepth = [eng] (int d, int fx, float v)    { eng (d).getEffects().setDepth ((DeckEffects::Effect) fx, v); };
     a.getEffectDepth = [eng] (int d, int fx)             { return eng (d).getEffects().getDepth ((DeckEffects::Effect) fx); };
     a.nudgeEchoTime  = [eng] (int d, int dir)            { return eng (d).getEffects().nudgeEchoTime (dir); };
+    a.setPadFx2 = [eng] (int d, int fx, bool on)
+    {
+        auto& effects = eng (d).getEffects();
+        const auto e = (PadFx2::Effect) fx;
+
+        if (on && PadFx2::needsBpm (e) && ! effects.hasBeat())
+            return false;
+
+        effects.padFx2().setOn (e, on);
+        return on;
+    };
+    a.isPadFx2On     = [eng] (int d, int fx)             { return eng (d).getEffects().padFx2().isOn ((PadFx2::Effect) fx); };
+    a.setPadFx2Depth = [eng] (int d, int fx, float v)    { eng (d).getEffects().padFx2().setDepth ((PadFx2::Effect) fx, v); };
+    a.padFx2ValueText = [eng] (int d, int fx)            { return eng (d).getEffects().padFx2().valueText ((PadFx2::Effect) fx); };
 
     a.loopIn        = [deck] (int d)                    { deck (d).loopIn(); };
     a.loopOut       = [deck] (int d)                    { deck (d).loopOut(); };

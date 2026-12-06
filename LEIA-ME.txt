@@ -873,6 +873,26 @@ Versão 0.76 Beta 1 (era a 0.75 Beta 5):
     o knob é o Level dos efeitos ligados.
   - Alça do pitch na cor do deck, "(faltam 2:23)" em negrito, ponteiro dos
     botões giratórios mais grosso e textos pequenos mais claros.
+- DDJ-FLX4, PAD FX2 (SHIFT + PAD FX1): oito efeitos novos nos pads, do 1 ao 8:
+  Beatgrid, Pan, Noise, Cut, Crush, Gate, Distortion e Pitch. O mesmo pad liga e
+  desliga, e o knob LEVEL/DEPTH passa a mexer no último efeito ligado:
+  - Beatgrid: repete as 4 batidas que acabaram de tocar, numa ordem escolhida
+    pelo knob (1-1-1-1, 1-1-2-2, 1-2-1-2, 1-2-3-3 ou 4-3-2-1; começa em
+    1-2-1-2). A música continua andando por baixo: ao desligar, ela volta de
+    onde estaria.
+  - Pan: o som passa de um lado para o outro. O knob é a velocidade, de 4
+    batidas a 1/4 de batida por volta (começa em 1 batida).
+  - Noise: o chiado que sobe para preparar a entrada (em 4 batidas). O knob é
+    o volume do chiado.
+  - Cut: o som some e volta no ritmo. O knob é a velocidade, de 2 batidas a 1/8
+    (começa em 1/2 batida).
+  - Crush: som de videogame antigo. Gate: a música pulsa a cada 1/4 de batida.
+    Distortion: som rasgado. Nos três, o knob é quanto efeito.
+  - Pitch: muda o tom sem mudar o andamento, de -6 a +6 semitons pelo knob
+    (começa em +3). O tom falado da faixa continua o do Modo Tom.
+  Beatgrid, Pan, Cut e Gate seguem o BPM da faixa: sem BPM, o CAF-DJ avisa e não
+  liga. SHIFT + ON/OFF do Beat FX desliga também estes efeitos. Por enquanto só
+  na FLX4; o teclado, a tela e as outras mesas vêm depois.
 
 Versão 0.75 Beta 4:
 - Config, guia Idiomas: botão "Procurar traduções atualizadas". Baixa do site do

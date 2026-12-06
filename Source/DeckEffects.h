@@ -1,6 +1,7 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include "PadFx2.h"
 
 namespace cafdj
 {
@@ -145,6 +146,11 @@ namespace cafdj
         void setEchoStep (int step);
         /** Duracao de uma batida agora (60 / BPM tocando), ou 0 sem BPM. A janela atualiza sempre. */
         void setBeatSeconds (double s)          { beatSeconds.store (s > 0.2 && s < 2.0 ? s : 0.0); }
+        bool hasBeat() const                    { return beatSeconds.load() > 0.0; }
+
+        /** Os efeitos do PAD FX2 da FLX4 (0.76): Beatgrid, Pan, Noise, Cut, Crush, Gate, Distortion, Pitch. */
+        PadFx2& padFx2()                        { return fx2; }
+        const PadFx2& padFx2() const            { return fx2; }
 
         // --- Rastro de eco (backspin e freada): o eco pega o som do giro e continua depois dele ---
         /** Eco que acompanha a freada e o backspin (Config: Eco no backspin e na freada). Normal, leve ou nenhum. */
@@ -306,6 +312,8 @@ namespace cafdj
         float spinSmooth[2] = { 0.0f, 0.0f };
 
         juce::AudioBuffer<float> scratch, bands;
+
+        PadFx2 fx2;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DeckEffects)
     };

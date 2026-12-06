@@ -4530,6 +4530,288 @@ public:
 };
 
 static PadFxTests padFxTests;
+
+//==============================================================================
+// PAD FX2 da DDJ-FLX4 (0.76, pedido do DJ em 06/12): Beatgrid, Pan, Noise, Cut, Crush, Gate,
+// Distortion e Pitch, nos pads 1 a 8.
+//==============================================================================
+class PadFx2Tests : public juce::UnitTest
+{
+public:
+    PadFx2Tests() : juce::UnitTest ("PAD FX2 da FLX4", "CAF-DJ") {}
+
+    static float rms (const juce::AudioBuffer<float>& b, int ch, int from, int to)
+    {
+        double s = 0.0;
+        for (int i = from; i < to; ++i)
+            s += (double) b.getSample (ch, i) * b.getSample (ch, i);
+        return (float) std::sqrt (s / juce::jmax (1, to - from));
+    }
+
+    /** Passa "seconds" de um sinal pelo PadFx2, em blocos de 256, a 44,1 kHz e 120 BPM. */
+    static juce::AudioBuffer<float> run (PadFx2& fx, double seconds, std::function<float (int)> signal, double beat = 0.5)
+    {
+        juce::AudioBuffer<float> all (2, (int) (seconds * 44100.0));
+        for (int i = 0; i < all.getNumSamples(); ++i)
+            for (int ch = 0; ch < 2; ++ch)
+                all.setSample (ch, i, signal (i));
+
+        for (int pos = 0; pos < all.getNumSamples(); pos += 256)
+            fx.process (all, pos, juce::jmin (256, all.getNumSamples() - pos), 2, beat);
+
+        return all;
+    }
+
+    static float tone (int i)   { return 0.5f * std::sin ((float) i * 0.0627f); }    // ~440 Hz
+
+    void runTest() override
+    {
+        beginTest ("Knob: velocidade do Pan e do Cut, semitons do Pitch, padrao do Beatgrid");
+        {
+            expectEquals (PadFx2::cycleBeats (PadFx2::pan, 0.5f), 1.0);
+            expectEquals (PadFx2::cycleBeats (PadFx2::pan, 0.0f), 4.0);
+            expectEquals (PadFx2::cycleBeats (PadFx2::cut, 0.5f), 0.5);
+            expectEquals (PadFx2::cycleBeats (PadFx2::cut, 1.0f), 0.125);
+            expectEquals (PadFx2::semitonesFor (0.0f), -6);
+            expectEquals (PadFx2::semitonesFor (0.75f), 3);
+            expectEquals (PadFx2::semitonesFor (1.0f), 6);
+            expectEquals (PadFx2::patternName (PadFx2::patternFor (0.5f)), juce::String ("1-2-1-2"));
+            expectEquals (PadFx2::patternName (0), juce::String ("1-1-1-1"));
+            expectEquals (PadFx2::patternName (4), juce::String ("4-3-2-1"));
+
+            PadFx2 fx;
+            expectEquals (fx.valueText (PadFx2::pan), juce::String ("1 batida"));
+            expectEquals (fx.valueText (PadFx2::cut), juce::String ("1/2 de batida"));
+            expectEquals (fx.valueText (PadFx2::pitch), juce::String ("+3 semitons"));
+            expectEquals (fx.valueText (PadFx2::beatgrid), juce::String::fromUTF8 ("padrão 1-2-1-2"));
+            expect (fx.valueText (PadFx2::crush).isEmpty(), "Crush fala a porcentagem");
+            fx.setDepth (PadFx2::pitch, 0.4f);
+            expectEquals (fx.valueText (PadFx2::pitch), juce::String ("-1 semitom"));
+        }
+
+        beginTest ("Pitch: os semitons somam com o Modo Tom so no som");
+        {
+            PadFx2 fx;
+            juce::ToneGeneratorAudioSource src;
+            TempoSource tempo (&src);
+            tempo.setEffectSemitones (&fx.pitchSemitonesRef());
+            expect (! tempo.isStretching());
+            fx.setOn (PadFx2::pitch, true);
+            expectEquals (tempo.totalSemitones(), 3);
+            expect (tempo.isStretching(), "com o Pitch ligado o SoundTouch entra");
+            expectEquals (tempo.semitones(), 0, "o tom do Modo Tom nao muda");
+            tempo.setSemitones (11);
+            expectEquals (tempo.totalSemitones(), 12, "no maximo 12");
+            fx.setDepth (PadFx2::pitch, 0.0f);
+            expectEquals (tempo.totalSemitones(), 5);
+            fx.allOff();
+            expectEquals (tempo.totalSemitones(), 11);
+        }
+
+        beginTest ("Cut: o som some e volta no ritmo (120 BPM, 1/2 batida = 0,25 s por ciclo)");
+        {
+            PadFx2 fx;
+            fx.prepare (44100.0);
+            fx.setOn (PadFx2::cut, true);
+            auto out = run (fx, 1.0, tone);
+            const float on = rms (out, 0, 1500, 5000), off = rms (out, 0, 6500, 10500), on2 = rms (out, 0, 12500, 16000);
+            expect (on > 0.3f && on2 > 0.3f, "ligado: " + juce::String (on) + " " + juce::String (on2));
+            expect (off < 0.01f, "cortado: " + juce::String (off));
+        }
+
+        beginTest ("Gate: a musica pulsa, sem sumir");
+        {
+            PadFx2 fx;
+            fx.prepare (44100.0);
+            fx.setOn (PadFx2::gate, true);
+            auto out = run (fx, 1.0, tone);
+            const float all = rms (out, 0, 2000, 44000);
+            expect (all > 0.08f && all < 0.3f, "volume medio: " + juce::String (all));
+            const float start = rms (out, 0, 22050, 22050 + 300), end = rms (out, 0, 22050 + 2400, 22050 + 2700);
+            expect (start > end * 1.5f, "comeca forte e cai: " + juce::String (start) + " / " + juce::String (end));
+        }
+
+        beginTest ("Pan: o som vai de um lado para o outro (1 batida por volta)");
+        {
+            PadFx2 fx;
+            fx.prepare (44100.0);
+            fx.setOn (PadFx2::pan, true);
+            auto out = run (fx, 1.0, tone);
+            // 1/4 da volta (0,125 s): todo para a direita; 3/4 (0,375 s): todo para a esquerda.
+            const float rq = rms (out, 1, 5300, 5700), lq = rms (out, 0, 5300, 5700);
+            const float r3 = rms (out, 1, 16300, 16800), l3 = rms (out, 0, 16300, 16800);
+            expect (rq > 0.4f && lq < 0.05f, "direita: " + juce::String (lq) + " " + juce::String (rq));
+            expect (l3 > 0.4f && r3 < 0.05f, "esquerda: " + juce::String (l3) + " " + juce::String (r3));
+        }
+
+        beginTest ("Crush e Distortion mudam o som sem estourar o volume");
+        {
+            for (auto e : { PadFx2::crush, PadFx2::distortion })
+            {
+                PadFx2 fx;
+                fx.prepare (44100.0);
+                fx.setOn (e, true);
+                auto out = run (fx, 0.5, tone);
+                float diff = 0.0f, peak = 0.0f;
+                for (int i = 2000; i < out.getNumSamples(); ++i)
+                {
+                    diff = juce::jmax (diff, std::abs (out.getSample (0, i) - tone (i)));
+                    peak = juce::jmax (peak, std::abs (out.getSample (0, i)));
+                }
+                expect (diff > 0.02f, PadFx2::nameOf (e) + " mudou o som: " + juce::String (diff));
+                expect (peak <= 1.0f, PadFx2::nameOf (e) + " pico: " + juce::String (peak));
+                expect (rms (out, 0, 2000, out.getNumSamples()) < 0.6f, PadFx2::nameOf (e) + " volume");
+            }
+        }
+
+        beginTest ("Noise: o chiado aparece e sobe, mesmo sem BPM e sem musica");
+        {
+            PadFx2 fx;
+            fx.prepare (44100.0);
+            fx.setOn (PadFx2::noise, true);
+            auto out = run (fx, 2.0, [] (int) { return 0.0f; }, 0.0);
+            const float early = rms (out, 0, 4410, 8820), late = rms (out, 0, 80000, 88000);
+            expect (early > 0.003f, "chiado no comeco: " + juce::String (early));
+            expect (late > early * 1.5f, "subiu: " + juce::String (early) + " -> " + juce::String (late));
+            expect (late < 0.25f, "sem exagero: " + juce::String (late));
+        }
+
+        beginTest ("Beatgrid: toca as 4 batidas que acabaram de tocar, na ordem 1-2-1-2");
+        {
+            PadFx2 fx;
+            fx.prepare (44100.0);
+            const int beat = 22050;
+            // 4 batidas: cada uma com um "valor" (0,1 a 0,4), e depois a musica segue em 0,9.
+            auto before = run (fx, 2.0, [beat] (int i) { return 0.1f * (float) (1 + (i / beat) % 4); });
+            juce::ignoreUnused (before);
+            fx.setOn (PadFx2::beatgrid, true);
+            auto out = run (fx, 2.0, [] (int) { return 0.9f; });
+            expectWithinAbsoluteError (out.getSample (0, beat / 2), 0.1f, 0.001f);
+            expectWithinAbsoluteError (out.getSample (0, beat + beat / 2), 0.2f, 0.001f);
+            expectWithinAbsoluteError (out.getSample (1, 2 * beat + beat / 2), 0.1f, 0.001f);
+            expectWithinAbsoluteError (out.getSample (1, 3 * beat + beat / 2), 0.2f, 0.001f);
+
+            fx.setOn (PadFx2::beatgrid, false);
+            auto live = run (fx, 0.2, [] (int) { return 0.9f; });
+            expectWithinAbsoluteError (live.getSample (0, 4000), 0.9f, 0.001f, "desligou: a musica volta de onde esta");
+        }
+
+        beginTest ("Sem BPM, Beatgrid, Pan, Cut e Gate deixam o som passar");
+        {
+            PadFx2 fx;
+            fx.prepare (44100.0);
+            for (auto e : { PadFx2::beatgrid, PadFx2::pan, PadFx2::cut, PadFx2::gate })
+                fx.setOn (e, true);
+            auto out = run (fx, 0.5, tone, 0.0);
+            float diff = 0.0f;
+            for (int i = 0; i < out.getNumSamples(); ++i)
+                diff = juce::jmax (diff, std::abs (out.getSample (0, i) - tone (i)));
+            expect (diff < 1.0e-6f, "igual: " + juce::String (diff));
+        }
+
+        beginTest ("No deck: os efeitos do PAD FX2 tocam pelo DeckEffects e saem com a faixa");
+        {
+            juce::ToneGeneratorAudioSource src;
+            src.setAmplitude (0.5f);
+            DeckEffects deck (src);
+            deck.prepareToPlay (512, 44100.0);
+            deck.setBeatSeconds (0.5);
+            deck.padFx2().setOn (PadFx2::cut, true);
+            juce::AudioBuffer<float> b (2, 44100);
+            for (int pos = 0; pos < b.getNumSamples(); pos += 512)
+            {
+                juce::AudioSourceChannelInfo info (&b, pos, juce::jmin (512, b.getNumSamples() - pos));
+                deck.getNextAudioBlock (info);
+            }
+            expect (rms (b, 0, 6500, 10500) < 0.01f, "cortado no deck: " + juce::String (rms (b, 0, 6500, 10500)));
+            deck.allEffectsOff();
+            expect (! deck.padFx2().isOn (PadFx2::cut), "faixa nova: desligado");
+            deck.releaseResources();
+        }
+
+        beginTest ("FLX4: PAD FX2 (SHIFT + PAD FX1) fala o modo; pads 1 a 8 ligam os efeitos na ordem do DJ");
+        {
+            ActionRecorder rec;
+            auto acts = rec.actions();
+            PadFx2 fx[2];
+            bool beat[2] = { false, true };
+            auto* f = fx;
+            auto* b = beat;
+            acts.setPadFx2 = [f, b] (int d, int e, bool on)
+            {
+                if (on && PadFx2::needsBpm ((PadFx2::Effect) e) && ! b[d]) return false;
+                f[d].setOn ((PadFx2::Effect) e, on);
+                return on;
+            };
+            acts.isPadFx2On = [f] (int d, int e) { return f[d].isOn ((PadFx2::Effect) e); };
+            acts.setPadFx2Depth = [f] (int d, int e, float v) { f[d].setDepth ((PadFx2::Effect) e, v); };
+            acts.padFx2ValueText = [f] (int d, int e) { return f[d].valueText ((PadFx2::Effect) e); };
+            ControllerHub hub (acts, true);
+            const juce::String flx = "DDJ-FLX4";
+
+            spoken().clear();
+            hub.simulateMessage (flx, note (0x90, 0x6B));
+            expect (spoken().contains ("Pad FX 2, A"), "falou: " + spokenText());
+
+            spoken().clear();
+            hub.simulateMessage (flx, note (0x97, 0x50));      // Deck A sem BPM: Beatgrid
+            expect (! fx[0].isOn (PadFx2::beatgrid), "sem BPM nao liga");
+            expect (spoken().contains ("Beatgrid, A: precisa do BPM da faixa"), "falou: " + spokenText());
+
+            hub.simulateMessage (flx, note (0x97, 0x52));      // Noise: nao precisa de BPM
+            hub.simulateMessage (flx, note (0x99, 0x51));      // Deck B: Pan
+            hub.simulateMessage (flx, note (0x99, 0x50));      // Beatgrid
+            hub.simulateMessage (flx, note (0x99, 0x53));      // Cut
+            hub.simulateMessage (flx, note (0x99, 0x54));      // Crush
+            hub.simulateMessage (flx, note (0x99, 0x55));      // Gate
+            hub.simulateMessage (flx, note (0x99, 0x56));      // Distortion
+            hub.simulateMessage (flx, note (0x99, 0x57));      // Pitch
+            expect (fx[0].isOn (PadFx2::noise), "Noise A");
+            for (auto e : { PadFx2::pan, PadFx2::beatgrid, PadFx2::cut, PadFx2::crush, PadFx2::gate, PadFx2::distortion, PadFx2::pitch })
+                expect (fx[1].isOn (e), PadFx2::nameOf (e) + " B");
+            expect (spoken().contains ("Pan, B, On") && spoken().contains ("Pitch, B, On"), "falou: " + spokenText());
+
+            beginTest ("FLX4: o knob LEVEL/DEPTH mexe no ultimo efeito do PAD FX2 e fala o valor");
+            hub.simulateMessage (flx, note (0xB4, 0x02, 0));    // Pitch no minimo: -6
+            expectEquals (fx[1].pitchSemitonesRef().load(), -6);
+            spoken().clear();
+            hub.flushSpeechForTests();
+            expect (spokenText().contains ("Pitch, B: -6 semitons"), "falou: " + spokenText());
+
+            hub.simulateMessage (flx, note (0x99, 0x51));      // Pan desliga...
+            hub.simulateMessage (flx, note (0x99, 0x51));      // ...e liga: o knob e dele
+            hub.simulateMessage (flx, note (0xB4, 0x02, 127));
+            expectEquals (PadFx2::cycleBeats (PadFx2::pan, fx[1].getDepth (PadFx2::pan)), 0.25);
+            spoken().clear();
+            hub.flushSpeechForTests();
+            expect (spokenText().contains ("Pan, B: 1/4 de batida"), "falou: " + spokenText());
+
+            hub.simulateMessage (flx, note (0x99, 0x55));      // Gate: fala a porcentagem
+            hub.simulateMessage (flx, note (0x99, 0x55));
+            hub.simulateMessage (flx, note (0xB4, 0x02, 64));
+            spoken().clear();
+            hub.flushSpeechForTests();
+            expect (spokenText().contains ("Gate, B 50%"), "falou: " + spokenText());
+
+            beginTest ("FLX4: SHIFT + ON/OFF do Beat FX desliga tambem o PAD FX2");
+            hub.simulateMessage (flx, note (0x94, 0x43));
+            for (int d = 0; d < 2; ++d)
+                for (int e = 0; e < PadFx2::numEffects; ++e)
+                    expect (! fx[d].isOn ((PadFx2::Effect) e), "desligado " + juce::String (d) + " " + juce::String (e));
+
+            beginTest ("FLX4: na pagina PAD FX2, uma nota diferente vale pela posicao do pad (e fica no diagnostico)");
+            hub.simulateMessage (flx, note (0x91, 0x6B));      // PAD FX2 no Deck B
+            SlowLog::recentControls().clear();
+            hub.simulateMessage (flx, note (0x99, 0x5C));      // nota desconhecida: pad 5 (Crush)
+            expect (fx[1].isOn (PadFx2::crush), "Crush pela posicao");
+            expect (SlowLog::recentControls().joinIntoString (" / ").contains ("nota 0x5C"), SlowLog::recentControls().joinIntoString (" / "));
+            hub.simulateMessage (flx, note (0x99, 0x00));      // hot cue continua hot cue
+            expect (rec.has ("hotcue 1 0"), rec.text());
+        }
+    }
+};
+
+static PadFx2Tests padFx2Tests;
 static DeckSpeechTests deckSpeechTests;
 static LoopTests loopTests;
 static BeatTests beatTests;

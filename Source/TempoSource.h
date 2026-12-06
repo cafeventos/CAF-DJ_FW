@@ -27,6 +27,10 @@ namespace cafdj
         /** Tom em semitons, a partir do original (-12 a +12). */
         void setSemitones (int s)               { semitones_.store (juce::jlimit (-12, 12, s)); }
         int semitones() const                   { return semitones_.load(); }
+        /** Semitons a mais do efeito Pitch do PAD FX2 (0.76): somam com o Modo Tom so no som; o tom
+            falado da faixa continua o do Modo Tom. */
+        void setEffectSemitones (const std::atomic<int>* s) { effectSemitones = s; }
+        int totalSemitones() const              { return juce::jlimit (-12, 12, semitones_.load() + (effectSemitones != nullptr ? effectSemitones->load() : 0)); }
 
         /** Depois de pular para outro ponto da faixa: esquece o som que estava no meio do caminho. */
         /** Limpa o som guardado no proximo bloco. O atraso ja vale 0 agora (0.74-alpha3): o que estava
@@ -38,7 +42,7 @@ namespace cafdj
             esta esse tanto atras do que foi lido. 0 sem trava. */
         double latencySeconds() const           { return latency.load(); }
 
-        bool isStretching() const               { return keyLock_.load() || semitones_.load() != 0; }
+        bool isStretching() const               { return keyLock_.load() || totalSemitones() != 0; }
 
         /** Freada (como desligar o motor do toca-discos): a velocidade cai ate parar em "seconds",
             o tom caindo junto, e o som some no fim. */
@@ -73,6 +77,7 @@ namespace cafdj
 
         std::atomic<double> ratio_ { 1.0 };
         std::atomic<bool> keyLock_ { false }, flushRequested { false };
+        const std::atomic<int>* effectSemitones = nullptr;
         std::atomic<int> semitones_ { 0 };
         std::atomic<double> latency { 0.0 };
         std::atomic<double> brakeSeconds { 1.2 };

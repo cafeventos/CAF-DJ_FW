@@ -76,6 +76,11 @@ namespace
     // PAD FX1 (botao 0x1E): os pads mandam 0x10 a 0x17 (diagnostico do DJ, 23/11).
     constexpr int fxPadFirst = 0x10;
     constexpr int fxPadModeButton = 0x1E;
+    // PAD FX2 (SHIFT + PAD FX1, botao 0x6B): os pads mandam 0x50 a 0x57, como nas outras paginas
+    // "com SHIFT" (Keyboard 0x40, Beat Loop 0x60, Key Shift 0x70). Se a FLX4 mandar outra coisa
+    // nesta pagina, o pad vale pela posicao (veja handlePad) e o numero fica no diagnostico.
+    constexpr int fx2PadFirst = 0x50;
+    constexpr int fx2PadModeButton = 0x6B;
 
     // O que cada pad do PAD FX1 faz, na ordem que o DJ escolheu (23/11). Os filtros LP e HP ficaram
     // de fora: a FLX4 tem um knob de filtro em cada canal. -1 = nao e um efeito do DeckEffects.
@@ -100,7 +105,7 @@ ControllerHub::ControllerHub (ControllerActions actions, bool silentStart)
     : act (std::move (actions))
 {
     currentHub = this;
-    std::fill (&lastPadLights[0][0], &lastPadLights[0][0] + 48, -1);
+    std::fill (&lastPadLights[0][0], &lastPadLights[0][0] + 64, -1);
     silentConnect = silentStart;
     scanDevices();
     silentConnect = false;
@@ -218,7 +223,7 @@ void ControllerHub::scanDevices()
         shift[0] = shift[1] = false;
         msbValues.clear();
         std::fill (std::begin (lastLights), std::end (lastLights), -1);
-        std::fill (&lastPadLights[0][0], &lastPadLights[0][0] + 48, -1);
+        std::fill (&lastPadLights[0][0], &lastPadLights[0][0] + 64, -1);
         lastFxLight = -1;
         lastLoopLight[0] = lastLoopLight[1] = -1;
         sendKeepAlive();
@@ -253,6 +258,7 @@ void ControllerHub::disconnect (bool speak)
                     send (padStatus[deck] + layer, hotCueFirst + i, 0x00);
                     send (padStatus[deck] + layer, samplerFirst + i, 0x00);
                     send (padStatus[deck] + layer, fxPadFirst + i, 0x00);
+                    send (padStatus[deck] + layer, fx2PadFirst + i, 0x00);
                 }
         }
 
@@ -477,6 +483,16 @@ void ControllerHub::updateLights (bool force)
                 send (padStatus[deck], fxPadFirst + i, fxOnLight);
                 send (padStatus[deck] + 1, fxPadFirst + i, fxOnLight);
                 lastPadLights[deck][16 + i] = fxOnLight;
+            }
+
+            // PAD FX2: aceso enquanto o efeito do pad esta ligado.
+            const int fx2Light = act.isPadFx2On && act.isPadFx2On (deck, i) ? 0x7F : 0x00;
+
+            if (force || lastPadLights[deck][24 + i] != fx2Light)
+            {
+                send (padStatus[deck], fx2PadFirst + i, fx2Light);
+                send (padStatus[deck] + 1, fx2PadFirst + i, fx2Light);
+                lastPadLights[deck][24 + i] = fx2Light;
             }
         }
     }
@@ -887,6 +903,18 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
             if (quietTime)
                 return;
 
+            if (knobFx2)
+            {
+                if (act.setPadFx2Depth)
+                    act.setPadFx2Depth (knobDeck, knobFx, depth);
+
+                const auto name = PadFx2::nameOf ((PadFx2::Effect) knobFx);
+                const auto value = act.padFx2ValueText ? act.padFx2ValueText (knobDeck, knobFx) : juce::String();
+                say ("fxlevel", value.isEmpty() ? tr (Txt::EffectLevelDeck, name, deckLetter (knobDeck), juce::roundToInt (depth * 100.0f))
+                                                : tr (Txt::Fx2Value, name, deckLetter (knobDeck), value));
+                return;
+            }
+
             if (act.setEffectDepth)
                 act.setEffectDepth (knobDeck, knobFx, depth);
 
@@ -1025,6 +1053,7 @@ void ControllerHub::handlePadMode (int deck, int note)
         case 0x20: announce (tr (Txt::PadModeBeatJump, L)); break;
         case 0x6D: announce (tr (Txt::PadModeBeatLoop, L)); break;
         case fxPadModeButton: announce (tr (Txt::PadModeFx, L)); break;
+        case fx2PadModeButton: announce (tr (Txt::PadModeFx2, L)); break;
 
         case 0x22:
         {
@@ -1073,6 +1102,23 @@ void ControllerHub::handlePad (int deck, int note, bool shifted)
     if (note >= fxPadFirst && note < fxPadFirst + 8)
     {
         handleFxPad (deck, note - fxPadFirst);
+        updateLights (false);
+        return;
+    }
+
+    const bool knownPage = (note >= hotCueFirst   && note < hotCueFirst + 8)
+                        || (note >= beatJumpFirst && note < beatJumpFirst + 8)
+                        || (note >= samplerFirst  && note < samplerFirst + 8)
+                        || (note >= beatLoopFirst && note < beatLoopFirst + 8);
+
+    // PAD FX2: as notas 0x50 a 0x57; e, se a pagina PAD FX2 foi a ultima escolhida, qualquer nota que
+    // nao seja de outra pagina, pela posicao do pad (ainda sem confirmar o numero na FLX4 do DJ).
+    if ((note >= fx2PadFirst && note < fx2PadFirst + 8) || (padMode[deck] == fx2PadModeButton && ! knownPage))
+    {
+        if (note < fx2PadFirst || note >= fx2PadFirst + 8)
+            SlowLog::noteControl ("pad FX2 com nota diferente, deck " + deckLetter (deck)
+                                    + ", nota 0x" + juce::String::toHexString (note).toUpperCase());
+        handleFx2Pad (deck, note & 0x07);
         updateLights (false);
         return;
     }
@@ -1163,8 +1209,9 @@ void ControllerHub::handleFxPad (int deck, int pad)
         {
             knobDeck = deck;
             knobFx = fx;
+            knobFx2 = false;
         }
-        else if (! on && knobDeck == deck && knobFx == fx)
+        else if (! on && knobDeck == deck && knobFx == fx && ! knobFx2)
         {
             knobDeck = knobFx = -1;
         }
@@ -1205,6 +1252,46 @@ void ControllerHub::handleFxPad (int deck, int pad)
     }
 
     SlowLog::noteControl ("pad FX, deck " + L + ", pad " + juce::String (pad + 1) + ": " + what);
+}
+
+void ControllerHub::handleFx2Pad (int deck, int pad)
+{
+    const juce::String L = deckLetter (deck);
+    const auto fx = (PadFx2::Effect) juce::jlimit (0, PadFx2::numEffects - 1, pad);
+    const auto name = PadFx2::nameOf (fx);
+
+    if (! act.setPadFx2 || ! act.isPadFx2On)
+        return;
+
+    // O mesmo pad liga e desliga.
+    const bool on = ! act.isPadFx2On (deck, fx);
+    const bool now = act.setPadFx2 (deck, fx, on);
+
+    if (on && ! now)
+    {
+        // Beatgrid, Pan, Cut e Gate seguem as batidas: sem o BPM da faixa nao ligam.
+        announce (tr (Txt::Fx2NeedsBpm, name, L));
+        SlowLog::noteControl ("pad FX2, deck " + L + ", pad " + juce::String (pad + 1) + ": sem BPM");
+        return;
+    }
+
+    announce (tr (on ? Txt::EffectOn : Txt::EffectOff, name, L));
+
+    // O knob LEVEL/DEPTH passa a mexer neste efeito.
+    if (on)
+    {
+        knobDeck = deck;
+        knobFx = fx;
+        knobFx2 = true;
+    }
+    else if (knobFx2 && knobDeck == deck && knobFx == fx)
+    {
+        knobDeck = knobFx = -1;
+        knobFx2 = false;
+    }
+
+    SlowLog::noteControl ("pad FX2, deck " + L + ", pad " + juce::String (pad + 1) + ": " + PadFx2::nameOf (fx)
+                          + (on ? " ligado" : " desligado"));
 }
 
 juce::Array<int> ControllerHub::beatFxDecks() const
@@ -1317,6 +1404,11 @@ void ControllerHub::handleBeatFx (int status, int note, int value)
                 for (int d = 0; d < 2; ++d)
                     for (int fx = 0; fx < numFx; ++fx)
                         act.setEffect (d, fx, false);
+
+            if (act.setPadFx2)
+                for (int d = 0; d < 2; ++d)
+                    for (int fx = 0; fx < PadFx2::numEffects; ++fx)
+                        act.setPadFx2 (d, fx, false);
 
             announce (tr (Txt::EffectsAllOff));
             break;

@@ -49,6 +49,13 @@ namespace cafdj
         std::function<void (int deck, int effect, float depth)> setEffectDepth;
         /** A intensidade (Level) de um efeito agora, de 0 a 1 (0.76: o CONTROL 1 da Numark parte dela). */
         std::function<float (int deck, int effect)> getEffectDepth;
+        /** PAD FX2 da FLX4 (0.76): os efeitos do PadFx2 (Beatgrid, Pan, Noise, Cut, Crush, Gate,
+            Distortion, Pitch). Ligar devolve false se o efeito precisa do BPM e a faixa nao tem. */
+        std::function<bool (int deck, int effect, bool on)> setPadFx2;
+        std::function<bool (int deck, int effect)> isPadFx2On;
+        std::function<void (int deck, int effect, float depth)> setPadFx2Depth;
+        /** O valor do knob falado ("1/2 batida", "+3 semitons"); vazio = a porcentagem. */
+        std::function<juce::String (int deck, int effect)> padFx2ValueText;
         std::function<juce::String (int deck, int direction)> nudgeEchoTime;
 
         // Biblioteca (knob BROWSE)
@@ -281,7 +288,7 @@ namespace cafdj
         int ticks = 0;
         bool silentConnect = false;
         int lastLights[6] = { -1, -1, -1, -1, -1, -1 };
-        int lastPadLights[2][24];                   // 0-7 hot cue, 8-15 sampler, 16-23 PAD FX1
+        int lastPadLights[2][32];                   // 0-7 hot cue, 8-15 sampler, 16-23 PAD FX1, 24-31 PAD FX2
         int lastFxLight = -1;
         int lastLoopLight[2] = { -1, -1 };
 
@@ -293,9 +300,11 @@ namespace cafdj
 
         // PAD FX1: oito efeitos por deck, o mesmo pad liga e desliga.
         void handleFxPad (int deck, int pad);
+        void handleFx2Pad (int deck, int pad);
         /** O knob LEVEL/DEPTH mexe no ultimo efeito ligado: pelo pad (deck e efeito) ou pelo Beat FX
             (knobDeck = -1: o efeito escolhido no SELECT, nos decks da chave CH SELECT). */
         int knobDeck = -1, knobFx = -1;
+        bool knobFx2 = false;                       // o knob e de um efeito do PAD FX2 (knobFx = numero no PadFx2)
         /** Pad que parou o deck (Loop Out, freada, fade com filtro, backspin): o proximo toque nele
             toca de novo. sawStopped: o deck ja parou depois do toque (antes disso, o efeito ainda
             esta acontecendo). */

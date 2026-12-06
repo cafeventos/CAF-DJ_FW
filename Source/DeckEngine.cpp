@@ -18,6 +18,7 @@ DeckEngine::DeckEngine (juce::AudioFormatManager& formats, juce::TimeSliceThread
     hotCues.fill (-1.0);
     updateGain();
     tempoStage.setKeyLock (Settings::keyLockOnStart());     // Config, secao Controladora
+    tempoStage.setEffectSemitones (&effects.padFx2().pitchSemitonesRef());   // Pitch do PAD FX2
 }
 
 DeckEngine::~DeckEngine()

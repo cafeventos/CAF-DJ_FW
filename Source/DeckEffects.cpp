@@ -142,6 +142,8 @@ void DeckEffects::allEffectsOff()
 {
     for (auto& e : enabled)
         e.store (false);
+
+    fx2.allOff();
 }
 
 //==============================================================================
@@ -393,6 +395,8 @@ void DeckEffects::prepareToPlay (int samplesPerBlockExpected, double newSampleRa
     reverbFx.setParameters (p);
     reverbFx.setSampleRate (sampleRate);
     reverbFx.reset();
+
+    fx2.prepare (sampleRate);
 
     // Flanger: atraso curto (de ~1 a ~7 ms) que vai e volta devagar, com muita realimentacao:
     // o "aviao passando", bem marcado.
@@ -894,6 +898,9 @@ void DeckEffects::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
     phaserFx.setFeedback (phaserFeedbackFor (depth[phaser].load()));
     processModulation (flangerFx, flangerMix, flanger, flangerLevel, buffer, start, n, channels);
     processModulation (phaserFx,  phaserMix,  phaser,  phaserLevel,  buffer, start, n, channels);
+
+    // --- PAD FX2 (antes do Eco e do Reverb: o rastro deles leva o efeito junto) ---
+    fx2.process (buffer, start, n, channels, beatSeconds.load());
 
     // --- Eco (o retorno continua mesmo depois de desligar, sumindo aos poucos) ---
     {
