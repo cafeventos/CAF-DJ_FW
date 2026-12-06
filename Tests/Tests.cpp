@@ -835,6 +835,14 @@ public:
             expect (anySpokenContains ("carregado") && ! anySpokenContains (juce::String::fromUTF8 ("Duração")), "falou: " + spokenText());
             Settings::setSpeakDurationOnLoad (true);
 
+            beginTest ("A e L logo depois de carregar: BPM em analise, sem mandar usar o tap (0.75-beta5)");
+            spoken().clear();
+            deck.speakBpm();
+            expect (anySpokenContains (juce::String::fromUTF8 ("BPM em análise")) && ! anySpokenContains ("tap"),
+                    "falou: " + spokenText());
+
+            Settings::setSpeakDurationOnLoad (true);
+
             beginTest ("Play e pausa nao falam nada");
             spoken().clear();
             deck.togglePlay();

@@ -856,7 +856,9 @@ void DeckPanel::speakBpm()
 
     if (! b.known())
     {
-        announce (tr (Txt::BpmUnknown));
+        // 0.75-beta5 (teste do DJ, 06/12, Mixtrack Pro): A e L ainda mandavam usar o tap com a
+        // analise rodando. A beta1 tinha corrigido as outras falas, mas nao esta.
+        announce (textoSemBpm());
         return;
     }
 

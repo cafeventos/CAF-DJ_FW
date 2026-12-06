@@ -835,6 +835,9 @@ Versão 0.75 Beta 5:
   opção escolhida, sem repetir o nome da caixa.
 - Caixas de escolha (todas): na primeira ou na última opção, a seta não repete
   mais o item. Alt+Seta, F4 ou Enter continuam dizendo a opção e a posição.
+- Teclas A e L logo depois de carregar a faixa: agora falam "BPM em análise"
+  enquanto a análise roda. Antes mandavam usar o tap. A dica do tap fica só para
+  quando a análise termina sem achar o BPM.
 
 Versão 0.75 Beta 4:
 - Config, guia Idiomas: botão "Procurar traduções atualizadas". Baixa do site do
