@@ -3135,8 +3135,8 @@ MouseSync = "Sync"
 ; original: Sync ligado
 MouseSyncOn = "Sync on"
 ; mouse-only deck button (Key Lock)
-; original: Trava de tom
-MouseKeyLock = "Key lock"
+; original: Key Lock
+MouseKeyLock = "Key Lock"
 ; mouse-only deck button: sets the tempo back to 0%
 ; original: Tempo original
 MouseTempoOriginal = "Original tempo"

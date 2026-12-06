@@ -1088,7 +1088,7 @@ TXT (ShowMe, ShowMeExtendNothing, "Nenhuma outra tela ligada. Ligue a TV no cabo
 TXT (ShowMe, ShowMeReadingFolder, "Lendo a pasta das fotos, um momento...", "janela Show Me: falado enquanto a pasta é lida")
 TXT (TelaMouse, MouseSync, "Sync", "botão do deck só para o mouse: liga o Sync")
 TXT (TelaMouse, MouseSyncOn, "Sync ligado", "o mesmo botão com o Sync ligado")
-TXT (TelaMouse, MouseKeyLock, "Trava de tom", "botão do deck só para o mouse (Key Lock)")
+TXT (TelaMouse, MouseKeyLock, "Key Lock", "botão do deck só para o mouse (Key Lock)")
 TXT (TelaMouse, MouseTempoOriginal, "Tempo original", "botão do deck só para o mouse: volta o tempo a 0%")
 TXT (TelaMouse, MouseBendUp, "Bend +", "botão do deck só para o mouse: enquanto apertado, acelera um pouco (como empurrar o prato)")
 TXT (TelaMouse, MouseBendDown, "Bend −", "botão do deck só para o mouse: enquanto apertado, freia um pouco (como segurar o prato)")
