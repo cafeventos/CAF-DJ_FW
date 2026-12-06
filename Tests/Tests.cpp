@@ -2328,13 +2328,27 @@ public:
                 expect (found, "caixa nao encontrada: " + startOfText);
             };
 
-            const auto duration = juce::String::fromUTF8 ("Informar a duração"), bpm = juce::String ("Informar o BPM"), key = juce::String ("Informar o tom");
+            const auto duration = juce::String::fromUTF8 ("Informar a duração"), bpm = juce::String ("Informar o BPM");
 
             for (bool on : { false, true })
             {
                 setBox (duration, on);
                 setBox (bpm, on);
-                setBox (key, on);
+                // 0.75-beta4: o tom virou caixa de escolha (Nao informar / ... / Ambas).
+                ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, ConfigPanel::avisos);
+                juce::KeyboardFocusTraverser traverser;
+
+                for (auto* c : traverser.getAllComponents (&config))
+                    if (auto* sel = dynamic_cast<CafSelector*> (c); sel != nullptr && sel->getTitle() == tr (Txt::TomFormatoTitulo))
+                    {
+                        // Como o DJ: setas para cima ate a primeira opcao e, para "Ambas", para baixo ate a ultima.
+                        for (int i = 0; i < 5; ++i)
+                            sel->keyPressed (juce::KeyPress (juce::KeyPress::upKey));
+                        if (on)
+                            for (int i = 0; i < 5; ++i)
+                                sel->keyPressed (juce::KeyPress (juce::KeyPress::downKey));
+                    }
+                expectEquals (Settings::keyFormat(), on ? 4 : 0);
                 spoken().clear();
                 deckA.loadFromLibrary (track);
                 const auto said = spokenText();
@@ -9701,3 +9715,68 @@ public:
 };
 
 static TraducoesTests traducoesTests;
+
+//==============================================================================
+class TomEAnoTests : public juce::UnitTest
+{
+public:
+    TomEAnoTests() : juce::UnitTest ("Tom em 5 formas e ano da faixa (0.75-beta4)", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        beginTest ("As cinco formas do tom");
+        auto t = [] (const char* key, int shift, int format) { return Tags::keyForSpeech (key, shift, format); };
+        expectEquals (t ("Am", 0, 1), juce::String ("8A"));
+        expectEquals (t ("Am", 0, 2), tr (Txt::TomMenor, tr (Txt::NoteA)));
+        expectEquals (t ("Am", 0, 3), tr (Txt::TomMenor, "A"));
+        expectEquals (t ("Am", 0, 4), tr (Txt::KeyMinor, tr (Txt::NoteA), "8A"));
+        expectEquals (t ("Am", 0, 0), t ("Am", 0, 4), "Nao informar: quem pergunta (modo Key) ouve as duas");
+        expectEquals (t ("F#m", 0, 3), tr (Txt::TomMenor, tr (Txt::CifraSustenido, "F")));
+        expectEquals (t ("Bb", 0, 3), tr (Txt::TomMaior, tr (Txt::CifraBemol, "B")));
+        expectEquals (t ("Db", 0, 3), tr (Txt::TomMaior, tr (Txt::CifraBemol, "D")), "a cifra segue o nome da nota");
+        expectEquals (t ("Am", 2, 1), juce::String ("10A"), "Modo Key: dois semitons acima de Am = Bm = 10A");
+
+        beginTest ("Sem escolha gravada, vem da caixa antiga");
+        Settings::setSpeakKeyOnLoad (false);
+        Settings::forgetKeyFormat();
+        expectEquals (Settings::keyFormat(), 0);
+        Settings::setSpeakKeyOnLoad (true);
+        expectEquals (Settings::keyFormat(), 4);
+        Settings::setKeyFormat (1);
+        expectEquals (Settings::keyFormat(), 1);
+        expectEquals (Tags::keyForSpeech ("Am"), juce::String ("8A"), "vale a escolha da guia Avisos");
+        Settings::forgetKeyFormat();
+
+        beginTest ("O ano das tags");
+        expectEquals (Tags::yearOf ("1993"), juce::String ("1993"));
+        expectEquals (Tags::yearOf ("1993-05-01T10:00:00"), juce::String ("1993"));
+        expectEquals (Tags::yearOf ("05/1993"), juce::String ("1993"));
+        expect (Tags::yearOf ("12345").isEmpty() && Tags::yearOf ("0000").isEmpty() && Tags::yearOf ("abc").isEmpty());
+        expect (! Settings::speakYearOnLoad(), "a caixa do ano comeca desmarcada");
+
+        beginTest ("O ano num MP3 de verdade (ID3 TYER)");
+        const auto mp3 = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("cafdj-ano.mp3");
+        {
+            juce::MemoryOutputStream frame;
+            frame.writeByte (0);                          // texto em Latin-1
+            frame.write ("1995", 4);
+            juce::MemoryOutputStream tag;
+            tag.write ("TYER", 4);
+            tag.writeIntBigEndian ((int) frame.getDataSize());
+            tag.writeShort (0);
+            tag.write (frame.getData(), frame.getDataSize());
+            juce::MemoryOutputStream arquivo;
+            arquivo.write ("ID3", 3);
+            arquivo.writeByte (3); arquivo.writeByte (0); arquivo.writeByte (0);
+            const int n = (int) tag.getDataSize();
+            for (int sh : { 21, 14, 7, 0 })
+                arquivo.writeByte ((char) ((n >> sh) & 0x7F));
+            arquivo.write (tag.getData(), tag.getDataSize());
+            mp3.replaceWithData (arquivo.getData(), arquivo.getDataSize());
+        }
+        expectEquals (Tags::read (mp3).year, juce::String ("1995"));
+        mp3.deleteFile();
+    }
+};
+
+static TomEAnoTests tomEAnoTests;

@@ -1,4 +1,5 @@
 #include "Tags.h"
+#include "Settings.h"
 #include "Speech.h"
 #include "Lang.h"
 
@@ -109,6 +110,8 @@ namespace
                 out.bpm = id3Text (body, size).replaceCharacter (',', '.').getDoubleValue();
             else if (id == "TKEY" || id == "TKE")
                 out.key = id3Text (body, size);
+            else if ((id == "TDRC" || id == "TYER" || id == "TYE" || id == "TDOR") && out.year.isEmpty())
+                out.year = yearOf (id3Text (body, size));
 
             pos += headerLen + size;
         }
@@ -161,6 +164,8 @@ namespace
                         out.bpm = value.replaceCharacter (',', '.').getDoubleValue();
                     else if (name == "INITIALKEY" || name == "KEY" || name == "INITIAL KEY")
                         out.key = value;
+                    else if ((name == "DATE" || name == "YEAR" || name == "ORIGINALDATE") && out.year.isEmpty())
+                        out.year = yearOf (value);
 
                     p += len;
                 }
@@ -287,7 +292,32 @@ TrackTags read (const juce::File& track)
     return out;
 }
 
+juce::String yearOf (const juce::String& tagValue)
+{
+    // O primeiro grupo de 4 algarismos: "1993", "1993-05-01T10:00", "05/1993".
+    const auto t = tagValue.trim();
+
+    for (int i = 0; i + 4 <= t.length(); ++i)
+    {
+        const auto ano = t.substring (i, i + 4);
+
+        if (ano.containsOnly ("0123456789") && (i + 4 == t.length() || ! juce::CharacterFunctions::isDigit (t[i + 4]))
+            && (i == 0 || ! juce::CharacterFunctions::isDigit (t[i - 1])))
+        {
+            const int y = ano.getIntValue();
+            return y >= 1900 && y <= 2100 ? ano : juce::String();
+        }
+    }
+
+    return {};
+}
+
 juce::String keyForSpeech (const juce::String& key, int shift)
+{
+    return keyForSpeech (key, shift, Settings::keyFormat());
+}
+
+juce::String keyForSpeech (const juce::String& key, int shift, int format)
 {
     int note = 0;
     bool minor = false;
@@ -298,6 +328,34 @@ juce::String keyForSpeech (const juce::String& key, int shift)
     note = ((note + shift) % 12 + 12) % 12;
 
     const int camelot = (minor ? camelotMinor : camelotMajor)[note];
-    return tr (minor ? Txt::KeyMinor : Txt::KeyMajor, tr ((minor ? minorNames : majorNames)[note]), juce::String (camelot) + (minor ? "A" : "B"));
+    const auto roda = juce::String (camelot) + (minor ? "A" : "B");
+    const Txt nome = (minor ? minorNames : majorNames)[note];
+
+    // Cifra falada (decisao do DJ, 06/12): "A menor", "F sustenido menor", "B bemol maior" - o NVDA le mal
+    // "Am" e "F#m". A letra segue o mesmo nome da nota (Re bemol maior = D bemol maior).
+    auto cifra = [nome]
+    {
+        struct Letra { Txt nota; const char* letra; int acidente; };
+        static const Letra letras[] = {
+            { Txt::NoteC, "C", 0 }, { Txt::NoteCSharp, "C", 1 }, { Txt::NoteDFlat, "D", -1 }, { Txt::NoteD, "D", 0 },
+            { Txt::NoteEFlat, "E", -1 }, { Txt::NoteE, "E", 0 }, { Txt::NoteF, "F", 0 }, { Txt::NoteFSharp, "F", 1 },
+            { Txt::NoteG, "G", 0 }, { Txt::NoteGSharp, "G", 1 }, { Txt::NoteAFlat, "A", -1 }, { Txt::NoteA, "A", 0 },
+            { Txt::NoteBFlat, "B", -1 }, { Txt::NoteB, "B", 0 } };
+
+        for (auto& l : letras)
+            if (l.nota == nome)
+                return l.acidente > 0 ? tr (Txt::CifraSustenido, l.letra)
+                     : l.acidente < 0 ? tr (Txt::CifraBemol, l.letra) : juce::String (l.letra);
+
+        return juce::String();
+    };
+
+    switch (format)
+    {
+        case 1:  return roda;
+        case 2:  return tr (minor ? Txt::TomMenor : Txt::TomMaior, tr (nome));
+        case 3:  return tr (minor ? Txt::TomMenor : Txt::TomMaior, cifra());
+        default: return tr (minor ? Txt::KeyMinor : Txt::KeyMajor, tr (nome), roda);     // 4 e 0: ambas
+    }
 }
 }

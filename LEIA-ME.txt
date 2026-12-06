@@ -836,6 +836,13 @@ Versão 0.75 Beta 4:
   marcas agora estão em inglês (TRANSLATE e REVIEW), para quem traduz de qualquer
   país. Arquivos antigos, com as marcas TRADUZIR e REVISAR, continuam valendo.
 - Gerar Logs: depois de escolher a pasta, o NVDA fala "Logs gerados com sucesso!".
+- Guia Avisos: "Informar o tom da faixa" virou uma caixa de escolha com 5 formas:
+  Não informar, Camelot Wheel (8A), Notação musical (Lá menor), Cifra (A menor,
+  falada por extenso: "F sustenido menor", "B bemol maior") e Ambas (Lá menor,
+  8A, como antes). Vale ao carregar a faixa e no modo Key; com Não informar, o
+  modo Key fala as duas. Quem tinha a caixa antiga marcada começa em Ambas.
+- Guia Avisos: "Informar o ano da faixa ao carregá-la" (desmarcada no começo).
+  O ano vem das tags do arquivo e é falado logo depois do tom.
 
 Versão 0.75 Beta 3:
 - Cinco controladoras novas, reconhecidas sozinhas (mapas do Mixxx, EXPERIMENTAIS

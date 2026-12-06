@@ -138,7 +138,14 @@ namespace cafdj
         bool faderStart();             void setFaderStart (bool);            // subir o fader do zero da Play; descer ao zero volta ao cue
         bool loopQuantize();           void setLoopQuantize (bool);          // loops e Beat Jump nas batidas da faixa
         bool speakFolderCount();       void setSpeakFolderCount (bool);      // "atuais2024, 105 itens" ao entrar na pasta
-        bool speakKeyOnLoad();         void setSpeakKeyOnLoad (bool);        // ". Tom Lá menor, 8A" ao carregar
+        bool speakKeyOnLoad();         void setSpeakKeyOnLoad (bool);        // ". Tom Lá menor, 8A" ao carregar (antiga)
+        /** Como o tom e falado (0.75-beta4, decisao do DJ de 06/12), ao carregar e no modo Key:
+            0 = nao informar ao carregar (no modo Key fala as duas), 1 = Camelot ("8A"), 2 = notacao musical
+            ("Lá menor"), 3 = cifra falada ("A menor"), 4 = ambas ("Lá menor, 8A", como antes).
+            Sem escolha gravada, vem da caixa antiga: marcada = 4, desmarcada = 0. */
+        int keyFormat();               void setKeyFormat (int);
+        void forgetKeyFormat();        // volta a seguir a caixa antiga (testes)
+        bool speakYearOnLoad();        void setSpeakYearOnLoad (bool);       // ". Ano 1993" ao carregar (desmarcada)
         bool keyLockOnStart();         void setKeyLockOnStart (bool);        // trava de tom ligada ao abrir o CAF-DJ
         bool nvdaVoiceInPhones();      void setNvdaVoiceInPhones (bool);     // voz do NVDA no fone (complemento cafdjFone)
         bool speakDurationOnLoad();    void setSpeakDurationOnLoad (bool);   // ". Duração 3 minutos..." ao carregar

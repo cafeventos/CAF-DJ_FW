@@ -298,7 +298,10 @@ namespace cafdj
             void resized() override;
             void paint (juce::Graphics&) override;
         private:
-            CafCheckBox speechBox, tempoBpmBox, durationBox, bpmBox, keyBox, folderBox, trackEndBox, thirtyBox, loopBox, jogPosBox;
+            CafCheckBox speechBox, tempoBpmBox, durationBox, bpmBox, folderBox, trackEndBox, thirtyBox, loopBox, jogPosBox;
+            juce::Label keyLabel;
+            CafSelector keyFormatBox;       // 0.75-beta4: as 5 formas do tom, no lugar da caixa "Informar o tom"
+            CafCheckBox yearBox;            // 0.75-beta4: informar o ano da faixa ao carregar
         };
 
         /** Guia NVDA (beta8): tudo o que tem ligacao com o leitor de tela. */

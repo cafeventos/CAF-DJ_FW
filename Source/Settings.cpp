@@ -273,6 +273,17 @@ bool speakFolderCount()                     { return file()->getBoolValue ("spea
 void setSpeakFolderCount (bool on)          { grava ("speakFolderCount", on); file()->saveIfNeeded(); }
 bool speakKeyOnLoad()                       { return file()->getBoolValue ("speakKeyOnLoad", true); }
 void setSpeakKeyOnLoad (bool on)            { grava ("speakKeyOnLoad", on); file()->saveIfNeeded(); }
+int keyFormat()
+{
+    if (! file()->containsKey ("keyFormat"))
+        return speakKeyOnLoad() ? 4 : 0;
+
+    return juce::jlimit (0, 4, file()->getIntValue ("keyFormat", 4));
+}
+void setKeyFormat (int f)                   { grava ("keyFormat", juce::jlimit (0, 4, f)); file()->saveIfNeeded(); }
+void forgetKeyFormat()                      { file()->removeValue ("keyFormat"); file()->saveIfNeeded(); }
+bool speakYearOnLoad()                      { return file()->getBoolValue ("speakYearOnLoad", false); }
+void setSpeakYearOnLoad (bool on)           { grava ("speakYearOnLoad", on); file()->saveIfNeeded(); }
 bool keyLockOnStart()                       { return file()->getBoolValue ("keyLockOnStart", false); }
 void setKeyLockOnStart (bool on)            { grava ("keyLockOnStart", on); file()->saveIfNeeded(); }
 bool nvdaVoiceInPhones()                    { return file()->getBoolValue ("nvdaVoiceInPhones", false); }

@@ -3587,3 +3587,46 @@ TraducoesComEdicoes = "@1 has your own changes in the translation editor and was
 ; spoken; @1 = the languages that did not arrive correctly
 ; original: Não consegui baixar: @1.
 TraducoesFalharam = "I could not download: @1."
+
+[Bpm]
+; key with the name only; @1 = note name or letter
+; original: @1 menor
+TomMenor = "@1 minor"
+; key with the name only; @1 = note name or letter
+; original: @1 maior
+TomMaior = "@1 major"
+; spoken chord symbol; @1 = letter, such as F (F#)
+; original: @1 sustenido
+CifraSustenido = "@1 sharp"
+; spoken chord symbol; @1 = letter, such as B (Bb)
+; original: @1 bemol
+CifraBemol = "@1 flat"
+; spoken when loading, after the key; @1 = year, such as 1993
+; original: Ano @1
+AnoFaixa = "Year @1"
+
+[Config]
+; Notices tab: title of the key choice box
+; original: Informar o tom da faixa
+TomFormatoTitulo = "Announce the track key"
+; tip of the key box
+; original: Como o tom é falado ao carregar a faixa e no modo Key. Com Não informar, o modo Key fala as duas notações.
+TomFormatoHint = "How the key is spoken when loading the track and in Key mode. With Do not announce, Key mode still speaks both notations."
+; option of the key box
+; original: Não informar
+TomNaoInformar = "Do not announce"
+; option of the key box: only the wheel number, such as 8A
+; original: Camelot Wheel
+TomCamelot = "Camelot Wheel"
+; option of the key box: the note name
+; original: Notação musical (Lá menor)
+TomNotacao = "Musical notation (A minor)"
+; option of the key box: the chord letter, spoken in full
+; original: Cifra (A menor)
+TomCifra = "Chord symbol (Am, spoken A minor)"
+; option of the key box: note name and Camelot wheel
+; original: Ambas (Lá menor, 8A)
+TomAmbas = "Both (A minor, 8A)"
+; box in the Notices tab
+; original: Informar o ano da faixa ao carregá-la
+InformarAnoFaixa = "Announce the track year when loading it"

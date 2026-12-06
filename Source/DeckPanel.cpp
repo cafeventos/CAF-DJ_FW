@@ -370,8 +370,12 @@ void DeckPanel::loadFromLibrary (const juce::File& file)
                 s << ". " << Beats::bpmText (engine.getTags().bpm * (1.0 + tempoPercent() / 100.0));
         }
 
-        if (Settings::speakKeyOnLoad())
+        if (Settings::keyFormat() != 0)
             s << keyText();
+
+        // O ano da faixa, logo depois do tom (0.75-beta4; caixa desmarcada no comeco).
+        if (Settings::speakYearOnLoad() && engine.getTags().year.isNotEmpty())
+            s << ". " << tr (Txt::AnoFaixa, engine.getTags().year);
 
         announce (s);
 
@@ -1418,7 +1422,7 @@ bool DeckPanel::loadFile (const juce::File& file)
 
                 safe->engine.setDetectedKey (key);
 
-                if (Settings::speakKeyOnLoad())
+                if (Settings::keyFormat() != 0)
                     announce (safe->name + ":" + safe->keyText().fromFirstOccurrenceOf (".", false, false), false);
             });
         }

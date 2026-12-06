@@ -1601,7 +1601,18 @@ ConfigPanel::AvisosPage::AvisosPage()
     option (tempoBpmBox, tr (Txt::FalarBpmAoMexerFader), Settings::speakTempoBpm(), [] (bool v) { Settings::setSpeakTempoBpm (v); });
     option (durationBox, tr (Txt::InformarDuracaoFaixaAoCarrega), Settings::speakDurationOnLoad(), [] (bool v) { Settings::setSpeakDurationOnLoad (v); });
     option (bpmBox,      tr (Txt::InformarBpmFaixaAoCarrega), Settings::speakBpmNotices(), [] (bool v) { Settings::setSpeakBpmNotices (v); });
-    option (keyBox,      tr (Txt::InformarTomFaixaAoCarrega), Settings::speakKeyOnLoad(), [] (bool v) { Settings::setSpeakKeyOnLoad (v); });
+
+    // O tom (decisao do DJ, 06/12): uma caixa de escolha com as 5 formas, no lugar da caixa de marcar.
+    keyLabel.setText (tr (Txt::TomFormatoTitulo), juce::dontSendNotification);
+    keyLabel.setJustificationType (juce::Justification::centredLeft);
+    addAndMakeVisible (keyLabel);
+    keyFormatBox.setTitle (tr (Txt::TomFormatoTitulo));
+    keyFormatBox.setHelpText (tr (Txt::TomFormatoHint));
+    keyFormatBox.setOptions ({ tr (Txt::TomNaoInformar), tr (Txt::TomCamelot), tr (Txt::TomNotacao), tr (Txt::TomCifra), tr (Txt::TomAmbas) },
+                             Settings::keyFormat());
+    keyFormatBox.onChange = [this] { Settings::setKeyFormat (keyFormatBox.getSelectedIndex()); announce (keyFormatBox.describe()); };
+    addAndMakeVisible (keyFormatBox);
+    option (yearBox,     tr (Txt::InformarAnoFaixa), Settings::speakYearOnLoad(), [] (bool v) { Settings::setSpeakYearOnLoad (v); });
     option (folderBox,   tr (Txt::InformarNumeroItensAoEntrar), Settings::speakFolderCount(), [] (bool v) { Settings::setSpeakFolderCount (v); });
     option (trackEndBox, tr (Txt::AvisarQuandoFaixaTermina), Settings::speakTrackEnd(), [] (bool v) { Settings::setSpeakTrackEnd (v); });
     option (thirtyBox,   tr (Txt::AvisarQuandoFaltam30Segundos), Settings::speakThirtySeconds(), [] (bool v) { Settings::setSpeakThirtySeconds (v); });
@@ -1610,7 +1621,8 @@ ConfigPanel::AvisosPage::AvisosPage()
 
     int order = 1;
 
-    for (auto* c : { &speechBox, &tempoBpmBox, &durationBox, &bpmBox, &keyBox, &folderBox, &trackEndBox, &thirtyBox, &loopBox, &jogPosBox })
+    for (auto* c : std::initializer_list<juce::Component*> { &speechBox, &tempoBpmBox, &durationBox, &bpmBox, &keyFormatBox, &yearBox,
+                                                             &folderBox, &trackEndBox, &thirtyBox, &loopBox, &jogPosBox })
         c->setExplicitFocusOrder (order++);
 }
 
@@ -1623,11 +1635,20 @@ void ConfigPanel::AvisosPage::resized()
 {
     auto r = getLocalBounds().reduced (20);
 
-    for (auto* box : { &speechBox, &tempoBpmBox, &durationBox, &bpmBox, &keyBox, &folderBox, &trackEndBox, &thirtyBox, &loopBox, &jogPosBox })
+    auto linha = [&r] (juce::Component& c) { c.setBounds (r.removeFromTop (32)); r.removeFromTop (4); };
+
+    for (auto* box : { &speechBox, &tempoBpmBox, &durationBox, &bpmBox })
+        linha (*box);
+
     {
-        box->setBounds (r.removeFromTop (32));
+        auto row = r.removeFromTop (36);
+        keyLabel.setBounds (row.removeFromLeft (260));
+        keyFormatBox.setBounds (row.removeFromLeft (360));
         r.removeFromTop (4);
     }
+
+    for (auto* box : { &yearBox, &folderBox, &trackEndBox, &thirtyBox, &loopBox, &jogPosBox })
+        linha (*box);
 }
 
 //==============================================================================
