@@ -2430,8 +2430,8 @@ HelpNumarkMixtrackProEHercul01 = "NUMARK MIXTRACK PRO Y HERCULES DJ CONSOLE RMX 
 ; original: Funcionam ao conectar o cabo: Play, Cue, Sync, fone, Load, faders, EQ, crossfader, jog, hot cues, loops, efeitos e biblioteca
 HelpNumarkMixtrackProEHercul02 = "Funcionan al conectar el cable: Play, Cue, Sync, auriculares, Load, faders, EQ, crossfader, jog, hot cues, loops, efectos y biblioteca"
 ; line of the full Help (F1 twice)
-; original: Numark: Delete e depois o hot cue apaga; Scratch liga e desliga o vinyl mode (luz acesa = ligado); knobs do efeito: nível do Eco, tempo do Eco e Gain
-HelpNumarkMixtrackProEHercul03 = "Numark: Delete y después el hot cue lo borra; Scratch activa y desactiva el vinyl mode (luz encendida = activo); perillas del efecto: nivel del Eco, tiempo del Eco y Gain"
+; original: Numark: Delete e depois o hot cue apaga; Scratch liga e desliga o vinyl mode (luz acesa = ligado); knobs do efeito: SELECT escolhe o efeito, CONTROL 1 muda o Level dos efeitos ligados e CONTROL 2 o tempo do Eco
+HelpNumarkMixtrackProEHercul03 = "Numark: Delete y después el hot cue lo borra; Scratch activa y desactiva el vinyl mode (luz encendida = activo); perillas del efecto: SELECT elige el efecto, CONTROL 1 cambia el Level de los efectos activos y CONTROL 2 el tiempo del Eco"
 ; line of the full Help (F1 twice)
 ; original: Biblioteca sem a tecla Shift: gire o BROWSE para andar, aperte o BROWSE para abrir a pasta ou escolher a faixa, e o botão de pasta ou arquivo (ao lado do BROWSE) troca entre as pastas e as faixas
 HelpNumarkMixtrackProEHerculBib = "Biblioteca sin la tecla Shift: gira el BROWSE para moverte, pulsa el BROWSE para abrir la carpeta o elegir la pista, y el botón de carpeta o archivo (al lado del BROWSE) cambia entre carpetas y pistas"

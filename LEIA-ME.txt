@@ -863,6 +863,9 @@ Versão 0.76 Beta 1 (era a 0.75 Beta 5):
   - Em todo o programa, o som que vai para o público se chama "Master" (antes,
     em alguns lugares, "caixas"): Mix do fone, avisos do metrônomo e do sampler
     sem fone, e o Shift+F2. O botão do Key Lock na tela também ficou "Key Lock".
+  - Numark Mixtrack Pro (teste no VirtualDJ): ao lado do SELECT, o CONTROL 1
+    muda o Level dos efeitos ligados e o CONTROL 2 o tempo do Eco (antes eram o
+    tempo do Eco e o Trim).
   - Alça do pitch na cor do deck, "(faltam 2:23)" em negrito, ponteiro dos
     botões giratórios mais grosso e textos pequenos mais claros.
 

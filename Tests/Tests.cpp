@@ -363,6 +363,34 @@ public:
             expect (segura == juce::StringArray ({ "0 1", "0 0", "1 -1", "1 0" }), "bend fez: " + segura.joinIntoString (" | "));
         }
 
+        beginTest ("Numark: CONTROL 1 muda o Level dos efeitos ligados e CONTROL 2 o tempo do Eco (0.76, como no VirtualDJ)");
+        {
+            bool ligado[2][7] = {};
+            float level[2][7] = {};
+            for (auto& linha : level) for (auto& v : linha) v = 0.5f;
+            int tempoDoEco = 0;
+            bool mexeuNoTrim = false;
+            auto acoes = rec.actions();
+            acoes.isEffectOn = [&ligado] (int d, int fx) { return ligado[d][fx]; };
+            acoes.setEffectDepth = [&level] (int d, int fx, float v) { level[d][fx] = v; };
+            acoes.getEffectDepth = [&level] (int d, int fx) { return level[d][fx]; };
+            acoes.nudgeEchoTime = [&tempoDoEco] (int, int dir) { tempoDoEco += dir; return juce::String ("1/2 batida"); };
+            acoes.setTrim = [&mexeuNoTrim] (int, double) { mexeuNoTrim = true; return juce::String(); };
+            ControllerHub mesa (acoes, true);
+
+            ligado[0][DeckEffects::flanger] = true;
+            for (int i = 0; i < 5; ++i)
+                mesa.simulateMessage (numark, note (0xB0, 0x1c, 1));        // CONTROL 1 do Deck A, para a direita
+            expect (level[0][DeckEffects::flanger] > 0.55f, "o Level do Flanger ligado subiu: " + juce::String (level[0][DeckEffects::flanger]));
+            expectEquals (level[0][DeckEffects::echo], 0.5f, "o Eco desligado nao mudou");
+
+            juce::Thread::sleep (450);
+            mesa.simulateMessage (numark, note (0xB0, 0x1d, 1));            // CONTROL 2 do Deck A (dois cliques:
+            mesa.simulateMessage (numark, note (0xB0, 0x1d, 1));            // um so e tratado como tremido)
+            expectEquals (tempoDoEco, 1);
+            expect (! mexeuNoTrim, "o CONTROL 2 nao mexe mais no Trim (a Mixtrack Pro nao tem Trim no canal)");
+        }
+
         beginTest ("Numark: o knob 0x1B escolhe o efeito e o FX liga o escolhido (como no VirtualDJ)");
         {
             // Diagnostico do DJ de 01/12: girando so o knob que troca o efeito no VirtualDJ, chegou o CC 0x1B.
@@ -672,15 +700,16 @@ public:
         {
             juce::Thread::sleep (450);
             rec.calls.clear();
-            hub.simulateMessage (numark, note (0xB0, 0x1c, 1));      // um passo para a direita...
-            hub.simulateMessage (numark, note (0xB0, 0x1c, 127));    // ...e um para a esquerda (tremido)
-            hub.simulateMessage (numark, note (0xB0, 0x1c, 1));
+            // 0.76: o tempo do Eco e o CONTROL 2 (0x1D); o 0x1C virou o Level.
+            hub.simulateMessage (numark, note (0xB0, 0x1d, 1));      // um passo para a direita...
+            hub.simulateMessage (numark, note (0xB0, 0x1d, 127));    // ...e um para a esquerda (tremido)
+            hub.simulateMessage (numark, note (0xB0, 0x1d, 1));
             expect (rec.calls.isEmpty(), "tremido mudou o Eco: " + rec.text());
 
             juce::Thread::sleep (450);
             rec.calls.clear();
-            hub.simulateMessage (numark, note (0xB0, 0x1c, 1));
-            hub.simulateMessage (numark, note (0xB0, 0x1c, 1));      // dois passos no mesmo sentido: giro de verdade
+            hub.simulateMessage (numark, note (0xB0, 0x1d, 1));
+            hub.simulateMessage (numark, note (0xB0, 0x1d, 1));      // dois passos no mesmo sentido: giro de verdade
             expect (rec.calls == juce::StringArray ({ "eco 0 1" }), "giro: " + rec.text());
         }
 

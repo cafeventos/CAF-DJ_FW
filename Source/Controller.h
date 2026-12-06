@@ -47,6 +47,8 @@ namespace cafdj
         std::function<void (int deck, int effect, bool on)> setEffect;
         std::function<bool (int deck, int effect)> isEffectOn;
         std::function<void (int deck, int effect, float depth)> setEffectDepth;
+        /** A intensidade (Level) de um efeito agora, de 0 a 1 (0.76: o CONTROL 1 da Numark parte dela). */
+        std::function<float (int deck, int effect)> getEffectDepth;
         std::function<juce::String (int deck, int direction)> nudgeEchoTime;
 
         // Biblioteca (knob BROWSE)

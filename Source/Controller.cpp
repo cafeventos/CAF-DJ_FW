@@ -2121,10 +2121,34 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                 break;
 
             case Act::effectDepth:
+            {
+                // param -1 (0.76, CONTROL 1 da Mixtrack Pro, como no VirtualDJ): o Level dos efeitos
+                // ligados do deck; sem nenhum ligado, o do efeito escolhido no SELECT (ou o Eco).
+                juce::Array<int> alvos;
+
+                if (e.param >= 0)
+                    alvos.add (e.param);
+                else
+                {
+                    for (int fx = 0; fx < numFx; ++fx)
+                        if (act.isEffectOn && act.isEffectOn (d, fx))
+                            alvos.add (fx);
+
+                    if (alvos.isEmpty())
+                        alvos.add (juce::jmax (0, efeitoDoKnob (st.fxChosen[d]) >= 0 ? efeitoDoKnob (st.fxChosen[d]) : (int) DeckEffects::echo));
+                }
+
+                if (e.param < 0 && act.getEffectDepth)
+                    st.depth[d] = act.getEffectDepth (d, alvos[0]);
+
                 st.depth[d] = juce::jlimit (0.0, 1.0, st.depth[d] + delta / 50.0);
-                if (act.setEffectDepth) act.setEffectDepth (d, e.param, (float) st.depth[d]);
-                say ("depth" + L, tr (Txt::EffectLevelDeck, fxName (e.param), L, juce::roundToInt (st.depth[d] * 100.0)));
+
+                for (auto fx : alvos)
+                    if (act.setEffectDepth) act.setEffectDepth (d, fx, (float) st.depth[d]);
+
+                say ("depth" + L, tr (Txt::EffectLevelDeck, fxName (alvos[0]), L, juce::roundToInt (st.depth[d] * 100.0)));
                 break;
+            }
 
             case Act::effectSelect:
             {

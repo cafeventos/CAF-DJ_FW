@@ -2450,6 +2450,7 @@ void MainComponent::setupController()
     a.setEffect      = [deck] (int d, int fx, bool on)   { deck (d).setEffect ((DeckEffects::Effect) fx, on); };
     a.isEffectOn     = [eng] (int d, int fx)             { return eng (d).getEffects().isOn ((DeckEffects::Effect) fx); };
     a.setEffectDepth = [eng] (int d, int fx, float v)    { eng (d).getEffects().setDepth ((DeckEffects::Effect) fx, v); };
+    a.getEffectDepth = [eng] (int d, int fx)             { return eng (d).getEffects().getDepth ((DeckEffects::Effect) fx); };
     a.nudgeEchoTime  = [eng] (int d, int dir)            { return eng (d).getEffects().nudgeEchoTime (dir); };
 
     a.loopIn        = [deck] (int d)                    { deck (d).loopIn(); };

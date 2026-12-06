@@ -159,8 +159,11 @@ namespace
             // O knob 0x1B / 0x1E escolhe o efeito, como no VirtualDJ (diagnostico do DJ de 01/12, girando
             // so esse knob). Antes era a forca do eco.
             m.push_back (e (C, c.depth, Act::effectSelect, d, 0, Style::relative));
-            m.push_back (e (C, c.delay, Act::echoTime, d, 0, Style::relative));
-            m.push_back (e (C, c.gain, Act::trim, d, 0, Style::relative));
+            // CONTROL 1 e CONTROL 2 (0.76, teste do DJ no VirtualDJ, 06/12): o primeiro e o Level dos
+            // efeitos ligados; o segundo, o tempo (o Eco mais rapido ou mais lento). Antes eram o tempo
+            // do eco e o Trim (nomes do mapa do Mixxx); a Mixtrack Pro nao tem knob de Trim no canal.
+            m.push_back (e (C, c.delay, Act::effectDepth, d, -1, Style::relative));
+            m.push_back (e (C, c.gain, Act::echoTime, d, 0, Style::relative));
         }
 
         m.push_back (e (C, 0x0a, Act::crossfader, 0, 0, Style::absoluteInvert));
