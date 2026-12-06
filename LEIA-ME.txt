@@ -587,8 +587,8 @@ F3: tela Config. À esquerda há um menu de seções: Biblioteca, Auto-CAF,
     Português do Brasil, English, Español ou Italiano; vale na próxima vez
     que o CAF-DJ abrir) e o botão Traduzir o CAF-DJ, que abre o editor de
     tradução: escolha o idioma (ou Novo idioma...), e cada frase aparece com
-    o original, onde ela aparece e o campo da tradução. Enter salva e vai
-    para a próxima, Page Down e Page Up andam sem salvar, F9 fala a frase com
+    o original, onde ela aparece e o campo da tradução. Ctrl+S salva e vai
+    para a próxima (o Enter não salva, para não gravar sem querer), Page Down e Page Up andam sem salvar, F9 fala a frase com
     valores de exemplo. A caixa Mostrar escolhe Para traduzir, Para revisar
     (o original mudou depois da tradução) ou Todas. As traduções feitas ali
     ficam em %APPDATA%\CAF-DJ\lang e valem na hora para o idioma em uso.
@@ -845,6 +845,10 @@ Versão 0.75 Beta 5:
 - Config, guia Idiomas: depois de apertar "Procurar traduções atualizadas", o
   Tab não fica mais travado (antes era preciso apertar Esc). O foco continua no
   botão e o resultado é falado logo depois, sem ser cortado.
+- Editor de tradução: o Enter não salva mais a frase (um Enter sem querer gravava
+  o idioma inteiro na sua pasta). Agora salva com Ctrl+S ou com o botão Salvar.
+- Gerar Logs: o zip traz também idiomas.txt, a lista dos arquivos de idioma do
+  programa e da sua pasta, com data, tamanho e versão.
 
 Versão 0.75 Beta 4:
 - Config, guia Idiomas: botão "Procurar traduções atualizadas". Baixa do site do

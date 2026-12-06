@@ -2748,8 +2748,11 @@ EditorContext = "Dónde aparece"
 ; original: Tradução
 EditorTranslation = "Traducción"
 ; tip of the translation field
-; original: Enter salva e vai para a próxima. Page Down: próxima sem salvar. Page Up: anterior. F9: ouvir
-EditorKeysHint = "Enter guarda y pasa a la siguiente. Page Down: siguiente sin guardar. Page Up: anterior. F9: escuchar"
+; original: Ctrl+S salva e vai para a próxima. Page Down: próxima sem salvar. Page Up: anterior. F9: ouvir
+EditorKeysHint = "Ctrl+S guarda y pasa a la siguiente. Page Down: siguiente sin guardar. Page Up: anterior. F9: escuchar"
+; Enter in the translation field (Enter does not save)
+; original: Para salvar, Ctrl+S. Page Down vai para a próxima sem salvar.
+EditorEnterHint = "Para guardar, Ctrl+S. Page Down pasa a la siguiente sin guardar."
 ; button: previous sentence
 ; original: Anterior
 EditorPrevious = "Anterior"
@@ -2760,8 +2763,8 @@ EditorNext = "Siguiente"
 ; original: Ouvir (F9)
 EditorListen = "Escuchar (F9)"
 ; button: saves the translation and goes to the next one
-; original: Salvar (Enter)
-EditorSave = "Guardar (Enter)"
+; original: Salvar (Ctrl+S)
+EditorSave = "Guardar (Ctrl+S)"
 ; button
 ; original: Fechar
 EditorClose = "Cerrar"

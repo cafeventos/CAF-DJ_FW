@@ -40,6 +40,7 @@ namespace cafdj
         /** Escolhe o idioma (indice da caixa) e o filtro (0 traduzir, 1 revisar, 2 todas). */
         void choose (int languageIndex, int filter);
         int phraseCount() const                 { return (int) phrases.size(); }
+        juce::TextEditor& translationField()     { return translation; }      // testes (0.75-beta5)
         Txt currentPhrase() const;
         /** Salva a traducao da frase atual (e vai para a proxima). Devolve false se o texto tem problema. */
         bool saveCurrent (const juce::String& translation);

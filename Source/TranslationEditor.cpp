@@ -428,10 +428,19 @@ void TranslationEditor::createLanguage()
 //==============================================================================
 bool TranslationEditor::TranslationField::keyPressed (const juce::KeyPress& key)
 {
-    if (key.isKeyCode (juce::KeyPress::returnKey))
+    // 0.75-beta5 (decisao do DJ, 06/12): Enter nao salva mais (um Enter sem querer gravava o idioma
+    // inteiro na pasta do usuario, e o botao Procurar traducoes passava a dizer que havia alteracoes).
+    // Salva com Ctrl+S ou o botao Salvar; o Enter so lembra como salvar.
+    if (key == juce::KeyPress ('s', juce::ModifierKeys::commandModifier, 0))
     {
         if (owner.saveCurrent (getText()))
             owner.showPhrase (true);
+        return true;
+    }
+
+    if (key.isKeyCode (juce::KeyPress::returnKey))
+    {
+        announce (tr (Txt::EditorEnterHint));
         return true;
     }
 
@@ -450,6 +459,13 @@ bool TranslationEditor::keyPressed (const juce::KeyPress& key)
     if (key.isKeyCode (juce::KeyPress::F9Key))
     {
         listenButton.onClick();
+        return true;
+    }
+
+    // Ctrl+S de qualquer lugar do editor (0.75-beta5), como o botao Salvar.
+    if (key == juce::KeyPress ('s', juce::ModifierKeys::commandModifier, 0))
+    {
+        saveButton.onClick();
         return true;
     }
 

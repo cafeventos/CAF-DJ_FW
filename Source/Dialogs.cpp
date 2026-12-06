@@ -1255,6 +1255,55 @@ juce::File ConfigPanel::AdvancedPage::geraLogs (const juce::File& pasta)
             ++quantos;
         }
 
+    // 0.75-beta5 (pedido do DJ, 06/12): a lista dos arquivos de idioma, com data, tamanho e versao. O
+    // botao Procurar traducoes disse "English tem alteracoes suas" e foi preciso pedir o arquivo ao DJ.
+    {
+        juce::String t;
+        const auto pastas = Lang::folders();
+
+        for (int i = 0; i < 2; ++i)
+        {
+            t << (i == 0 ? "Pasta do programa (lang ao lado do .exe):\r\n" : "\r\nPasta do usuario (%APPDATA%\\CAF-DJ\\lang):\r\n");
+
+            auto arquivos = pastas[i].findChildFiles (juce::File::findFiles, false, "*.txt");
+            arquivos.sort();
+
+            if (arquivos.isEmpty())
+                t << "  (vazia ou nao existe)\r\n";
+
+            for (auto& f : arquivos)
+            {
+                t << "  " << f.getFileName() << ", " << f.getSize() << " bytes, "
+                  << f.getLastModificationTime().formatted ("%d/%m/%Y %H:%M");
+
+                // A versao que gravou o arquivo (linha "; Versao:" ou "; Version:" do topo).
+                for (auto& l : juce::StringArray::fromLines (f.loadFileAsString().substring (0, 600)))
+                    if (l.startsWith ("; Vers"))
+                    {
+                        t << ", " << l.fromFirstOccurrenceOf (":", false, false).trim();
+                        break;
+                    }
+
+                // No usuario: igual ao do programa ou diferente (editado ou baixado do site).
+                if (i == 1 && f.getFileName() != "baixados.txt")
+                {
+                    const auto doPrograma = pastas[0].getChildFile (f.getFileName());
+                    t << (! doPrograma.existsAsFile() ? ", so existe aqui"
+                          : doPrograma.loadFileAsString() == f.loadFileAsString() ? ", igual ao do programa"
+                                                                                  : ", diferente do programa");
+                }
+
+                t << "\r\n";
+            }
+        }
+
+        if (auto reg = pastas[1].getChildFile ("baixados.txt"); reg.existsAsFile())
+            t << "\r\nbaixados.txt (vindos do site):\r\n" << reg.loadFileAsString();
+
+        zip.addEntry (new juce::MemoryInputStream (juce::MemoryBlock (t.toRawUTF8(), t.getNumBytesAsUTF8()), true),
+                      6, "idiomas.txt", juce::Time::getCurrentTime());
+    }
+
     if (quantos == 0)
         return {};
 

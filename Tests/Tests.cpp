@@ -5420,7 +5420,13 @@ public:
                     if (Lang::portuguese (first).contains ("@" + juce::String (n)))
                         good << " @" << n;
 
-                expect (editor.saveCurrent (good), "salvou");
+                // 0.75-beta5: o Enter nao salva (so lembra o Ctrl+S); o Ctrl+S salva.
+                editor.translationField().setText (good, false);
+                spoken().clear();
+                editor.translationField().keyPressed (juce::KeyPress (juce::KeyPress::returnKey));
+                expect (! temp.getChildFile ("es.txt").existsAsFile(), "o Enter gravou o arquivo");
+                expect (anySpokenContains ("Ctrl+S"), "o Enter nao lembrou o Ctrl+S: " + spokenText());
+                expect (editor.translationField().keyPressed (juce::KeyPress ('s', juce::ModifierKeys::commandModifier, 0)), "Ctrl+S ignorado");
                 expectEquals (editor.phraseCount(), Lang::count - 1, "a frase traduzida saiu da lista");
                 auto saved = Lang::parse (Lang::readFile (temp.getChildFile ("es.txt")));
                 expectEquals (saved.translations[Lang::entry (first).key].text, good);

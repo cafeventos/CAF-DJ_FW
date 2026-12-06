@@ -2748,8 +2748,11 @@ EditorContext = "Dove compare"
 ; original: Tradução
 EditorTranslation = "Traduzione"
 ; tip of the translation field
-; original: Enter salva e vai para a próxima. Page Down: próxima sem salvar. Page Up: anterior. F9: ouvir
-EditorKeysHint = "Invio salva e passa alla successiva. Pagina giù: successiva senza salvare. Pagina su: precedente. F9: ascolta"
+; original: Ctrl+S salva e vai para a próxima. Page Down: próxima sem salvar. Page Up: anterior. F9: ouvir
+EditorKeysHint = "Ctrl+S salva e passa alla successiva. Pagina giù: successiva senza salvare. Pagina su: precedente. F9: ascolta"
+; Enter in the translation field (Enter does not save)
+; original: Para salvar, Ctrl+S. Page Down vai para a próxima sem salvar.
+EditorEnterHint = "Per salvare, Ctrl+S. Pagina giù passa alla successiva senza salvare."
 ; button: previous sentence
 ; original: Anterior
 EditorPrevious = "Precedente"
@@ -2760,8 +2763,8 @@ EditorNext = "Successiva"
 ; original: Ouvir (F9)
 EditorListen = "Ascolta (F9)"
 ; button: saves the translation and goes to the next one
-; original: Salvar (Enter)
-EditorSave = "Salva (Invio)"
+; original: Salvar (Ctrl+S)
+EditorSave = "Salva (Ctrl+S)"
 ; button
 ; original: Fechar
 EditorClose = "Chiudi"
