@@ -350,6 +350,19 @@ public:
         expect (rec.calls == juce::StringArray ({ "play 0", "play 1", "cue 0", "cuesolto 0", "volume 0 1.00", "crossfader 1.00" }),
                 "Numark fez: " + rec.text());
 
+        beginTest ("Numark: pitch bend age enquanto o botao esta apertado e para ao soltar (0.75-beta5)");
+        {
+            juce::StringArray segura;
+            auto acoes = rec.actions();
+            acoes.bendHold = [&segura] (int d, int dir) { segura.add (juce::String (d) + " " + juce::String (dir)); };
+            ControllerHub mesa (acoes, true);
+            mesa.simulateMessage (numark, note (0x90, 0x44));        // bend + do Deck A
+            mesa.simulateMessage (numark, note (0x90, 0x44, 0));     // soltou
+            mesa.simulateMessage (numark, note (0x90, 0x45));        // bend - do Deck B
+            mesa.simulateMessage (numark, note (0x80, 0x45, 0));     // soltou (note off)
+            expect (segura == juce::StringArray ({ "0 1", "0 0", "1 -1", "1 0" }), "bend fez: " + segura.joinIntoString (" | "));
+        }
+
         beginTest ("Numark: o knob 0x1B escolhe o efeito e o FX liga o escolhido (como no VirtualDJ)");
         {
             // Diagnostico do DJ de 01/12: girando so o knob que troca o efeito no VirtualDJ, chegou o CC 0x1B.

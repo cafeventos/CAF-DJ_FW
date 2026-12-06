@@ -84,6 +84,9 @@ namespace cafdj
         std::function<void (int deck)> cuePlay;
         std::function<void (int deck, double seconds)> seek;
         std::function<void (int deck, double percent)> bend;
+        /** Botoes de pitch bend segurados (0.75-beta5): dir +1 acelera, -1 freia, 0 soltou. Enquanto
+            seguros, o andamento fica empurrado, como os botoes Empurrar/Frear da tela. */
+        std::function<void (int deck, int dir)> bendHold;
         std::function<juce::String (double value01)> setMasterVolume, setPhonesVolume;
 
         std::function<bool (int deck)> isPlaying, isLoaded, isHeadphoneCue;

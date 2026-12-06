@@ -2055,6 +2055,11 @@ void MainComponent::timerCallback()
     deckA.refresh (updateText);
     deckB.refresh (updateText);
     autoCaf.update();
+    // Pitch bend da controladora seguro (0.75-beta5): empurra a cada quadro, como Empurrar/Frear da tela.
+    for (int d = 0; d < 2; ++d)
+        if (bendHeld[(size_t) d] != 0 && (d == 0 ? engineA : engineB).isPlaying())
+            (d == 0 ? engineA : engineB).nudge (1.5 * bendHeld[(size_t) d]);
+
     engineA.decayNudge();
     engineB.decayNudge();
     engineA.updateScrub();
@@ -2417,6 +2422,13 @@ void MainComponent::setupController()
     a.cuePlay = [deck] (int d)                  { deck (d).cuePlay(); };
     a.seek    = [deck] (int d, double seconds)  { deck (d).seek (seconds); };
     a.bend    = [eng] (int d, double percent)   { if (eng (d).isPlaying()) eng (d).nudge (percent); };
+    a.bendHold = [this, eng] (int d, int dir)
+    {
+        bendHeld[(size_t) juce::jlimit (0, 1, d)] = dir;
+
+        if (dir != 0 && eng (d).isPlaying())
+            eng (d).nudge (1.5 * dir);       // ja na hora; o resto vem do relogio da tela
+    };
     a.setMasterVolume = [this] (double v)
     {
         masterVolume.store ((float) (v * v));     // curva parecida com a de um knob de volume

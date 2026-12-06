@@ -1917,6 +1917,16 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             return;
         }
 
+        // Pitch bend (0.75-beta5, relato dos voluntarios da Numark): age enquanto o botao esta apertado
+        // e volta ao soltar. Antes era um empurrao unico de 3% que sumia em 0,3 s: nao se ouvia nada.
+        if ((e.act == Act::bendUp || e.act == Act::bendDown) && act.bendHold)
+        {
+            if (! quiet)
+                act.bendHold (d, value > 0 ? (e.act == Act::bendUp ? 1 : -1) : 0);
+
+            return;
+        }
+
         if (value == 0 && e.act == Act::sample && ! quiet && act.samplerRelease)
         {
             act.samplerRelease (e.param);
