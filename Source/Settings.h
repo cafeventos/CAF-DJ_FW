@@ -148,6 +148,8 @@ namespace cafdj
         bool speakYearOnLoad();        void setSpeakYearOnLoad (bool);       // ". Ano 1993" ao carregar (desmarcada)
         bool keyLockOnStart();         void setKeyLockOnStart (bool);        // trava de tom ligada ao abrir o CAF-DJ
         bool nvdaVoiceInPhones();      void setNvdaVoiceInPhones (bool);     // voz do NVDA no fone (complemento cafdjFone)
+        /** Quanto a voz do NVDA abaixa (%) com o knob de fone da mesa no zero: 0 a 95, de 5 em 5; comeca em 80 (0.75-beta5). */
+        int nvdaVoiceKnobDrop();       void setNvdaVoiceKnobDrop (int);
         bool speakDurationOnLoad();    void setSpeakDurationOnLoad (bool);   // ". Duração 3 minutos..." ao carregar
         bool speakLoopInOut();         void setSpeakLoopInOut (bool);        // "Loop In A", "Loop A, 2 segundos"
 

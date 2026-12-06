@@ -648,3 +648,6 @@ CTX ("opção da caixa do tom: o nome da nota", "option of the key box: the note
 CTX ("opção da caixa do tom: a letra da cifra, falada por extenso", "option of the key box: the chord letter, spoken in full")
 CTX ("opção da caixa do tom: nome da nota e roda Camelot", "option of the key box: note name and Camelot wheel")
 CTX ("caixa da guia Avisos", "box in the Notices tab")
+CTX ("guia NVDA: título da caixa de escolha, de 0% a 95%", "NVDA tab: title of the choice box, from 0% to 95%")
+CTX ("dica da caixa do knob de fone na guia NVDA", "tip of the phones knob box in the NVDA tab")
+CTX ("primeira opção da caixa do knob de fone: a voz não segue o knob", "first option of the phones knob box: the voice does not follow the knob")

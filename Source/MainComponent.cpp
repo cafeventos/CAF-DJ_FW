@@ -505,6 +505,7 @@ void MainComponent::prepareToPlay (int samplesPerBlockExpected, double sampleRat
     recordBuffer.setSize (2, juce::jmax (512, samplesPerBlockExpected * 2));
     sampler.prepareToPlay (samplesPerBlockExpected, sampleRate);
     nvdaVoice.prepare (sampleRate);
+    NvdaVoice::setKnobDropPercent (Settings::nvdaVoiceKnobDrop());
     micIn.setSize (2, juce::jmax (512, samplesPerBlockExpected * 2));
     mic.prepare (sampleRate, samplesPerBlockExpected);
 

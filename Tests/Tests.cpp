@@ -9790,10 +9790,24 @@ public:
     void runTest() override
     {
         beginTest ("O knob abaixa a voz, mas ela nunca some");
-        expectWithinAbsoluteError (NvdaVoice::gainForPhones (1.0f), 1.0f, 1e-6f);     // FLX4 e knob no maximo
-        expectWithinAbsoluteError (NvdaVoice::gainForPhones (0.5f), 0.5f, 1e-6f);
-        expectWithinAbsoluteError (NvdaVoice::gainForPhones (0.0f), 0.2f, 1e-6f);     // knob no zero: 20%
-        expectWithinAbsoluteError (NvdaVoice::gainForPhones (0.05f), 0.2f, 1e-6f);
+        expectWithinAbsoluteError (NvdaVoice::gainForPhones (1.0f, 0.8f), 1.0f, 1e-6f);    // FLX4 e knob no maximo
+        expectWithinAbsoluteError (NvdaVoice::gainForPhones (0.5f, 0.8f), 0.6f, 1e-6f);
+        expectWithinAbsoluteError (NvdaVoice::gainForPhones (0.0f, 0.8f), 0.2f, 1e-6f);    // knob no zero: 20%
+
+        beginTest ("Quanto abaixa vem da guia NVDA (0.75-beta5)");
+        expectWithinAbsoluteError (NvdaVoice::gainForPhones (0.0f, 0.0f), 1.0f, 1e-6f);    // 0%: nao abaixa
+        expectWithinAbsoluteError (NvdaVoice::gainForPhones (0.0f, 0.95f), 0.05f, 1e-6f);  // 95%: sobra 5%
+        expectWithinAbsoluteError (NvdaVoice::gainForPhones (0.0f, 1.0f), 0.05f, 1e-6f);   // nunca mais que 95%
+        expectEquals (Settings::nvdaVoiceKnobDrop(), 80);                                   // comeca em 80%
+        Settings::setNvdaVoiceKnobDrop (97);
+        expectEquals (Settings::nvdaVoiceKnobDrop(), 95);
+        Settings::setNvdaVoiceKnobDrop (33);
+        expectEquals (Settings::nvdaVoiceKnobDrop(), 30);
+        NvdaVoice::setKnobDropPercent (50);
+        expectWithinAbsoluteError (NvdaVoice::gainForPhones (0.0f), 0.5f, 1e-6f);
+        Settings::setNvdaVoiceKnobDrop (80);
+        NvdaVoice::setKnobDropPercent (80);
+
     }
 };
 

@@ -288,6 +288,9 @@ bool keyLockOnStart()                       { return file()->getBoolValue ("keyL
 void setKeyLockOnStart (bool on)            { grava ("keyLockOnStart", on); file()->saveIfNeeded(); }
 bool nvdaVoiceInPhones()                    { return file()->getBoolValue ("nvdaVoiceInPhones", false); }
 void setNvdaVoiceInPhones (bool on)         { grava ("nvdaVoiceInPhones", on); file()->saveIfNeeded(); }
+static int knobDropValido (int p)           { return juce::jlimit (0, 95, (p / 5) * 5); }
+int nvdaVoiceKnobDrop()                     { return knobDropValido (file()->getIntValue ("nvdaVoiceKnobDrop", 80)); }
+void setNvdaVoiceKnobDrop (int p)           { grava ("nvdaVoiceKnobDrop", knobDropValido (p)); file()->saveIfNeeded(); }
 bool speakDurationOnLoad()                  { return file()->getBoolValue ("speakDurationOnLoad", true); }
 void setSpeakDurationOnLoad (bool on)       { grava ("speakDurationOnLoad", on); file()->saveIfNeeded(); }
 bool speakLoopInOut()                       { return file()->getBoolValue ("speakLoopInOut", true); }

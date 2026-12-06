@@ -36,10 +36,21 @@ namespace cafdj
         /** No audio: soma a voz nos dois canais dados (o fone). */
         void mixInto (juce::AudioBuffer<float>& out, int left, int right, int start, int n, float gain);
 
-        /** O volume da voz com o knob de fone das mesas MIDI (Numark, Hercules; 0.75-beta4, opcao "b" do DJ):
-            a voz segue o knob, mas nunca fica abaixo de 20%, para o DJ nao perder o NVDA no meio do show.
-            phonesGain = o ganho do fone (knob ao quadrado). Na FLX4 o knob e da placa e o ganho fica em 1. */
-        static float gainForPhones (float phonesGain)     { return juce::jlimit (0.2f, 1.0f, phonesGain); }
+        /** O volume da voz com o knob de fone das mesas MIDI (Numark, Hercules). 0.75-beta4 (opcao "b" do DJ):
+            a voz segue o knob e nunca some. 0.75-beta5 (pedido do DJ, 06/12): o quanto ela abaixa e escolhido
+            na guia NVDA (0% a 95%, comeca em 80%, o minimo de 20% da beta4).
+            phonesGain = o ganho do fone (knob ao quadrado). drop = 0..0.95. A voz acompanha o knob por todo o
+            curso: knob no maximo = voz inteira; knob no zero = 1 - drop. Na FLX4 o knob e da placa e o ganho
+            fica em 1, entao nada muda. */
+        static float gainForPhones (float phonesGain, float drop)
+        {
+            const float d = juce::jlimit (0.0f, 0.95f, drop);
+            return 1.0f - d * (1.0f - juce::jlimit (0.0f, 1.0f, phonesGain));
+        }
+        static float gainForPhones (float phonesGain)     { return gainForPhones (phonesGain, knobDrop().load()); }
+        /** O valor da guia NVDA (lido na thread do som). */
+        static std::atomic<float>& knobDrop()             { static std::atomic<float> d { 0.8f }; return d; }
+        static void setKnobDropPercent (int p)            { knobDrop().store (juce::jlimit (0, 95, p) / 100.0f); }
 
         // Usado pela leitura do canal (e pelos testes).
         void receive (juce::uint32 player, const void* pcm, int bytes, int rate, int channels, int bits);

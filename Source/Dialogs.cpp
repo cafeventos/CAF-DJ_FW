@@ -1610,7 +1610,7 @@ ConfigPanel::AvisosPage::AvisosPage()
     keyFormatBox.setHelpText (tr (Txt::TomFormatoHint));
     keyFormatBox.setOptions ({ tr (Txt::TomNaoInformar), tr (Txt::TomCamelot), tr (Txt::TomNotacao), tr (Txt::TomCifra), tr (Txt::TomAmbas) },
                              Settings::keyFormat());
-    keyFormatBox.onChange = [this] { Settings::setKeyFormat (keyFormatBox.getSelectedIndex()); announce (keyFormatBox.describe()); };
+    keyFormatBox.onChange = [this] { Settings::setKeyFormat (keyFormatBox.getSelectedIndex()); };
     addAndMakeVisible (keyFormatBox);
     option (yearBox,     tr (Txt::InformarAnoFaixa), Settings::speakYearOnLoad(), [] (bool v) { Settings::setSpeakYearOnLoad (v); });
     option (folderBox,   tr (Txt::InformarNumeroItensAoEntrar), Settings::speakFolderCount(), [] (bool v) { Settings::setSpeakFolderCount (v); });
@@ -1677,6 +1677,22 @@ ConfigPanel::NvdaPage::NvdaPage()
     };
     addAndMakeVisible (nvdaVoiceBox);
 
+    // Quanto a voz abaixa com o knob de fone das mesas MIDI (0.75-beta5, pedido do DJ: de 5 em 5%, ate 95%).
+    {
+        juce::StringArray opcoes { tr (Txt::NvdaKnobNaoAbaixa) };
+        for (int p = 5; p <= 95; p += 5)
+            opcoes.add (juce::String (p) + "%");
+        knobBox.setTitle (tr (Txt::NvdaKnobTitulo));
+        knobBox.setHelpText (tr (Txt::NvdaKnobHint));
+        knobBox.setOptions (opcoes, Settings::nvdaVoiceKnobDrop() / 5);
+        knobBox.onChange = [this]
+        {
+            Settings::setNvdaVoiceKnobDrop (knobBox.getSelectedIndex() * 5);
+            NvdaVoice::setKnobDropPercent (Settings::nvdaVoiceKnobDrop());
+        };
+        addAndMakeVisible (knobBox);
+    }
+
     // So le a configuracao do NVDA, na hora do clique (o DJ pode ter acabado de mudar o perfil).
     nvdaButton.setButtonText (tr (Txt::NvdaButton));
     nvdaButton.setHelpText (tr (Txt::NvdaButtonHint));
@@ -1706,8 +1722,9 @@ ConfigPanel::NvdaPage::NvdaPage()
     addAndMakeVisible (addonButton);
 
     nvdaVoiceBox.setExplicitFocusOrder (1);
-    nvdaButton.setExplicitFocusOrder (2);
-    addonButton.setExplicitFocusOrder (3);
+    knobBox.setExplicitFocusOrder (2);
+    nvdaButton.setExplicitFocusOrder (3);
+    addonButton.setExplicitFocusOrder (4);
 
     for (auto* b : { &nvdaButton, &addonButton })
     {
@@ -1725,6 +1742,8 @@ void ConfigPanel::NvdaPage::resized()
 {
     auto r = getLocalBounds().reduced (20);
     nvdaVoiceBox.setBounds (r.removeFromTop (34));
+    r.removeFromTop (12);
+    knobBox.setBounds (r.removeFromTop (40).removeFromLeft (360));
     r.removeFromTop (16);
     auto linha = r.removeFromTop (40);
     nvdaButton.setBounds (linha.removeFromLeft (260));

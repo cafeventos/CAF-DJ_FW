@@ -314,6 +314,7 @@ namespace cafdj
             void paint (juce::Graphics&) override;
         private:
             CafCheckBox nvdaVoiceBox;
+            CafSelector knobBox;
             CafButton nvdaButton, addonButton;
         };
 

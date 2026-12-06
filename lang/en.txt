@@ -3630,3 +3630,12 @@ TomAmbas = "Both (A minor, 8A)"
 ; box in the Notices tab
 ; original: Informar o ano da faixa ao carregá-la
 InformarAnoFaixa = "Announce the track year when loading it"
+; NVDA tab: title of the choice box, from 0% to 95%
+; original: Quanto a voz do NVDA abaixa com o knob de fone
+NvdaKnobTitulo = "How much the NVDA voice drops with the phones knob"
+; tip of the phones knob box in the NVDA tab
+; original: Com o knob de fone da controladora no zero, a voz do NVDA no fone abaixa essa porcentagem. Vale para as mesas em que o knob é do CAF-DJ, como Numark e Hercules. Na FLX4 o knob é da própria placa.
+NvdaKnobHint = "With the controller phones knob at zero, the NVDA voice in the headphones drops by this percentage. It applies to controllers whose knob belongs to CAF-DJ, such as Numark and Hercules. On the FLX4 the knob belongs to the hardware itself."
+; first option of the phones knob box: the voice does not follow the knob
+; original: 0% (não abaixa)
+NvdaKnobNaoAbaixa = "0% (does not drop)"

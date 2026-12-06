@@ -1242,3 +1242,6 @@ TXT (Config, TomNotacao, "Notação musical (Lá menor)", "opção da caixa do t
 TXT (Config, TomCifra, "Cifra (A menor)", "opção da caixa do tom: a letra da cifra, falada por extenso")
 TXT (Config, TomAmbas, "Ambas (Lá menor, 8A)", "opção da caixa do tom: nome da nota e roda Camelot")
 TXT (Config, InformarAnoFaixa, "Informar o ano da faixa ao carregá-la", "caixa da guia Avisos")
+TXT (Config, NvdaKnobTitulo, "Quanto a voz do NVDA abaixa com o knob de fone", "guia NVDA: título da caixa de escolha, de 0% a 95%")
+TXT (Config, NvdaKnobHint, "Com o knob de fone da controladora no zero, a voz do NVDA no fone abaixa essa porcentagem. Vale para as mesas em que o knob é do CAF-DJ, como Numark e Hercules. Na FLX4 o knob é da própria placa.", "dica da caixa do knob de fone na guia NVDA")
+TXT (Config, NvdaKnobNaoAbaixa, "0% (não abaixa)", "primeira opção da caixa do knob de fone: a voz não segue o knob")
