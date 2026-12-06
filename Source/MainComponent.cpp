@@ -1131,8 +1131,9 @@ void MainComponent::renderAudio (const juce::AudioSourceChannelInfo& bufferToFil
         out.applyGainRamp (h + 1, start, n, lastPhonesVolume, pv);
         lastPhonesVolume = pv;
 
+        // O metronomo segue o knob de fone (0.75-beta4): antes ficava fora do volume, como a voz.
         for (int ch = 0; ch < 2; ++ch)
-            out.addFrom (h + ch, start, clickBuffer, ch, 0, n);
+            out.addFrom (h + ch, start, clickBuffer, ch, 0, n, pv);
 
         // Limitador do fone, igual ao das caixas. Antes o fone so cortava no maximo (o clip la embaixo),
         // e um deck alto na pre-escuta deformava: o Phaser no maximo deu 159% depois do Trim
@@ -1146,8 +1147,10 @@ void MainComponent::renderAudio (const juce::AudioSourceChannelInfo& bufferToFil
                 phonesLimiterBlocks.fetch_add (1);
         }
 
-        // A voz do NVDA (se o complemento estiver mandando): so no fone, fora do volume do fone.
-        nvdaVoice.mixInto (out, h, h + 1, start, n, 1.0f);
+        // A voz do NVDA (se o complemento estiver mandando): so no fone. Segue o knob de fone das mesas MIDI
+        // (relato dos voluntarios da Numark, 06/12: o knob nao abaixava a voz; na FLX4 abaixa, porque o
+        // knob e da placa), com um minimo de 20% para nunca sumir (decisao do DJ, opcao "b").
+        nvdaVoice.mixInto (out, h, h + 1, start, n, NvdaVoice::gainForPhones (pv));
 
         for (int ch = 0; ch < 2; ++ch)
             juce::FloatVectorOperations::clip (out.getWritePointer (h + ch, start), out.getReadPointer (h + ch, start), -1.0f, 1.0f, n);

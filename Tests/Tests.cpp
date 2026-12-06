@@ -9780,3 +9780,21 @@ public:
 };
 
 static TomEAnoTests tomEAnoTests;
+
+//==============================================================================
+class VozNoFoneTests : public juce::UnitTest
+{
+public:
+    VozNoFoneTests() : juce::UnitTest ("Voz do NVDA segue o knob de fone, com minimo de 20% (0.75-beta4)", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        beginTest ("O knob abaixa a voz, mas ela nunca some");
+        expectWithinAbsoluteError (NvdaVoice::gainForPhones (1.0f), 1.0f, 1e-6f);     // FLX4 e knob no maximo
+        expectWithinAbsoluteError (NvdaVoice::gainForPhones (0.5f), 0.5f, 1e-6f);
+        expectWithinAbsoluteError (NvdaVoice::gainForPhones (0.0f), 0.2f, 1e-6f);     // knob no zero: 20%
+        expectWithinAbsoluteError (NvdaVoice::gainForPhones (0.05f), 0.2f, 1e-6f);
+    }
+};
+
+static VozNoFoneTests vozNoFoneTests;

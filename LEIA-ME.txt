@@ -843,6 +843,10 @@ Versão 0.75 Beta 4:
   modo Key fala as duas. Quem tinha a caixa antiga marcada começa em Ambas.
 - Guia Avisos: "Informar o ano da faixa ao carregá-la" (desmarcada no começo).
   O ano vem das tags do arquivo e é falado logo depois do tom.
+- Voz do NVDA no fone: nas mesas em que o knob do fone é do programa (Numark,
+  Hercules), o knob agora abaixa também a voz do NVDA, mas ela nunca fica abaixo
+  de 20%, para não sumir no meio do show. O metrônomo também segue o knob. Na
+  FLX4 nada muda: lá o knob é da própria placa e sempre abaixou tudo.
 
 Versão 0.75 Beta 3:
 - Cinco controladoras novas, reconhecidas sozinhas (mapas do Mixxx, EXPERIMENTAIS
