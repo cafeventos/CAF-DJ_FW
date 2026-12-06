@@ -34,7 +34,8 @@ namespace cafdj
     /** Seletor de opcoes que fala pelo NVDA (substitui a caixa de combinacao do JUCE,
         cujo menu e cuja troca por setas nao funcionavam bem com o NVDA).
         - Setas para cima/baixo (ou esquerda/direita) trocam a opcao; Home e End vao para a primeira e a ultima.
-        - Na primeira ou na ultima opcao, a seta repete a opcao atual.
+        - Na primeira ou na ultima opcao, a seta nao faz nem fala nada (0.75-beta5, pedido do DJ: igual em
+          todas as caixas, sem repetir o item da ponta).
         - Alt+Seta, F4 e Enter falam a opcao atual e quantas existem.
         - Com o mouse, um clique abre a lista de opcoes.
         Quem usa o seletor recebe onChange (na hora, sem atraso) e decide o que falar. */
@@ -171,10 +172,7 @@ namespace cafdj
                 return true;
 
             if (! juce::isPositiveAndBelow (newIndex, items.size()) || newIndex == index)
-            {
-                announce (describe());   // chegou na ponta: repete a opcao atual
-                return true;
-            }
+                return true;             // chegou na ponta: fica quieto (0.75-beta5)
 
             index = newIndex;
             repaint();
