@@ -827,7 +827,7 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
-Versão 0.75 Beta 5:
+Versão 0.76 Beta 1 (era a 0.75 Beta 5):
 - Config, guia NVDA: nova caixa "Quanto a voz do NVDA abaixa com o knob de fone",
   de 0% (não abaixa) até 95%, de 5 em 5. Começa em 80%, como na Beta 4. Vale
   para as mesas em que o knob do fone é do programa (Numark, Hercules).
