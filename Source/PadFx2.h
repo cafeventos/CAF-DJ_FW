@@ -13,7 +13,7 @@ namespace cafdj
         a lista de la (e o numero de cada efeito) e usada pelo teclado, pela tela e por todas as mesas.
 
         O knob LEVEL/DEPTH (0 a 1), por efeito:
-        - Crush, Distortion, Noise e Gate: quanto efeito (padrao: o meio).
+        - Crush, Distortion, Noise e Gate: quanto efeito (padrao: o meio; Distortion em 0,3).
         - Pan e Cut: a velocidade, em batidas (padrao: o meio).
         - Pitch: quantos semitons, de -6 a +6 (padrao: +3). O som em si e feito pelo TempoSource
           (o mesmo motor do Modo Tom); aqui fica so o numero.
@@ -61,8 +61,8 @@ namespace cafdj
         void processBeatgrid (juce::AudioBuffer<float>&, int start, int n, int channels, int beatLen);
 
         std::atomic<bool> enabled[numEffects] {};
-        // Pitch em 0,75 = +3 semitons; os outros no meio.
-        std::atomic<float> depth[numEffects] { 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.75f };
+        // Pitch em 0,75 = +3 semitons; Distortion em 0,3 (beta2: o meio era forte demais); os outros no meio.
+        std::atomic<float> depth[numEffects] { 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.3f, 0.75f };
         std::atomic<int> pitchNow { 0 };
 
         double sampleRate = 44100.0;
@@ -77,6 +77,9 @@ namespace cafdj
 
         // Cut e Gate: o ganho anda um pouquinho (sem estalo).
         float cutGain = 1.0f, gateGain = 1.0f;
+
+        // Distortion: volume acompanhando o original e o filtro do agudo.
+        float distGain = 1.0f, distLow[2] { 0.0f, 0.0f };
 
         // Crush: amostra segurada.
         float crushHeld[2] { 0.0f, 0.0f };

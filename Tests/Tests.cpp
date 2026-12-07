@@ -4664,6 +4664,21 @@ public:
             }
         }
 
+        beginTest ("Distortion: o volume fica perto do original, alto ou baixo, em qualquer posicao do knob");
+        {
+            for (float amp : { 0.5f, 0.05f })
+                for (float d : { 0.0f, 0.3f, 1.0f })
+                {
+                    PadFx2 fx;
+                    fx.prepare (44100.0);
+                    fx.setDepth (PadFx2::distortion, d);
+                    fx.setOn (PadFx2::distortion, true);
+                    auto out = run (fx, 0.5, [amp] (int i) { return amp * std::sin ((float) i * 0.0627f); });
+                    const float ratio = rms (out, 0, 4000, out.getNumSamples()) / (amp * 0.7071f);
+                    expect (ratio > 0.7f && ratio < 1.15f, "amp " + juce::String (amp) + ", knob " + juce::String (d) + ": " + juce::String (ratio));
+                }
+        }
+
         beginTest ("Noise: o chiado aparece e sobe, mesmo sem BPM e sem musica");
         {
             PadFx2 fx;
@@ -4671,9 +4686,9 @@ public:
             fx.setOn (PadFx2::noise, true);
             auto out = run (fx, 2.0, [] (int) { return 0.0f; }, 0.0);
             const float early = rms (out, 0, 4410, 8820), late = rms (out, 0, 80000, 88000);
-            expect (early > 0.003f, "chiado no comeco: " + juce::String (early));
-            expect (late > early * 1.5f, "subiu: " + juce::String (early) + " -> " + juce::String (late));
-            expect (late < 0.25f, "sem exagero: " + juce::String (late));
+            // beta2 (DJ, 07/12: "quase nao se percebe"): bem mais alto desde o comeco.
+            expect (early > 0.05f, "chiado no comeco: " + juce::String (early));
+            expect (late > 0.08f && late < 0.3f, "no fim: " + juce::String (late));
         }
 
         beginTest ("Beatgrid: toca as 4 batidas que acabaram de tocar, na ordem 1-2-1-2");

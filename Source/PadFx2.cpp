@@ -138,7 +138,8 @@ void PadFx2::prepare (double newSampleRate)
     for (auto& f : noiseFilter)
         f.reset();
 
-    cutGain = gateGain = 1.0f;
+    cutGain = gateGain = distGain = 1.0f;
+    distLow[0] = distLow[1] = 0.0f;
 }
 
 void PadFx2::processBeatgrid (juce::AudioBuffer<float>& buffer, int start, int n, int channels, int beatLen)
@@ -273,21 +274,40 @@ void PadFx2::process (juce::AudioBuffer<float>& buffer, int start, int n, int ch
         }
     }
 
-    // --- Distortion: satura; os trechos baixos sobem e os altos ficam no mesmo nivel ---
+    // --- Distortion: satura, com o volume igual ao do som sem efeito ---
+    // 0.76-beta1 (teste do DJ em 07/12): "comeca muito forte e ao usarmos o Level fica incomodo". Antes o
+    // knob ia de 1 a 30 vezes de ganho e o padrao (o meio) ja era 15 vezes, com os trechos baixos
+    // subindo muito. Agora: de 1 a 8 vezes, comeca em 0,3 (uns 3 vezes), o volume acompanha o do som
+    // original (bloco a bloco) e um filtro tira o chiado agudo que a saturacao cria.
     if (active (distortion))
     {
-        const float g = 1.0f + 29.0f * getDepth (distortion);
-        constexpr float ref = 0.35f;
-        const float norm = ref / std::tanh (g * ref);
+        const float g = 1.0f + 7.0f * getDepth (distortion);
+        const float k = 1.0f - std::exp (-juce::MathConstants<float>::twoPi * 6000.0f / (float) sampleRate);
+        double inEnergy = 0.0, outEnergy = 0.0;
+
+        for (int i = 0; i < n; ++i)
+            for (int ch = 0; ch < channels; ++ch)
+            {
+                const float x = buffer.getSample (ch, start + i);
+                const float y = std::tanh (g * x);
+                inEnergy += (double) x * x;
+                outEnergy += (double) y * y;
+            }
+
+        const float target = outEnergy > 1.0e-9 ? juce::jlimit (0.05f, 1.0f, (float) std::sqrt (inEnergy / outEnergy)) : distGain;
+        const float gainStart = distGain;
+        distGain += (target - distGain) * 0.5f;
 
         for (int i = 0; i < n; ++i)
         {
             const float w = wet[distortion].getNextValue();
+            const float gain = gainStart + (distGain - gainStart) * (float) i / (float) n;
 
-            for (int ch = 0; ch < channels; ++ch)
+            for (int ch = 0; ch < juce::jmin (channels, 2); ++ch)
             {
                 const float x = buffer.getSample (ch, start + i);
-                buffer.setSample (ch, start + i, x * (1.0f - w) + std::tanh (g * x) * norm * w);
+                distLow[ch] += (std::tanh (g * x) - distLow[ch]) * k;
+                buffer.setSample (ch, start + i, x * (1.0f - w) + distLow[ch] * gain * w);
             }
         }
     }
@@ -361,7 +381,8 @@ void PadFx2::process (juce::AudioBuffer<float>& buffer, int start, int n, int ch
         for (auto& f : noiseFilter)
             f.setCoefficients (c);
 
-        const float level = (0.04f + 0.2f * getDepth (noise)) * (float) (0.3 + 0.7 * noiseRise);
+        // 0.76-beta1 (DJ, 07/12): "quase nao se percebe"; antes 0,04 a 0,24 e comecava em 30%. Agora bem mais alto.
+        const float level = (0.1f + 0.5f * getDepth (noise)) * (float) (0.5 + 0.5 * noiseRise);
 
         for (int i = 0; i < n; ++i)
         {
