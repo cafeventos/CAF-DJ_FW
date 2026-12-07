@@ -10,15 +10,19 @@ namespace
     constexpr double panBeats[PadFx2::numSpeeds] = { 4.0, 2.0, 1.0, 0.5, 0.25 };
     constexpr double cutBeats[PadFx2::numSpeeds] = { 2.0, 1.0, 0.5, 0.25, 0.125 };
 
-    // Beatgrid: as 4 batidas que acabaram de tocar, tocadas nesta ordem (0 = a 1a batida).
-    constexpr int patterns[PadFx2::numPatterns][4] = { { 0, 0, 0, 0 },     // 1-1-1-1: repete a 1a
+    // Beatgrid (beta2, pelas gravacoes do VirtualDJ que o DJ mandou em 07/12, Pepas a 128 BPM): cada
+    // batida e dividida em 4 pedacos (1/4 de batida cada) e os pedacos saem nesta ordem, batida por
+    // batida, com a musica andando por baixo. O VirtualDJ tocou 1-2-1-1: a primeira metade da batida
+    // normal e depois o comeco da batida duas vezes. Um pedaco so repete o que ja tocou NESTA batida
+    // (numero menor ou igual ao da posicao): por isso nao ha "4-3-2-1".
+    constexpr int patterns[PadFx2::numPatterns][4] = { { 0, 1, 0, 0 },     // 1-2-1-1 (o do VirtualDJ; padrao)
+                                                       { 0, 0, 0, 0 },     // 1-1-1-1
+                                                       { 0, 1, 0, 1 },     // 1-2-1-2
                                                        { 0, 0, 1, 1 },     // 1-1-2-2
-                                                       { 0, 1, 0, 1 },     // 1-2-1-2 (padrao)
-                                                       { 0, 1, 2, 2 },     // 1-2-3-3
-                                                       { 3, 2, 1, 0 } };   // 4-3-2-1
+                                                       { 0, 1, 2, 0 } };   // 1-2-3-1
 
-    constexpr double historySeconds = 9.0;      // 4 batidas a 30 BPM (o BPM vale de 30 a 300)
-    constexpr int gridFade = 64;                // ~1,5 ms nas pontas de cada batida: sem estalo
+    constexpr double maxBeatSeconds = 2.1;      // o BPM vale de 30 a 300
+    constexpr int gridFade = 48;                // ~1 ms nas pontas de cada pedaco: sem estalo
 
     int stepFor (float depth, int steps)        { return juce::jlimit (0, steps - 1, juce::roundToInt (depth * (float) (steps - 1))); }
 
@@ -120,12 +124,9 @@ juce::String PadFx2::valueText (Effect e) const
 void PadFx2::prepare (double newSampleRate)
 {
     sampleRate = newSampleRate;
-    history.setSize (2, (int) (historySeconds * sampleRate) + 1);
-    history.clear();
-    bar.setSize (2, history.getNumSamples());
-    bar.clear();
-    historyWrite = 0;
-    barReady = false;
+    beatBuf.setSize (2, (int) (maxBeatSeconds * sampleRate) + 1);
+    beatBuf.clear();
+    gridState = gridOff;
 
     for (int e = 0; e < numEffects; ++e)
     {
@@ -142,43 +143,52 @@ void PadFx2::prepare (double newSampleRate)
     distLow[0] = distLow[1] = 0.0f;
 }
 
-void PadFx2::processBeatgrid (juce::AudioBuffer<float>& buffer, int start, int n, int channels, int beatLen)
+void PadFx2::processBeatgrid (juce::AudioBuffer<float>& buffer, int start, int n, int channels)
 {
     const int p = patternFor (getDepth (beatgrid));
+    const int quarter = juce::jmax (1, gridBeat / 4);
 
     for (int i = 0; i < n; ++i)
     {
+        if (gridState == gridWaiting && --gridWait <= 0)
+        {
+            gridState = gridRunning;        // chegou a batida: comeca
+            gridPos = 0;
+            wet[beatgrid].setTargetValue (1.0f);
+        }
+
         const float w = wet[beatgrid].getNextValue();
 
-        if (! barReady)
+        if (gridState != gridRunning)
             continue;
 
-        const int slot = barPos / barBeat;
-        const int off = barPos % barBeat;
-        const int src = patternBeat (p, slot) * barBeat + off;
-        const float edge = (float) juce::jmin (gridFade, off, barBeat - 1 - off) / (float) gridFade;
+        // O pedaco desta posicao e de onde ele vem (da batida que esta tocando agora).
+        const int slot = juce::jmin (3, gridPos / quarter);
+        const int off = gridPos - slot * quarter;
+        const int from = patternBeat (p, slot);
+        const int src = juce::jmin (from * quarter + off, gridPos);
+        const float edge = juce::jlimit (0.0f, 1.0f, (float) juce::jmin (gridFade, off, quarter - 1 - off) / (float) gridFade);
 
         for (int ch = 0; ch < channels; ++ch)
         {
             const float live = buffer.getSample (ch, start + i);
-            buffer.setSample (ch, start + i, live * (1.0f - w) + bar.getSample (ch, src) * edge * w);
+            beatBuf.setSample (juce::jmin (ch, 1), gridPos, live);
+
+            if (from != slot)
+                buffer.setSample (ch, start + i, live * (1.0f - w) + beatBuf.getSample (juce::jmin (ch, 1), src) * edge * w);
         }
 
-        if (++barPos >= barLen)
-            barPos = 0;
+        if (++gridPos >= gridBeat)
+            gridPos = 0;
     }
 
-    juce::ignoreUnused (beatLen);
-
     if (! isOn (beatgrid) && ! wet[beatgrid].isSmoothing())
-        barReady = false;
+        gridState = gridOff;
 }
 
-void PadFx2::process (juce::AudioBuffer<float>& buffer, int start, int n, int channels, double beatSeconds)
+void PadFx2::process (juce::AudioBuffer<float>& buffer, int start, int n, int channels, double beatSeconds, double beatsAtStart)
 {
-    const int size = history.getNumSamples();
-
-    if (size == 0 || n <= 0 || channels <= 0)
+    if (beatBuf.getNumSamples() == 0 || n <= 0 || channels <= 0)
         return;
 
     const int beatLen = beatSeconds > 0.0 ? juce::roundToInt (beatSeconds * sampleRate) : 0;
@@ -195,21 +205,18 @@ void PadFx2::process (juce::AudioBuffer<float>& buffer, int start, int n, int ch
         {
             since[e] = 0;
 
-            if (e == beatgrid && 4 * beatLen < size)
+            if (e == beatgrid && beatLen < beatBuf.getNumSamples())
             {
-                // As 4 batidas que acabaram de tocar, ate o instante do toque.
-                barBeat = beatLen;
-                barLen = 4 * beatLen;
-                barPos = 0;
+                // Como no VirtualDJ, comeca na proxima batida do grid da faixa (sem o grid: na hora).
+                gridBeat = beatLen;
+                gridState = gridWaiting;
+                gridWait = 0;
 
-                for (int i = 0; i < barLen; ++i)
+                if (std::isfinite (beatsAtStart))
                 {
-                    const int from = (historyWrite - barLen + i + size) % size;
-                    for (int ch = 0; ch < 2; ++ch)
-                        bar.setSample (ch, i, history.getSample (ch, from));
+                    const double frac = beatsAtStart - std::floor (beatsAtStart);
+                    gridWait = frac < 0.02 ? 0 : juce::roundToInt ((1.0 - frac) * beatLen);
                 }
-
-                barReady = true;
             }
 
             if (e == noise)
@@ -221,18 +228,9 @@ void PadFx2::process (juce::AudioBuffer<float>& buffer, int start, int n, int ch
         }
 
         wasOn[e] = on;
-        wet[e].setTargetValue (on && (e != beatgrid || barReady) ? 1.0f : 0.0f);
+        if (e != beatgrid || ! on)
+            wet[e].setTargetValue (on ? 1.0f : 0.0f);       // o Beatgrid liga o som quando chega a batida
         anything = anything || on || wet[e].isSmoothing() || wet[e].getCurrentValue() > 0.0f;
-    }
-
-    // Depois de olhar os efeitos (o Beatgrid pega o que tocou ATE este bloco): o que de tocar fica guardado (o Beatgrid usa).
-    for (int i = 0; i < n; ++i)
-    {
-        for (int ch = 0; ch < 2; ++ch)
-            history.setSample (ch, historyWrite, buffer.getSample (juce::jmin (ch, channels - 1), start + i));
-
-        if (++historyWrite >= size)
-            historyWrite = 0;
     }
 
     if (! anything)
@@ -244,8 +242,8 @@ void PadFx2::process (juce::AudioBuffer<float>& buffer, int start, int n, int ch
     auto active = [this] (int e) { return wet[e].isSmoothing() || wet[e].getCurrentValue() > 0.0f; };
 
     // --- Beatgrid ---
-    if (active (beatgrid))
-        processBeatgrid (buffer, start, n, channels, beat);
+    if (gridState != gridOff)
+        processBeatgrid (buffer, start, n, channels);
 
     // --- Crush: menos bits e menos amostras ---
     if (active (crush))

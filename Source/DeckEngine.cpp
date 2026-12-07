@@ -19,6 +19,13 @@ DeckEngine::DeckEngine (juce::AudioFormatManager& formats, juce::TimeSliceThread
     updateGain();
     tempoStage.setKeyLock (Settings::keyLockOnStart());     // Config, secao Controladora
     tempoStage.setEffectSemitones (&effects.padFx2().pitchSemitonesRef());   // Pitch do PAD FX2
+    effects.setBeatClock ([this]
+    {
+        // Beatgrid do PAD FX2: comeca na batida do grid, como no VirtualDJ (o metronomo faz a mesma conta).
+        const auto b = getBeats();
+        return b.known() && isPlaying() ? (getPosition() - b.anchor) / b.period()
+                                        : std::numeric_limits<double>::quiet_NaN();
+    });
 }
 
 DeckEngine::~DeckEngine()

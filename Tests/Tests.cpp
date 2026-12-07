@@ -4575,15 +4575,15 @@ public:
             expectEquals (PadFx2::semitonesFor (0.0f), -6);
             expectEquals (PadFx2::semitonesFor (0.75f), 3);
             expectEquals (PadFx2::semitonesFor (1.0f), 6);
-            expectEquals (PadFx2::patternName (PadFx2::patternFor (0.5f)), juce::String ("1-2-1-2"));
-            expectEquals (PadFx2::patternName (0), juce::String ("1-1-1-1"));
-            expectEquals (PadFx2::patternName (4), juce::String ("4-3-2-1"));
+            expectEquals (PadFx2::patternName (PadFx2::patternFor (0.0f)), juce::String ("1-2-1-1"));
+            expectEquals (PadFx2::patternName (1), juce::String ("1-1-1-1"));
+            expectEquals (PadFx2::patternName (4), juce::String ("1-2-3-1"));
 
             PadFx2 fx;
             expectEquals (fx.valueText (PadFx2::pan), juce::String ("1 batida"));
             expectEquals (fx.valueText (PadFx2::cut), juce::String ("1/2 de batida"));
             expectEquals (fx.valueText (PadFx2::pitch), juce::String ("+3 semitons"));
-            expectEquals (fx.valueText (PadFx2::beatgrid), juce::String::fromUTF8 ("padrão 1-2-1-2"));
+            expectEquals (fx.valueText (PadFx2::beatgrid), juce::String::fromUTF8 ("padrão 1-2-1-1"));
             expect (fx.valueText (PadFx2::crush).isEmpty(), "Crush fala a porcentagem");
             fx.setDepth (PadFx2::pitch, 0.4f);
             expectEquals (fx.valueText (PadFx2::pitch), juce::String ("-1 semitom"));
@@ -4691,24 +4691,52 @@ public:
             expect (late > 0.08f && late < 0.3f, "no fim: " + juce::String (late));
         }
 
-        beginTest ("Beatgrid: toca as 4 batidas que acabaram de tocar, na ordem 1-2-1-2");
+        beginTest ("Beatgrid: espera a batida do grid e toca os pedacos de cada batida na ordem 1-2-1-1 (como o VirtualDJ)");
         {
             PadFx2 fx;
             fx.prepare (44100.0);
-            const int beat = 22050;
-            // 4 batidas: cada uma com um "valor" (0,1 a 0,4), e depois a musica segue em 0,9.
-            auto before = run (fx, 2.0, [beat] (int i) { return 0.1f * (float) (1 + (i / beat) % 4); });
-            juce::ignoreUnused (before);
-            fx.setOn (PadFx2::beatgrid, true);
-            auto out = run (fx, 2.0, [] (int) { return 0.9f; });
-            expectWithinAbsoluteError (out.getSample (0, beat / 2), 0.1f, 0.001f);
-            expectWithinAbsoluteError (out.getSample (0, beat + beat / 2), 0.2f, 0.001f);
-            expectWithinAbsoluteError (out.getSample (1, 2 * beat + beat / 2), 0.1f, 0.001f);
-            expectWithinAbsoluteError (out.getSample (1, 3 * beat + beat / 2), 0.2f, 0.001f);
+            const int beat = 22050, quarter = beat / 4;
+            // Cada pedaco de 1/4 de batida com um "valor": 0,1, 0,2, 0,3 e 0,4.
+            juce::AudioBuffer<float> all (2, 3 * 44100);
+            for (int i = 0; i < all.getNumSamples(); ++i)
+                for (int ch = 0; ch < 2; ++ch)
+                    all.setSample (ch, i, 0.1f * (float) (1 + (i % beat) / quarter));
+
+            const int ligou = 30000;    // no meio da 2a batida: so comeca na 3a (amostra 44100)
+            for (int pos = 0; pos < all.getNumSamples(); pos += 256)
+            {
+                if (pos >= ligou && ! fx.isOn (PadFx2::beatgrid))
+                    fx.setOn (PadFx2::beatgrid, true);
+                fx.process (all, pos, juce::jmin (256, all.getNumSamples() - pos), 2, 0.5, (double) pos / beat);
+            }
+
+            auto at = [&] (int b, int q) { return all.getSample (0, b * beat + q * quarter + quarter / 2); };
+            expectWithinAbsoluteError (at (1, 2), 0.3f, 0.001f, "antes da batida: normal");
+            expectWithinAbsoluteError (at (1, 3), 0.4f, 0.001f, "antes da batida: normal");
+            for (int b = 2; b < 6; ++b)
+            {
+                expectWithinAbsoluteError (at (b, 0), 0.1f, 0.001f, "batida " + juce::String (b));
+                expectWithinAbsoluteError (at (b, 1), 0.2f, 0.001f, "batida " + juce::String (b));
+                expectWithinAbsoluteError (at (b, 2), 0.1f, 0.001f, "batida " + juce::String (b) + ": o 1o pedaco de novo");
+                expectWithinAbsoluteError (at (b, 3), 0.1f, 0.001f, "batida " + juce::String (b) + ": e mais uma vez");
+            }
 
             fx.setOn (PadFx2::beatgrid, false);
             auto live = run (fx, 0.2, [] (int) { return 0.9f; });
-            expectWithinAbsoluteError (live.getSample (0, 4000), 0.9f, 0.001f, "desligou: a musica volta de onde esta");
+            expectWithinAbsoluteError (live.getSample (0, 4000), 0.9f, 0.001f, "desligou: a musica segue de onde esta");
+        }
+
+        beginTest ("Beatgrid: o knob troca a ordem dos pedacos (1-1-1-1)");
+        {
+            PadFx2 fx;
+            fx.prepare (44100.0);
+            fx.setDepth (PadFx2::beatgrid, 0.25f);
+            expectEquals (fx.valueText (PadFx2::beatgrid), juce::String::fromUTF8 ("padrão 1-1-1-1"));
+            fx.setOn (PadFx2::beatgrid, true);
+            const int beat = 22050, quarter = beat / 4;
+            auto out = run (fx, 1.0, [beat, quarter] (int i) { return 0.1f * (float) (1 + (i % beat) / quarter); });
+            for (int q = 0; q < 4; ++q)
+                expectWithinAbsoluteError (out.getSample (0, beat + q * quarter + quarter / 2), 0.1f, 0.001f, "pedaco " + juce::String (q));
         }
 
         beginTest ("Sem BPM, Beatgrid, Pan, Cut e Gate deixam o som passar");

@@ -150,6 +150,9 @@ namespace cafdj
 
         /** Os efeitos do PAD FX2 da FLX4 (0.76): Beatgrid, Pan, Noise, Cut, Crush, Gate, Distortion, Pitch. */
         PadFx2& padFx2()                        { return fx2; }
+        /** Quantas batidas do grid da faixa ja passaram agora (NaN sem grid); chamado no audio. O
+            Beatgrid do PAD FX2 usa para comecar na batida. O DeckEngine liga. */
+        void setBeatClock (std::function<double()> f) { beatClock = std::move (f); }
         const PadFx2& padFx2() const            { return fx2; }
 
         // --- Rastro de eco (backspin e freada): o eco pega o som do giro e continua depois dele ---
@@ -314,6 +317,7 @@ namespace cafdj
         juce::AudioBuffer<float> scratch, bands;
 
         PadFx2 fx2;
+        std::function<double()> beatClock;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DeckEffects)
     };

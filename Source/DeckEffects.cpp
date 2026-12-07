@@ -900,7 +900,16 @@ void DeckEffects::getNextAudioBlock (const juce::AudioSourceChannelInfo& info)
     processModulation (phaserFx,  phaserMix,  phaser,  phaserLevel,  buffer, start, n, channels);
 
     // --- PAD FX2 (antes do Eco e do Reverb: o rastro deles leva o efeito junto) ---
-    fx2.process (buffer, start, n, channels, beatSeconds.load());
+    {
+        // O relogio diz onde a agulha esta (depois deste bloco): volta o tamanho do bloco.
+        const double beat = beatSeconds.load();
+        double beatsAtStart = std::numeric_limits<double>::quiet_NaN();
+
+        if (beatClock && beat > 0.0 && fx2.isOn (PadFx2::beatgrid))
+            beatsAtStart = beatClock() - (n / sampleRate) / beat;
+
+        fx2.process (buffer, start, n, channels, beat, beatsAtStart);
+    }
 
     // --- Eco (o retorno continua mesmo depois de desligar, sumindo aos poucos) ---
     {

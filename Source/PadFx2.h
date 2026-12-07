@@ -2,6 +2,7 @@
 
 #include <JuceHeader.h>
 #include <atomic>
+#include <limits>
 
 namespace cafdj
 {
@@ -17,7 +18,7 @@ namespace cafdj
         - Pan e Cut: a velocidade, em batidas (padrao: o meio).
         - Pitch: quantos semitons, de -6 a +6 (padrao: +3). O som em si e feito pelo TempoSource
           (o mesmo motor do Modo Tom); aqui fica so o numero.
-        - Beatgrid: o padrao de repeticao das 4 batidas (padrao: 1-2-1-2).
+        - Beatgrid: a ordem dos 4 pedacos de cada batida (padrao: 1-2-1-1, o do VirtualDJ).
 
         Beatgrid, Pan, Cut e Gate seguem o BPM da faixa; sem BPM eles nao ligam (needsBpm). */
     class PadFx2
@@ -45,7 +46,7 @@ namespace cafdj
         static int semitonesFor (float depth);
         static constexpr int numPatterns = 5;
         static int patternFor (float depth);
-        /** A batida (0 a 3) que o Beatgrid toca na posicao "slot" (0 a 3) do padrao. */
+        /** O pedaco da batida (0 a 3, cada um 1/4 de batida) que o Beatgrid toca na posicao "slot". */
         static int patternBeat (int pattern, int slot);
         static juce::String patternName (int pattern);
 
@@ -53,16 +54,19 @@ namespace cafdj
         const std::atomic<int>& pitchSemitonesRef() const   { return pitchNow; }
 
         void prepare (double sampleRate);
-        /** O som do deck, depois do EQ; beatSeconds = 0 sem BPM. */
-        void process (juce::AudioBuffer<float>&, int start, int n, int channels, double beatSeconds);
+        /** O som do deck, depois do EQ; beatSeconds = 0 sem BPM. beatsAtStart: quantas batidas do grid da
+            faixa ja passaram no comeco do bloco (NaN sem grid): o Beatgrid comeca na batida seguinte. */
+        void process (juce::AudioBuffer<float>&, int start, int n, int channels, double beatSeconds,
+                      double beatsAtStart = std::numeric_limits<double>::quiet_NaN());
 
     private:
         void updatePitch();
-        void processBeatgrid (juce::AudioBuffer<float>&, int start, int n, int channels, int beatLen);
+        void processBeatgrid (juce::AudioBuffer<float>&, int start, int n, int channels);
 
         std::atomic<bool> enabled[numEffects] {};
-        // Pitch em 0,75 = +3 semitons; Distortion em 0,3 (beta2: o meio era forte demais); os outros no meio.
-        std::atomic<float> depth[numEffects] { 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.3f, 0.75f };
+        // Beatgrid em 0 = 1-2-1-1; Pitch em 0,75 = +3 semitons; Distortion em 0,3 (beta2: o meio era forte
+        // demais); os outros no meio.
+        std::atomic<float> depth[numEffects] { 0.0f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.3f, 0.75f };
         std::atomic<int> pitchNow { 0 };
 
         double sampleRate = 44100.0;
@@ -70,10 +74,11 @@ namespace cafdj
         juce::int64 since[numEffects] {};        // amostras desde que ligou (o ritmo comeca no toque)
         bool wasOn[numEffects] {};
 
-        // Historico (para o Beatgrid pegar as 4 batidas que acabaram de tocar).
-        juce::AudioBuffer<float> history, bar;
-        int historyWrite = 0, barLen = 0, barBeat = 0, barPos = 0;
-        bool barReady = false;
+        // Beatgrid: a batida que esta tocando, gravada enquanto passa.
+        enum GridState { gridOff, gridWaiting, gridRunning };
+        juce::AudioBuffer<float> beatBuf;
+        GridState gridState = gridOff;
+        int gridBeat = 0, gridPos = 0, gridWait = 0;
 
         // Cut e Gate: o ganho anda um pouquinho (sem estalo).
         float cutGain = 1.0f, gateGain = 1.0f;
