@@ -63,6 +63,13 @@ namespace cafdj
         const juce::StringArray& getItems() const   { return items; }
         juce::String getText() const        { return juce::isPositiveAndBelow (index, items.size()) ? items[index] : juce::String(); }
 
+        /** So a opcao escolhida (0.76-beta3, pedido do DJ em 07/12): o que se fala ao trocar com as setas.
+            O nome da caixa e a posicao ficam para o describe (Alt + seta para baixo, F4, Enter). */
+        juce::String choiceText() const
+        {
+            return getText().isNotEmpty() ? getText() : tr (Txt::NoOption);
+        }
+
         juce::String describe() const
         {
             juce::String s;

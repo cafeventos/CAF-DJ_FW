@@ -156,7 +156,7 @@ ConfigPanel::SamplerPage::SamplerPage()
 
         groupBox.setTitle (tr (Txt::Grupo));
         groupBox.setOptions (names, 0);
-        groupBox.onChange = [this] { groupChosen(); announce (groupBox.describe()); };
+        groupBox.onChange = [this] { groupChosen(); announce (groupBox.choiceText()); };
         addAndMakeVisible (groupBox);
     }
 
@@ -171,7 +171,7 @@ ConfigPanel::SamplerPage::SamplerPage()
     modeBox.onChange = [this]
     {
         Sampler::setGroupMode (groupBox.getSelectedIndex(), (Sampler::Mode) modeBox.getSelectedIndex());
-        announce (modeBox.describe());
+        announce (modeBox.choiceText());
     };
     addAndMakeVisible (modeBox);
 
@@ -185,7 +185,7 @@ ConfigPanel::SamplerPage::SamplerPage()
     chokeModeBox.onChange = [this]
     {
         Sampler::setGroupChoke (groupBox.getSelectedIndex(), (Sampler::Choke) chokeModeBox.getSelectedIndex());
-        announce (chokeModeBox.describe());
+        announce (chokeModeBox.choiceText());
     };
     addAndMakeVisible (chokeModeBox);
 
@@ -205,7 +205,7 @@ ConfigPanel::SamplerPage::SamplerPage()
             if (auto* sampler = Sampler::current())
                 sampler->setGroupVolume (groupBox.getSelectedIndex(), (float) (100 - groupVolumeBox.getSelectedIndex() * 10) / 100.0f);
 
-            announce (groupVolumeBox.describe());
+            announce (groupVolumeBox.choiceText());
         };
         addAndMakeVisible (groupVolumeBox);
     }
@@ -389,7 +389,7 @@ void ConfigPanel::SamplerPage::slotChosen()
     refresh();
     refresh (files.indexOf (file));
 
-    juce::String msg = slotBox.describe();
+    juce::String msg = slotBox.choiceText();
 
     // Quem estava naquele lugar foi para o automatico.
     if (slot >= 0 && before[(size_t) slot] != juce::File() && before[(size_t) slot] != file)
@@ -756,7 +756,7 @@ ConfigPanel::MappersPage::MappersPage()
     deviceBox.onChange = [this]
     {
         list.refreshRows();
-        announce (deviceBox.describe());
+        announce (deviceBox.choiceText());
     };
     addAndMakeVisible (deviceBox);
 

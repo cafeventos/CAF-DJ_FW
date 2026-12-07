@@ -833,9 +833,12 @@ Versão 0.76 Beta 3:
     8 kHz, e sobrava só o agudo) e o volume é compensado enquanto o filtro abre.
   - Distortion: sempre um pouco do som limpo junto com o distorcido, em todo o
     knob (40% distorcido no zero, 80% no máximo; começa em 52%).
-- Config, guia Controladora: ao trocar com as setas, as caixas "Controladora" e
-  "Mapa da controladora" falam só a opção escolhida, sem o nome da caixa nem a
-  posição na lista.
+- Caixas de escolha (Config e outras janelas): ao trocar com as setas, o NVDA
+  fala só a opção escolhida, sem o nome da caixa nem a posição na lista (antes,
+  por exemplo, "Avatar: DJ de óculos rosa, 1 de 3"). Vale para todas: Áudio,
+  Avatar, Idioma, Controladora e Mapa da controladora, curva do crossfader, jog,
+  sampler e as outras. Alt + seta para baixo, F4 ou Enter ainda falam a caixa
+  inteira, com a posição.
 
 Versão 0.76 Beta 2:
 - DDJ-FLX4, PAD FX2, depois do teste da Beta 1:

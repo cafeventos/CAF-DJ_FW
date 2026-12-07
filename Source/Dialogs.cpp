@@ -99,7 +99,7 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
         const int db = -3 * levelBox.getSelectedIndex();
         Settings::setMasterLevelDb (db);
         Loudness::setMasterLevelDb (db);
-        announce (levelBox.describe());
+        announce (levelBox.choiceText());
     };
 
     autoGainBox.setButtonText (tr (Txt::GanhoAutomaticoDeixarTodasFaixas));
@@ -123,9 +123,9 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
     };
     addAndMakeVisible (monoBox);
 
-    typeBox.onChange   = [this] { announce (typeBox.describe());   schedule ([this] { typeChosen(); }); };
-    deviceBox.onChange = [this] { announce (deviceBox.describe()); schedule ([this] { deviceChosen(); }); };
-    rateBox.onChange   = [this] { announce (rateBox.describe());   schedule ([this] { rateChosen(); }); };
+    typeBox.onChange   = [this] { announce (typeBox.choiceText());   schedule ([this] { typeChosen(); }); };
+    deviceBox.onChange = [this] { announce (deviceBox.choiceText()); schedule ([this] { deviceChosen(); }); };
+    rateBox.onChange   = [this] { announce (rateBox.choiceText());   schedule ([this] { rateChosen(); }); };
     // Master e Fones so mudam o caminho do som: valem na hora, sem reabrir a placa.
     // Mesmo par nos dois: avisa na hora que o fone ficou desligado.
     auto samePairWarning = [this]
@@ -133,9 +133,9 @@ AudioSettingsPanel::AudioSettingsPanel (juce::AudioDeviceManager& manager, juce:
         return masterBox.getSelectedIndex() == phonesBox.getSelectedIndex()
                    ? tr (Txt::SamePairWarning) : juce::String();
     };
-    masterBox.onChange = [this, samePairWarning] { routingChosen(); announce (masterBox.describe() + samePairWarning()); };
-    phonesBox.onChange = [this, samePairWarning] { routingChosen(); announce (phonesBox.describe() + samePairWarning()); };
-    bufferBox.onChange = [this] { announce (bufferBox.describe()); schedule ([this] { bufferChosen(); }); };
+    masterBox.onChange = [this, samePairWarning] { routingChosen(); announce (masterBox.choiceText() + samePairWarning()); };
+    phonesBox.onChange = [this, samePairWarning] { routingChosen(); announce (phonesBox.choiceText() + samePairWarning()); };
+    bufferBox.onChange = [this] { announce (bufferBox.choiceText()); schedule ([this] { bufferChosen(); }); };
 
     for (auto* box : { &typeBox, &deviceBox, &rateBox, &bufferBox })
         box->onFocusLost = [this] { applyPending(); };
@@ -796,7 +796,7 @@ void ConfigPanel::LibraryPage::folderChosen()
 
     Settings::setMusicFolder (folders[index]);
     infoLabel.setText (tr (Txt::LibraryInfo, folders[index].getFullPathName()), juce::dontSendNotification);
-    announce (folderBox.describe());
+    announce (folderBox.choiceText());
 }
 
 void ConfigPanel::LibraryPage::browse()
@@ -853,7 +853,7 @@ ConfigPanel::AppearancePage::AppearancePage()
     avatarBox.onChange = [this]
     {
         Settings::setAvatarStyle (avatarBox.getSelectedIndex());
-        announce (avatarBox.describe());
+        announce (avatarBox.choiceText());
     };
     addAndMakeVisible (avatarBox);
 
@@ -1056,7 +1056,7 @@ ConfigPanel::LanguagePage::LanguagePage()
         languageBox.onChange = [this]
         {
             Settings::setLanguage (languageCodes[languageBox.getSelectedIndex()]);
-            announce (languageBox.describe() + tr (Txt::LanguageOnRestart));
+            announce (languageBox.choiceText() + tr (Txt::LanguageOnRestart));
         };
         addAndMakeVisible (languageBox);
     }
@@ -1510,7 +1510,7 @@ ConfigPanel::EffectsPage::EffectsPage()
     tailBox.onChange = [this]
     {
         Settings::setStopEffectEcho (tailBox.getSelectedIndex());
-        announce (tailBox.describe());
+        announce (tailBox.choiceText());
     };
     addAndMakeVisible (tailBox);
 
@@ -1588,7 +1588,7 @@ ConfigPanel::AutoCafPage::AutoCafPage()
     nextModeBox.onChange = [this]
     {
         Settings::setAutoCafNextMode (nextModeBox.getSelectedIndex());
-        announce (nextModeBox.describe());
+        announce (nextModeBox.choiceText());
     };
     addAndMakeVisible (nextModeBox);
 
@@ -1848,7 +1848,7 @@ ConfigPanel::ControllerPage::ControllerPage (juce::AudioDeviceManager& deviceMan
         if (auto* mixer = MixerPanel::current())
             mixer->reapplyCrossfaderCurve();
 
-        announce (curveBox.describe());
+        announce (curveBox.choiceText());
     };
     addAndMakeVisible (curveBox);
 
@@ -1861,7 +1861,7 @@ ConfigPanel::ControllerPage::ControllerPage (juce::AudioDeviceManager& deviceMan
     jogBox.onChange = [this]
     {
         Settings::setJogSensitivity (jogBox.getSelectedIndex());
-        announce (jogBox.describe());
+        announce (jogBox.choiceText());
     };
     addAndMakeVisible (jogBox);
 
@@ -1874,7 +1874,7 @@ ConfigPanel::ControllerPage::ControllerPage (juce::AudioDeviceManager& deviceMan
     {
         syncModelBox();
         // So a opcao escolhida, sem o nome da caixa nem a posicao (pedido do DJ, 07/12).
-        announce (deviceBox.getText());
+        announce (deviceBox.choiceText());
     };
     addAndMakeVisible (deviceBox);
 
@@ -1900,7 +1900,7 @@ ConfigPanel::ControllerPage::ControllerPage (juce::AudioDeviceManager& deviceMan
             hub->reconnectOthers();
         }
 
-        announce (modelBox.getText());      // so o modelo (pedido do DJ, 07/12)
+        announce (modelBox.choiceText());      // so o modelo (pedido do DJ, 07/12)
     };
     addAndMakeVisible (modelBox);
     refreshDevices();
