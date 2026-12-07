@@ -301,6 +301,7 @@ namespace cafdj
         // PAD FX1: oito efeitos por deck, o mesmo pad liga e desliga.
         void handleFxPad (int deck, int pad);
         void handleFx2Pad (int deck, int pad);
+        void handlePadRelease (int deck, int note);
         /** O knob LEVEL/DEPTH mexe no ultimo efeito ligado: pelo pad (deck e efeito) ou pelo Beat FX
             (knobDeck = -1: o efeito escolhido no SELECT, nos decks da chave CH SELECT). */
         int knobDeck = -1, knobFx = -1;

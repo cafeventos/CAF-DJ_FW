@@ -4432,17 +4432,18 @@ public:
         hub.simulateMessage (flx, note (0x90, 0x1E));
         expect (spoken().contains ("Pad FX, A"), "falou: " + spokenText());
 
-        beginTest ("Pads 1 a 4: Eco, Reverb, Flanger e Phaser; o mesmo pad liga e desliga");
+        beginTest ("Pads 1 a 4: Eco, Reverb, Flanger e Phaser; ligados enquanto o pad esta apertado, como no rekordbox (0.76-beta2)");
         rec.calls.clear();
         spoken().clear();
         hub.simulateMessage (flx, note (0x97, 0x10));      // Deck A, pad 1
         hub.simulateMessage (flx, note (0x97, 0x11));      // pad 2
         hub.simulateMessage (flx, note (0x99, 0x12));      // Deck B, pad 3
         hub.simulateMessage (flx, note (0x99, 0x13));      // pad 4
-        hub.simulateMessage (flx, note (0x97, 0x10));      // pad 1 de novo: desliga
-        expect (rec.calls == juce::StringArray ({ "efeito 0 1 on", "efeito 0 2 on", "efeito 1 4 on", "efeito 1 5 on", "efeito 0 1 off" }),
+        hub.simulateMessage (flx, note (0x97, 0x10, 0));   // soltou o pad 1: desliga
+        hub.simulateMessage (flx, juce::MidiMessage::noteOff (8, 0x11));   // pad 2 solto como nota desligada (0x87)
+        expect (rec.calls == juce::StringArray ({ "efeito 0 1 on", "efeito 0 2 on", "efeito 1 4 on", "efeito 1 5 on", "efeito 0 1 off", "efeito 0 2 off" }),
                 "pads fizeram: " + rec.text());
-        expect (spoken().contains ("Flanger, B, On") && spoken().contains ("Eco, A, Off"), "falou: " + spokenText());
+        expect (spoken().contains ("Flanger, B, On") && ! spoken().joinIntoString (" ").contains ("Off"), "falou (soltar nao fala): " + spokenText());
 
         beginTest ("O knob LEVEL/DEPTH mexe no ultimo efeito ligado pelo pad");
         rec.calls.clear();
@@ -4772,7 +4773,7 @@ public:
             deck.releaseResources();
         }
 
-        beginTest ("FLX4: PAD FX2 (SHIFT + PAD FX1) fala o modo; pads 1 a 8 ligam os efeitos na ordem do DJ");
+        beginTest ("FLX4: PAD FX2 (SHIFT + PAD FX1) fala o modo; pads 1 a 8 ligam os efeitos na ordem do DJ, enquanto apertados");
         {
             ActionRecorder rec;
             auto acts = rec.actions();
@@ -4821,15 +4822,16 @@ public:
             hub.flushSpeechForTests();
             expect (spokenText().contains ("Pitch, B: -6 semitons"), "falou: " + spokenText());
 
-            hub.simulateMessage (flx, note (0x99, 0x51));      // Pan desliga...
-            hub.simulateMessage (flx, note (0x99, 0x51));      // ...e liga: o knob e dele
+            hub.simulateMessage (flx, note (0x99, 0x51, 0));   // soltou o Pan: desliga...
+            expect (! fx[1].isOn (PadFx2::pan), "soltou: Pan desligado");
+            hub.simulateMessage (flx, note (0x99, 0x51));      // ...e apertou de novo: o knob e dele
             hub.simulateMessage (flx, note (0xB4, 0x02, 127));
             expectEquals (PadFx2::cycleBeats (PadFx2::pan, fx[1].getDepth (PadFx2::pan)), 0.25);
             spoken().clear();
             hub.flushSpeechForTests();
             expect (spokenText().contains ("Pan, B: 1/4 de batida"), "falou: " + spokenText());
 
-            hub.simulateMessage (flx, note (0x99, 0x55));      // Gate: fala a porcentagem
+            hub.simulateMessage (flx, note (0x99, 0x55, 0));   // Gate: fala a porcentagem
             hub.simulateMessage (flx, note (0x99, 0x55));
             hub.simulateMessage (flx, note (0xB4, 0x02, 64));
             spoken().clear();

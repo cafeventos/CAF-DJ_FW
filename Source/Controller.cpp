@@ -871,13 +871,15 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
         return;
     }
 
-    // ----- Pads (0x97 a 0x9A) -----
-    if (type == 0x90 && chan >= 7 && chan <= 10)
+    // ----- Pads (0x97 a 0x9A; o soltar vem com velocidade 0, ou como nota desligada 0x87 a 0x8A) -----
+    if ((type == 0x90 || type == 0x80) && chan >= 7 && chan <= 10)
     {
         if (pressed && ! quietTime)
             handlePad ((chan - 7) / 2, data1, (chan - 7) % 2 == 1);
         else if (! pressed && ! quietTime && data1 >= samplerFirst && data1 < samplerFirst + 8 && act.samplerRelease)
             act.samplerRelease (samplerPad ((chan - 7) / 2, data1 - samplerFirst));      // modo Segurar: soltou o pad, o som para
+        else if (! pressed && ! quietTime)
+            handlePadRelease ((chan - 7) / 2, data1);                                   // PAD FX1/FX2: soltou, desliga
         return;
     }
 
@@ -1188,9 +1190,27 @@ void ControllerHub::handleFxPad (int deck, int pad)
 
     juce::String what;
 
+    if (fx >= 0 && fx != DeckEffects::loopOut)
+    {
+        // Eco, Reverb, Flanger e Phaser: como no rekordbox (decisao do DJ, 07/12, 0.76-beta2), o efeito
+        // fica ligado enquanto o pad estiver apertado e desliga ao soltar (handlePadRelease). Ao soltar
+        // nao fala: o proprio som diz. O knob continua no efeito depois de soltar: da para deixar o
+        // nivel pronto antes do proximo toque.
+        if (! act.setEffect)
+            return;
+
+        act.setEffect (deck, fx, true);
+        announce (tr (Txt::EffectOn, fxName (fx), L));
+        knobDeck = deck;
+        knobFx = fx;
+        knobFx2 = false;
+        SlowLog::noteControl ("pad FX, deck " + L + ", pad " + juce::String (pad + 1) + ": " + fxName (fx) + " apertado");
+        return;
+    }
+
     if (fx >= 0)
     {
-        // Eco, Reverb, Flanger, Phaser e Loop Out: o mesmo pad liga e desliga.
+        // Loop Out: o mesmo pad liga e desliga (ele termina sozinho e para o deck).
         if (! act.setEffect || ! act.isEffectOn)
             return;
 
@@ -1254,6 +1274,45 @@ void ControllerHub::handleFxPad (int deck, int pad)
     SlowLog::noteControl ("pad FX, deck " + L + ", pad " + juce::String (pad + 1) + ": " + what);
 }
 
+void ControllerHub::handlePadRelease (int deck, int note)
+{
+    const juce::String L = deckLetter (deck);
+
+    // PAD FX1: Eco, Reverb, Flanger e Phaser desligam ao soltar (os outros pads sao acoes que terminam sozinhas).
+    if (note >= fxPadFirst && note < fxPadFirst + 8)
+    {
+        const int pad = note - fxPadFirst;
+        const int fx = fxPadEffect[pad];
+
+        if (fx >= 0 && fx != DeckEffects::loopOut && act.setEffect)
+        {
+            act.setEffect (deck, fx, false);
+            SlowLog::noteControl ("pad FX, deck " + L + ", pad " + juce::String (pad + 1) + ": " + fxName (fx) + " solto");
+            updateLights (false);
+        }
+
+        return;
+    }
+
+    const bool knownPage = (note >= hotCueFirst   && note < hotCueFirst + 8)
+                        || (note >= beatJumpFirst && note < beatJumpFirst + 8)
+                        || (note >= samplerFirst  && note < samplerFirst + 8)
+                        || (note >= beatLoopFirst && note < beatLoopFirst + 8);
+
+    // PAD FX2: todos desligam ao soltar.
+    if (((note >= fx2PadFirst && note < fx2PadFirst + 8) || (padMode[deck] == fx2PadModeButton && ! knownPage)) && act.setPadFx2)
+    {
+        const auto fx = (PadFx2::Effect) (note & 0x07);
+
+        if (act.isPadFx2On && act.isPadFx2On (deck, fx))
+        {
+            act.setPadFx2 (deck, fx, false);
+            SlowLog::noteControl ("pad FX2, deck " + L + ", pad " + juce::String ((note & 0x07) + 1) + ": " + PadFx2::nameOf (fx) + " solto");
+            updateLights (false);
+        }
+    }
+}
+
 void ControllerHub::handleFx2Pad (int deck, int pad)
 {
     const juce::String L = deckLetter (deck);
@@ -1263,8 +1322,8 @@ void ControllerHub::handleFx2Pad (int deck, int pad)
     if (! act.setPadFx2 || ! act.isPadFx2On)
         return;
 
-    // O mesmo pad liga e desliga.
-    const bool on = ! act.isPadFx2On (deck, fx);
+    // Como no rekordbox (decisao do DJ, 07/12): liga ao apertar e desliga ao soltar (handlePadRelease).
+    const bool on = true;
     const bool now = act.setPadFx2 (deck, fx, on);
 
     if (on && ! now)

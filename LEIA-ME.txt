@@ -874,8 +874,10 @@ Versão 0.76 Beta 1 (era a 0.75 Beta 5):
   - Alça do pitch na cor do deck, "(faltam 2:23)" em negrito, ponteiro dos
     botões giratórios mais grosso e textos pequenos mais claros.
 - DDJ-FLX4, PAD FX2 (SHIFT + PAD FX1): oito efeitos novos nos pads, do 1 ao 8:
-  Beatgrid, Pan, Noise, Cut, Crush, Gate, Distortion e Pitch. O mesmo pad liga e
-  desliga, e o knob LEVEL/DEPTH passa a mexer no último efeito ligado:
+  Beatgrid, Pan, Noise, Cut, Crush, Gate, Distortion e Pitch. Como no rekordbox,
+  o efeito fica ligado enquanto o pad estiver apertado e desliga ao soltar; o
+  knob LEVEL/DEPTH passa a mexer no último efeito apertado (e continua nele
+  depois de soltar: dá para deixar o nível pronto antes do próximo toque):
   - Beatgrid: como no VirtualDJ (comparado com gravações do VirtualDJ):
     começa na próxima batida do grid da faixa, e cada batida é dividida em 4
     pedaços que saem na ordem 1-2-1-1 (a primeira metade normal e o começo da
@@ -896,6 +898,10 @@ Versão 0.76 Beta 1 (era a 0.75 Beta 5):
   Beatgrid, Pan, Cut e Gate seguem o BPM da faixa: sem BPM, o CAF-DJ avisa e não
   liga. SHIFT + ON/OFF do Beat FX desliga também estes efeitos. Por enquanto só
   na FLX4; o teclado, a tela e as outras mesas vêm depois.
+- DDJ-FLX4, PAD FX1: Eco, Reverb, Flanger e Phaser (pads 1 a 4) também ficam
+  ligados só enquanto o pad estiver apertado, como no rekordbox. Ao apertar, o
+  CAF-DJ fala "Eco, A, On"; ao soltar não fala nada (o som já diz). Loop Out,
+  fade com filtro, freada e backspin (pads 5 a 8) continuam disparando num toque.
 
 Versão 0.75 Beta 4:
 - Config, guia Idiomas: botão "Procurar traduções atualizadas". Baixa do site do
