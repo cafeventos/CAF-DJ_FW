@@ -32,7 +32,7 @@ namespace cafdj::SmartFader
         toPercent = pct (target / scale, toBase);
     }
 
-    /** Uma passagem do Smart Fader (0.76-beta3). Decisao do DJ, 07/12, depois do erro da beta2 (os BPMs da
+    /** Uma passagem do Smart Fader (0.77-beta1). Decisao do DJ, 07/12, depois do erro da beta2 (os BPMs da
         passagem da manha, 133 e 132, guardados ate a tarde, levaram faixas de 128 e 127 para 133): o Smart
         Fader nao guarda nada entre uma passagem e outra. Os BPMs sao lidos no instante em que o crossfader
         sai de uma ponta, e valem so ate ele chegar a uma ponta. Faixa nova ou grid mexido em qualquer deck

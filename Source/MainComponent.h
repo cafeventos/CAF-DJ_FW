@@ -268,7 +268,7 @@ namespace cafdj
         void toggleSmartFader();
         void smartFaderFollow (double t);
         bool smartFader = false;
-        SmartFader::Passage smartPassage;   // so durante a passagem (0.76-beta3: nao guarda nada entre passagens)
+        SmartFader::Passage smartPassage;   // so durante a passagem (0.77-beta1: nao guarda nada entre passagens)
         int tapDeck = -1;
         /** A tecla ja estava apertada (repeticao automatica do Windows)? Barra de espaco, W e O. */
         bool isKeyRepeat (int keyCode);

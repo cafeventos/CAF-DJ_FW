@@ -212,7 +212,7 @@ namespace cafdj
             addJogLine (juce::Time::getCurrentTime().formatted ("%H:%M:%S") + " Deck " + (deck == 0 ? "A" : "B") + " Sync: " + what);
         }
 
-        /** Smart Fader (0.76-beta3): ligado, desligado, inicio, fim e cancelamento de cada passagem. */
+        /** Smart Fader (0.77-beta1): ligado, desligado, inicio, fim e cancelamento de cada passagem. */
         inline void noteSmartFader (const juce::String& what)
         {
             closeJog();

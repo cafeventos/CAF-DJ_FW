@@ -10,7 +10,7 @@ namespace
     constexpr double panBeats[PadFx2::numSpeeds] = { 4.0, 2.0, 1.0, 0.5, 0.25 };
     constexpr double cutBeats[PadFx2::numSpeeds] = { 2.0, 1.0, 0.5, 0.25, 0.125 };
 
-    // Beatgrid (beta2, pelas gravacoes do VirtualDJ que o DJ mandou em 07/12, Pepas a 128 BPM): cada
+    // Beatgrid (beta2, pelas gravacoes do VirtualDJ que o DJ mandou em 07/12, uma faixa a 128 BPM): cada
     // batida e dividida em 4 pedacos (1/4 de batida cada) e os pedacos saem nesta ordem, batida por
     // batida, com a musica andando por baixo. O VirtualDJ tocou 1-2-1-1: a primeira metade da batida
     // normal e depois o comeco da batida duas vezes. Um pedaco so repete o que ja tocou NESTA batida

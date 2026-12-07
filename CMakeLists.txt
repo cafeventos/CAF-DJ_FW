@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(CAFDJ VERSION 0.76 LANGUAGES C CXX)   # versao do CAF-DJ (a mesma do LEIA-ME; aparece na secao Sobre)
+project(CAFDJ VERSION 0.77 LANGUAGES C CXX)   # versao do CAF-DJ (a mesma do LEIA-ME; aparece na secao Sobre)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -96,7 +96,7 @@ endif()
 
 # Versao de teste (ramo de uma novidade grande): CAF-DJ-teste.exe, com numero proprio.
 option(CAFDJ_TESTE "Compilar a versao de teste" OFF)
-set(CAFDJ_ROTULO_TESTE "0.76-beta2" CACHE STRING "Numero da versao de teste")
+set(CAFDJ_ROTULO_TESTE "0.77-beta1" CACHE STRING "Numero da versao de teste")
 
 if(CAFDJ_TESTE)
     set(CAFDJ_PRODUTO "CAF-DJ-teste")

@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.76 - protótipo
+Versão 0.77 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 Suporte: www.cafeventos.com.br/cafdjfw
@@ -282,9 +282,8 @@ Barra de espaço: tap no deck que está tocando (com os dois tocando, o que
     você bateu).
 Smart Fader (On / Off): botão Smart Fader da barra de cima, botão SMART
     FADER da DDJ-FLX4, ou um botão de outra controladora ensinado no
-    Mapeamento (ação "Smart Fader liga e desliga"). Não tem atalho no teclado
-    (o Ctrl+F saiu na 0.76 Beta 3: parecia demais com o Shift+F, e o Ctrl+F é a
-    busca da Biblioteca). Passe o crossfader de um lado para o outro e o BPM
+    Mapeamento (ação "Smart Fader liga e desliga"). Não tem atalho no
+    teclado. Passe o crossfader de um lado para o outro e o BPM
     vai junto: a faixa que entra começa no BPM da que sai e, conforme o
     crossfader anda, as duas vão chegando ao BPM da que entra. No fim, a que
     entra está no seu próprio BPM. Precisa do BPM dos dois decks. No começo de
@@ -830,7 +829,8 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
-Versão 0.76 Beta 3:
+Versão 0.77 Beta 1 (era a 0.76 Beta 3; 0.77 porque o Keyboard e o Key Shift
+completam os 8 modos de pad da DDJ-FLX4):
 - DDJ-FLX4 e DDJ-400: dois modos de pad novos, como no rekordbox.
   - Key Shift (SHIFT + SAMPLER): cada pad muda o tom da faixa, sem mudar o
     andamento. Fileira de baixo: 0, +1, +2 e +3 semitons; de cima: +4 a +7. O
@@ -855,9 +855,9 @@ Versão 0.76 Beta 3:
   cada passagem, com os BPMs.
 - Smart Fader: no começo de cada passagem o NVDA fala "Smart Fader", para
   lembrar que ele está ligado (a luz do botão na controladora não serve a
-  quem é cego). O atalho Ctrl+F saiu (parecido demais com o Shift+F, e já é a
-  busca da Biblioteca); ele continua no botão da barra de cima, no SMART
-  FADER da DDJ-FLX4 e em qualquer botão ensinado no Mapeamento.
+  quem é cego). O Smart Fader não tem mais atalho no teclado: fica no botão
+  da barra de cima, no SMART FADER da DDJ-FLX4 e em qualquer botão ensinado
+  no Mapeamento.
 - DDJ-FLX4, PAD FX2, depois do teste da Beta 2:
   - Noise: o chiado ficou mais encorpado. O filtro sobe só até 2,5 kHz (antes
     8 kHz, e sobrava só o agudo) e o volume é compensado enquanto o filtro abre.
@@ -2585,7 +2585,7 @@ Novidades da 0.21:
 Novidades da 0.20:
 - (0.20.1) O diagnóstico (Shift+F2) também grava no arquivo o que cada
   controladora mandou, para achar problemas de conexão.
-- Smart Fader (Ctrl+F, ou o botão SMART FADER ensinado no Mappers).
+- Smart Fader (o botão SMART FADER ensinado no Mappers).
 - Loops pelos pads (Shift + Beat Jump) não falam mais o tamanho.
 - Play não fala mais "Deck A tocando".
 - Nova opção na Controladora: "Informar a duração da faixa ao carregá-la".

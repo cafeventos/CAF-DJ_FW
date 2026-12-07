@@ -1515,36 +1515,36 @@ public:
             double a = 0, b = 0;
             passage.reset (0.0);
 
-            // Manha: Dalimas (133) no A, Anitta (132) no B; passagem pela metade e de volta ao meio.
-            auto dal = deck ("dalimas.mp3", 133.0, 0.0), ani = deck ("anitta.mp3", 132.0, 0.0);
+            // Manha: faixa de 133 no A e de 132 no B; passagem pela metade e de volta ao meio.
+            auto dal = deck ("faixa133.mp3", 133.0, 0.0), ani = deck ("faixa132.mp3", 132.0, 0.0);
             expect (passage.follow (0.0, dal, ani, a, b) == P::Result::nothing);
             expect (passage.follow (0.3, dal, ani, a, b) == P::Result::started, "comeca ao sair da ponta");
             expect (passage.follow (0.5, dal, ani, a, b) == P::Result::apply);
 
             // Tarde: faixas novas, 128 no A e 127 no B, com o crossfader no meio.
-            auto alone = deck ("alone.mp3", 128.0, 0.0), pepas = deck ("pepas.mp3", 127.01, 0.0);
-            expect (passage.follow (0.6, alone, pepas, a, b) == P::Result::cancelled, "faixa nova cancela a passagem");
-            expect (passage.follow (0.7, alone, pepas, a, b) == P::Result::nothing, "no meio, sem ter saido de uma ponta: nada");
-            expect (passage.follow (0.99, alone, pepas, a, b) == P::Result::nothing, "chegou a ponta: nada a aplicar");
+            auto f128 = deck ("faixa128.mp3", 128.0, 0.0), f127 = deck ("faixa127.mp3", 127.01, 0.0);
+            expect (passage.follow (0.6, f128, f127, a, b) == P::Result::cancelled, "faixa nova cancela a passagem");
+            expect (passage.follow (0.7, f128, f127, a, b) == P::Result::nothing, "no meio, sem ter saido de uma ponta: nada");
+            expect (passage.follow (0.99, f128, f127, a, b) == P::Result::nothing, "chegou a ponta: nada a aplicar");
 
             // Do B (127,01) para o A (128): os BPMs lidos agora, nunca os 133 da manha.
-            expect (passage.follow (0.9, alone, pepas, a, b) == P::Result::started);
+            expect (passage.follow (0.9, f128, f127, a, b) == P::Result::started);
             const double bpmA = 128.0 * (1 + a / 100.0), bpmB = 127.01 * (1 + b / 100.0);
             expect (bpmA < 128.1 && bpmB < 128.1, "levou para " + juce::String (bpmA) + " e " + juce::String (bpmB));
             expect (std::abs (bpmB - (127.01 + (128.0 - 127.01) * 0.1)) < 0.01, "B no ponto certo: " + juce::String (bpmB));
-            expect (passage.follow (0.0, alone, pepas, a, b) == P::Result::finished);
+            expect (passage.follow (0.0, f128, f127, a, b) == P::Result::finished);
             expect (std::abs (128.0 * (1 + a / 100.0) - 128.0) < 0.01 && std::abs (127.01 * (1 + b / 100.0) - 128.0) < 0.01,
                     "no fim os dois em 128");
 
             // Grid mexido no meio da passagem tambem cancela.
-            auto alone2 = deck ("alone.mp3", 128.0, 0.0), pepas2 = deck ("pepas.mp3", 127.01, 0.78);
-            expect (passage.follow (0.2, alone2, pepas2, a, b) == P::Result::started);
-            alone2.gridBpm = 128.5;
-            expect (passage.follow (0.3, alone2, pepas2, a, b) == P::Result::cancelled, "grid mexido cancela");
+            auto f128b = deck ("faixa128.mp3", 128.0, 0.0), f127b = deck ("faixa127.mp3", 127.01, 0.78);
+            expect (passage.follow (0.2, f128b, f127b, a, b) == P::Result::started);
+            f128b.gridBpm = 128.5;
+            expect (passage.follow (0.3, f128b, f127b, a, b) == P::Result::cancelled, "grid mexido cancela");
 
             // Ligar o Smart Fader com o crossfader no meio: nada ate ele chegar a uma ponta.
             passage.reset (0.5);
-            expect (passage.follow (0.4, alone, pepas, a, b) == P::Result::nothing);
+            expect (passage.follow (0.4, f128, f127, a, b) == P::Result::nothing);
         }
     }
 

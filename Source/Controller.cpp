@@ -82,7 +82,7 @@ namespace
     constexpr int fx2PadFirst = 0x50;
     constexpr int fx2PadModeButton = 0x6B;
     // Keyboard (SHIFT + HOT CUE, botao 0x69) e Key Shift (SHIFT + SAMPLER, botao 0x6F): pads 0x40 a 0x47 e
-    // 0x70 a 0x77 ("List of MIDI messages" oficial da FLX4; 0.76-beta3, pedido do DJ em 07/12).
+    // 0x70 a 0x77 ("List of MIDI messages" oficial da FLX4; 0.77-beta1, pedido do DJ em 07/12).
     constexpr int keyboardPadFirst = 0x40, keyboardModeButton = 0x69;
     constexpr int keyShiftPadFirst = 0x70, keyShiftModeButton = 0x6F;
     // Tons dos pads, como no rekordbox (manual da FLX4): fileira de cima +4 a +7, de baixo 0 a +3.
@@ -1214,7 +1214,7 @@ void ControllerHub::handlePad (int deck, int note, bool shifted)
     updateLights (false);
 }
 
-// Keyboard e Key Shift da FLX4 (0.76-beta3), como no rekordbox (manual da FLX4, paginas 63 a 66):
+// Keyboard e Key Shift da FLX4 (0.77-beta1), como no rekordbox (manual da FLX4, paginas 63 a 66):
 // - Key Shift: o pad muda o tom da faixa (fileira de cima +4 a +7, de baixo 0 a +3) e o NVDA fala.
 // - Keyboard: o primeiro pad escolhe o hot cue (sem ele, marca um ali); depois cada pad dispara esse hot
 //   cue num tom, e a musica segue tocando ao soltar. Quieto, para nao falar por cima do que se toca.

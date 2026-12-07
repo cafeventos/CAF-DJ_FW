@@ -101,7 +101,7 @@ namespace cafdj
 
         std::function<bool (int deck)> isPlaying, isLoaded, isHeadphoneCue;
         std::function<bool (int deck, int pad)> hasHotCue;
-        // Keyboard e Key Shift da FLX4 (0.76-beta3): tom da faixa em semitons, sem mudar o andamento
+        // Keyboard e Key Shift da FLX4 (0.77-beta1): tom da faixa em semitons, sem mudar o andamento
         // (o mesmo do modo Tom do teclado). speak = fala "Tom A, +2" (Key Shift); o Keyboard fica quieto.
         std::function<void (int deck, int semitones, bool speak)> setKey;
         std::function<bool (int slot)> hasSample;

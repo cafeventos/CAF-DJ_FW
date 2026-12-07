@@ -1520,7 +1520,7 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         return true;
     }
 
-    // Ctrl+F (Smart Fader) saiu na 0.76-beta3, a pedido do DJ (07/12): parecido demais com o Shift+F
+    // Ctrl+F (Smart Fader) saiu na 0.77-beta1, a pedido do DJ (07/12): parecido demais com o Shift+F
     // (pasta padrao), e o Ctrl+F ja e a busca da Biblioteca. O Smart Fader continua no botao da barra de
     // cima, no SMART FADER da DDJ-FLX4 e em qualquer botao ensinado no Mapeamento.
 
