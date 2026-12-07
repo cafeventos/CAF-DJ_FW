@@ -2022,6 +2022,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                     case Act::eqKill:       label = "Corte do EQ " + L; break;
                     case Act::effectPick:   label = "Escolha do efeito das alavancas"; break;
                     case Act::effectLever:  label = "Alavanca de efeito " + L; break;
+                    case Act::filterFxPick: label = "FX do knob Filter"; break;
                     default:                label = "controle " + juce::String ((int) e.act); break;
                 }
             }
@@ -2172,6 +2173,22 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                 break;
 
             case Act::hotCueClear:  if (act.hotCue) act.hotCue (d, e.param, true); break;
+
+            case Act::filterFxPick:
+            {
+                // Inpulse 500 (lista MIDI oficial da Hercules, 07/12): FX1 a FX4 escolhem o efeito que o knob
+                // Filter de cada deck controla; o mesmo botao de novo devolve o filtro. Ao trocar, o efeito
+                // de antes desliga nos dois decks.
+                const int antes = st.filterFx;
+
+                if (antes >= 0 && act.setEffect)
+                    for (int dk = 0; dk < 2; ++dk)
+                        act.setEffect (dk, antes, false);
+
+                st.filterFx = antes == e.param ? -1 : e.param;
+                announce (st.filterFx >= 0 ? tr (Txt::FilterKnobEffect, fxName (st.filterFx)) : tr (Txt::FilterKnobFilter));
+                break;
+            }
 
             case Act::effectPick:
                 // DJM-S7: escolhe o efeito das alavancas (fala so o nome).
@@ -2451,7 +2468,24 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             if (act.setEq) say ("eq" + juce::String (e.param) + L, act.setEq (d, e.param, v));
             break;
 
-        case Act::filter:       if (act.setFilter) say ("filtro" + L, act.setFilter (d, v * 2.0 - 1.0)); break;
+        case Act::filter:
+            if (st.filterFx >= 0)
+            {
+                // Inpulse 500 com um FX escolhido: o knob e o efeito (centro = desligado; para qualquer
+                // lado, mais efeito).
+                const float depth = (float) juce::jlimit (0.0, 1.0, std::abs (v - 0.5) * 2.0);
+                const bool on = depth > 0.05f;
+
+                if (act.setEffectDepth) act.setEffectDepth (d, st.filterFx, depth);
+                if (act.setEffect && act.isEffectOn && act.isEffectOn (d, st.filterFx) != on)
+                    act.setEffect (d, st.filterFx, on);
+
+                say ("filtro" + L, tr (Txt::EffectLevelDeck, fxName (st.filterFx), L, juce::roundToInt (depth * 100.0f)));
+                break;
+            }
+
+            if (act.setFilter) say ("filtro" + L, act.setFilter (d, v * 2.0 - 1.0));
+            break;
         case Act::trim:         if (act.setTrim) say ("trim" + L, act.setTrim (d, v)); break;
         case Act::effectDepth:
         {

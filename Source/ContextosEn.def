@@ -690,3 +690,5 @@ CTX ("seção Controladora: o modelo do mapa da mesa", "Controller section: the 
 CTX ("primeira opção do Mapa da controladora", "first option of the Controller map")
 CTX ("primeira opção do Mapa da controladora; @1 = modelo reconhecido", "first option of the Controller map; @1 = recognized model")
 CTX ("item do Mapa da controladora: mapa ainda não testado; @1 = modelo", "Controller map item: map not tested yet; @1 = model")
+CTX ("Inpulse 500: os botões FX1 a FX4 põem o efeito no knob Filter; @1 = efeito", "Inpulse 500: FX1 to FX4 buttons put the effect on the Filter knob; @1 = effect")
+CTX ("Inpulse 500: o mesmo botão FX de novo devolve o filtro ao knob", "Inpulse 500: the same FX button again gives the knob back to the filter")

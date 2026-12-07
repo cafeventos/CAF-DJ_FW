@@ -4267,6 +4267,7 @@ public:
         acoes.setEffect = [&rec, &fxOn] (int d, int f, bool on) { fxOn[d][f] = on; rec.add ("efeito " + juce::String (d) + " " + juce::String (f) + (on ? " on" : " off")); };
         acoes.isEffectOn = [&fxOn] (int d, int f) { return fxOn[d][f]; };
         acoes.setEffectDepth = [&rec] (int d, int f, float v) { rec.add ("nivel " + juce::String (d) + " " + juce::String (f) + " " + juce::String (v, 2)); };
+        acoes.setFilter = [&rec] (int d, double v) { rec.add ("filtro " + juce::String (d) + " " + juce::String (v, 2)); return juce::String(); };
         ControllerHub hub (acoes, true);
         const juce::String inpulse = "DJControl Inpulse 500", fx = "Mixtrack Pro FX";
 
@@ -4294,6 +4295,25 @@ public:
         hub.simulateMessage (inpulse, note (0xB1, 0x08, 127));            // tempo A no fim
         hub.simulateMessage (inpulse, note (0xB1, 0x28, 127));
         expect (rec.has ("tempo 0 8.0"), "Inpulse: tempo no sentido do Mixxx " + rec.text());
+
+        beginTest ("Inpulse 500 (lista MIDI oficial da Hercules): FX1 a FX4 poem o efeito no knob Filter");
+        {
+            rec.calls.clear();
+            hub.simulateMessage (inpulse, note (0x90, 0x15));                 // FX2: Reverb no knob Filter
+            hub.simulateMessage (inpulse, note (0xB1, 0x01, 127));            // Filter A todo para a direita
+            hub.simulateMessage (inpulse, note (0xB1, 0x21, 127));
+            hub.simulateMessage (inpulse, note (0xB1, 0x01, 64));             // de volta ao centro: desliga
+            hub.simulateMessage (inpulse, note (0xB1, 0x21, 0));
+            hub.simulateMessage (inpulse, note (0x90, 0x15));                 // FX2 de novo: filtro
+            hub.simulateMessage (inpulse, note (0xB1, 0x01, 127));
+            expect (rec.has ("efeito 0 2 on") && rec.has ("nivel 0 2 1.00") && rec.has ("efeito 0 2 off"), rec.text());
+            expect (rec.calls[rec.calls.size() - 1].startsWith ("filtro 0"), "de novo o filtro: " + rec.text());
+
+            rec.calls.clear();
+            hub.simulateMessage (inpulse, note (0x91, 0x0B));                 // In segurado: loop de 4
+            hub.simulateMessage (inpulse, note (0x94, 0x09));                 // SHIFT + In: metade
+            expect (rec.has ("autoloop 0 4.00") && rec.has ("loopresize 0 0.5"), rec.text());
+        }
 
         beginTest ("Pioneer DJM-S7 (lista MIDI oficial, 0.76-beta2): mixer, pads e efeitos pelas alavancas");
         {
@@ -4404,9 +4424,23 @@ public:
         expectWithinAbsoluteError (rec.jogTick, 1.8 / 1240.0, 1e-9);
 
         rec.calls.clear();
+        hub.simulateMessage (plat, note (0x99, 0x01));                    // FX 2 do lado B: Reverb (0.76-beta2)
+        hub.simulateMessage (plat, note (0xB9, 0x00, 127));               // faixa de toque do lado B: Level
+        hub.simulateMessage (plat, note (0x9F, 0x22));                    // modo Sample: som 2
+        expect (rec.has ("efeito 1 2 on") && rec.has ("nivel 1 2 1.00"), "Platinum, efeitos: " + rec.text());
+        expect (rec.calls.size() == 3, "e o som 2 do sampler: " + rec.text());
+
+        rec.calls.clear();
         hub.simulateMessage (platFx, note (0x91, 0x00));                  // Play B
         hub.simulateMessage (platFx, note (0x94, 0x15));                  // pad 2 do deck A: hot cue 2
         expect (rec.calls == juce::StringArray ({ "play 1", "hotcue 0 1" }), "Platinum FX fez: " + rec.text());
+
+        rec.calls.clear();
+        hub.simulateMessage (platFx, note (0x99, 0x04));                  // botao Reverb
+        hub.simulateMessage (platFx, note (0xB9, 0x03, 127));             // alavanca FX do deck B ligada
+        hub.simulateMessage (platFx, note (0xB8, 0x04, 127));             // Wet/Dry no maximo
+        hub.simulateMessage (platFx, note (0xB9, 0x03, 0));               // alavanca no meio: desliga
+        expect (rec.has ("efeito 1 2 on") && rec.has ("nivel 1 2 1.00") && rec.has ("efeito 1 2 off"), "Platinum FX, efeitos: " + rec.text());
 
         beginTest ("Deck 3 ou 4 na mesa: avisa, uma vez a cada 5 segundos");
         spoken().clear();

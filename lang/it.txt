@@ -2231,6 +2231,12 @@ ControllerInfo = "Testati: Pioneer DDJ-FLX4 e DDJ-400, Numark Mixtrack Pro e Her
 ; @1 = controller model (map not tested yet)
 ; original: Controladora @1 conectada. Mapa experimental: se algum botão não funcionar, use Gerar Logs.
 ControllerConnectedExperimental = "Controller @1 collegato. Mappa sperimentale: se un pulsante non funziona, usa Genera Log."
+; Inpulse 500: FX1 to FX4 buttons put the effect on the Filter knob; @1 = effect
+; original: Knob Filter: @1
+FilterKnobEffect = "Manopola Filter: @1"
+; Inpulse 500: the same FX button again gives the knob back to the filter
+; original: Knob Filter: filtro
+FilterKnobFilter = "Manopola Filter: filtro"
 
 [Janelas]
 ; Controller section: choice of the connected controller

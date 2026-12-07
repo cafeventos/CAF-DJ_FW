@@ -28,6 +28,7 @@ namespace cafdj
         effectSelect,   // knob sem fim que escolhe o efeito do deck (Mixtrack Pro, beta3); o FX liga o escolhido
         effectPick,     // botao que escolhe o efeito das alavancas (DJM-S7): param = efeito, ou -10 backspin, -11 freada
         effectLever,    // alavanca de efeito do canal (DJM-S7): ligada = o efeito escolhido toca; de volta = desliga
+        filterFxPick,   // botoes FX1-FX4 da Inpulse 500: o knob Filter de cada deck passa a ser o efeito (param); de novo = filtro
         notAvailable
     };
 

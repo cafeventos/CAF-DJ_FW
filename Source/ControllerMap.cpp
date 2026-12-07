@@ -324,7 +324,13 @@ namespace
             m.push_back (e (C, 0x22, Act::eq, d, 2, Style::lsb14, 32.0));
             m.push_back (e (C, 0x05, Act::trim, d, 0, Style::msb14));    // gain
             m.push_back (e (C, 0x25, Act::trim, d, 0, Style::lsb14, 32.0));
-            m.push_back (e (C, 0x01, Act::filter, d, 0, Style::absolute));
+            // Filter de 14 bits (lista MIDI oficial da Hercules: parte baixa em 0x21).
+            m.push_back (e (C, 0x01, Act::filter, d, 0, Style::msb14));
+            m.push_back (e (C, 0x21, Act::filter, d, 0, Style::lsb14, 32.0));
+            // In segurado: loop de 4 batidas; SHIFT + In / Out: metade e dobro (manual da Inpulse 500).
+            m.push_back (e (N, 0x0B, Act::autoLoop, d, 0, Style::button, 4.0));
+            m.push_back (e (NS, 0x09, Act::loopHalf, d));
+            m.push_back (e (NS, 0x0A, Act::loopDouble, d));
 
             // Pads: o modo e escolhido na mesa; cada modo manda outras notas.
             for (int i = 0; i < 8; ++i)
@@ -346,6 +352,11 @@ namespace
         m.push_back (e (0xB0, 0x01, Act::browse, 0, 0, Style::relative));
         m.push_back (e (0x90, 0x00, Act::browseEnter));
         m.push_back (e (0x93, 0x00, Act::browseUp));                 // SHIFT + botao do Browser
+        m.push_back (e (0xB3, 0x01, Act::browse, 0, 0, Style::relative));   // SHIFT + gira o Browser
+        // FX1 a FX4 (lista MIDI oficial da Hercules, 07/12): o knob Filter de cada deck vira o efeito.
+        const int fxs[4] = { DeckEffects::echo, DeckEffects::reverb, DeckEffects::flanger, DeckEffects::phaser };
+        for (int i = 0; i < 4; ++i)
+            m.push_back (e (0x90, 0x14 + i, Act::filterFxPick, 0, fxs[i]));
         return m;
     }
 
@@ -413,6 +424,17 @@ namespace
         m.push_back (e (0xBF, 0x01, Act::browse, 0, 0, Style::relative));      // com SHIFT
         m.push_back (e (0x9F, 0x07, Act::browseEnter));
         m.push_back (e (0x9F, 0x06, Act::browseUp));                         // SHIFT + aperta o Browser
+
+        // Efeitos (0.76-beta2, manual da Platinum FX que o DJ mandou + codigos do Mixxx), como no DJM-S7:
+        // os 6 botoes escolhem o efeito (HPF, LPF, Flanger do lado A; Echo, Reverb, Phaser do lado B) e a
+        // alavanca FX On/Off de cada deck liga enquanto estiver ligada; o Wet/Dry e o Level.
+        const int pick[6] = { DeckEffects::highPass, DeckEffects::filter, DeckEffects::flanger,
+                              DeckEffects::echo, DeckEffects::reverb, DeckEffects::phaser };
+        for (int i = 0; i < 6; ++i)
+            m.push_back (e (i < 3 ? 0x98 : 0x99, i, Act::effectPick, 0, pick[i]));
+        m.push_back (e (0xB8, 0x03, Act::effectLever, 0));
+        m.push_back (e (0xB9, 0x03, Act::effectLever, 1));
+        m.push_back (e (0xB8, 0x04, Act::effectDepth, 0, -2, Style::absolute));
         return m;
     }
 
@@ -446,6 +468,14 @@ namespace
             m.push_back (e (N, 0x0C, Act::bendDown, d));
             m.push_back (e (0x98 + d, 0x04, Act::tap, d));
 
+            // Efeitos (0.76-beta2; manual da Numark que o DJ mandou e mapa do Mixxx): FX 1, 2 e 3 de cada
+            // lado ligam e desligam Eco, Reverb e Flanger; a faixa de toque e o Level dos ligados.
+            const int fxN = 0x98 + d;
+            m.push_back (e (fxN, 0x00, Act::effect, d, DeckEffects::echo));
+            m.push_back (e (fxN, 0x01, Act::effect, d, DeckEffects::reverb));
+            m.push_back (e (fxN, 0x02, Act::effect, d, DeckEffects::flanger));
+            m.push_back (e (0xB8 + d, 0x00, Act::effectDepth, d, -1, Style::absolute));
+
             m.push_back (e (N, 0x06, Act::jogTouch, d));
             m.push_back (e (C, 0x06, Act::jog, d, 0, Style::relative));
 
@@ -478,6 +508,10 @@ namespace
         m.push_back (e (0xBF, 0x0D, Act::headMix, 0, 0, Style::absolute));
         m.push_back (e (0xBF, 0x00, Act::browse, 0, 0, Style::relative));
         m.push_back (e (0x9F, 0x1F, Act::browseEnter));
+
+        // Sampler (modo Sample dos pads de cima, pelo manual): os 4 sons.
+        for (int i = 0; i < 4; ++i)
+            m.push_back (e (0x9F, 0x21 + i, Act::sample, 0, i));
         return m;
     }
 

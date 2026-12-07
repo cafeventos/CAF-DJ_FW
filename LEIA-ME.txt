@@ -932,6 +932,19 @@ Versão 0.76 Beta 1 (era a 0.75 Beta 5):
     for reconhecida sozinha. A escolha vale para aquela mesa.
   - As caixas de escolha do CAF-DJ agora pulam pela primeira letra: na lista de
     modelos, N vai para as Numark, H para as Hercules, e assim por diante.
+- Manuais oficiais que o DJ mandou (Hercules e Numark), com mais botões:
+  - Hercules DJControl Inpulse 500: FX1 a FX4 (Eco, Reverb, Flanger, Phaser)
+    põem o efeito no knob Filter dos dois decks ("Knob Filter: Reverb"): no
+    centro, desligado; girando para qualquer lado, mais efeito. O mesmo botão de
+    novo devolve o filtro. Também: In segurado = loop de 4 batidas, SHIFT + In
+    e SHIFT + Out = metade e dobro, SHIFT + Browser gira a lista, e o Filter
+    ficou mais preciso (14 bits).
+  - Numark Mixtrack Platinum: FX 1, 2 e 3 de cada lado (Eco, Reverb, Flanger),
+    a faixa de toque como Level dos efeitos ligados, e os 4 sons do modo
+    Sample.
+  - Numark Mixtrack Pro FX e Platinum FX: os 6 botões de efeito (HPF, LPF,
+    Flanger, Echo, Reverb, Phaser) escolhem o efeito e a alavanca FX On/Off de
+    cada deck liga enquanto estiver ligada; o Wet/Dry é o nível.
 
 Versão 0.75 Beta 4:
 - Config, guia Idiomas: botão "Procurar traduções atualizadas". Baixa do site do
