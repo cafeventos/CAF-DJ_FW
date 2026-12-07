@@ -1873,7 +1873,8 @@ ConfigPanel::ControllerPage::ControllerPage (juce::AudioDeviceManager& deviceMan
     deviceBox.onChange = [this]
     {
         syncModelBox();
-        announce (deviceBox.describe() + ". " + modelBox.describe());
+        // So a opcao escolhida, sem o nome da caixa nem a posicao (pedido do DJ, 07/12).
+        announce (deviceBox.getText());
     };
     addAndMakeVisible (deviceBox);
 
@@ -1899,7 +1900,7 @@ ConfigPanel::ControllerPage::ControllerPage (juce::AudioDeviceManager& deviceMan
             hub->reconnectOthers();
         }
 
-        announce (modelBox.describe());
+        announce (modelBox.getText());      // so o modelo (pedido do DJ, 07/12)
     };
     addAndMakeVisible (modelBox);
     refreshDevices();

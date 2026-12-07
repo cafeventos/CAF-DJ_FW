@@ -94,5 +94,6 @@ namespace cafdj
         juce::Random random;
         juce::IIRFilter noiseFilter[2];
         double noiseRise = 0.0;
+        float noisePower[2] { 1.0f / 3.0f, 1.0f / 3.0f };   // energia media do chiado depois do filtro
     };
 }

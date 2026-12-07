@@ -827,6 +827,16 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.76 Beta 3:
+- DDJ-FLX4, PAD FX2, depois do teste da Beta 2:
+  - Noise: o chiado ficou mais encorpado. O filtro sobe só até 2,5 kHz (antes
+    8 kHz, e sobrava só o agudo) e o volume é compensado enquanto o filtro abre.
+  - Distortion: sempre um pouco do som limpo junto com o distorcido, em todo o
+    knob (40% distorcido no zero, 80% no máximo; começa em 52%).
+- Config, guia Controladora: ao trocar com as setas, as caixas "Controladora" e
+  "Mapa da controladora" falam só a opção escolhida, sem o nome da caixa nem a
+  posição na lista.
+
 Versão 0.76 Beta 2:
 - DDJ-FLX4, PAD FX2, depois do teste da Beta 1:
   - Como no rekordbox, o efeito fica ligado enquanto o pad estiver apertado e

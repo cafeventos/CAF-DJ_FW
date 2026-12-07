@@ -4851,6 +4851,17 @@ public:
                     auto out = run (fx, 0.5, [amp] (int i) { return amp * std::sin ((float) i * 0.0627f); });
                     const float ratio = rms (out, 0, 4000, out.getNumSamples()) / (amp * 0.7071f);
                     expect (ratio > 0.7f && ratio < 1.15f, "amp " + juce::String (amp) + ", knob " + juce::String (d) + ": " + juce::String (ratio));
+
+                    // beta3 (DJ, 07/12, alternativa C): sempre um pouco do som limpo junto - a saida segue a
+                    // forma do som original (correlacao alta), mesmo no maximo.
+                    double xy = 0, xx = 0, yy = 0;
+                    for (int i = 4000; i < out.getNumSamples(); ++i)
+                    {
+                        const double x = amp * std::sin ((float) i * 0.0627f), y = out.getSample (0, i);
+                        xy += x * y; xx += x * x; yy += y * y;
+                    }
+                    const double corr = xy / std::sqrt (xx * yy + 1e-12);
+                    expect (corr > 0.9, "som limpo junto, knob " + juce::String (d) + ": " + juce::String (corr, 3));
                 }
         }
 
@@ -4864,6 +4875,9 @@ public:
             // beta2 (DJ, 07/12: "quase nao se percebe"): bem mais alto desde o comeco.
             expect (early > 0.05f, "chiado no comeco: " + juce::String (early));
             expect (late > 0.08f && late < 0.3f, "no fim: " + juce::String (late));
+            // beta3 (DJ, 07/12: "ainda fraquinho", B + C): filtro ate 2,5 kHz e volume compensado - no fim o
+            // chiado chega perto do volume cheio (0,35 x 0,577 = 0,2), sem o filtro comer o som.
+            expect (late > 0.17f, "compensado no fim: " + juce::String (late));
         }
 
         beginTest ("Beatgrid: espera a batida do grid e toca os pedacos de cada batida na ordem 1-2-1-1 (como o VirtualDJ)");

@@ -224,6 +224,7 @@ void PadFx2::process (juce::AudioBuffer<float>& buffer, int start, int n, int ch
                 noiseRise = 0.0;
                 for (auto& f : noiseFilter)
                     f.reset();
+                noisePower[0] = noisePower[1] = 1.0f / 3.0f;
             }
         }
 
@@ -280,6 +281,9 @@ void PadFx2::process (juce::AudioBuffer<float>& buffer, int start, int n, int ch
     if (active (distortion))
     {
         const float g = 1.0f + 7.0f * getDepth (distortion);
+        // 0.76-beta2 (DJ, 07/12: "ainda um pouquinho forte"; escolheu C): sempre um pouco do som limpo junto,
+        // em todo o knob: 40% distorcido no zero, 80% no maximo (no padrao 0,3: 52%).
+        const float mix = 0.4f + 0.4f * getDepth (distortion);
         const float k = 1.0f - std::exp (-juce::MathConstants<float>::twoPi * 6000.0f / (float) sampleRate);
         double inEnergy = 0.0, outEnergy = 0.0;
 
@@ -305,7 +309,8 @@ void PadFx2::process (juce::AudioBuffer<float>& buffer, int start, int n, int ch
             {
                 const float x = buffer.getSample (ch, start + i);
                 distLow[ch] += (std::tanh (g * x) - distLow[ch]) * k;
-                buffer.setSample (ch, start + i, x * (1.0f - w) + distLow[ch] * gain * w);
+                const float d = w * mix;     // parte distorcida; o resto e o som limpo
+                buffer.setSample (ch, start + i, x * (1.0f - d) + distLow[ch] * gain * d);
             }
         }
     }
@@ -369,11 +374,13 @@ void PadFx2::process (juce::AudioBuffer<float>& buffer, int start, int n, int ch
     }
 
     // --- Noise: o chiado sobe (o filtro abre e o volume cresce) em 4 batidas ---
+    // 0.76-beta2 (DJ, 07/12: "ainda fraquinho"; escolheu B + C): o filtro sobe so ate 2,5 kHz (antes 8 kHz,
+    // e sobrava so o agudo) e o volume do chiado e compensado enquanto o filtro abre (o filtro nao "come" o som).
     if (active (noise))
     {
         const double riseSeconds = beatLen > 0 ? 4.0 * beatSeconds : 2.0;
         noiseRise = juce::jmin (1.0, noiseRise + n / (riseSeconds * sampleRate));
-        const double cutoff = 200.0 * std::pow (40.0, noiseRise);       // 200 Hz ate 8 kHz
+        const double cutoff = 200.0 * std::pow (12.5, noiseRise);       // 200 Hz ate 2,5 kHz
         const auto c = juce::IIRCoefficients::makeHighPass (sampleRate, juce::jmin (cutoff, sampleRate * 0.45), 0.7);
 
         for (auto& f : noiseFilter)
@@ -382,14 +389,20 @@ void PadFx2::process (juce::AudioBuffer<float>& buffer, int start, int n, int ch
         // 0.76-beta1 (DJ, 07/12): "quase nao se percebe"; antes 0,04 a 0,24 e comecava em 30%. Agora bem mais alto.
         const float level = (0.1f + 0.5f * getDepth (noise)) * (float) (0.5 + 0.5 * noiseRise);
 
+        // Compensacao: a energia do chiado filtrado e medida (media de uns 50 ms) e levada de volta a do
+        // chiado sem filtro (1/3, a de um ruido de -1 a 1).
+        const float media = 1.0f - std::exp (-1.0f / (0.05f * (float) sampleRate));
+
         for (int i = 0; i < n; ++i)
         {
             const float w = wet[noise].getNextValue();
 
-            for (int ch = 0; ch < channels; ++ch)
+            for (int ch = 0; ch < juce::jmin (channels, 2); ++ch)
             {
                 const float v = noiseFilter[ch].processSingleSampleRaw (random.nextFloat() * 2.0f - 1.0f);
-                buffer.setSample (ch, start + i, buffer.getSample (ch, start + i) + v * level * w);
+                noisePower[ch] += (v * v - noisePower[ch]) * media;
+                const float comp = juce::jlimit (1.0f, 4.0f, std::sqrt ((1.0f / 3.0f) / juce::jmax (1.0e-6f, noisePower[ch])));
+                buffer.setSample (ch, start + i, buffer.getSample (ch, start + i) + v * comp * level * w);
             }
         }
     }
