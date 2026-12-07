@@ -565,6 +565,83 @@ namespace
         return m;
     }
 
+    // Pioneer DJM-S7 (0.76-beta2, pela "List of MIDI message" oficial que o DJ mandou em 07/12). Mixer de
+    // batalha de 2 canais para o Serato com toca-discos: nao tem Play, Cue nem jog (isso fica no teclado).
+    // Canal 1 = Deck A, 2 = Deck B; mixer, efeitos e Browse no canal 7; pads nos canais 8 (A) e 9 (B).
+    // Faders e knobs de 14 bits com a parte baixa 32 codigos depois.
+    // Efeitos (modo BEAT FX da mesa): os 6 botoes escolhem o efeito (Echo, Backspin, Flanger, Reverb,
+    // Vinyl Brake, Phaser) e as alavancas CH1/CH2 ligam no canal enquanto estao ligadas. No modo SERATO FX
+    // os mesmos botoes mandam outros codigos: tambem escolhem. O LEVEL/DEPTH e o Level do escolhido.
+    std::vector<MapEntry> pioneerDjmS7()
+    {
+        std::vector<MapEntry> m;
+
+        for (int d = 0; d < 2; ++d)
+        {
+            const int N = 0x90 + d, C = 0xB0 + d, P = 0x97 + d;
+
+            m.push_back (e (C, 0x13, Act::volume, d, 0, Style::msb14));
+            m.push_back (e (C, 0x33, Act::volume, d, 0, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x07, Act::eq, d, 0, Style::msb14));      // ISO HIGH
+            m.push_back (e (C, 0x27, Act::eq, d, 0, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x0B, Act::eq, d, 1, Style::msb14));      // ISO MID
+            m.push_back (e (C, 0x2B, Act::eq, d, 1, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x0F, Act::eq, d, 2, Style::msb14));      // ISO LOW
+            m.push_back (e (C, 0x2F, Act::eq, d, 2, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x04, Act::trim, d, 0, Style::msb14));    // TRIM
+            m.push_back (e (C, 0x24, Act::trim, d, 0, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x01, Act::filter, d, 0, Style::msb14));  // FILTER
+            m.push_back (e (C, 0x21, Act::filter, d, 0, Style::lsb14, 32.0));
+
+            m.push_back (e (N, 0x46, Act::load, d));                    // LOAD
+            m.push_back (e (N, 0x44, Act::autoLoop, d, 0, Style::button, 4.0));   // AUTO LOOP
+            m.push_back (e (N, 0x12, Act::loopHalf, d));
+            m.push_back (e (N, 0x13, Act::loopDouble, d));
+            m.push_back (e (N, 0x14, Act::reloop, d));                  // LOOP OPTION
+
+            // Pads: hot cues (com SHIFT apagam).
+            for (int i = 0; i < 8; ++i)
+            {
+                m.push_back (e (P, 0x00 + i, Act::hotCue, d, i));
+                m.push_back (e (P, 0x08 + i, Act::hotCueClear, d, i));
+            }
+
+            // Alavancas de efeito CH1 (canal 5) e CH2 (canal 6).
+            m.push_back (e (0x94 + d, 0x50, Act::effectLever, d));
+        }
+
+        // Botoes de efeito: modo BEAT FX (canal 7) e modo SERATO FX (canais 5 e 6).
+        const int pick[6] = { DeckEffects::echo, -10, DeckEffects::flanger, DeckEffects::reverb, -11, DeckEffects::phaser };
+        for (int i = 0; i < 6; ++i)
+        {
+            m.push_back (e (0x96, 0x00 + i, Act::effectPick, 0, pick[i]));
+            m.push_back (e (i < 3 ? 0x94 : 0x95, 0x47 + i % 3, Act::effectPick, 0, pick[i]));
+        }
+
+        m.push_back (e (0xB6, 0x0A, Act::effectDepth, 0, -2, Style::msb14));     // LEVEL/DEPTH
+        m.push_back (e (0xB6, 0x2A, Act::effectDepth, 0, -2, Style::lsb14, 32.0));
+
+        m.push_back (e (0xB6, 0x1F, Act::crossfader, 0, 0, Style::msb14));
+        m.push_back (e (0xB6, 0x3F, Act::crossfader, 0, 0, Style::lsb14, 32.0));
+        m.push_back (e (0xB6, 0x08, Act::masterVolume, 0, 0, Style::msb14));
+        m.push_back (e (0xB6, 0x28, Act::masterVolume, 0, 0, Style::lsb14, 32.0));
+        m.push_back (e (0xB6, 0x0D, Act::phonesVolume, 0, 0, Style::msb14));
+        m.push_back (e (0xB6, 0x2D, Act::phonesVolume, 0, 0, Style::lsb14, 32.0));
+        m.push_back (e (0xB6, 0x0C, Act::headMix, 0, 0, Style::msb14));          // HEADPHONE MIX
+        m.push_back (e (0xB6, 0x2C, Act::headMix, 0, 0, Style::lsb14, 32.0));
+
+        // BROWSE: a lista nao diz com clareza o canal (o 7, ou o de cada lado): vale qualquer um.
+        for (int c : { 0xB0, 0xB1, 0xB6 })
+            m.push_back (e (c, 0x40, Act::browse, 0, 0, Style::relative));
+        for (int n : { 0x90, 0x91, 0x96 })
+        {
+            m.push_back (e (n, 0x41, Act::browseEnter));
+            m.push_back (e (n, 0x68, Act::browseUp));               // BACK
+        }
+
+        return m;
+    }
+
     juce::File userMapFile()
     {
         return Settings::dataFolder().getChildFile ("mapeamentos.xml");
@@ -626,6 +703,9 @@ juce::String knownModel (const juce::String& name)
     if (n.contains ("inpulse") && n.contains ("500"))
         return "Hercules DJControl Inpulse 500";
 
+    if (n.contains ("djm-s7"))
+        return "Pioneer DJM-S7";
+
     if (n.contains ("mixtrack") && n.contains ("pro") && n.contains ("fx"))
         return "Numark Mixtrack Pro FX";
 
@@ -651,6 +731,7 @@ std::vector<MapEntry> builtIn (const juce::String& name)
     if (model == "Pioneer DDJ-SB3")             return pioneerDdjSb3();
     if (model == "Numark Mixtrack Platinum FX") return numarkMixtrackProFx (true);
     if (model == "Numark Mixtrack Platinum")    return numarkMixtrackPlatinum();
+    if (model == "Pioneer DJM-S7")              return pioneerDjmS7();
     return {};
 }
 

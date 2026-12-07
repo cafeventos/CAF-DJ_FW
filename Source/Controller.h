@@ -170,6 +170,8 @@ namespace cafdj
             int fxChosen[2] = { 2, 2 };                // posicao do knob de efeitos (Mixtrack Pro): 0 a 8 = teclas 1 a 9; 2 = Eco
             bool deleteMode[2] = { false, false };
             bool headMixNoMaster = false;              // MASTER CUE da DDJ-SB3 (0.76): alterna Pre e Master
+            int leverFx = 1;                           // DJM-S7: efeito escolhido para as alavancas (1 = Eco; -10 backspin, -11 freada)
+            int leverOn[2] = { -1, -1 };               // DJM-S7: efeito que a alavanca de cada canal ligou
             bool killed[2][3] = {};
             double eqBefore[2][3] = { { 0.5, 0.5, 0.5 }, { 0.5, 0.5, 0.5 } };
             double loadDownAt[2] = { -1.0, -1.0 };     // quando o Load foi apertado (segurar = tirar a faixa)

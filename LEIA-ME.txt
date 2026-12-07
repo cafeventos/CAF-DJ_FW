@@ -905,6 +905,17 @@ Versão 0.76 Beta 1 (era a 0.75 Beta 5):
 - DDJ-FLX4: o botão SMART FADER liga e desliga o Smart Fader do CAF-DJ (o mesmo
   do Shift+F4), e o MASTER CUE alterna o Mix do fone entre Pré e Master, como na
   DDJ-SB3. Os códigos vieram da lista oficial de mensagens MIDI da Pioneer.
+- Controladora nova, EXPERIMENTAL (reconhecida sozinha, mapa feito pela lista
+  oficial de mensagens MIDI da Pioneer): Pioneer DJM-S7. É um mixer de batalha,
+  sem Play, Cue e jog (esses ficam no teclado). Funcionam: faders dos canais,
+  crossfader, Trim, EQ (High, Mid, Low), Filter, Master, volume e mix do fone,
+  Browse (gira, aperta para entrar, BACK para voltar), Load, Auto Loop (4
+  batidas), metade, dobro e Loop Option (reloop), e os 8 pads de cada canal como
+  hot cues (com SHIFT apagam). Efeitos: os 6 botões (Echo, Backspin, Flanger,
+  Reverb, Vinyl Brake, Phaser) escolhem o efeito e o CAF-DJ fala o nome; a
+  alavanca de cada canal liga o efeito naquele deck enquanto estiver ligada
+  (Backspin e Vinyl Brake disparam uma vez); o LEVEL/DEPTH é o nível do efeito
+  escolhido.
 
 Versão 0.75 Beta 4:
 - Config, guia Idiomas: botão "Procurar traduções atualizadas". Baixa do site do

@@ -4262,6 +4262,10 @@ public:
         ActionRecorder rec;
         auto acoes = rec.actions();
         acoes.loopResize = [&rec] (int d, double f) { rec.add ("loopresize " + juce::String (d) + " " + juce::String (f, 1)); };
+        bool fxOn[2][16] = {};
+        acoes.setEffect = [&rec, &fxOn] (int d, int f, bool on) { fxOn[d][f] = on; rec.add ("efeito " + juce::String (d) + " " + juce::String (f) + (on ? " on" : " off")); };
+        acoes.isEffectOn = [&fxOn] (int d, int f) { return fxOn[d][f]; };
+        acoes.setEffectDepth = [&rec] (int d, int f, float v) { rec.add ("nivel " + juce::String (d) + " " + juce::String (f) + " " + juce::String (v, 2)); };
         ControllerHub hub (acoes, true);
         const juce::String inpulse = "DJControl Inpulse 500", fx = "Mixtrack Pro FX";
 
@@ -4289,6 +4293,28 @@ public:
         hub.simulateMessage (inpulse, note (0xB1, 0x08, 127));            // tempo A no fim
         hub.simulateMessage (inpulse, note (0xB1, 0x28, 127));
         expect (rec.has ("tempo 0 8.0"), "Inpulse: tempo no sentido do Mixxx " + rec.text());
+
+        beginTest ("Pioneer DJM-S7 (lista MIDI oficial, 0.76-beta2): mixer, pads e efeitos pelas alavancas");
+        {
+            const juce::String s7 = "DJM-S7";
+            expectEquals (ControllerMap::knownModel (s7), juce::String ("Pioneer DJM-S7"));
+            rec.calls.clear();
+            hub.simulateMessage (s7, note (0xB1, 0x13, 127));     // fader do canal 2
+            hub.simulateMessage (s7, note (0xB1, 0x33, 127));
+            hub.simulateMessage (s7, note (0x97, 0x02));          // pad 3 do canal 1: hot cue 3
+            hub.simulateMessage (s7, note (0x98, 0x0A));          // SHIFT + pad 3 do canal 2: apaga
+            hub.simulateMessage (s7, note (0x96, 0x03));          // botao REVERB (modo BEAT FX)
+            hub.simulateMessage (s7, note (0x95, 0x50));          // alavanca CH2 ligada
+            hub.simulateMessage (s7, note (0xB6, 0x0A, 127));     // LEVEL/DEPTH no maximo
+            hub.simulateMessage (s7, note (0xB6, 0x2A, 127));
+            hub.simulateMessage (s7, note (0x95, 0x50, 0));       // alavanca de volta: desliga
+            hub.simulateMessage (s7, note (0x94, 0x48));          // BACKSPIN (modo SERATO FX)
+            hub.simulateMessage (s7, note (0x94, 0x50));          // alavanca CH1: backspin no deck A
+            hub.simulateMessage (s7, note (0x94, 0x50, 0));
+            expect (rec.has ("volume 1 1.00") && rec.has ("hotcue 0 2") && rec.has ("hotcue 1 2 apagar"), rec.text());
+            expect (rec.has ("efeito 1 2 on") && rec.has ("nivel 0 2 1.00") && rec.has ("nivel 1 2 1.00") && rec.has ("efeito 1 2 off"), rec.text());
+            expect (rec.has ("backspin 0") && ! rec.has ("efeito 0 2 on"), rec.text());
+        }
 
         beginTest ("Numark Mixtrack Pro FX");
         rec.calls.clear();

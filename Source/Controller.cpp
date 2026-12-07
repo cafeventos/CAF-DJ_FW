@@ -2019,6 +2019,8 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                     case Act::cuePlay:      label = "Cue e Play " + L; break;
                     case Act::autoLoop:     label = "Loop automatico " + L; break;
                     case Act::eqKill:       label = "Corte do EQ " + L; break;
+                    case Act::effectPick:   label = "Escolha do efeito das alavancas"; break;
+                    case Act::effectLever:  label = "Alavanca de efeito " + L; break;
                     default:                label = "controle " + juce::String ((int) e.act); break;
                 }
             }
@@ -2096,6 +2098,34 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             return;
         }
 
+        // Alavanca de efeito (DJM-S7): ligada, toca o efeito escolhido no canal; de volta ao meio, desliga.
+        if (e.act == Act::effectLever)
+        {
+            if (quiet)
+                return;
+
+            const int fx = st.leverFx;
+
+            if (value > 0)
+            {
+                if (fx == -10)      { if (act.backspin) act.backspin (d); }
+                else if (fx == -11) { if (act.brake) act.brake (d); }
+                else if (act.setEffect)
+                {
+                    act.setEffect (d, fx, true);
+                    st.leverOn[d] = fx;
+                    announce (tr (Txt::EffectOn, fxName (fx), L));
+                }
+            }
+            else if (st.leverOn[d] >= 0 && act.setEffect)
+            {
+                act.setEffect (d, st.leverOn[d], false);
+                st.leverOn[d] = -1;
+            }
+
+            return;
+        }
+
         if (value == 0 && e.act == Act::sample && ! quiet && act.samplerRelease)
         {
             act.samplerRelease (e.param);
@@ -2141,6 +2171,14 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                 break;
 
             case Act::hotCueClear:  if (act.hotCue) act.hotCue (d, e.param, true); break;
+
+            case Act::effectPick:
+                // DJM-S7: escolhe o efeito das alavancas (fala so o nome).
+                st.leverFx = e.param;
+                announce (e.param == -10 ? tr (Txt::MapBackspin, juce::String()).trim()
+                        : e.param == -11 ? tr (Txt::MapBrake, juce::String()).trim()
+                                         : fxName (e.param));
+                break;
 
             case Act::hotCueDeleteMode:
                 st.deleteMode[d] = ! st.deleteMode[d];
@@ -2416,6 +2454,18 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
         case Act::trim:         if (act.setTrim) say ("trim" + L, act.setTrim (d, v)); break;
         case Act::effectDepth:
         {
+            // param -2 (DJM-S7): o Level do efeito escolhido para as alavancas, nos dois decks.
+            if (e.param == -2)
+            {
+                const int fx = st.leverFx >= 0 ? st.leverFx : (int) DeckEffects::echo;
+
+                for (int dk = 0; dk < 2; ++dk)
+                    if (act.setEffectDepth) act.setEffectDepth (dk, fx, (float) v);
+
+                say ("depth", tr (Txt::EffectLevel, fxName (fx), juce::roundToInt (v * 100.0)));
+                break;
+            }
+
             // param -1 (0.76, knob de efeito da DDJ-SB3): o Level dos efeitos ligados; sem nenhum, o do Eco.
             int primeiro = e.param;
 

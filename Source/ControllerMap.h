@@ -26,6 +26,8 @@ namespace cafdj
         keyLock,        // trava de tom do deck (botao KEYLOCK da Numark)   // gridNudge: param -1 (mais cedo) ou +1 (mais tarde)
         jogTouch,       // sensor de toque do jog (RMX 2): mao em cima = scratch; sem a mao, o jog empurra de leve
         effectSelect,   // knob sem fim que escolhe o efeito do deck (Mixtrack Pro, beta3); o FX liga o escolhido
+        effectPick,     // botao que escolhe o efeito das alavancas (DJM-S7): param = efeito, ou -10 backspin, -11 freada
+        effectLever,    // alavanca de efeito do canal (DJM-S7): ligada = o efeito escolhido toca; de volta = desliga
         notAvailable
     };
 
