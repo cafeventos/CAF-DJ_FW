@@ -762,12 +762,15 @@ HeadMixMasterOnly = "Mix cuffie: solo master"
 ; headphone mix knob; @1 and @2 = percentages
 ; original: Mix do fone: pré-escuta @1%, Master @2%
 HeadMixValue = "Mix cuffie: preascolto @1%, master @2%"
-; Ctrl+F
+; Smart Fader button: top bar, SMART FADER on the FLX4 or Mapping
 ; original: Smart Fader On
 SmartFaderOn = "Smart Fader On"
-; Ctrl+F
+; Smart Fader button: top bar, SMART FADER on the FLX4 or Mapping
 ; original: Smart Fader Off
 SmartFaderOff = "Smart Fader Off"
+; start of each crossfader pass with Smart Fader on: reminds that it is on
+; original: Smart Fader
+SmartFaderPassage = "Smart Fader"
 ; continues the Smart Fader message
 ; original: . Funciona quando os dois decks têm BPM
 SmartFaderNeedsBpm = ". Funziona quando entrambi i deck hanno il BPM"
@@ -2440,8 +2443,8 @@ HelpBpmTapMetronomoESync05 = "Metronomo: in modalità BPM, Ctrl+M (Deck A) e Alt
 ; original: Ctrl+Shift+B: analisa de novo o BPM das faixas carregadas, uma ou as duas (esquece o BPM guardado e o do tap)
 HelpBpmTapMetronomoESync06 = "Ctrl+Shift+B: analizza di nuovo il BPM delle tracce caricate, una o entrambe (dimentica il BPM salvato e quello del tap)"
 ; line of the full Help (F1 twice)
-; original: Ctrl+F: Smart Fader (On / Off). Ao passar o crossfader de um lado para o outro, o BPM das duas faixas vai mudando junto: a que entra começa no BPM da que sai e volta aos poucos para o seu
-HelpBpmTapMetronomoESync07 = "Ctrl+F: Smart Fader (On / Off). Spostando il crossfader da un lato all'altro, il BPM delle due tracce cambia insieme: quella che entra parte dal BPM di quella che esce e torna gradualmente al proprio"
+; original: Smart Fader (On / Off): botão Smart Fader da barra de cima, botão SMART FADER da DDJ-FLX4 ou um botão ensinado no Mapeamento. Ao passar o crossfader de um lado para o outro, o BPM das duas faixas vai mudando junto: a que entra começa no BPM da que sai e volta aos poucos para o seu. No começo de cada passagem o NVDA fala Smart Fader, para lembrar que ele está ligado
+HelpBpmTapMetronomoESync07 = "Smart Fader (On / Off): pulsante Smart Fader della barra in alto, pulsante SMART FADER della DDJ-FLX4 o un pulsante insegnato nella Mappatura. Spostando il crossfader da un lato all'altro, il BPM delle due tracce cambia insieme: quella che entra parte dal BPM di quella che esce e torna pian piano al suo. All'inizio di ogni passaggio NVDA dice Smart Fader, per ricordare che è attivo"
 ; line of the full Help (F1 twice)
 ; original: Ctrl+seta esquerda e Ctrl+seta direita: grid do Deck A 5 milissegundos mais cedo ou mais tarde. Alt+setas: o mesmo no Deck B. Use ouvindo o metrônomo contra o bumbo
 HelpBpmTapMetronomoESync08 = "Ctrl+freccia sinistra e Ctrl+freccia destra: grid del Deck A 5 millisecondi prima o dopo. Alt+frecce: lo stesso sul Deck B. Usalo ascoltando il metronomo contro la cassa"

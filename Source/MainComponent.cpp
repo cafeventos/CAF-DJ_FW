@@ -1520,12 +1520,9 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         return true;
     }
 
-    // Ctrl+F: Smart Fader liga e desliga.
-    if ((code == 'F' || code == 'f') && mods.isCtrlDown() && ! mods.isAltDown() && ! mods.isShiftDown())
-    {
-        toggleSmartFader();
-        return true;
-    }
+    // Ctrl+F (Smart Fader) saiu na 0.76-beta3, a pedido do DJ (07/12): parecido demais com o Shift+F
+    // (pasta padrao), e o Ctrl+F ja e a busca da Biblioteca. O Smart Fader continua no botao da barra de
+    // cima, no SMART FADER da DDJ-FLX4 e em qualquer botao ensinado no Mapeamento.
 
     // Metronomo: no modo BPM, Ctrl+M (Deck A) e Alt+M (Deck B).
 
@@ -2992,6 +2989,11 @@ void MainComponent::smartFaderFollow (double t)
     deckB.setTempoDirect (pctB);
 
     auto bpm = [] (double v) { return juce::String (v, 2); };
+
+    // No comeco de cada passagem o NVDA fala so "Smart Fader": quem ouve sabe que ele esta ligado (decisao do
+    // DJ, 07/12, depois de esquecer o Smart Fader ligado desde a manha - a luz da FLX4 nao serve a quem e cego).
+    if (r == R::started)
+        announce (tr (Txt::SmartFaderPassage));
 
     if (r == R::started)
         SlowLog::noteSmartFader (juce::String ("passagem do Deck ") + (smartPassage.fromDeck() == 0 ? "A" : "B")
