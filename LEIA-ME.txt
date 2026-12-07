@@ -828,6 +828,15 @@ Visual novo (16/11/2026)
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
 Versão 0.76 Beta 3:
+- Smart Fader (CORREÇÃO): na Beta 2 ele guardava os BPMs da última passagem,
+  mesmo depois de trocar as faixas ou acertar o grid. Com faixas novas, mexer no
+  crossfader levava as duas ao BPM das faixas antigas (no teste do DJ, faixas de
+  128 e 127 foram para 133). Agora ele não guarda nada: lê os BPMs no instante em
+  que o crossfader sai de uma ponta, e só até chegar a uma ponta. Faixa nova ou
+  grid mexido no meio da passagem cancela a passagem (o andamento fica onde
+  está). Ligado com o crossfader no meio, ele só começa depois que o crossfader
+  passar por uma ponta. O Shift+F2 registra quando ele é ligado e desligado e
+  cada passagem, com os BPMs.
 - DDJ-FLX4, PAD FX2, depois do teste da Beta 2:
   - Noise: o chiado ficou mais encorpado. O filtro sobe só até 2,5 kHz (antes
     8 kHz, e sobrava só o agudo) e o volume é compensado enquanto o filtro abre.

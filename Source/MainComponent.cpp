@@ -2944,17 +2944,13 @@ void MainComponent::atualizaBarraDeCima()
 void MainComponent::toggleSmartFader()
 {
     smartFader = ! smartFader;
-    smartArmed = false;
+    const double t = (mixerPanel.getCrossfader() + 1.0) * 0.5;
+    smartPassage.reset (t);     // nada guardado de antes (decisao do DJ, 07/12)
+    SlowLog::noteSmartFader (smartFader ? "ligado" : "desligado");
     juce::String s = tr (smartFader ? Txt::SmartFaderOn : Txt::SmartFaderOff);
 
-    if (smartFader)
-    {
-        if (! engineA.getBeats().known() || ! engineB.getBeats().known())
-            s << tr (Txt::SmartFaderNeedsBpm);
-
-        // Ja comeca valendo se o crossfader estiver numa ponta.
-        smartFaderFollow ((mixerPanel.getCrossfader() + 1.0) * 0.5);
-    }
+    if (smartFader && (! engineA.getBeats().known() || ! engineB.getBeats().known()))
+        s << tr (Txt::SmartFaderNeedsBpm);
 
     announce (s);
 }
@@ -2964,40 +2960,44 @@ void MainComponent::smartFaderFollow (double t)
     if (! smartFader)
         return;
 
-    auto& from = smartFrom == 0 ? engineA : engineB;
-    auto& to   = smartFrom == 0 ? engineB : engineA;
-    auto& fromPanel = smartFrom == 0 ? deckA : deckB;
-    auto& toPanel   = smartFrom == 0 ? deckB : deckA;
-    const bool atEnd = t <= 0.02 || t >= 0.98;
-
-    // No meio da passagem: o BPM das duas faixas vai do BPM da que sai ao da que entra.
-    if (smartArmed && from.isLoaded() && to.isLoaded() && from.getBeats().known() && to.getBeats().known())
+    auto info = [] (const DeckEngine& e)
     {
-        double fromPct = 0.0, toPct = 0.0;
-        SmartFader::tempos (smartFromBpm, smartToBpm, smartScale, smartFrom == 0 ? t : 1.0 - t,
-                            from.getBeats().bpm, to.getBeats().bpm, fromPct, toPct);
+        SmartFader::Passage::Deck d;
 
-        fromPanel.setTempoDirect (fromPct);
-        toPanel.setTempoDirect (toPct);
-    }
-
-    // Numa ponta: a passagem acabou (ou nem comecou). Guarda o ponto de partida da proxima.
-    if (atEnd)
-    {
-        smartFrom = t < 0.5 ? 0 : 1;
-        const auto& on  = smartFrom == 0 ? engineA : engineB;
-        const auto& off = smartFrom == 0 ? engineB : engineA;
-        smartArmed = on.getBeats().known() && off.getBeats().known();
-
-        if (smartArmed)
+        if (e.isLoaded() && e.getBeats().known())
         {
-            smartFromBpm = on.currentBpm();
-            smartToBpm = off.currentBpm();
-
-            // 128 com 64: usa o dobro ou a metade, o que ficar mais perto.
-            smartScale = SmartFader::scaleFor (smartFromBpm, smartToBpm);
+            d.file = e.getFile().getFullPathName();
+            d.gridBpm = e.getBeats().bpm;
+            d.currentBpm = e.currentBpm();
         }
+
+        return d;
+    };
+
+    double pctA = 0.0, pctB = 0.0;
+    const auto r = smartPassage.follow (t, info (engineA), info (engineB), pctA, pctB);
+    using R = SmartFader::Passage::Result;
+
+    if (r == R::cancelled)
+    {
+        SlowLog::noteSmartFader ("passagem cancelada: faixa ou grid mudou num deck; o andamento ficou onde estava");
+        return;
     }
+
+    if (r != R::started && r != R::apply && r != R::finished)
+        return;
+
+    deckA.setTempoDirect (pctA);
+    deckB.setTempoDirect (pctB);
+
+    auto bpm = [] (double v) { return juce::String (v, 2); };
+
+    if (r == R::started)
+        SlowLog::noteSmartFader (juce::String ("passagem do Deck ") + (smartPassage.fromDeck() == 0 ? "A" : "B")
+                                 + ", de " + bpm (smartPassage.startBpm()) + " a " + bpm (smartPassage.endBpm()) + " BPM");
+    else if (r == R::finished)
+        SlowLog::noteSmartFader ("passagem terminou: Deck A em " + juce::String (pctA, 2) + "%, Deck B em "
+                                 + juce::String (pctB, 2) + "%");
 }
 
 void MainComponent::reanalyseAll()

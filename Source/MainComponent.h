@@ -1,5 +1,6 @@
 #pragma once
 
+#include "SmartFader.h"
 #include <map>
 #include "KeyModes.h"
 #include "Recorder.h"
@@ -266,9 +267,8 @@ namespace cafdj
         // (a faixa que entra comeca no BPM da que sai e volta aos poucos para o seu).
         void toggleSmartFader();
         void smartFaderFollow (double t);
-        bool smartFader = false, smartArmed = false;
-        int smartFrom = 0;              // deck que estava no ar quando a passagem comecou
-        double smartFromBpm = 0.0, smartToBpm = 0.0, smartScale = 1.0;
+        bool smartFader = false;
+        SmartFader::Passage smartPassage;   // so durante a passagem (0.76-beta3: nao guarda nada entre passagens)
         int tapDeck = -1;
         /** A tecla ja estava apertada (repeticao automatica do Windows)? Barra de espaco, W e O. */
         bool isKeyRepeat (int keyCode);
