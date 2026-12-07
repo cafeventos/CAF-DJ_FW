@@ -81,6 +81,12 @@ namespace
     // nesta pagina, o pad vale pela posicao (veja handlePad) e o numero fica no diagnostico.
     constexpr int fx2PadFirst = 0x50;
     constexpr int fx2PadModeButton = 0x6B;
+    // Keyboard (SHIFT + HOT CUE, botao 0x69) e Key Shift (SHIFT + SAMPLER, botao 0x6F): pads 0x40 a 0x47 e
+    // 0x70 a 0x77 ("List of MIDI messages" oficial da FLX4; 0.76-beta3, pedido do DJ em 07/12).
+    constexpr int keyboardPadFirst = 0x40, keyboardModeButton = 0x69;
+    constexpr int keyShiftPadFirst = 0x70, keyShiftModeButton = 0x6F;
+    // Tons dos pads, como no rekordbox (manual da FLX4): fileira de cima +4 a +7, de baixo 0 a +3.
+    constexpr int keyPadSemitones[8] = { 4, 5, 6, 7, 0, 1, 2, 3 };
 
     // O que cada pad do PAD FX1 faz, na ordem que o DJ escolheu (23/11). Os filtros LP e HP ficaram
     // de fora: a FLX4 tem um knob de filtro em cada canal. -1 = nao e um efeito do DeckEffects.
@@ -1075,6 +1081,14 @@ void ControllerHub::handlePadMode (int deck, int note)
         case fxPadModeButton: announce (tr (Txt::PadModeFx, L)); break;
         case fx2PadModeButton: announce (tr (Txt::PadModeFx2, L)); break;
 
+        // Keyboard: de novo (ou pela primeira vez), o proximo pad escolhe o hot cue - como no rekordbox.
+        case keyboardModeButton:
+            keyboardCue[deck] = -1;
+            announce (tr (Txt::PadModeKeyboard, L));
+            break;
+
+        case keyShiftModeButton: announce (tr (Txt::PadModeKeyShift, L)); break;
+
         case 0x22:
         {
             // SAMPLER de novo, ja no modo sampler: proxima pagina (4 paginas de 8 sons).
@@ -1109,7 +1123,7 @@ void ControllerHub::handlePadMode (int deck, int note)
 
     // Vai para o diagnostico sempre: com a controladora nativa (FLX4) o registro "Ultimos comandos
     // da controladora" ficava vazio, porque so o caminho dos mapeamentos anotava. E justamente nas
-    // paginas que ainda nao temos (PAD FX, Keyboard, Key Shift) que a gente precisa saber o numero.
+    // paginas novas que a gente precisa saber o numero.
     SlowLog::noteControl ("modo de pad, deck " + L + ", nota 0x" + juce::String::toHexString (note).toUpperCase());
 
     padMode[deck] = note;
@@ -1123,6 +1137,18 @@ void ControllerHub::handlePad (int deck, int note, bool shifted)
     {
         handleFxPad (deck, note - fxPadFirst);
         updateLights (false);
+        return;
+    }
+
+    if (note >= keyboardPadFirst && note < keyboardPadFirst + 8)
+    {
+        handleKeyPad (deck, note - keyboardPadFirst, shifted, true);
+        return;
+    }
+
+    if (note >= keyShiftPadFirst && note < keyShiftPadFirst + 8)
+    {
+        handleKeyPad (deck, note - keyShiftPadFirst, shifted, false);
         return;
     }
 
@@ -1186,6 +1212,68 @@ void ControllerHub::handlePad (int deck, int note, bool shifted)
     }
 
     updateLights (false);
+}
+
+// Keyboard e Key Shift da FLX4 (0.76-beta3), como no rekordbox (manual da FLX4, paginas 63 a 66):
+// - Key Shift: o pad muda o tom da faixa (fileira de cima +4 a +7, de baixo 0 a +3) e o NVDA fala.
+// - Keyboard: o primeiro pad escolhe o hot cue (sem ele, marca um ali); depois cada pad dispara esse hot
+//   cue num tom, e a musica segue tocando ao soltar. Quieto, para nao falar por cima do que se toca.
+// - Nos dois: o tom fica no ultimo pad ate apertar o "0" (pad 5) (decisao do DJ, 07/12). SHIFT + pad 7
+//   ou 8 sobe ou desce a tabela um semitom (de -12 a +12 no total) e fala a faixa ("Pads de -1 a +6").
+//   No Keyboard, SHIFT + pads 1 a 6 apagam o hot cue daquele numero.
+void ControllerHub::handleKeyPad (int deck, int pad, bool shifted, bool keyboard)
+{
+    int& base = keyboard ? keyboardBase[deck] : keyShiftBase[deck];
+    auto signedText = [] (int v) { return v > 0 ? "+" + juce::String (v) : juce::String (v); };
+
+    if (shifted)
+    {
+        if (pad == 6 || pad == 7)
+        {
+            base = juce::jlimit (-12, 5, base + (pad == 6 ? 1 : -1));
+            announce (tr (Txt::PadKeyRange, signedText (base), signedText (base + 7)));
+        }
+        else if (keyboard && act.hotCue)
+        {
+            if (keyboardCue[deck] == pad)
+                keyboardCue[deck] = -1;
+            act.hotCue (deck, pad, true);
+        }
+
+        SlowLog::noteControl (juce::String (keyboard ? "Keyboard" : "Key Shift") + ", deck " + deckLetter (deck)
+                                + ", SHIFT + pad " + juce::String (pad + 1));
+        return;
+    }
+
+    if (! keyboard)
+    {
+        const int semis = juce::jlimit (-12, 12, base + keyPadSemitones[pad]);
+        if (act.setKey) act.setKey (deck, semis, true);
+        SlowLog::noteControl ("Key Shift, deck " + deckLetter (deck) + ", pad " + juce::String (pad + 1) + ": " + signedText (semis));
+        return;
+    }
+
+    // Keyboard: escolher o hot cue (o hot cue apagado tambem volta a pedir a escolha).
+    if (keyboardCue[deck] < 0 || (act.hasHotCue && ! act.hasHotCue (deck, keyboardCue[deck])))
+    {
+        if (act.hasHotCue && ! act.hasHotCue (deck, pad) && act.hotCue)
+            act.hotCue (deck, pad, false);      // marca aqui ("Marcado 3"), como no rekordbox
+
+        if (act.hasHotCue && ! act.hasHotCue (deck, pad))
+            return;                             // deck vazio: o hotCue ja falou
+
+        keyboardCue[deck] = pad;
+        announce (tr (Txt::KeyboardCueChosen, pad + 1));
+        SlowLog::noteControl ("Keyboard, deck " + deckLetter (deck) + ": hot cue " + juce::String (pad + 1));
+        return;
+    }
+
+    const int semis = juce::jlimit (-12, 12, base + keyPadSemitones[pad]);
+    if (act.setKey) act.setKey (deck, semis, false);
+    if (act.hotCue) act.hotCue (deck, keyboardCue[deck], false);
+    notePadHit();
+    SlowLog::noteControl ("Keyboard, deck " + deckLetter (deck) + ", pad " + juce::String (pad + 1) + ": hot cue "
+                            + juce::String (keyboardCue[deck] + 1) + " em " + signedText (semis));
 }
 
 void ControllerHub::handleFxPad (int deck, int pad)
@@ -1315,7 +1403,9 @@ void ControllerHub::handlePadRelease (int deck, int note)
     const bool knownPage = (note >= hotCueFirst   && note < hotCueFirst + 8)
                         || (note >= beatJumpFirst && note < beatJumpFirst + 8)
                         || (note >= samplerFirst  && note < samplerFirst + 8)
-                        || (note >= beatLoopFirst && note < beatLoopFirst + 8);
+                        || (note >= beatLoopFirst && note < beatLoopFirst + 8)
+                        || (note >= keyboardPadFirst && note < keyboardPadFirst + 8)
+                        || (note >= keyShiftPadFirst && note < keyShiftPadFirst + 8);
 
     // PAD FX2: todos desligam ao soltar.
     if (((note >= fx2PadFirst && note < fx2PadFirst + 8) || (padMode[deck] == fx2PadModeButton && ! knownPage)) && act.setPadFx2)

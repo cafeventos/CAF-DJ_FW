@@ -65,6 +65,7 @@ namespace cafdj
 
         // Modo Tom (e o botao KEYLOCK da controladora).
         void shiftKey (int semitones);      // meio tom abaixo (-1) ou acima (+1)
+        void setKey (int semitones, bool speak);    // tom direto (Keyboard e Key Shift da FLX4)
         void resetKey();                    // tom original
         void toggleKeyLock();               // trava de tom: mudar o tempo nao muda o tom
         void speakKey();                    // o tom de agora (com a mudanca) e se a trava esta ligada

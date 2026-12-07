@@ -5007,6 +5007,68 @@ public:
             deck.releaseResources();
         }
 
+        beginTest ("FLX4: Keyboard e Key Shift, como no rekordbox (beta3, pedido do DJ em 07/12)");
+        {
+            ActionRecorder rec;
+            auto acts = rec.actions();
+            int tom[2] = { 0, 0 };
+            bool cues[2][8] = {};
+            auto* t = tom;
+            auto* c = cues;
+            acts.setKey = [t, r = &rec] (int d, int s, bool speak) { t[d] = s; r->add ("tom " + juce::String (d) + " " + juce::String (s) + (speak ? " fala" : "")); };
+            acts.hasHotCue = [c] (int d, int p) { return c[d][p]; };
+            acts.hotCue = [c, r = &rec] (int d, int p, bool erase)
+            {
+                c[d][p] = ! erase;
+                r->add ("hotcue " + juce::String (d) + " " + juce::String (p) + (erase ? " apagar" : ""));
+            };
+            ControllerHub hub (acts, true);
+            const juce::String flx = "DDJ-FLX4";
+
+            // Key Shift (SHIFT + SAMPLER): pad 2 = +5, pad 5 = 0; SHIFT + pad 8 desce a tabela.
+            spoken().clear();
+            hub.simulateMessage (flx, note (0x91, 0x6F));
+            expect (spoken().contains ("Key Shift, B"), "falou: " + spokenText());
+            rec.calls.clear();
+            hub.simulateMessage (flx, note (0x99, 0x71));
+            hub.simulateMessage (flx, note (0x99, 0x74));
+            expect (rec.calls == juce::StringArray ({ "tom 1 5 fala", "tom 1 0 fala" }), "Key Shift: " + rec.text());
+            spoken().clear();
+            hub.simulateMessage (flx, note (0x9A, 0x77));                     // SHIFT + pad 8: a tabela desce
+            expect (spoken().contains ("Pads de -1 a +6"), "faixa: " + spokenText());
+            rec.calls.clear();
+            hub.simulateMessage (flx, note (0x99, 0x74));                     // pad 5 agora e -1
+            expect (rec.calls == juce::StringArray ({ "tom 1 -1 fala" }), "tabela descida: " + rec.text());
+
+            // Keyboard (SHIFT + HOT CUE): o primeiro pad escolhe o hot cue (sem ele, marca); depois, cada pad
+            // dispara esse hot cue num tom, quieto.
+            spoken().clear();
+            hub.simulateMessage (flx, note (0x90, 0x69));
+            expect (spoken().contains ("Keyboard, A. Escolha o hot cue num pad"), "falou: " + spokenText());
+            rec.calls.clear();
+            spoken().clear();
+            hub.simulateMessage (flx, note (0x97, 0x42));                     // pad 3: escolhe (e marca) o hot cue 3
+            expect (rec.calls == juce::StringArray ({ "hotcue 0 2" }) && spoken().contains ("Keyboard no hot cue 3"),
+                    "escolha: " + rec.text() + " / " + spokenText());
+            rec.calls.clear();
+            hub.simulateMessage (flx, note (0x97, 0x40));                     // pad 1: hot cue 3 em +4
+            hub.simulateMessage (flx, note (0x97, 0x40, 0));                  // soltar: nada (segue tocando)
+            hub.simulateMessage (flx, note (0x97, 0x46));                     // pad 7: +2
+            expect (rec.calls == juce::StringArray ({ "tom 0 4", "hotcue 0 2", "tom 0 2", "hotcue 0 2" }), "Keyboard: " + rec.text());
+            expect (tom[1] == -1, "o Key Shift do B nao foi mexido");
+
+            // SHIFT + pad 3 apaga o hot cue escolhido: o proximo pad escolhe de novo.
+            rec.calls.clear();
+            hub.simulateMessage (flx, note (0x98, 0x42));
+            hub.simulateMessage (flx, note (0x97, 0x44));                     // pad 5: escolhe (marca) o hot cue 5
+            expect (rec.calls == juce::StringArray ({ "hotcue 0 2 apagar", "hotcue 0 4" }), "apagar e escolher: " + rec.text());
+
+            // O tom fica no ultimo pad depois de sair do modo (decisao do DJ, 07/12).
+            hub.simulateMessage (flx, note (0x97, 0x43));                     // pad 4: hot cue 5 em +7
+            hub.simulateMessage (flx, note (0x90, 0x1B));                     // volta ao HOT CUE
+            expect (tom[0] == 7, "o tom ficou: " + juce::String (tom[0]));
+        }
+
         beginTest ("FLX4: PAD FX2 (SHIFT + PAD FX1) fala o modo; pads 1 a 8 ligam os efeitos na ordem do DJ, enquanto apertados");
         {
             ActionRecorder rec;

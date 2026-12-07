@@ -101,6 +101,9 @@ namespace cafdj
 
         std::function<bool (int deck)> isPlaying, isLoaded, isHeadphoneCue;
         std::function<bool (int deck, int pad)> hasHotCue;
+        // Keyboard e Key Shift da FLX4 (0.76-beta3): tom da faixa em semitons, sem mudar o andamento
+        // (o mesmo do modo Tom do teclado). speak = fala "Tom A, +2" (Key Shift); o Keyboard fica quieto.
+        std::function<void (int deck, int semitones, bool speak)> setKey;
         std::function<bool (int slot)> hasSample;
     };
 
@@ -302,6 +305,10 @@ namespace cafdj
         bool fxCh1 = false, fxCh2 = false;          // nenhum dos dois = Master (os dois decks)
         bool samplerLoaded = false;
         int padMode[2] = { -1, -1 };                // ultimo botao de modo apertado em cada deck
+        int keyboardCue[2] = { -1, -1 };            // Keyboard: hot cue escolhido (-1 = escolher no proximo pad)
+        int keyboardBase[2] = { 0, 0 };             // Keyboard: semitons do pad 5 (o "zero" da tabela)
+        int keyShiftBase[2] = { 0, 0 };             // Key Shift: o mesmo, separado
+        void handleKeyPad (int deck, int pad, bool shifted, bool keyboard);
 
         // PAD FX1: oito efeitos por deck, o mesmo pad liga e desliga.
         void handleFxPad (int deck, int pad);

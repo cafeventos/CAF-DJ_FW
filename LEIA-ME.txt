@@ -828,6 +828,19 @@ Visual novo (16/11/2026)
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
 Versão 0.76 Beta 3:
+- DDJ-FLX4 e DDJ-400: dois modos de pad novos, como no rekordbox.
+  - Key Shift (SHIFT + SAMPLER): cada pad muda o tom da faixa, sem mudar o
+    andamento. Fileira de baixo: 0, +1, +2 e +3 semitons; de cima: +4 a +7. O
+    NVDA fala o tom ("Tom A, +2").
+  - Keyboard (SHIFT + HOT CUE): o primeiro pad escolhe o hot cue (sem hot cue
+    nele, marca um ali). Depois, cada pad dispara esse hot cue num tom, como um
+    teclado, sem falar; a música segue tocando ao soltar. SHIFT + pad apaga o
+    hot cue daquele número (apagando o escolhido, o próximo pad escolhe de
+    novo); SHIFT + HOT CUE de novo também escolhe outro.
+  - Nos dois: SHIFT + pad 7 sobe e SHIFT + pad 8 desce a tabela um semitom (de
+    -12 a +12 no total); o NVDA fala a faixa ("Pads de -1 a +6"). O tom fica no
+    último pad apertado, mesmo saindo do modo, até apertar o pad do 0 (pad 5,
+    ou o que valer 0 depois de mexer na tabela) ou zerar o tom no modo Tom.
 - Smart Fader (CORREÇÃO): na Beta 2 ele guardava os BPMs da última passagem,
   mesmo depois de trocar as faixas ou acertar o grid. Com faixas novas, mexer no
   crossfader levava as duas ao BPM das faixas antigas (no teste do DJ, faixas de

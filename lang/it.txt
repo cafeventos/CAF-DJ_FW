@@ -951,6 +951,18 @@ SamplerNoSounds = "Sampler, @1, nessun suono nella cartella Samples"
 ; pad mode button; @1 = A or B
 ; original: Modo ainda não disponível no CAF-DJ, @1
 PadModeNotAvailable = "Modalità non ancora disponibile in CAF-DJ, @1"
+; Keyboard mode button (SHIFT + HOT CUE); @1 = A or B
+; original: Keyboard, @1. Escolha o hot cue num pad
+PadModeKeyboard = "Keyboard, @1. Scegli l'hot cue su un pad"
+; Key Shift mode button (SHIFT + SAMPLER); @1 = A or B
+; original: Key Shift, @1
+PadModeKeyShift = "Key Shift, @1"
+; Keyboard mode: the hot cue the pads will play in several keys; @1 = number
+; original: Keyboard no hot cue @1
+KeyboardCueChosen = "Keyboard sull'hot cue @1"
+; Keyboard and Key Shift, SHIFT + pad 7 or 8: the keys the pads play now; @1 and @2 = semitones, like -3 and +4
+; original: Pads de @1 a @2
+PadKeyRange = "Pad da @1 a @2"
 ; pad without a name; @1 = number
 ; original: Pad @1
 PadNumber = "Pad @1"

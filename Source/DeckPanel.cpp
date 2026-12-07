@@ -2678,6 +2678,29 @@ void DeckPanel::shiftKey (int semitones)
     announce (s);
 }
 
+void DeckPanel::setKey (int semitones, bool speak)
+{
+    if (! engine.isLoaded())
+    {
+        if (speak)
+            announce (tr (Txt::EmptyLoadFirst, name));
+        return;
+    }
+
+    engine.setKeySemitones (semitones);
+
+    if (! speak)
+        return;
+
+    const int now = engine.keySemitones();
+    juce::String s = now == 0 ? tr (Txt::KeyOriginal, letter) : tr (Txt::KeyShifted, letter, signedSemitones (now));
+
+    if (const auto k = shiftedKey (engine); k.isNotEmpty())
+        s << ". " << k;
+
+    announce (s);
+}
+
 void DeckPanel::resetKey()
 {
     engine.setKeySemitones (0);
