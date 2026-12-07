@@ -966,6 +966,9 @@ Versão 0.76 Beta 1 (era a 0.75 Beta 5):
     MIX do fone: só pré-escuta ou só Master. VINYL: scratch nos dois decks.
     MAGIC liga e desliga o sensor AIR ("Sensor AIR ligado"); ligado, a mão
     acima do sensor controla o nível dos efeitos ligados nos dois decks.
+    RECORD: o mesmo botão Gravar da tela. O CAF-DJ fala "Gravação aguardando o
+    Play" (com a opção de esperar o Play) ou "Gravando"; apertando de novo, para
+    e salva a gravação.
 
 Versão 0.75 Beta 4:
 - Config, guia Idiomas: botão "Procurar traduções atualizadas". Baixa do site do

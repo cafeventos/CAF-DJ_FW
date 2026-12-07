@@ -707,7 +707,8 @@ namespace
     // O SHIFT da mesa so liga uma luz (no VirtualDJ era o programa que trocava as funcoes); aqui fica de fora.
     // Pads: modo FX (1 liga o efeito escolhido, 2 e 3 trocam o efeito, 4 Flanger; 5 loop de 4 batidas,
     // 6 metade, 7 dobro, 8 reloop; com SHIFT, 1 Backspin e 2 Phaser), HOT CUE (com SHIFT apagam) e SAMPLE.
-    // MAGIC liga o sensor AIR, que vira o Level dos efeitos ligados.
+    // MAGIC liga o sensor AIR, que vira o Level dos efeitos ligados. RECORD (pedido do DJ, 07/12: a unica mesa
+    // do mercado com esse botao) e o botao Gravar da tela: espera o Play, se for o caso; de novo, para e salva.
     std::vector<MapEntry> herculesAirPlus()
     {
         std::vector<MapEntry> m;
@@ -768,6 +769,7 @@ namespace
         m.push_back (e (N, 0x38, Act::headMix, 0, 1));               // fone: MIX (so Master)
         m.push_back (e (N, 0x39, Act::vinylMode, 0));                // VINYL: nos dois decks
         m.push_back (e (N, 0x39, Act::vinylMode, 1));
+        m.push_back (e (N, 0x41, Act::record));                      // RECORD: grava; de novo, para e salva
         m.push_back (e (N, 0x42, Act::airSensor));                   // MAGIC
         m.push_back (e (C, 0x0F, Act::effectDepth, 0, -3, Style::absolute));    // sensor AIR
         return m;

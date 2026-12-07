@@ -68,6 +68,7 @@ namespace cafdj
         std::function<void (int deck, int delta, double secondsPerTick)> scratch;
         std::function<void (int deck, bool down)> scratchTouch;
         std::function<void()> smartFader;
+        std::function<void()> record;          // RECORD da AIR+: comeca a gravar ou para e salva
         /** Tempo de volta ao original (0%), por exemplo depois do Sync. */
         std::function<void (int deck)> resetTempo;
         std::function<void (int deck)> keyLock;             // botao KEYLOCK: trava de tom

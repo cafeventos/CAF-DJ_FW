@@ -4535,6 +4535,16 @@ public:
             mesa.simulateMessage (air, note (0x90, 0x42));                // MAGIC de novo: desliga
             mesa.simulateMessage (air, note (0xB0, 0x0F, 127));
             expectWithinAbsoluteError (level[0][DeckEffects::flanger], 0.5f, 0.02f);
+
+            // RECORD (pedido do DJ, 07/12): o botao Gravar da tela.
+            int gravar = 0;
+            auto acoesRec = rec.actions();
+            acoesRec.record = [&gravar] { ++gravar; };
+            ControllerHub mesaRec (acoesRec, true);
+            mesaRec.simulateMessage (air, note (0x90, 0x41));
+            mesaRec.simulateMessage (air, note (0x90, 0x41, 0));          // soltar nao conta
+            mesaRec.simulateMessage (air, note (0x90, 0x41));
+            expect (gravar == 2, "RECORD da AIR+: " + juce::String (gravar));
         }
 
         beginTest ("Deck 3 ou 4 na mesa: avisa, uma vez a cada 5 segundos");

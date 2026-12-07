@@ -2037,6 +2037,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                     case Act::effectLever:  label = "Alavanca de efeito " + L; break;
                     case Act::filterFxPick: label = "FX do knob Filter"; break;
                     case Act::airSensor:    label = "Sensor AIR"; break;
+                    case Act::record:       label = "Gravar"; break;
                     default:                label = "controle " + juce::String ((int) e.act); break;
                 }
             }
@@ -2261,6 +2262,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                 break;
 
             case Act::smartFader:   if (act.smartFader) act.smartFader(); break;
+            case Act::record:       if (act.record) act.record(); break;
             case Act::tempoReset:   if (act.resetTempo) act.resetTempo (d); break;
             case Act::unload:       if (act.unload) act.unload (d); break;
             case Act::reanalyse:    if (act.reanalyse) act.reanalyse (d); break;

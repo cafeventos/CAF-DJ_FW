@@ -2517,6 +2517,7 @@ void MainComponent::setupController()
     };
     a.metronome = [this, deck] (int d)                 { deck (d).toggleMetronome (hasPhonesOutput()); };
     a.smartFader = [this]                              { toggleSmartFader(); };
+    a.record = [this]                                  { recordButton.onClick(); };
     a.controllerConnected = [this]                     { checkPreferredCard(); };
     a.scaleBpm  = [deck] (int d, double f)             { deck (d).scaleBpm (f); };
     a.nudgeGrid = [deck] (int d, double ms)            { deck (d).nudgeGrid (ms); };
