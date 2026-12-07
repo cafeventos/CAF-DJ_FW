@@ -207,6 +207,10 @@ HotCueAt = "Hot cue @1, @2"
 ; keyboard Hot Cue mode; @1 = hot cue number
 ; original: Apagado @1
 HotCueErased = "Borrado @1"
+
+; SHIFT + controller pad: the hot cue on that pad was erased (the DJ knows which pad was pressed)
+; original: Apagado
+PadErased = "Borrado"
 ; keyboard Hot Cue mode; @1 = hot cue number
 ; original: Marcado @1
 HotCueSet = "Marcado @1"

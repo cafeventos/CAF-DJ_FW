@@ -947,6 +947,9 @@ Versão 0.76 Beta 1 (era a 0.75 Beta 5):
     cada deck liga enquanto estiver ligada; o Wet/Dry é o nível.
   - Hercules DJ Console RMX 2 (lista MIDI oficial): o botão SCRATCH liga e
     desliga o vinyl mode dos dois decks, e o Gain ficou mais preciso (14 bits).
+- Controladoras: SHIFT + pad, ao apagar um hot cue, o CAF-DJ fala só "Apagado"
+  (antes falava "Pad A1 vazio", o que parecia dizer que não havia nada para
+  apagar). Quem apertou o pad já sabe qual pad e qual deck são.
 - Controladoras novas, EXPERIMENTAIS, com mapa completo feito a mão:
   - Pioneer DDJ-SB2, a partir do mapeamento do VirtualDJ de um DJ que usava a
     mesa. Deck, mixer, jog e Browse como na DDJ-SB3 (BACK volta, SHIFT + LOAD

@@ -694,3 +694,4 @@ CTX ("Inpulse 500: os botões FX1 a FX4 põem o efeito no knob Filter; @1 = efei
 CTX ("Inpulse 500: o mesmo botão FX de novo devolve o filtro ao knob", "Inpulse 500: the same FX button again gives the knob back to the filter")
 CTX ("Hercules AIR+: o botão MAGIC liga o sensor de proximidade", "Hercules AIR+: the MAGIC button turns the proximity sensor on")
 CTX ("Hercules AIR+: o botão MAGIC desliga o sensor de proximidade", "Hercules AIR+: the MAGIC button turns the proximity sensor off")
+CTX ("SHIFT + pad da controladora: o hot cue daquele pad foi apagado (o DJ sabe qual pad apertou)", "SHIFT + controller pad: the hot cue on that pad was erased (the DJ knows which pad was pressed)")

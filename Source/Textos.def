@@ -77,6 +77,7 @@ TXT (Deck, WaveformScreen,          "Forma de onda",         "na tela, deck sem 
 // ---- Hot cues ----
 TXT (HotCue, HotCueAt,              "Hot cue @1, @2",        "pulou para o hot cue, parado; @1 = número, @2 = posição, como 1:23")
 TXT (HotCue, HotCueErased,          "Apagado @1",            "modo Hot Cue do teclado; @1 = número do hot cue")
+TXT (HotCue, PadErased,             "Apagado",               "SHIFT + pad da controladora: o hot cue daquele pad foi apagado (o DJ sabe qual pad apertou)")
 TXT (HotCue, HotCueSet,             "Marcado @1",            "modo Hot Cue do teclado; @1 = número do hot cue")
 TXT (HotCue, PadEmpty,              "Pad @1@2 vazio",        "Shift + pad apagou o hot cue; @1 = A ou B, @2 = número do pad (fala Pad A3)")
 

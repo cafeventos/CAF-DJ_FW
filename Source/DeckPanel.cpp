@@ -456,10 +456,10 @@ void DeckPanel::hotCue (int index, bool erase, bool keyboard)
     
     if (erase)
     {
-        // Controladora: "Pad B3 vazio". Teclado (ja no modo Hot Cue): "Apagado 3".
+        // Controladora: so "Apagado" (decisao do DJ, 07/12: quem apertou o pad sabe qual foi; o antigo
+        // "Pad B3 vazio" parecia dizer que nao havia nada para apagar). Teclado (modo Hot Cue): "Apagado 3".
         engine.clearHotCue (index);
-        announce (keyboard ? tr (Txt::HotCueErased, index + 1)
-                           : tr (Txt::PadEmpty, letter, index + 1));
+        announce (keyboard ? tr (Txt::HotCueErased, index + 1) : tr (Txt::PadErased));
     }
     else if (! engine.hasHotCue (index))
     {

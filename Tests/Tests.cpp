@@ -5666,7 +5666,10 @@ public:
                 expect (a.isPlaying() && std::abs (a.getPosition() - 12.0) < 0.1,
                         "o pad tocou do ponto: " + juce::String (a.getPosition(), 2) + " s");
                 a.stop();
+                spoken().clear();
                 deckA.hotCue (9, true);
+                // SHIFT + pad (decisao do DJ, 07/12): so "Apagado" - quem apertou sabe qual pad era.
+                expect (! a.hasHotCue (9) && spoken() == juce::StringArray ({ "Apagado" }), "SHIFT + pad: " + spokenText());
             }
 
             beginTest ("Desligar o sync: o tempo volta ao original devagar");
