@@ -4275,7 +4275,7 @@ static ControllerTests controllerTests;
 class MesasNovasTests : public juce::UnitTest
 {
 public:
-    MesasNovasTests() : juce::UnitTest ("Mesas novas: Inpulse 500, Mixtrack Pro FX, DDJ-SB3 e Platinum", "CAF-DJ") {}
+    MesasNovasTests() : juce::UnitTest ("Mesas novas: Inpulse 500, Mixtrack Pro FX, DDJ-SB3, Platinum, DDJ-SB2 e AIR+", "CAF-DJ") {}
 
     void runTest() override
     {
@@ -4460,6 +4460,82 @@ public:
         hub.simulateMessage (platFx, note (0xB8, 0x04, 127));             // Wet/Dry no maximo
         hub.simulateMessage (platFx, note (0xB9, 0x03, 0));               // alavanca no meio: desliga
         expect (rec.has ("efeito 1 2 on") && rec.has ("nivel 1 2 1.00") && rec.has ("efeito 1 2 off"), "Platinum FX, efeitos: " + rec.text());
+
+        beginTest ("Pioneer DDJ-SB2 (VirtualDJ do DJ) e Hercules DJControl AIR+ (pacote da Hercules)");
+        {
+            const juce::String sb2 = "PIONEER DDJ-SB2", air = "DJControl AIR+";
+            expect (ControllerMap::autoModel (sb2) == "Pioneer DDJ-SB2", ControllerMap::autoModel (sb2));
+            expect (ControllerMap::autoModel (air) == "Hercules DJControl AIR+", ControllerMap::autoModel (air));
+            expect (ControllerMap::autoModel ("DJControl AIRplus") == "Hercules DJControl AIR+");
+            expect (ControllerMap::isExperimental ("Pioneer DDJ-SB2") && ControllerMap::isExperimental ("Hercules DJControl AIR+"));
+
+            int sb2s = 0;
+            for (auto& mi : ControllerMap::allModels())
+                if (mi.label == "Pioneer DDJ-SB2") ++sb2s;
+            expect (sb2s == 1, "SB2 uma vez so na lista (o mapa do Mixxx saiu): " + juce::String (sb2s));
+
+            bool ligado[2][7] = {};
+            float level[2][7] = {};
+            auto acoesNovas = rec.actions();
+            acoesNovas.setEffect = [&ligado] (int d, int f, bool on) { ligado[d][f] = on; };
+            acoesNovas.isEffectOn = [&ligado] (int d, int f) { return ligado[d][f]; };
+            acoesNovas.setEffectDepth = [&level] (int d, int f, float v) { level[d][f] = v; };
+            ControllerHub mesa (acoesNovas, true);
+
+            rec.calls.clear();
+            mesa.simulateMessage (sb2, note (0x90, 0x54));                // PFL A: nada (como no VirtualDJ do DJ)
+            mesa.simulateMessage (sb2, note (0x90, 0x68));                // SHIFT + PFL A: fone
+            mesa.simulateMessage (sb2, note (0x91, 0x0B));                // Play B
+            mesa.simulateMessage (sb2, note (0x97, 0x41));                // pad 2, segundo modo de hot cue: hot cue 6
+            mesa.simulateMessage (sb2, note (0x98, 0x12));                // pad 3 no AUTO LOOP do B: 4 batidas
+            mesa.simulateMessage (sb2, note (0x97, 0x1B));                // SHIFT + pad 4 no AUTO LOOP do A: 1/2
+            mesa.simulateMessage (sb2, note (0x96, 0x59));                // SHIFT + LOAD B: tira a faixa
+            mesa.simulateMessage (sb2, note (0x94, 0x47));                // FX1 do lado esquerdo: Backspin no A
+            expect (rec.calls == juce::StringArray ({ "fone 0", "play 1", "hotcue 0 5", "autoloop 1 4.00", "autoloop 0 0.50",
+                                                      "tirar 1", "backspin 0" }), "SB2 fez: " + rec.text());
+
+            mesa.simulateMessage (sb2, note (0x95, 0x48));                // FX2 do lado direito: Phaser no B
+            mesa.simulateMessage (sb2, note (0xB5, 0x04, 64));            // knob FX2 do lado direito: Level do Phaser
+            mesa.simulateMessage (sb2, note (0xB5, 0x24, 0));
+            expect (ligado[1][DeckEffects::phaser], "Phaser no B");
+            expectWithinAbsoluteError (level[1][DeckEffects::phaser], 0.5f, 0.02f);
+
+            rec.calls.clear();
+            mesa.simulateMessage (sb2, note (0xB6, 0x06, 127));           // Master: parte baixa 16 codigos depois
+            mesa.simulateMessage (sb2, note (0xB6, 0x16, 127));
+            expect (rec.has ("master 1.00"), "SB2 master: " + rec.text());
+
+            rec.calls.clear();
+            mesa.simulateMessage (air, note (0x90, 0x11));                // Play A
+            mesa.simulateMessage (air, note (0x90, 0x45));                // HOT CUE 2 do A
+            mesa.simulateMessage (air, note (0xB0, 0x4D, 127));           // SHIFT + HOT CUE 2 do B: apaga (vem em CC)
+            mesa.simulateMessage (air, note (0x90, 0x52));                // SAMPLE 3 do B: som 7
+            mesa.simulateMessage (air, note (0x90, 0x37));                // fone: CUE
+            mesa.simulateMessage (air, note (0x90, 0x38));                // fone: MIX
+            mesa.simulateMessage (air, note (0xB0, 0x67, 1));             // jog B
+            expect (rec.calls == juce::StringArray ({ "play 0", "hotcue 0 1", "hotcue 1 1 apagar", "sampler 6",
+                                                      "headmix -1.00", "headmix 1.00", "jog 1 1" }), "AIR+ fez: " + rec.text());
+
+            rec.calls.clear();
+            mesa.simulateMessage (air, note (0xB0, 0x04, 127));           // Pitch A, 14 bits, ao contrario
+            mesa.simulateMessage (air, note (0xB0, 0x24, 127));
+            mesa.simulateMessage (air, note (0xB0, 0x09, 127));           // Volume B
+            mesa.simulateMessage (air, note (0xB0, 0x29, 127));
+            expect (rec.has ("tempo 0 -8.0") && rec.has ("volume 1 1.00"), "AIR+ faders: " + rec.text());
+
+            // Sensor AIR: sem o MAGIC nao faz nada; com ele, e o Level dos efeitos ligados.
+            mesa.simulateMessage (air, note (0x90, 0x04));                // pad FX 4 do A: Flanger
+            expect (ligado[0][DeckEffects::flanger], "Flanger no A");
+            level[0][DeckEffects::flanger] = 0.9f;
+            mesa.simulateMessage (air, note (0xB0, 0x0F, 30));
+            expectWithinAbsoluteError (level[0][DeckEffects::flanger], 0.9f, 0.001f);
+            mesa.simulateMessage (air, note (0x90, 0x42));                // MAGIC
+            mesa.simulateMessage (air, note (0xB0, 0x0F, 64));
+            expectWithinAbsoluteError (level[0][DeckEffects::flanger], 0.5f, 0.02f);
+            mesa.simulateMessage (air, note (0x90, 0x42));                // MAGIC de novo: desliga
+            mesa.simulateMessage (air, note (0xB0, 0x0F, 127));
+            expectWithinAbsoluteError (level[0][DeckEffects::flanger], 0.5f, 0.02f);
+        }
 
         beginTest ("Deck 3 ou 4 na mesa: avisa, uma vez a cada 5 segundos");
         spoken().clear();

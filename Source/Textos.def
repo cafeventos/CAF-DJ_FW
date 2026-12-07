@@ -781,6 +781,8 @@ TXT (Janelas, ControllerInfo,         "Testadas: Pioneer DDJ-FLX4 e DDJ-400, Num
 TXT (Controladora, ControllerConnectedExperimental, "Controladora @1 conectada. Mapa experimental: se algum botão não funcionar, use Gerar Logs.", "@1 = modelo da controladora (mapa ainda não testado)")
 TXT (Controladora, FilterKnobEffect, "Knob Filter: @1", "Inpulse 500: os botões FX1 a FX4 põem o efeito no knob Filter; @1 = efeito")
 TXT (Controladora, FilterKnobFilter, "Knob Filter: filtro", "Inpulse 500: o mesmo botão FX de novo devolve o filtro ao knob")
+TXT (Controladora, AirSensorOn, "Sensor AIR ligado: a mão controla o Level dos efeitos ligados", "Hercules AIR+: o botão MAGIC liga o sensor de proximidade")
+TXT (Controladora, AirSensorOff, "Sensor AIR desligado", "Hercules AIR+: o botão MAGIC desliga o sensor de proximidade")
 TXT (Janelas, MapaMesa, "Controladora", "seção Controladora: escolha da mesa conectada")
 TXT (Janelas, MapaControladora, "Mapa da controladora", "seção Controladora: o modelo do mapa da mesa")
 TXT (Janelas, MapaAutomatico, "Automático (reconhecer pela mesa)", "primeira opção do Mapa da controladora")

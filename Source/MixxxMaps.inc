@@ -1,5 +1,5 @@
 // GERADO por Ferramentas/converte-mapas-mixxx.py a partir dos mapas do Mixxx (GPL 2 ou posterior).
-// Nao editar a mao: rode o script de novo. 94 mesas.
+// Nao editar a mao: rode o script de novo. 93 mesas.
 
 static const MixxxRow mixxxRows0[] = {   // Akai MPD24
     { 0x90, 0x36, Act::bendDown, 0, 0, Style::button, 0.0 },
@@ -2129,43 +2129,7 @@ static const MixxxRow mixxxRows71[] = {   // Pioneer-DDJ-SB
     { 0xB6, 0x25, Act::headMix, 0, 0, Style::lsb14, 32.0 },
     { 0xB6, 0x3F, Act::crossfader, 0, 0, Style::lsb14, 32.0 },
 };
-static const MixxxRow mixxxRows72[] = {   // Pioneer-DDJ-SB2
-    { 0x90, 0x0B, Act::play, 0, 0, Style::button, 0.0 },
-    { 0x90, 0x0C, Act::cue, 0, 0, Style::button, 0.0 },
-    { 0x90, 0x47, Act::play, 0, 0, Style::button, 0.0 },
-    { 0x90, 0x48, Act::cue, 0, 0, Style::button, 0.0 },
-    { 0x90, 0x58, Act::sync, 0, 0, Style::button, 0.0 },
-    { 0x90, 0x5C, Act::sync, 0, 0, Style::button, 0.0 },
-    { 0x91, 0x0B, Act::play, 1, 0, Style::button, 0.0 },
-    { 0x91, 0x0C, Act::cue, 1, 0, Style::button, 0.0 },
-    { 0x91, 0x47, Act::play, 1, 0, Style::button, 0.0 },
-    { 0x91, 0x48, Act::cue, 1, 0, Style::button, 0.0 },
-    { 0x91, 0x58, Act::sync, 1, 0, Style::button, 0.0 },
-    { 0x91, 0x5C, Act::sync, 1, 0, Style::button, 0.0 },
-    { 0x96, 0x46, Act::load, 0, 0, Style::button, 0.0 },
-    { 0x96, 0x47, Act::load, 1, 0, Style::button, 0.0 },
-    { 0xB0, 0x04, Act::trim, 0, 0, Style::msb14, 0.0 },
-    { 0xB0, 0x07, Act::eq, 0, 0, Style::msb14, 0.0 },
-    { 0xB0, 0x0B, Act::eq, 0, 1, Style::msb14, 0.0 },
-    { 0xB0, 0x0F, Act::eq, 0, 2, Style::msb14, 0.0 },
-    { 0xB0, 0x24, Act::trim, 0, 0, Style::lsb14, 32.0 },
-    { 0xB0, 0x27, Act::eq, 0, 0, Style::lsb14, 32.0 },
-    { 0xB0, 0x2B, Act::eq, 0, 1, Style::lsb14, 32.0 },
-    { 0xB0, 0x2F, Act::eq, 0, 2, Style::lsb14, 32.0 },
-    { 0xB1, 0x04, Act::trim, 1, 0, Style::msb14, 0.0 },
-    { 0xB1, 0x07, Act::eq, 1, 0, Style::msb14, 0.0 },
-    { 0xB1, 0x0B, Act::eq, 1, 1, Style::msb14, 0.0 },
-    { 0xB1, 0x0F, Act::eq, 1, 2, Style::msb14, 0.0 },
-    { 0xB1, 0x24, Act::trim, 1, 0, Style::lsb14, 32.0 },
-    { 0xB1, 0x27, Act::eq, 1, 0, Style::lsb14, 32.0 },
-    { 0xB1, 0x2B, Act::eq, 1, 1, Style::lsb14, 32.0 },
-    { 0xB1, 0x2F, Act::eq, 1, 2, Style::lsb14, 32.0 },
-    { 0xB6, 0x05, Act::headMix, 0, 0, Style::msb14, 0.0 },
-    { 0xB6, 0x1F, Act::crossfader, 0, 0, Style::msb14, 0.0 },
-    { 0xB6, 0x25, Act::headMix, 0, 0, Style::lsb14, 32.0 },
-    { 0xB6, 0x3F, Act::crossfader, 0, 0, Style::lsb14, 32.0 },
-};
-static const MixxxRow mixxxRows73[] = {   // Pioneer DDJ-SX
+static const MixxxRow mixxxRows72[] = {   // Pioneer DDJ-SX
     { 0x90, 0x0B, Act::play, 0, 0, Style::button, 0.0 },
     { 0x90, 0x0C, Act::cue, 0, 0, Style::button, 0.0 },
     { 0x90, 0x58, Act::sync, 0, 0, Style::button, 0.0 },
@@ -2175,7 +2139,7 @@ static const MixxxRow mixxxRows73[] = {   // Pioneer DDJ-SX
     { 0x96, 0x46, Act::load, 0, 0, Style::button, 0.0 },
     { 0x96, 0x47, Act::load, 1, 0, Style::button, 0.0 },
 };
-static const MixxxRow mixxxRows74[] = {   // Reloop-Beatmix-2-4-MK2
+static const MixxxRow mixxxRows73[] = {   // Reloop-Beatmix-2-4-MK2
     { 0x91, 0x00, Act::hotCue, 0, 0, Style::button, 0.0 },
     { 0x91, 0x01, Act::hotCue, 0, 1, Style::button, 0.0 },
     { 0x91, 0x02, Act::hotCue, 0, 2, Style::button, 0.0 },
@@ -2235,7 +2199,7 @@ static const MixxxRow mixxxRows74[] = {   // Reloop-Beatmix-2-4-MK2
     { 0xB5, 0x02, Act::headMix, 0, 0, Style::absolute, 0.0 },
     { 0xB5, 0x2F, Act::crossfader, 0, 0, Style::absolute, 0.0 },
 };
-static const MixxxRow mixxxRows75[] = {   // Reloop Beatpad
+static const MixxxRow mixxxRows74[] = {   // Reloop Beatpad
     { 0x90, 0x0C, Act::hotCueClear, 0, 0, Style::button, 0.0 },
     { 0x90, 0x0D, Act::hotCueClear, 0, 1, Style::button, 0.0 },
     { 0x90, 0x0E, Act::hotCueClear, 0, 2, Style::button, 0.0 },
@@ -2285,7 +2249,7 @@ static const MixxxRow mixxxRows75[] = {   // Reloop Beatpad
     { 0xB4, 0x43, Act::phonesVolume, 0, 0, Style::absolute, 0.0 },
     { 0xB4, 0x45, Act::crossfader, 0, 0, Style::absolute, 0.0 },
 };
-static const MixxxRow mixxxRows76[] = {   // Reloop Digital Jockey 2 Controller Edition
+static const MixxxRow mixxxRows75[] = {   // Reloop Digital Jockey 2 Controller Edition
     { 0x90, 0x01, Act::sync, 0, 0, Style::button, 0.0 },
     { 0x90, 0x03, Act::bendDown, 0, 0, Style::button, 0.0 },
     { 0x90, 0x04, Act::bendUp, 0, 0, Style::button, 0.0 },
@@ -2307,7 +2271,7 @@ static const MixxxRow mixxxRows76[] = {   // Reloop Digital Jockey 2 Controller 
     { 0xB0, 0x41, Act::eq, 1, 2, Style::absolute, 0.0 },
     { 0xB0, 0x42, Act::volume, 1, 0, Style::absolute, 0.0 },
 };
-static const MixxxRow mixxxRows77[] = {   // Reloop-Digital-Jockey-2-IE
+static const MixxxRow mixxxRows76[] = {   // Reloop-Digital-Jockey-2-IE
     { 0x90, 0x01, Act::sync, 0, 0, Style::button, 0.0 },
     { 0x90, 0x02, Act::keyLock, 0, 0, Style::button, 0.0 },
     { 0x90, 0x05, Act::pfl, 0, 0, Style::button, 0.0 },
@@ -2351,7 +2315,7 @@ static const MixxxRow mixxxRows77[] = {   // Reloop-Digital-Jockey-2-IE
     { 0xB0, 0x42, Act::volume, 1, 0, Style::absolute, 0.0 },
     { 0xB0, 0x5D, Act::filter, 1, 0, Style::absolute, 0.0 },
 };
-static const MixxxRow mixxxRows78[] = {   // Reloop Jockey 3 ME
+static const MixxxRow mixxxRows77[] = {   // Reloop Jockey 3 ME
     { 0x90, 0x05, Act::reloop, 0, 0, Style::button, 0.0 },
     { 0x90, 0x17, Act::sync, 0, 0, Style::button, 0.0 },
     { 0x90, 0x18, Act::cuePlay, 0, 0, Style::button, 0.0 },
@@ -2382,7 +2346,7 @@ static const MixxxRow mixxxRows78[] = {   // Reloop Jockey 3 ME
     { 0xB0, 0x36, Act::headMix, 0, 0, Style::absolute, 0.0 },
     { 0xB1, 0x32, Act::filter, 1, 0, Style::absolute, 0.0 },
 };
-static const MixxxRow mixxxRows79[] = {   // Reloop-Mixage
+static const MixxxRow mixxxRows78[] = {   // Reloop-Mixage
     { 0x90, 0x01, Act::bendDown, 0, 0, Style::button, 0.0 },
     { 0x90, 0x02, Act::bendUp, 0, 0, Style::button, 0.0 },
     { 0x90, 0x09, Act::sync, 0, 0, Style::button, 0.0 },
@@ -2426,7 +2390,7 @@ static const MixxxRow mixxxRows79[] = {   // Reloop-Mixage
     { 0xB0, 0x7C, Act::eq, 1, 2, Style::absolute, 0.0 },
     { 0xB0, 0x7D, Act::volume, 1, 0, Style::absolute, 0.0 },
 };
-static const MixxxRow mixxxRows80[] = {   // Reloop Terminal Mix 2-4
+static const MixxxRow mixxxRows79[] = {   // Reloop Terminal Mix 2-4
     { 0x90, 0x02, Act::keyLock, 0, 0, Style::button, 0.0 },
     { 0x90, 0x0C, Act::loopIn, 0, 0, Style::button, 0.0 },
     { 0x90, 0x0D, Act::loopOut, 0, 0, Style::button, 0.0 },
@@ -2490,7 +2454,7 @@ static const MixxxRow mixxxRows80[] = {   // Reloop Terminal Mix 2-4
     { 0xB1, 0x2E, Act::eq, 1, 2, Style::absolute, 0.0 },
     { 0xB1, 0x2F, Act::filter, 1, 0, Style::absolute, 0.0 },
 };
-static const MixxxRow mixxxRows81[] = {   // Roland_DJ-505
+static const MixxxRow mixxxRows80[] = {   // Roland_DJ-505
     { 0x90, 0x00, Act::play, 0, 0, Style::button, 0.0 },
     { 0x90, 0x01, Act::cue, 0, 0, Style::button, 0.0 },
     { 0x90, 0x02, Act::sync, 0, 0, Style::button, 0.0 },
@@ -2528,7 +2492,7 @@ static const MixxxRow mixxxRows81[] = {   // Roland_DJ-505
     { 0xB1, 0x37, Act::eq, 1, 2, Style::lsb14, 30.0 },
     { 0xB1, 0x3A, Act::volume, 1, 0, Style::lsb14, 30.0 },
 };
-static const MixxxRow mixxxRows82[] = {   // Soundless_joyMIDI
+static const MixxxRow mixxxRows81[] = {   // Soundless_joyMIDI
     { 0x90, 0x25, Act::sync, 0, 0, Style::button, 0.0 },
     { 0x90, 0x26, Act::cue, 0, 0, Style::button, 0.0 },
     { 0x90, 0x27, Act::play, 0, 0, Style::button, 0.0 },
@@ -2539,7 +2503,7 @@ static const MixxxRow mixxxRows82[] = {   // Soundless_joyMIDI
     { 0x90, 0x59, Act::load, 1, 0, Style::button, 0.0 },
     { 0xB0, 0x01, Act::crossfader, 0, 0, Style::absolute, 0.0 },
 };
-static const MixxxRow mixxxRows83[] = {   // Stanton-DJC-4
+static const MixxxRow mixxxRows82[] = {   // Stanton-DJC-4
     { 0x90, 0x02, Act::loopHalf, 0, 0, Style::button, 0.0 },
     { 0x90, 0x03, Act::loopDouble, 0, 0, Style::button, 0.0 },
     { 0x90, 0x04, Act::loopIn, 0, 0, Style::button, 0.0 },
@@ -2598,7 +2562,7 @@ static const MixxxRow mixxxRows83[] = {   // Stanton-DJC-4
     { 0xB1, 0x07, Act::volume, 1, 0, Style::absolute, 0.0 },
     { 0xB1, 0x24, Act::filter, 1, 0, Style::absolute, 0.0 },
 };
-static const MixxxRow mixxxRows84[] = {   // Stanton SCS.1m
+static const MixxxRow mixxxRows83[] = {   // Stanton SCS.1m
     { 0x90, 0x01, Act::pfl, 1, 0, Style::button, 0.0 },
     { 0x90, 0x02, Act::seekBack, 1, 0, Style::button, 0.0 },
     { 0x90, 0x03, Act::seekForward, 1, 0, Style::button, 0.0 },
@@ -2626,7 +2590,7 @@ static const MixxxRow mixxxRows84[] = {   // Stanton SCS.1m
     { 0xB0, 0x19, Act::eq, 1, 0, Style::absolute, 0.0 },
     { 0xB0, 0x1E, Act::headMix, 0, 0, Style::absolute, 0.0 },
 };
-static const MixxxRow mixxxRows85[] = {   // Vestax Spin
+static const MixxxRow mixxxRows84[] = {   // Vestax Spin
     { 0x90, 0x20, Act::reloop, 0, 0, Style::button, 0.0 },
     { 0x90, 0x22, Act::bendDown, 0, 0, Style::button, 0.0 },
     { 0x90, 0x23, Act::bendUp, 0, 0, Style::button, 0.0 },
@@ -2655,7 +2619,7 @@ static const MixxxRow mixxxRows85[] = {   // Vestax Spin
     { 0xB1, 0x17, Act::eq, 1, 2, Style::absolute, 0.0 },
     { 0xB2, 0x08, Act::crossfader, 0, 0, Style::absolute, 0.0 },
 };
-static const MixxxRow mixxxRows86[] = {   // Vestax Typhoon
+static const MixxxRow mixxxRows85[] = {   // Vestax Typhoon
     { 0x90, 0x21, Act::loopHalf, 0, 0, Style::button, 0.0 },
     { 0x90, 0x22, Act::bendDown, 0, 0, Style::button, 0.0 },
     { 0x90, 0x23, Act::bendUp, 0, 0, Style::button, 0.0 },
@@ -2696,7 +2660,7 @@ static const MixxxRow mixxxRows86[] = {   // Vestax Typhoon
     { 0xB1, 0x17, Act::eq, 1, 2, Style::absolute, 0.0 },
     { 0xB2, 0x08, Act::crossfader, 0, 0, Style::absolute, 0.0 },
 };
-static const MixxxRow mixxxRows87[] = {   // Vestax Typhoon Enhanced
+static const MixxxRow mixxxRows86[] = {   // Vestax Typhoon Enhanced
     { 0x90, 0x25, Act::pfl, 0, 0, Style::button, 0.0 },
     { 0x91, 0x25, Act::pfl, 1, 0, Style::button, 0.0 },
     { 0x92, 0x5C, Act::browse, 0, -1, Style::button, 0.0 },
@@ -2707,7 +2671,7 @@ static const MixxxRow mixxxRows87[] = {   // Vestax Typhoon Enhanced
     { 0xB1, 0x14, Act::trim, 1, 0, Style::absolute, 0.0 },
     { 0xB2, 0x08, Act::crossfader, 0, 0, Style::absolute, 0.0 },
 };
-static const MixxxRow mixxxRows88[] = {   // Vestax VCI-100
+static const MixxxRow mixxxRows87[] = {   // Vestax VCI-100
     { 0x90, 0x32, Act::play, 0, 0, Style::button, 0.0 },
     { 0x90, 0x36, Act::play, 1, 0, Style::button, 0.0 },
     { 0x90, 0x3A, Act::bendUp, 0, 0, Style::button, 0.0 },
@@ -2741,7 +2705,7 @@ static const MixxxRow mixxxRows88[] = {   // Vestax VCI-100
     { 0xB0, 0x1B, Act::eq, 1, 2, Style::absolute, 0.0 },
     { 0xB0, 0x59, Act::headMix, 0, 0, Style::absolute, 0.0 },
 };
-static const MixxxRow mixxxRows89[] = {   // Vestax VCI-100-3DEX
+static const MixxxRow mixxxRows88[] = {   // Vestax VCI-100-3DEX
     { 0x90, 0x34, Act::play, 0, 0, Style::button, 0.0 },
     { 0x90, 0x38, Act::play, 1, 0, Style::button, 0.0 },
     { 0x90, 0x3A, Act::bendUp, 0, 0, Style::button, 0.0 },
@@ -2769,7 +2733,7 @@ static const MixxxRow mixxxRows89[] = {   // Vestax VCI-100-3DEX
     { 0xB0, 0x1B, Act::eq, 1, 2, Style::absolute, 0.0 },
     { 0xB0, 0x59, Act::headMix, 0, 0, Style::absolute, 0.0 },
 };
-static const MixxxRow mixxxRows90[] = {   // Vestax VCI-100MKII
+static const MixxxRow mixxxRows89[] = {   // Vestax VCI-100MKII
     { 0x90, 0x22, Act::play, 0, 0, Style::button, 0.0 },
     { 0x90, 0x23, Act::cue, 0, 0, Style::button, 0.0 },
     { 0x90, 0x24, Act::sync, 0, 0, Style::button, 0.0 },
@@ -2811,7 +2775,7 @@ static const MixxxRow mixxxRows90[] = {   // Vestax VCI-100MKII
     { 0xB4, 0x14, Act::masterVolume, 0, 0, Style::absolute, 0.0 },
     { 0xB4, 0x20, Act::crossfader, 0, 0, Style::lsb14, 16.0 },
 };
-static const MixxxRow mixxxRows91[] = {   // Vestax VCI-300
+static const MixxxRow mixxxRows90[] = {   // Vestax VCI-300
     { 0x90, 0x29, Act::sync, 0, 0, Style::button, 0.0 },
     { 0x90, 0x3C, Act::sync, 1, 0, Style::button, 0.0 },
     { 0xB0, 0x0C, Act::volume, 0, 0, Style::absolute, 0.0 },
@@ -2825,7 +2789,7 @@ static const MixxxRow mixxxRows91[] = {   // Vestax VCI-300
     { 0xB0, 0x18, Act::crossfader, 0, 0, Style::absolute, 0.0 },
     { 0xB0, 0x19, Act::headMix, 0, 0, Style::absoluteInvert, 0.0 },
 };
-static const MixxxRow mixxxRows92[] = {   // Vestax VCI-400
+static const MixxxRow mixxxRows91[] = {   // Vestax VCI-400
     { 0x92, 0x01, Act::sync, 0, 0, Style::button, 0.0 },
     { 0x92, 0x05, Act::pfl, 0, 0, Style::button, 0.0 },
     { 0x92, 0x14, Act::reloop, 0, 0, Style::button, 0.0 },
@@ -2864,7 +2828,7 @@ static const MixxxRow mixxxRows92[] = {   // Vestax VCI-400
     { 0xBE, 0x28, Act::browse, 0, 0, Style::relative, 0.0 },
     { 0xBE, 0x2A, Act::headMix, 0, 0, Style::absolute, 0.0 },
 };
-static const MixxxRow mixxxRows93[] = {   // Yaeltex MiniMixxx
+static const MixxxRow mixxxRows92[] = {   // Yaeltex MiniMixxx
     { 0x90, 0x04, Act::cue, 0, 0, Style::button, 0.0 },
     { 0x90, 0x07, Act::cue, 1, 0, Style::button, 0.0 },
     { 0x90, 0x0C, Act::play, 0, 0, Style::button, 0.0 },
@@ -2954,26 +2918,25 @@ static const MixxxModel mixxxModels[] = {
     { "Pioneer CDJ-850", "cdj850", "pioneercdj850", mixxxRows69, 34 },
     { "Pioneer DDJ-200", "ddj200", "pioneerddj200", mixxxRows70, 8 },
     { "Pioneer DDJ-SB", "ddjsb", "pioneerddjsb", mixxxRows71, 12 },
-    { "Pioneer DDJ-SB2", "ddjsb2", "pioneerddjsb2", mixxxRows72, 34 },
-    { "Pioneer DDJ-SX", "ddjsx", "pioneerddjsx", mixxxRows73, 8 },
-    { "Reloop Beatmix 2/4 MK2", "beatmix 2 4 mk2", "reloopbeatmix24mk2", mixxxRows74, 58 },
-    { "Reloop Beatpad", "beatpad", "reloopbeatpad", mixxxRows75, 48 },
-    { "Reloop Digital Jockey 2 Controller", "digital jockey 2 controller", "reloopdigitaljockey2controller", mixxxRows76, 20 },
-    { "Reloop Digital Jockey 2 Interface Edition", "digital jockey 2 interface edition", "reloopdigitaljockey2interfaceedition", mixxxRows77, 42 },
-    { "Reloop Jockey 3 ME", "jockey 3 me", "reloopjockey3me", mixxxRows78, 29 },
-    { "Reloop Mixage", "mixage", "reloopmixage", mixxxRows79, 42 },
-    { "Reloop Terminal Mix 2/4", "terminal mix 2 4", "reloopterminalmix24", mixxxRows80, 62 },
-    { "Roland DJ-505", "dj505", "rolanddj505", mixxxRows81, 36 },
-    { "Soundless joyMIDI", "joymidi", "soundlessjoymidi", mixxxRows82, 9 },
-    { "Stanton DJC.4", "djc4", "stantondjc4", mixxxRows83, 57 },
-    { "Stanton SCS.1m", "scs1m", "stantonscs1m", mixxxRows84, 26 },
-    { "Vestax Spin", "spin", "vestaxspin", mixxxRows85, 27 },
-    { "Vestax Typhoon", "typhoon", "vestaxtyphoon", mixxxRows86, 39 },
-    { "Vestax Typhoon Enhanced", "typhoon enhanced", "vestaxtyphoonenhanced", mixxxRows87, 9 },
-    { "Vestax VCI-100", "vci100", "vestaxvci100", mixxxRows88, 32 },
-    { "Vestax VCI-100 (MixVibes 3DEX Editon)", "vci100", "vestaxvci100mixvibes3dexediton", mixxxRows89, 26 },
-    { "Vestax VCI-100MKII", "vci100mkii", "vestaxvci100mkii", mixxxRows90, 40 },
-    { "Vestax VCI-300", "vci300", "vestaxvci300", mixxxRows91, 12 },
-    { "Vestax VCI-400", "vci400", "vestaxvci400", mixxxRows92, 37 },
-    { "Yaeltex MiniMixxx", "minimixxx", "yaeltexminimixxx", mixxxRows93, 14 },
+    { "Pioneer DDJ-SX", "ddjsx", "pioneerddjsx", mixxxRows72, 8 },
+    { "Reloop Beatmix 2/4 MK2", "beatmix 2 4 mk2", "reloopbeatmix24mk2", mixxxRows73, 58 },
+    { "Reloop Beatpad", "beatpad", "reloopbeatpad", mixxxRows74, 48 },
+    { "Reloop Digital Jockey 2 Controller", "digital jockey 2 controller", "reloopdigitaljockey2controller", mixxxRows75, 20 },
+    { "Reloop Digital Jockey 2 Interface Edition", "digital jockey 2 interface edition", "reloopdigitaljockey2interfaceedition", mixxxRows76, 42 },
+    { "Reloop Jockey 3 ME", "jockey 3 me", "reloopjockey3me", mixxxRows77, 29 },
+    { "Reloop Mixage", "mixage", "reloopmixage", mixxxRows78, 42 },
+    { "Reloop Terminal Mix 2/4", "terminal mix 2 4", "reloopterminalmix24", mixxxRows79, 62 },
+    { "Roland DJ-505", "dj505", "rolanddj505", mixxxRows80, 36 },
+    { "Soundless joyMIDI", "joymidi", "soundlessjoymidi", mixxxRows81, 9 },
+    { "Stanton DJC.4", "djc4", "stantondjc4", mixxxRows82, 57 },
+    { "Stanton SCS.1m", "scs1m", "stantonscs1m", mixxxRows83, 26 },
+    { "Vestax Spin", "spin", "vestaxspin", mixxxRows84, 27 },
+    { "Vestax Typhoon", "typhoon", "vestaxtyphoon", mixxxRows85, 39 },
+    { "Vestax Typhoon Enhanced", "typhoon enhanced", "vestaxtyphoonenhanced", mixxxRows86, 9 },
+    { "Vestax VCI-100", "vci100", "vestaxvci100", mixxxRows87, 32 },
+    { "Vestax VCI-100 (MixVibes 3DEX Editon)", "vci100", "vestaxvci100mixvibes3dexediton", mixxxRows88, 26 },
+    { "Vestax VCI-100MKII", "vci100mkii", "vestaxvci100mkii", mixxxRows89, 40 },
+    { "Vestax VCI-300", "vci300", "vestaxvci300", mixxxRows90, 12 },
+    { "Vestax VCI-400", "vci400", "vestaxvci400", mixxxRows91, 37 },
+    { "Yaeltex MiniMixxx", "minimixxx", "yaeltexminimixxx", mixxxRows92, 14 },
 };

@@ -173,6 +173,7 @@ namespace cafdj
             int leverFx = 1;                           // DJM-S7: efeito escolhido para as alavancas (1 = Eco; -10 backspin, -11 freada)
             int leverOn[2] = { -1, -1 };               // DJM-S7: efeito que a alavanca de cada canal ligou
             int filterFx = -1;                         // Inpulse 500: efeito no knob Filter (FX1-FX4); -1 = filtro
+            bool airOn = false;                        // Hercules AIR+: sensor de proximidade ligado pelo MAGIC
             bool killed[2][3] = {};
             double eqBefore[2][3] = { { 0.5, 0.5, 0.5 }, { 0.5, 0.5, 0.5 } };
             double loadDownAt[2] = { -1.0, -1.0 };     // quando o Load foi apertado (segurar = tirar a faixa)

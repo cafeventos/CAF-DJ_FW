@@ -29,6 +29,7 @@ namespace cafdj
         effectPick,     // botao que escolhe o efeito das alavancas (DJM-S7): param = efeito, ou -10 backspin, -11 freada
         effectLever,    // alavanca de efeito do canal (DJM-S7): ligada = o efeito escolhido toca; de volta = desliga
         filterFxPick,   // botoes FX1-FX4 da Inpulse 500: o knob Filter de cada deck passa a ser o efeito (param); de novo = filtro
+        airSensor,      // botao MAGIC da Hercules AIR+: liga e desliga o sensor de proximidade (effectDepth param -3)
         notAvailable
     };
 

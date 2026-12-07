@@ -605,6 +605,174 @@ namespace
         return m;
     }
 
+    // Pioneer DDJ-SB2 (0.76-beta2, pela definicao e pelo mapeamento do VirtualDJ que o DJ usava na mesa dele,
+    // mandados em 07/12). Irma mais velha da SB3: mesmos codigos no deck, no mixer e no jog, mas sem botoes
+    // de loop separados (tudo nos 4 pads de cada deck, que mudam de nota conforme o modo escolhido na mesa).
+    // Como no VirtualDJ do DJ: o botao do fone (PFL) sozinho nao faz nada e SHIFT + PFL liga o fone;
+    // FX1, FX2 e FX3 sao Backspin, Phaser e Flanger (no VirtualDJ o FX3 era o Beatgrid, que ainda e so da FLX4).
+    std::vector<MapEntry> pioneerDdjSb2()
+    {
+        std::vector<MapEntry> m;
+        constexpr double autoLoops[4]  = { 1.0, 2.0, 4.0, 8.0 };
+        constexpr double shiftLoops[4] = { 0.0625, 0.125, 0.25, 0.5 };
+
+        for (int d = 0; d < 2; ++d)
+        {
+            const int N = 0x90 + d, C = 0xB0 + d, P = 0x97 + d;
+
+            m.push_back (e (N, 0x0B, Act::play, d));
+            m.push_back (e (N, 0x47, Act::cuePlay, d));              // SHIFT + Play (play_stutter)
+            m.push_back (e (N, 0x0C, Act::cue, d));
+            m.push_back (e (N, 0x48, Act::toStart, d));              // SHIFT + Cue: para e volta ao inicio
+            m.push_back (e (N, 0x58, Act::sync, d));
+            m.push_back (e (N, 0x68, Act::pfl, d));                  // SHIFT + PFL (o PFL 0x54 fica sem nada)
+            m.push_back (e (N, 0x17, Act::vinylMode, d));            // VINYL
+            m.push_back (e (N, 0x1A, Act::keyLock, d));
+            m.push_back (e (0x96, 0x46 + d, Act::load, d));
+            m.push_back (e (0x96, 0x58 + d, Act::unload, d));        // SHIFT + LOAD
+
+            for (int t : { 0x36, 0x35, 0x67 })
+                m.push_back (e (N, t, Act::jogTouch, d));
+            for (int j : { 0x22, 0x23, 0x21, 0x1F, 0x26 })
+                m.push_back (e (C, j, Act::jog, d, 0, Style::relative64));
+
+            m.push_back (e (C, 0x13, Act::volume, d, 0, Style::msb14));
+            m.push_back (e (C, 0x33, Act::volume, d, 0, Style::lsb14, 32.0));
+            for (int t : { 0x00, 0x05 })                             // tempo (com SHIFT, o mesmo fader)
+            {
+                m.push_back (e (C, t, Act::tempo, d, 1, Style::msb14));
+                m.push_back (e (C, t + 0x20, Act::tempo, d, 1, Style::lsb14, 32.0));
+            }
+            m.push_back (e (C, 0x07, Act::eq, d, 0, Style::msb14));
+            m.push_back (e (C, 0x27, Act::eq, d, 0, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x0B, Act::eq, d, 1, Style::msb14));
+            m.push_back (e (C, 0x2B, Act::eq, d, 1, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x0F, Act::eq, d, 2, Style::msb14));
+            m.push_back (e (C, 0x2F, Act::eq, d, 2, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x04, Act::trim, d, 0, Style::msb14));
+            m.push_back (e (C, 0x24, Act::trim, d, 0, Style::lsb14, 32.0));
+            m.push_back (e (0xB6, 0x17 + d, Act::filter, d, 0, Style::msb14));
+            m.push_back (e (0xB6, 0x37 + d, Act::filter, d, 0, Style::lsb14, 32.0));
+
+            // Pads: HOT CUE 1-4 (com SHIFT apagam), AUTO LOOP 1, 2, 4 e 8 batidas (com SHIFT, 1/16 a 1/2),
+            // MANUAL LOOP (In, Out, Reloop, Metade; com SHIFT: Reloop e Dobro), SAMPLER 1-4 e, no segundo
+            // modo de hot cue da mesa, os hot cues 5-8.
+            for (int i = 0; i < 4; ++i)
+            {
+                m.push_back (e (P, 0x00 + i, Act::hotCue, d, i));
+                m.push_back (e (P, 0x08 + i, Act::hotCueClear, d, i));
+                m.push_back (e (P, 0x40 + i, Act::hotCue, d, 4 + i));
+                m.push_back (e (P, 0x48 + i, Act::hotCueClear, d, 4 + i));
+                m.push_back (e (P, 0x10 + i, Act::autoLoop, d, 0, Style::button, autoLoops[i]));
+                m.push_back (e (P, 0x18 + i, Act::autoLoop, d, 0, Style::button, shiftLoops[i]));
+                m.push_back (e (P, 0x30 + i, Act::sample, d, i));
+            }
+            m.push_back (e (P, 0x20, Act::loopIn, d));
+            m.push_back (e (P, 0x21, Act::loopOut, d));
+            m.push_back (e (P, 0x22, Act::reloop, d));
+            m.push_back (e (P, 0x23, Act::loopHalf, d));
+            m.push_back (e (P, 0x2A, Act::reloop, d));
+            m.push_back (e (P, 0x2B, Act::loopDouble, d));
+
+            // Efeitos: lado esquerdo (canal 5) = Deck A, direito (canal 6) = Deck B. Os knobs FX2 e FX3 sao
+            // o Level do Phaser e do Flanger (o Backspin nao tem Level).
+            const int fxN = 0x94 + d, fxC = 0xB4 + d;
+            m.push_back (e (fxN, 0x47, Act::backspin, d));
+            m.push_back (e (fxN, 0x48, Act::effect, d, DeckEffects::phaser));
+            m.push_back (e (fxN, 0x49, Act::effect, d, DeckEffects::flanger));
+            m.push_back (e (fxC, 0x04, Act::effectDepth, d, DeckEffects::phaser, Style::msb14));
+            m.push_back (e (fxC, 0x24, Act::effectDepth, d, DeckEffects::phaser, Style::lsb14, 32.0));
+            m.push_back (e (fxC, 0x06, Act::effectDepth, d, DeckEffects::flanger, Style::msb14));
+            m.push_back (e (fxC, 0x26, Act::effectDepth, d, DeckEffects::flanger, Style::lsb14, 32.0));
+        }
+
+        m.push_back (e (0xB6, 0x1F, Act::crossfader, 0, 0, Style::msb14));
+        m.push_back (e (0xB6, 0x3F, Act::crossfader, 0, 0, Style::lsb14, 32.0));
+        m.push_back (e (0xB6, 0x05, Act::headMix, 0, 0, Style::msb14));
+        m.push_back (e (0xB6, 0x25, Act::headMix, 0, 0, Style::lsb14, 32.0));
+        // Master: a definicao do VirtualDJ poe a parte baixa 16 codigos depois (0x06 e 0x16), e nao 32.
+        m.push_back (e (0xB6, 0x06, Act::masterVolume, 0, 0, Style::msb14));
+        m.push_back (e (0xB6, 0x16, Act::masterVolume, 0, 0, Style::lsb14, 16.0));
+        for (int b : { 0x40, 0x64 })                                 // Browse (e com SHIFT)
+            m.push_back (e (0xB6, b, Act::browse, 0, 0, Style::relative));
+        m.push_back (e (0x96, 0x41, Act::browseEnter));
+        m.push_back (e (0x96, 0x42, Act::browseEnter));              // SHIFT + aperta o Browse (abre a pasta)
+        m.push_back (e (0x96, 0x65, Act::browseUp));                 // BACK
+        return m;
+    }
+
+    // Hercules DJControl AIR+ (0.76-beta2, pela definicao do "Hercules Mapper Pack v2.2" do VirtualDJ que o DJ
+    // mandou em 07/12). Outros codigos que a AIR (o mapa do Mixxx da AIR nao serve). Tudo no canal 1; o
+    // Deck B fica 27 notas depois do A. Faders e knobs de 14 bits com a parte baixa 32 codigos depois.
+    // O SHIFT da mesa so liga uma luz (no VirtualDJ era o programa que trocava as funcoes); aqui fica de fora.
+    // Pads: modo FX (1 liga o efeito escolhido, 2 e 3 trocam o efeito, 4 Flanger; 5 loop de 4 batidas,
+    // 6 metade, 7 dobro, 8 reloop; com SHIFT, 1 Backspin e 2 Phaser), HOT CUE (com SHIFT apagam) e SAMPLE.
+    // MAGIC liga o sensor AIR, que vira o Level dos efeitos ligados.
+    std::vector<MapEntry> herculesAirPlus()
+    {
+        std::vector<MapEntry> m;
+        constexpr int N = 0x90, C = 0xB0;
+
+        for (int d = 0; d < 2; ++d)
+        {
+            const int o = d * 0x1B, k = d * 8;
+
+            m.push_back (e (N, 0x11 + o, Act::play, d));
+            m.push_back (e (N, 0x12 + o, Act::cue, d));
+            m.push_back (e (N, 0x13 + o, Act::sync, d));
+            m.push_back (e (N, 0x19 + o, Act::pfl, d));              // Listen
+            m.push_back (e (N, 0x1A + o, Act::load, d));
+            m.push_back (e (N, 0x1B + o, Act::jogTouch, d));
+            m.push_back (e (C, 0x66 + d, Act::jog, d, 0, Style::relative));
+            m.push_back (e (C, 0x68 + d, Act::jog, d, 0, Style::relative));
+
+            m.push_back (e (N, 0x01 + o, Act::effect, d, -1));
+            m.push_back (e (N, 0x02 + o, Act::effectSelect, d, -1));
+            m.push_back (e (N, 0x03 + o, Act::effectSelect, d, 1));
+            m.push_back (e (N, 0x04 + o, Act::effect, d, DeckEffects::flanger));
+            m.push_back (e (N, 0x05 + o, Act::autoLoop, d, 0, Style::button, 4.0));
+            m.push_back (e (N, 0x06 + o, Act::loopHalf, d));
+            m.push_back (e (N, 0x07 + o, Act::loopDouble, d));
+            m.push_back (e (N, 0x08 + o, Act::reloop, d));
+            m.push_back (e (N, 0x09 + o, Act::backspin, d));         // SHIFT + pad FX 1
+            m.push_back (e (N, 0x0A + o, Act::effect, d, DeckEffects::phaser));
+
+            for (int i = 0; i < 4; ++i)
+            {
+                m.push_back (e (N, 0x44 + k + i, Act::hotCue, d, i));
+                m.push_back (e (C, 0x44 + k + i, Act::hotCueClear, d, i));
+                m.push_back (e (N, 0x48 + k + i, Act::sample, d, d * 4 + i));
+            }
+
+            // Volume, Pitch (ao contrario), Agudo, Medio, Grave e Gain: 0x02 a 0x08 (A) e 0x09 a 0x0E (B).
+            const int b = d == 0 ? 0x02 : 0x09;
+            const int pitch = d == 0 ? 0x04 : 0x0A;
+            const int eqs = d == 0 ? 0x05 : 0x0B;
+            auto par = [&] (int msb, Act a, int param)
+            {
+                m.push_back (e (C, msb, a, d, param, Style::msb14));
+                m.push_back (e (C, msb + 0x20, a, d, param, Style::lsb14, 32.0));
+            };
+            par (b, Act::volume, 0);
+            par (pitch, Act::tempo, 1);
+            for (int i = 0; i < 3; ++i)
+                par (eqs + i, Act::eq, i);
+            par (eqs + 3, Act::trim, 0);
+        }
+
+        m.push_back (e (C, 0x01, Act::crossfader, 0, 0, Style::msb14));
+        m.push_back (e (C, 0x21, Act::crossfader, 0, 0, Style::lsb14, 32.0));
+        m.push_back (e (C, 0x6A, Act::browse, 0, 0, Style::relative));
+        m.push_back (e (N, 0x43, Act::browseUp));                    // FILES / FOLDERS
+        m.push_back (e (N, 0x37, Act::headMix, 0, -1));              // fone: CUE (so pre-escuta)
+        m.push_back (e (N, 0x38, Act::headMix, 0, 1));               // fone: MIX (so Master)
+        m.push_back (e (N, 0x39, Act::vinylMode, 0));                // VINYL: nos dois decks
+        m.push_back (e (N, 0x39, Act::vinylMode, 1));
+        m.push_back (e (N, 0x42, Act::airSensor));                   // MAGIC
+        m.push_back (e (C, 0x0F, Act::effectDepth, 0, -3, Style::absolute));    // sensor AIR
+        return m;
+    }
+
     // Pioneer DJM-S7 (0.76-beta2, pela "List of MIDI message" oficial que o DJ mandou em 07/12). Mixer de
     // batalha de 2 canais para o Serato com toca-discos: nao tem Play, Cue nem jog (isso fica no teclado).
     // Canal 1 = Deck A, 2 = Deck B; mixer, efeitos e Browse no canal 7; pads nos canais 8 (A) e 9 (B).
@@ -740,6 +908,13 @@ static juce::String handMadeModel (const juce::String& name)
     if (n.contains ("ddj-sb3"))
         return "Pioneer DDJ-SB3";
 
+    if (n.contains ("ddj-sb2"))
+        return "Pioneer DDJ-SB2";
+
+    // A AIR+ antes da AIR do Mixxx: os codigos sao outros. O Windows pode chamar de "AIR+" ou "AIRplus".
+    if (n.contains ("air+") || n.contains ("airplus") || n.contains ("air plus"))
+        return "Hercules DJControl AIR+";
+
     if (n.contains ("inpulse") && n.contains ("500"))
         return "Hercules DJControl Inpulse 500";
 
@@ -843,6 +1018,8 @@ namespace
         { "Numark Mixtrack Platinum",       "Numark Mixtrack Platinum",         false },
         { "Numark Mixtrack Platinum FX",    "Numark Mixtrack Platinum FX",      false },
         { "Pioneer DJM-S7",                 "Pioneer DJM-S7",                   false },
+        { "Pioneer DDJ-SB2",                "Pioneer DDJ-SB2",                  false },
+        { "Hercules DJControl AIR+",        "Hercules DJControl AIR+",          false },
     };
 }
 
@@ -901,6 +1078,8 @@ std::vector<MapEntry> builtIn (const juce::String& name)
     if (model == "Numark Mixtrack Platinum FX") return numarkMixtrackProFx (true);
     if (model == "Numark Mixtrack Platinum")    return numarkMixtrackPlatinum();
     if (model == "Pioneer DJM-S7")              return pioneerDjmS7();
+    if (model == "Pioneer DDJ-SB2")             return pioneerDdjSb2();
+    if (model == "Hercules DJControl AIR+")     return herculesAirPlus();
 
     if (auto* m = mixxxNamed (model))
     {

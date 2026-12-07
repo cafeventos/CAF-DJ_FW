@@ -14,7 +14,7 @@ import os, re, sys
 import xml.etree.ElementTree as ET
 
 # Mesas que ja tem mapa feito a mao (o CAF-DJ usa o dele).
-JA_TEM = {"Pioneer-DDJ-FLX4", "Pioneer-DDJ-400", "Pioneer-DDJ-SB3", "Hercules DJ Console RMX 2",
+JA_TEM = {"Pioneer-DDJ-FLX4", "Pioneer-DDJ-400", "Pioneer-DDJ-SB3", "Pioneer-DDJ-SB2", "Hercules DJ Console RMX 2",
           "Hercules_DJControl_Inpulse_500", "Numark Mixtrack Pro FX", "Numark Mixtrack Platinum FX",
           "Numark Mixtrack Platinum", "Numark Mixtrack Pro"}
 

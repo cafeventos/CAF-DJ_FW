@@ -2238,6 +2238,14 @@ FilterKnobEffect = "Manopola Filter: @1"
 ; original: Knob Filter: filtro
 FilterKnobFilter = "Manopola Filter: filtro"
 
+; Hercules AIR+: the MAGIC button turns the proximity sensor on
+; original: Sensor AIR ligado: a mão controla o Level dos efeitos ligados
+AirSensorOn = "Sensore AIR attivato: la mano controlla il Level degli effetti attivi"
+
+; Hercules AIR+: the MAGIC button turns the proximity sensor off
+; original: Sensor AIR desligado
+AirSensorOff = "Sensore AIR disattivato"
+
 [Janelas]
 ; Controller section: choice of the connected controller
 ; original: Controladora

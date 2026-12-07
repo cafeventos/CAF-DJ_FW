@@ -1976,6 +1976,19 @@ void ControllerHub::updateOtherLights (OtherDevice& dev, bool force)
 JUCE_BEGIN_IGNORE_WARNINGS_GCC_LIKE ("-Wswitch-enum")
 void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int status, int data1)
 {
+    // Escolha do efeito em dois botoes (Hercules AIR+: pads FX 2 e 3, como o "effect select -1/+1" do
+    // VirtualDJ): cada aperto vale um clique do knob sem fim, para o lado do param.
+    if (e.act == Act::effectSelect && e.style == Style::button)
+    {
+        if (value > 0)
+        {
+            auto r = e;
+            r.style = Style::relative;
+            runEntry (r, e.param < 0 ? 127 : 1, st, status, data1);
+        }
+        return;
+    }
+
     const bool quiet = nowMs() < quietUntil;
     const int d = e.deck;
     const juce::String L = deckLetter (d);
@@ -2023,6 +2036,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                     case Act::effectPick:   label = "Escolha do efeito das alavancas"; break;
                     case Act::effectLever:  label = "Alavanca de efeito " + L; break;
                     case Act::filterFxPick: label = "FX do knob Filter"; break;
+                    case Act::airSensor:    label = "Sensor AIR"; break;
                     default:                label = "controle " + juce::String ((int) e.act); break;
                 }
             }
@@ -2232,9 +2246,18 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
 
             // MASTER CUE da DDJ-SB3 (0.76, como no VirtualDJ): o Mix do fone vai todo para o Master e,
             // no aperto seguinte, volta todo para a pre-escuta.
+            // param -1 ou +1 (Hercules AIR+, botoes CUE e MIX do fone): vai direto para so pre-escuta ou
+            // so Master, como o headphone_mix 0% e 100% do VirtualDJ.
             case Act::headMix:
-                st.headMixNoMaster = ! st.headMixNoMaster;
+                st.headMixNoMaster = e.param != 0 ? e.param > 0 : ! st.headMixNoMaster;
                 if (act.setHeadMix) announce (act.setHeadMix (st.headMixNoMaster ? 1.0 : -1.0));
+                break;
+
+            // MAGIC da Hercules AIR+ (pacote de mapeamentos do VirtualDJ que o DJ mandou): liga e desliga o
+            // sensor AIR, que entao mexe no Level dos efeitos ligados (effectDepth param -3).
+            case Act::airSensor:
+                st.airOn = ! st.airOn;
+                announce (tr (st.airOn ? Txt::AirSensorOn : Txt::AirSensorOff));
                 break;
 
             case Act::smartFader:   if (act.smartFader) act.smartFader(); break;
@@ -2489,6 +2512,28 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
         case Act::trim:         if (act.setTrim) say ("trim" + L, act.setTrim (d, v)); break;
         case Act::effectDepth:
         {
+            // param -3 (sensor AIR da Hercules AIR+): so com o MAGIC ligado; o Level dos efeitos ligados
+            // nos dois decks. Sem efeito ligado, nao faz nada (a mao passando por cima nao fala sozinha).
+            if (e.param == -3)
+            {
+                if (! st.airOn)
+                    break;
+
+                int primeiro = -1;
+
+                for (int dk = 0; dk < 2; ++dk)
+                    for (int fx = 0; fx < numFx; ++fx)
+                        if (act.isEffectOn && act.isEffectOn (dk, fx))
+                        {
+                            if (act.setEffectDepth) act.setEffectDepth (dk, fx, (float) v);
+                            if (primeiro < 0) primeiro = fx;
+                        }
+
+                if (primeiro >= 0)
+                    say ("depth", tr (Txt::EffectLevel, fxName (primeiro), juce::roundToInt (v * 100.0)));
+                break;
+            }
+
             // param -2 (DJM-S7): o Level do efeito escolhido para as alavancas, nos dois decks.
             if (e.param == -2)
             {

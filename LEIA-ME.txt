@@ -921,7 +921,7 @@ Versão 0.76 Beta 1 (era a 0.75 Beta 5):
   hot cues e Browse), convertidos dos mapas do projeto Mixxx: Denon (MC4000,
   MC6000MK2, MC7000...), Hercules (Inpulse 200 e 300, DJControl Compact, MIX,
   Starlight, Jogvision...), Numark (Mixtrack 3, Party Mix, DJ2GO2 Touch,
-  Mixstream Pro, NS4FX, NS6II...), Pioneer (DDJ-200, DDJ-SB, DDJ-SB2, DDJ-SX,
+  Mixstream Pro, NS4FX, NS6II...), Pioneer (DDJ-200, DDJ-SB, DDJ-SX,
   CDJs), Reloop, Roland DJ-505, Behringer, Vestax, Stanton e outras. Jogs, luzes
   e o que no Mixxx depende de programa ainda não funcionam nelas.
   - Ao conectar uma dessas, o CAF-DJ fala: "Controladora ... conectada. Mapa
@@ -947,6 +947,25 @@ Versão 0.76 Beta 1 (era a 0.75 Beta 5):
     cada deck liga enquanto estiver ligada; o Wet/Dry é o nível.
   - Hercules DJ Console RMX 2 (lista MIDI oficial): o botão SCRATCH liga e
     desliga o vinyl mode dos dois decks, e o Gain ficou mais preciso (14 bits).
+- Controladoras novas, EXPERIMENTAIS, com mapa completo feito a mão:
+  - Pioneer DDJ-SB2, a partir do mapeamento do VirtualDJ de um DJ que usava a
+    mesa. Deck, mixer, jog e Browse como na DDJ-SB3 (BACK volta, SHIFT + LOAD
+    tira a faixa). Como no VirtualDJ dele: o botão do fone sozinho não faz nada
+    e SHIFT + fone liga o fone. Pads: Hot Cue 1 a 4 e, no segundo modo de hot
+    cue, 5 a 8 (com SHIFT apagam); Auto Loop de 1, 2, 4 e 8 batidas (com SHIFT,
+    1/16 a 1/2); Manual Loop (In, Out, Reloop, Metade; com SHIFT, Reloop e
+    Dobro); Sampler 1 a 4. Efeitos: FX1 Backspin, FX2 Phaser e FX3 Flanger, e
+    os knobs FX2 e FX3 são o nível do Phaser e do Flanger.
+  - Hercules DJControl AIR+, pela definição do pacote de mapeamentos da Hercules
+    para o VirtualDJ (a AIR+ manda outros códigos que a AIR, então o mapa da AIR
+    não servia). Play, Cue, Sync, fone (Listen), Load, jog, volume, Pitch, EQ,
+    Gain, crossfader, Browse e FILES/FOLDERS. Pads: HOT CUE (com SHIFT apagam),
+    SAMPLE (sons 1 a 4 no Deck A, 5 a 8 no B) e o modo FX: pad 1 liga o efeito
+    escolhido, 2 e 3 trocam o efeito, 4 Flanger, 5 loop de 4 batidas, 6 metade,
+    7 dobro, 8 reloop; com SHIFT, pad 1 Backspin e pad 2 Phaser. Botões CUE e
+    MIX do fone: só pré-escuta ou só Master. VINYL: scratch nos dois decks.
+    MAGIC liga e desliga o sensor AIR ("Sensor AIR ligado"); ligado, a mão
+    acima do sensor controla o nível dos efeitos ligados nos dois decks.
 
 Versão 0.75 Beta 4:
 - Config, guia Idiomas: botão "Procurar traduções atualizadas". Baixa do site do
