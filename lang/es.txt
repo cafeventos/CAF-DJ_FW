@@ -207,7 +207,6 @@ HotCueAt = "Hot cue @1, @2"
 ; keyboard Hot Cue mode; @1 = hot cue number
 ; original: Apagado @1
 HotCueErased = "Borrado @1"
-
 ; SHIFT + controller pad: the hot cue on that pad was erased (the DJ knows which pad was pressed)
 ; original: Apagado
 PadErased = "Borrado"
@@ -2241,11 +2240,9 @@ FilterKnobEffect = "Knob Filter: @1"
 ; Inpulse 500: the same FX button again gives the knob back to the filter
 ; original: Knob Filter: filtro
 FilterKnobFilter = "Knob Filter: filtro"
-
 ; Hercules AIR+: the MAGIC button turns the proximity sensor on
 ; original: Sensor AIR ligado: a mão controla o Level dos efeitos ligados
 AirSensorOn = "Sensor AIR activado: la mano controla el Level de los efectos activados"
-
 ; Hercules AIR+: the MAGIC button turns the proximity sensor off
 ; original: Sensor AIR desligado
 AirSensorOff = "Sensor AIR desactivado"
