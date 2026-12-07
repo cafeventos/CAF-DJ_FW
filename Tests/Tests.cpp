@@ -255,12 +255,13 @@ public:
         beginTest ("Reconhece as controladoras pelo nome que o Windows da");
         expectEquals (ControllerMap::knownModel ("MixTrack Pro"), juce::String ("Numark Mixtrack Pro"));
         expectEquals (ControllerMap::knownModel ("2- MixTrack Pro"), juce::String ("Numark Mixtrack Pro"));
-        expect (ControllerMap::knownModel ("Mixtrack Pro 3").isEmpty(), "Mixtrack Pro 3 e outra mesa");
+        // Outras mesas (0.76-beta2): nao viram a Mixtrack Pro; agora tem o mapa vindo do Mixxx.
+        expectEquals (ControllerMap::knownModel ("Mixtrack Pro 3"), juce::String ("Numark Mixtrack (Pro) 3"), "Mixtrack Pro 3 e outra mesa");
         // 0.75-beta3: a Mixtrack Pro FX tem mapa proprio (do Mixxx), diferente da Mixtrack Pro original.
         expectEquals (ControllerMap::knownModel ("Mixtrack Pro FX"), juce::String ("Numark Mixtrack Pro FX"));
         expectEquals (ControllerMap::knownModel ("2- MIXTRACK PRO FX"), juce::String ("Numark Mixtrack Pro FX"));
         expectEquals (ControllerMap::knownModel ("DJControl Inpulse 500"), juce::String ("Hercules DJControl Inpulse 500"));
-        expect (ControllerMap::knownModel ("DJControl Inpulse 300").isEmpty(), "a Inpulse 300 e outra mesa");
+        expectEquals (ControllerMap::knownModel ("DJControl Inpulse 300"), juce::String ("Hercules DJControl Inpulse 300"), "a Inpulse 300 e outra mesa");
         expectEquals (ControllerMap::knownModel ("PIONEER DDJ-SB3"), juce::String ("Pioneer DDJ-SB3"));
         expectEquals (ControllerMap::knownModel ("Mixtrack Platinum"), juce::String ("Numark Mixtrack Platinum"));
         expectEquals (ControllerMap::knownModel ("Mixtrack Platinum FX"), juce::String ("Numark Mixtrack Platinum FX"));
@@ -1775,7 +1776,7 @@ public:
                                           { ConfigPanel::autoCafOptions, "opcoes-autocaf.png" } })
             {
                 ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, section);
-                config.setSize (900, 560);
+                config.setSize (900, 650);     // o tamanho de verdade da janela do Config
                 auto img = config.createComponentSnapshot (config.getLocalBounds(), true, 1.0f);
                 juce::File out (foto + "/" + name);
                 out.deleteFile();
@@ -4891,6 +4892,99 @@ public:
 };
 
 static PadFx2Tests padFx2Tests;
+
+//==============================================================================
+// Mapas vindos do Mixxx e a escolha do modelo no Config (0.76-beta2, decisao do DJ em 07/12)
+//==============================================================================
+class MapasMixxxTests : public juce::UnitTest
+{
+public:
+    MapasMixxxTests() : juce::UnitTest ("Mapas do Mixxx e Mapa da controladora", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        using namespace ControllerMap;
+
+        beginTest ("Reconhece pelo nome do Windows; os mapas feitos a mao continuam valendo");
+        expectEquals (autoModel ("DDJ-FLX4"), juce::String ("DDJ-FLX4"));
+        expectEquals (autoModel ("DDJ-SB3"), juce::String ("Pioneer DDJ-SB3"));
+        expectEquals (autoModel ("MixTrack Pro"), juce::String ("Numark Mixtrack Pro"));
+        expectEquals (autoModel ("DJControl Inpulse 300"), juce::String ("Hercules DJControl Inpulse 300"));
+        expectEquals (autoModel ("2- DDJ-SB2"), juce::String ("Pioneer DDJ-SB2"));
+        expectEquals (autoModel ("DENON DJ MC4000"), juce::String ("Denon MC4000"));
+        expectEquals (autoModel ("Mixtrack Pro 3"), juce::String ("Numark Mixtrack (Pro) 3"));
+        expectEquals (autoModel ("DJ-505"), juce::String ("Roland DJ-505"));
+        expect (autoModel ("loopMIDI Port 1").isEmpty(), autoModel ("loopMIDI Port 1"));
+        expect (autoModel ("RBComandos").isEmpty(), autoModel ("RBComandos"));
+        expect (autoModel ("Microsoft GS Wavetable Synth").isEmpty(), autoModel ("Microsoft GS Wavetable Synth"));
+
+        beginTest ("A lista tem os feitos a mao e os do Mixxx; experimental so os ainda nao testados");
+        const auto all = allModels();
+        expect (all.size() > 100, juce::String ((int) all.size()));
+        auto has = [&all] (const juce::String& label, bool experimental)
+        {
+            for (auto& m : all)
+                if (m.label == label)
+                    return m.experimental == experimental;
+            return false;
+        };
+        expect (has ("Pioneer DDJ-FLX4", false) && has ("Pioneer DDJ-400", false), "FLX4 e DDJ-400 testadas");
+        expect (has ("Numark Mixtrack Pro", false) && has ("Hercules DJ Console RMX 2", false), "Mixtrack Pro e RMX 2 testadas");
+        expect (has ("Pioneer DDJ-SB3", true) && has ("Pioneer DJM-S7", true) && has ("Denon MC4000", true), "experimentais");
+        int flx4 = 0;
+        for (auto& m : all)
+            if (m.label.containsIgnoreCase ("FLX4"))
+                ++flx4;
+        expectEquals (flx4, 1, "a FLX4 aparece uma vez so (a do Mixxx fica escondida)");
+        for (size_t i = 1; i < all.size(); ++i)
+            expect (all[i - 1].label.compareNatural (all[i].label) <= 0, "ordem alfabetica: " + all[i].label);
+
+        beginTest ("Mapa do Mixxx: o basico funciona (Inpulse 300)");
+        {
+            ActionRecorder rec;
+            ControllerHub hub (rec.actions(), true);
+            hub.simulateMessage ("DJControl Inpulse 300", note (0x91, 0x07));       // Play A
+            hub.simulateMessage ("DJControl Inpulse 300", note (0x92, 0x06));       // Cue B
+            hub.simulateMessage ("DJControl Inpulse 300", note (0x96, 0x02));       // hot cue 3 do A
+            expect (rec.has ("play 0") && rec.has ("hotcue 0 2"), rec.text());
+            expect (! builtIn ("DENON DJ MC4000").empty(), "MC4000 tem mapa");
+        }
+
+        beginTest ("Mapa escolhido no Config vale mais que o reconhecido, e por mesa");
+        {
+            const juce::String porta = "loopMIDI Port 9";
+            Settings::setControllerModelFor (porta, "Numark Party Mix");
+            expectEquals (knownModel (porta), juce::String ("Numark Party Mix"));
+            expectEquals (knownModel ("3- " + porta), juce::String ("Numark Party Mix"), "o numero do Windows na frente nao importa");
+            expect (! builtIn (porta).empty(), "tem mapa");
+            expect (knownModel ("loopMIDI Port 8").isEmpty(), "a outra porta nao muda");
+            expect (isExperimental ("Numark Party Mix") && ! isExperimental ("DDJ-FLX4"));
+
+            Settings::setControllerModelFor (porta, "DDJ-FLX4");
+            expect (isFlx4Family (porta), "escolher a FLX4 usa o caminho da FLX4");
+            Settings::setControllerModelFor (porta, {});
+            expect (knownModel (porta).isEmpty() && ! isFlx4Family (porta), "Automatico de novo");
+        }
+
+        beginTest ("Caixa de escolha: a primeira letra vai para a proxima opcao com ela");
+        {
+            CafSelector box ("teste");
+            box.setOptions ({ "Automatico", "Denon MC4000", "Hercules A", "Hercules B", "Numark Party Mix" }, 0);
+            box.keyPressed (juce::KeyPress ('h', {}, 'h'));
+            expectEquals (box.getSelectedIndex(), 2);
+            box.keyPressed (juce::KeyPress ('h', {}, 'h'));
+            expectEquals (box.getSelectedIndex(), 3);
+            box.keyPressed (juce::KeyPress ('h', {}, 'h'));
+            expectEquals (box.getSelectedIndex(), 2, "da a volta");
+            box.keyPressed (juce::KeyPress ('n', {}, 'n'));
+            expectEquals (box.getSelectedIndex(), 4);
+            box.keyPressed (juce::KeyPress ('z', {}, 'z'));
+            expectEquals (box.getSelectedIndex(), 4, "sem opcao com Z: fica");
+        }
+    }
+};
+
+static MapasMixxxTests mapasMixxxTests;
 static DeckSpeechTests deckSpeechTests;
 static LoopTests loopTests;
 static BeatTests beatTests;

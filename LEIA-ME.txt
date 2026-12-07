@@ -916,6 +916,22 @@ Versão 0.76 Beta 1 (era a 0.75 Beta 5):
   alavanca de cada canal liga o efeito naquele deck enquanto estiver ligada
   (Backspin e Vinyl Brake disparam uma vez); o LEVEL/DEPTH é o nível do efeito
   escolhido.
+- Cerca de 90 controladoras novas, EXPERIMENTAIS, com o básico (Play, Cue, Sync,
+  fone, Load, volume, tempo, EQ, filtro, trim, crossfader, Master, fone, loops,
+  hot cues e Browse), convertidos dos mapas do projeto Mixxx: Denon (MC4000,
+  MC6000MK2, MC7000...), Hercules (Inpulse 200 e 300, DJControl Compact, MIX,
+  Starlight, Jogvision...), Numark (Mixtrack 3, Party Mix, DJ2GO2 Touch,
+  Mixstream Pro, NS4FX, NS6II...), Pioneer (DDJ-200, DDJ-SB, DDJ-SB2, DDJ-SX,
+  CDJs), Reloop, Roland DJ-505, Behringer, Vestax, Stanton e outras. Jogs, luzes
+  e o que no Mixxx depende de programa ainda não funcionam nelas.
+  - Ao conectar uma dessas, o CAF-DJ fala: "Controladora ... conectada. Mapa
+    experimental: se algum botão não funcionar, use Gerar Logs."
+  - Config, guia Controladora, primeiros itens: "Controladora" (qual das mesas
+    conectadas) e "Mapa da controladora": Automático (reconhece pelo nome da
+    mesa no Windows) ou o modelo escolhido na lista. Serve para a mesa que não
+    for reconhecida sozinha. A escolha vale para aquela mesa.
+  - As caixas de escolha do CAF-DJ agora pulam pela primeira letra: na lista de
+    modelos, N vai para as Numark, H para as Hercules, e assim por diante.
 
 Versão 0.75 Beta 4:
 - Config, guia Idiomas: botão "Procurar traduções atualizadas". Baixa do site do

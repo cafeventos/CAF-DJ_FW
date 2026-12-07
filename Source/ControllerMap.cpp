@@ -1,4 +1,6 @@
 #include "Lang.h"
+#include <cstring>
+#include <algorithm>
 #include "ControllerMap.h"
 #include "DeckEffects.h"
 #include "Settings.h"
@@ -680,7 +682,7 @@ const ActionInfo* findAction (const juce::String& id)
     return nullptr;
 }
 
-juce::String knownModel (const juce::String& name)
+static juce::String handMadeModel (const juce::String& name)
 {
     const auto n = name.toLowerCase();
 
@@ -717,7 +719,136 @@ juce::String knownModel (const juce::String& name)
 
 bool isFlx4Family (const juce::String& name)
 {
-    return name.containsIgnoreCase ("DDJ-FLX4") || name.containsIgnoreCase ("DDJ-400");
+    if (name.containsIgnoreCase ("DDJ-FLX4") || name.containsIgnoreCase ("DDJ-400"))
+        return true;
+
+    // Escolhida no Config (mesa com outro nome no Windows).
+    const auto chosen = Settings::controllerModelFor (baseDeviceName (name));
+    return chosen == "DDJ-FLX4" || chosen == "DDJ-400";
+}
+
+//==============================================================================
+// Mapas vindos do Mixxx (0.76-beta2, decisao do DJ em 07/12): gerados por Ferramentas/converte-mapas-mixxx.py.
+// So o basico (Play, Cue, Sync, fone, Load, faders, EQ, filtro, loops, hot cues); EXPERIMENTAIS.
+namespace
+{
+    struct MixxxRow { int status, data1; Act act; int deck, param; Style style; double amount; };
+    struct MixxxModel { const char* name; const char* words; const char* full; const MixxxRow* rows; int count; };
+
+    #include "MixxxMaps.inc"
+
+    juce::String normalizado (const juce::String& s)
+    {
+        juce::String n;
+
+        for (auto c : s.toLowerCase())
+            if (juce::CharacterFunctions::isLetterOrDigit (c) && c < 128)
+                n << juce::String::charToString (c);
+
+        return n;
+    }
+
+    const MixxxModel* mixxxNamed (const juce::String& name)
+    {
+        for (auto& m : mixxxModels)
+            if (name == m.name)
+                return &m;
+
+        return nullptr;
+    }
+
+    /** A mesa do Mixxx cujas palavras aparecem todas no nome do Windows (a mais especifica ganha). */
+    const MixxxModel* mixxxFor (const juce::String& deviceName)
+    {
+        const auto port = normalizado (deviceName);
+        const MixxxModel* best = nullptr;
+        int bestLength = 0;
+
+        for (auto& m : mixxxModels)
+        {
+            int length = 0;
+            bool all = true;
+
+            for (auto& w : juce::StringArray::fromTokens (m.words, " ", {}))
+            {
+                if (w.isNotEmpty() && ! port.contains (w)) { all = false; break; }
+                length += w.length();
+            }
+
+            // Palavras muito curtas ("n4", "v7") reconhecem demais: so com o nome inteiro, marca incluida.
+            if (! (all && length >= 5) && ! port.contains (m.full))
+                continue;
+
+            const int score = port.contains (m.full) ? 1000 + (int) std::strlen (m.full) : length;
+
+            if (score > bestLength)
+            {
+                best = &m;
+                bestLength = score;
+            }
+        }
+
+        return best;
+    }
+
+    struct ReadyModel { const char* id; const char* label; bool tested; };
+
+    // Os mapas feitos a mao no CAF-DJ: id (o que knownModel devolve), nome na lista, testado por voluntario.
+    const ReadyModel readyModels[] = {
+        { "DDJ-FLX4",                       "Pioneer DDJ-FLX4",                 true },
+        { "DDJ-400",                        "Pioneer DDJ-400",                  true },
+        { "Hercules DJ Console RMX 2",      "Hercules DJ Console RMX 2",        true },
+        { "Numark Mixtrack Pro",            "Numark Mixtrack Pro",              true },
+        { "Pioneer DDJ-SB3",                "Pioneer DDJ-SB3",                  false },
+        { "Hercules DJControl Inpulse 500", "Hercules DJControl Inpulse 500",   false },
+        { "Numark Mixtrack Pro FX",         "Numark Mixtrack Pro FX",           false },
+        { "Numark Mixtrack Platinum",       "Numark Mixtrack Platinum",         false },
+        { "Numark Mixtrack Platinum FX",    "Numark Mixtrack Platinum FX",      false },
+        { "Pioneer DJM-S7",                 "Pioneer DJM-S7",                   false },
+    };
+}
+
+std::vector<ModelInfo> allModels()
+{
+    std::vector<ModelInfo> v;
+
+    for (auto& r : readyModels)
+        v.push_back ({ r.id, r.label, ! r.tested });
+
+    for (auto& m : mixxxModels)
+        v.push_back ({ m.name, m.name, true });
+
+    std::sort (v.begin(), v.end(), [] (const ModelInfo& a, const ModelInfo& b)
+               { return a.label.compareNatural (b.label) < 0; });
+    return v;
+}
+
+bool isExperimental (const juce::String& model)
+{
+    for (auto& r : readyModels)
+        if (model == r.id)
+            return ! r.tested;
+
+    return mixxxNamed (model) != nullptr;
+}
+
+juce::String autoModel (const juce::String& name)
+{
+    const auto handMade = handMadeModel (name);
+
+    if (handMade.isNotEmpty())
+        return handMade;
+
+    if (auto* m = mixxxFor (name))
+        return m->name;
+
+    return {};
+}
+
+juce::String knownModel (const juce::String& name)
+{
+    const auto chosen = Settings::controllerModelFor (baseDeviceName (name));
+    return chosen.isNotEmpty() ? chosen : autoModel (name);
 }
 
 std::vector<MapEntry> builtIn (const juce::String& name)
@@ -732,6 +863,20 @@ std::vector<MapEntry> builtIn (const juce::String& name)
     if (model == "Numark Mixtrack Platinum FX") return numarkMixtrackProFx (true);
     if (model == "Numark Mixtrack Platinum")    return numarkMixtrackPlatinum();
     if (model == "Pioneer DJM-S7")              return pioneerDjmS7();
+
+    if (auto* m = mixxxNamed (model))
+    {
+        std::vector<MapEntry> v;
+
+        for (int i = 0; i < m->count; ++i)
+        {
+            const auto& r = m->rows[i];
+            v.push_back (e (r.status, r.data1, r.act, r.deck, r.param, r.style, r.amount));
+        }
+
+        return v;
+    }
+
     return {};
 }
 

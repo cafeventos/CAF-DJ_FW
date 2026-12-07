@@ -2224,8 +2224,30 @@ InterfaceHint = "Size of text and buttons on screen. It does not change what the
 ; original: Efeitos: Filtro LP, Eco, Reverb, Filtro HP, Flanger, Phaser e Loop Out. Equalizador: agudo, médio e grave.^Vale para o Deck A e para o Deck B. Espaço marca e desmarca.
 EffectsInfo = "Effects: LP Filter, Echo, Reverb, HP Filter, Flanger, Phaser and Loop Out. Equalizer: high, mid and low.^Applies to Deck A and Deck B. Space checks and unchecks."
 ; Controller section
-; original: Controladoras prontas: Pioneer DDJ-FLX4 e DDJ-400, Numark Mixtrack Pro e Hercules DJ Console RMX 2.^Basta conectar o cabo. A fala acontece quando o controle para de se mexer.^Outra controladora, ou um botão que você quer trocar: seção Mappers.
-ControllerInfo = "Ready-made controllers: Pioneer DDJ-FLX4 and DDJ-400, Numark Mixtrack Pro and Hercules DJ Console RMX 2.^Just plug in the cable. Speech happens when the control stops moving.^Another controller, or a button you want to change: Mappers section."
+; original: Testadas: Pioneer DDJ-FLX4 e DDJ-400, Numark Mixtrack Pro e Hercules DJ Console RMX 2. Cerca de 100 outras têm mapa experimental, só com o básico.^Basta conectar o cabo; a fala acontece quando o controle para de se mexer. Mesa não reconhecida: escolha o modelo em Mapa da controladora.^Botão que não funciona: seção Mappers, ou Gerar Logs para o suporte.
+ControllerInfo = "Tested: Pioneer DDJ-FLX4 and DDJ-400, Numark Mixtrack Pro and Hercules DJ Console RMX 2. About 100 others have an experimental map, with the basics only.^Just plug in the cable; speech happens when the control stops moving. Controller not recognized: choose the model in Controller map.^A button that does not work: Mappers section, or Generate Logs for support."
+
+[Controladora]
+; @1 = controller model (map not tested yet)
+; original: Controladora @1 conectada. Mapa experimental: se algum botão não funcionar, use Gerar Logs.
+ControllerConnectedExperimental = "Controller @1 connected. Experimental map: if a button does not work, use Generate Logs."
+
+[Janelas]
+; Controller section: choice of the connected controller
+; original: Controladora
+MapaMesa = "Controller"
+; Controller section: the model of the controller's map
+; original: Mapa da controladora
+MapaControladora = "Controller map"
+; first option of the Controller map
+; original: Automático (reconhecer pela mesa)
+MapaAutomatico = "Automatic (recognize by the controller)"
+; first option of the Controller map; @1 = recognized model
+; original: Automático (reconhecida: @1)
+MapaAutomaticoReconhecida = "Automatic (recognized: @1)"
+; Controller map item: map not tested yet; @1 = model
+; original: @1 (experimental)
+MapaExperimental = "@1 (experimental)"
 ; Controller section; @1 = controller name
 ; original: Conectada: @1
 ConnectedIs = "Connected: @1"

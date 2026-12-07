@@ -1865,9 +1865,48 @@ ConfigPanel::ControllerPage::ControllerPage (juce::AudioDeviceManager& deviceMan
     };
     addAndMakeVisible (jogBox);
 
+    // Mapa da controladora (0.76-beta2): primeiro a mesa, depois o modelo do mapa dela.
+    deviceLabel.setText (tr (Txt::MapaMesa), juce::dontSendNotification);
+    deviceLabel.setColour (juce::Label::textColourId, Tema::gelo);
+    addAndMakeVisible (deviceLabel);
+    deviceBox.setTitle (tr (Txt::MapaMesa));
+    deviceBox.onChange = [this]
+    {
+        syncModelBox();
+        announce (deviceBox.describe() + ". " + modelBox.describe());
+    };
+    addAndMakeVisible (deviceBox);
+
+    modelLabel.setText (tr (Txt::MapaControladora), juce::dontSendNotification);
+    modelLabel.setColour (juce::Label::textColourId, Tema::gelo);
+    addAndMakeVisible (modelLabel);
+    modelBox.setTitle (tr (Txt::MapaControladora));
+    models = ControllerMap::allModels();
+    modelBox.onChange = [this]
+    {
+        const auto d = device();
+
+        if (d.isEmpty())
+            return;
+
+        const int i = modelBox.getSelectedIndex() - 1;     // 0 = Automatico
+        Settings::setControllerModelFor (ControllerMap::baseDeviceName (d),
+                                         juce::isPositiveAndBelow (i, (int) models.size()) ? models[(size_t) i].id : juce::String());
+
+        if (auto* hub = ControllerHub::current())
+        {
+            hub->reloadUserMaps();
+            hub->reconnectOthers();
+        }
+
+        announce (modelBox.describe());
+    };
+    addAndMakeVisible (modelBox);
+    refreshDevices();
+
     int order = 1;
 
-    for (juce::Component* c : std::initializer_list<juce::Component*> { &curveBox, &jogBox, &invertTempoBox, &keyLockBox, &vinylBox, &backspinBox,
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &deviceBox, &modelBox, &curveBox, &jogBox, &invertTempoBox, &keyLockBox, &vinylBox, &backspinBox,
                                                                         &loadCueBox, &faderStartBox, &quantizeLoopBox, &micBox })
         c->setExplicitFocusOrder (order++);
 
@@ -1908,8 +1947,58 @@ ConfigPanel::ControllerPage::ControllerPage (juce::AudioDeviceManager& deviceMan
     startTimer (1000);
 }
 
+juce::String ConfigPanel::ControllerPage::device() const
+{
+    return juce::isPositiveAndBelow (deviceBox.getSelectedIndex(), devices.size()) ? devices[deviceBox.getSelectedIndex()] : juce::String();
+}
+
+void ConfigPanel::ControllerPage::refreshDevices()
+{
+    const auto now = ControllerHub::availableDevices();
+
+    if (now == devices && ! deviceBox.getItems().isEmpty())
+        return;
+
+    const auto previous = device();
+    devices = now;
+
+    // A mesa reconhecida (ou com mapa escolhido) vem primeiro selecionada.
+    int selected = devices.indexOf (previous);
+
+    for (int i = 0; selected < 0 && i < devices.size(); ++i)
+        if (ControllerMap::knownModel (devices[i]).isNotEmpty())
+            selected = i;
+
+    deviceBox.setOptions (devices.isEmpty() ? juce::StringArray (tr (Txt::NenhumaControladoraMidiConectada)) : devices,
+                          juce::jmax (0, selected));
+    syncModelBox();
+}
+
+void ConfigPanel::ControllerPage::syncModelBox()
+{
+    juce::StringArray names;
+    const auto d = device();
+    const auto automatic = d.isNotEmpty() ? ControllerMap::autoModel (d) : juce::String();
+    names.add (automatic.isNotEmpty() ? tr (Txt::MapaAutomaticoReconhecida, automatic) : tr (Txt::MapaAutomatico));
+
+    for (auto& m : models)
+        names.add (m.experimental ? tr (Txt::MapaExperimental, m.label) : m.label);
+
+    const auto chosen = d.isNotEmpty() ? Settings::controllerModelFor (ControllerMap::baseDeviceName (d)) : juce::String();
+    int index = 0;
+
+    for (size_t i = 0; i < models.size(); ++i)
+        if (models[i].id == chosen)
+            index = (int) i + 1;
+
+    modelBox.setOptions (names, index);
+    modelBox.setEnabled (d.isNotEmpty());
+}
+
 void ConfigPanel::ControllerPage::timerCallback()
 {
+    refreshDevices();
+
     const auto name = ControllerHub::current() != nullptr ? ControllerHub::current()->connectedName() : juce::String();
     statusLabel.setText (name.isNotEmpty() ? tr (Txt::ConnectedIs, name) : tr (Txt::NenhumaControladoraConectada),
                          juce::dontSendNotification);
@@ -1926,6 +2015,14 @@ void ConfigPanel::ControllerPage::resized()
     auto r = getLocalBounds().reduced (20);
     statusLabel.setBounds (r.removeFromTop (30));
     r.removeFromTop (8);
+    auto deviceRow = r.removeFromTop (34);
+    deviceLabel.setBounds (deviceRow.removeFromLeft (190));
+    deviceBox.setBounds (deviceRow);
+    r.removeFromTop (4);
+    auto modelRow = r.removeFromTop (34);
+    modelLabel.setBounds (modelRow.removeFromLeft (190));
+    modelBox.setBounds (modelRow);
+    r.removeFromTop (4);
     auto curveRow = r.removeFromTop (34);
     curveLabel.setBounds (curveRow.removeFromLeft (190));
     curveBox.setBounds (curveRow);

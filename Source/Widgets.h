@@ -99,6 +99,23 @@ namespace cafdj
             if (code == juce::KeyPress::homeKey)    return choose (0);
             if (code == juce::KeyPress::endKey)     return choose (items.size() - 1);
 
+            // Primeira letra (0.76-beta2, lista de mesas): vai para a proxima opcao que comeca com ela,
+            // como nas caixas de escolha do Windows.
+            const auto c = juce::CharacterFunctions::toLowerCase (key.getTextCharacter());
+
+            if (juce::CharacterFunctions::isLetterOrDigit (c) && ! items.isEmpty())
+            {
+                for (int i = 1; i <= items.size(); ++i)
+                {
+                    const int candidate = (index + i) % items.size();
+
+                    if (juce::CharacterFunctions::toLowerCase (items[candidate][0]) == c)
+                        return choose (candidate);
+                }
+
+                return true;
+            }
+
             return false;
         }
 

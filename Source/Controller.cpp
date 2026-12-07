@@ -1904,7 +1904,8 @@ void ControllerHub::openOther (const juce::MidiDeviceInfo& info)
     const bool known = ControllerMap::knownModel (info.name).isNotEmpty();
 
     if (! silentConnect && known)
-        announce (tr (Txt::ControllerConnectedName, dev->model), false);
+        announce (tr (ControllerMap::isExperimental (dev->model) ? Txt::ControllerConnectedExperimental : Txt::ControllerConnectedName,
+                      dev->model), false);
 
     updateOtherLights (*dev, true);
     others.push_back (std::move (dev));

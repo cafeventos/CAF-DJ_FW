@@ -2224,8 +2224,30 @@ InterfaceHint = "Dimensione di testi e pulsanti sullo schermo. Non cambia ciò c
 ; original: Efeitos: Filtro LP, Eco, Reverb, Filtro HP, Flanger, Phaser e Loop Out. Equalizador: agudo, médio e grave.^Vale para o Deck A e para o Deck B. Espaço marca e desmarca.
 EffectsInfo = "Effetti: Filtro LP, Eco, Riverbero, Filtro HP, Flanger, Phaser e Loop Out. Equalizzatore: alti, medi e bassi.^Vale per il Deck A e il Deck B. Spazio seleziona e deseleziona."
 ; Controller section
-; original: Controladoras prontas: Pioneer DDJ-FLX4 e DDJ-400, Numark Mixtrack Pro e Hercules DJ Console RMX 2.^Basta conectar o cabo. A fala acontece quando o controle para de se mexer.^Outra controladora, ou um botão que você quer trocar: seção Mappers.
-ControllerInfo = "Controller pronti: Pioneer DDJ-FLX4 e DDJ-400, Numark Mixtrack Pro e Hercules DJ Console RMX 2.^Basta collegare il cavo. La voce parla quando il controllo smette di muoversi.^Un altro controller, o un pulsante che vuoi cambiare: sezione Mappers."
+; original: Testadas: Pioneer DDJ-FLX4 e DDJ-400, Numark Mixtrack Pro e Hercules DJ Console RMX 2. Cerca de 100 outras têm mapa experimental, só com o básico.^Basta conectar o cabo; a fala acontece quando o controle para de se mexer. Mesa não reconhecida: escolha o modelo em Mapa da controladora.^Botão que não funciona: seção Mappers, ou Gerar Logs para o suporte.
+ControllerInfo = "Testati: Pioneer DDJ-FLX4 e DDJ-400, Numark Mixtrack Pro e Hercules DJ Console RMX 2. Circa 100 altri hanno una mappa sperimentale, solo con le basi.^Basta collegare il cavo; la voce parla quando il controllo smette di muoversi. Controller non riconosciuto: scegli il modello in Mappa del controller.^Un pulsante che non funziona: sezione Mappers, oppure Genera Log per il supporto."
+
+[Controladora]
+; @1 = controller model (map not tested yet)
+; original: Controladora @1 conectada. Mapa experimental: se algum botão não funcionar, use Gerar Logs.
+ControllerConnectedExperimental = "Controller @1 collegato. Mappa sperimentale: se un pulsante non funziona, usa Genera Log."
+
+[Janelas]
+; Controller section: choice of the connected controller
+; original: Controladora
+MapaMesa = "Controller"
+; Controller section: the model of the controller's map
+; original: Mapa da controladora
+MapaControladora = "Mappa del controller"
+; first option of the Controller map
+; original: Automático (reconhecer pela mesa)
+MapaAutomatico = "Automatico (riconoscere dal controller)"
+; first option of the Controller map; @1 = recognized model
+; original: Automático (reconhecida: @1)
+MapaAutomaticoReconhecida = "Automatico (riconosciuto: @1)"
+; Controller map item: map not tested yet; @1 = model
+; original: @1 (experimental)
+MapaExperimental = "@1 (sperimentale)"
 ; Controller section; @1 = controller name
 ; original: Conectada: @1
 ConnectedIs = "Collegato: @1"

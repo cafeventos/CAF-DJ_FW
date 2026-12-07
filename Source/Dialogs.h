@@ -2,6 +2,7 @@
 
 #include "Lang.h"
 #include "Widgets.h"
+#include "ControllerMap.h"
 
 namespace cafdj
 {
@@ -344,7 +345,7 @@ namespace cafdj
         {
         public:
             explicit ControllerPage (juce::AudioDeviceManager& deviceManager);
-            void focusFirst()   { curveBox.grabKeyboardFocus(); }
+            void focusFirst()   { deviceBox.grabKeyboardFocus(); }
             void resized() override;
             void paint (juce::Graphics&) override;
         private:
@@ -355,6 +356,14 @@ namespace cafdj
             CafCheckBox micBox;             // veio do Audio (beta8)
             juce::Label curveLabel, jogLabel;
             CafSelector curveBox, jogBox;   // jogBox: peso do pitch bend
+            // Mapa da controladora (0.76-beta2): a mesa (entre as conectadas) e o modelo do mapa dela.
+            void refreshDevices();
+            void syncModelBox();
+            juce::String device() const;
+            juce::Label deviceLabel, modelLabel;
+            CafSelector deviceBox, modelBox;
+            juce::StringArray devices;
+            std::vector<ControllerMap::ModelInfo> models;
         };
 
         /** Lista que fala a linha atual e chama acoes no Enter e no Delete. */

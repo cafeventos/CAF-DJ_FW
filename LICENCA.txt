@@ -19,7 +19,9 @@ Componentes de terceiros:
 - Mixxx (https://mixxx.org), do Mixxx Development Team - GPL 2 ou posterior
   (compativel com a AGPLv3). O CAF-DJ adapta a logica do Sync do Mixxx (bpmcontrol.cpp:
   a correcao das batidas pela velocidade; o Play, a previa do Cue e os hot cues no
-  tempo do outro deck) e usa os codigos MIDI dos mapeamentos das controladoras.
+  tempo do outro deck) e usa os codigos MIDI dos mapeamentos das controladoras;
+  o arquivo Source/MixxxMaps.inc e convertido dos mapas res/controllers do Mixxx
+  pelo script Ferramentas/converte-mapas-mixxx.py.
 - Eigen (https://eigen.tuxfamily.org) - MPL 2.0. Baixado na compilacao, sem modificacoes.
 - Modelo Demucs v4 (htdemucs), de Alexandre Defossez e Simon Rouard, Meta AI Research
   (https://github.com/facebookresearch/demucs) - MIT. Vai na pasta modelos do zip.

@@ -182,6 +182,17 @@ void setAvatarStyle (int style)
     file()->saveIfNeeded();
 }
 
+juce::String controllerModelFor (const juce::String& d)  { return file()->getValue ("modeloControladora|" + d); }
+void setControllerModelFor (const juce::String& d, const juce::String& model)
+{
+    if (model.isEmpty())
+        file()->removeValue ("modeloControladora|" + d);
+    else
+        grava ("modeloControladora|" + d, model);
+
+    file()->saveIfNeeded();
+}
+
 int jogSensitivity()                    { return juce::jlimit (0, 4, file()->getIntValue ("jogSensitivity", 0)); }
 void setJogSensitivity (int v)          { grava ("jogSensitivity", juce::jlimit (0, 4, v)); file()->saveIfNeeded(); }
 

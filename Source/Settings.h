@@ -74,6 +74,9 @@ namespace cafdj
             fixo - o "normal" desta escala -, e na FLX4 isso estourava o limite de 10% com um oitavo
             de volta. O DJ testou e pediu o muito leve como ponto de partida.
             Nao mexe no scratch nem no vinyl mode - so em quanto cada dente do jog empurra o andamento. */
+        /** Mapa escolhido no Config para uma controladora (guia Controladora, 0.76-beta2); vazio = Automatico. */
+        juce::String controllerModelFor (const juce::String& baseDeviceName);
+        void setControllerModelFor (const juce::String& baseDeviceName, const juce::String& model);
         int jogSensitivity();
         void setJogSensitivity (int);
         /** O multiplicador que corresponde a escolha acima (0,25 a 2,0; 1,0 = normal). */

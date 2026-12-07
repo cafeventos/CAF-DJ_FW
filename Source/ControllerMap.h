@@ -79,6 +79,13 @@ namespace cafdj
 
         /** Mapa pronto para uma controladora conhecida (vazio se nao houver). */
         std::vector<MapEntry> builtIn (const juce::String& deviceName);
+        /** Um modelo da lista "Mapa da controladora" (guia Controladora, 0.76-beta2). */
+        struct ModelInfo { juce::String id, label; bool experimental; };
+        /** Todos os modelos com mapa pronto (feitos a mao e vindos do Mixxx), em ordem alfabetica. */
+        std::vector<ModelInfo> allModels();
+        bool isExperimental (const juce::String& model);
+        /** O modelo reconhecido pelo nome que o Windows da a mesa (sem olhar a escolha do Config). */
+        juce::String autoModel (const juce::String& deviceName);
         /** Nome amigavel se for uma controladora conhecida, ou vazio. */
         juce::String knownModel (const juce::String& deviceName);
 
