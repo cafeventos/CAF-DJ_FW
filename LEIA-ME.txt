@@ -827,77 +827,18 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
-Versão 0.76 Beta 1 (era a 0.75 Beta 5):
-- Config, guia NVDA: nova caixa "Quanto a voz do NVDA abaixa com o knob de fone",
-  de 0% (não abaixa) até 95%, de 5 em 5. Começa em 80%, como na Beta 4. Vale
-  para as mesas em que o knob do fone é do programa (Numark, Hercules).
-- Guia Avisos: ao trocar a forma de informar o tom com as setas, o NVDA fala só a
-  opção escolhida, sem repetir o nome da caixa.
-- Caixas de escolha (todas): na primeira ou na última opção, a seta não repete
-  mais o item. Alt+Seta, F4 ou Enter continuam dizendo a opção e a posição.
-- Teclas A e L logo depois de carregar a faixa: agora falam "BPM em análise"
-  enquanto a análise roda. Antes mandavam usar o tap. A dica do tap fica só para
-  quando a análise termina sem achar o BPM.
-- Botões de pitch bend das controladoras (os dois perto do slider de pitch na
-  Numark): agora aceleram ou freiam enquanto estão apertados e voltam ao soltar,
-  como os botões Empurrar e Frear da tela. Antes davam só um empurrãozinho que
-  sumia em menos de meio segundo, e não dava para ouvir.
-- Config, guia Idiomas: depois de apertar "Procurar traduções atualizadas", o
-  Tab não fica mais travado (antes era preciso apertar Esc). O foco continua no
-  botão e o resultado é falado logo depois, sem ser cortado.
-- Editor de tradução: o Enter não salva mais a frase (um Enter sem querer gravava
-  o idioma inteiro na sua pasta). Agora salva com Ctrl+S ou com o botão Salvar.
-- Gerar Logs: o zip traz também idiomas.txt, a lista dos arquivos de idioma do
-  programa e da sua pasta, com data, tamanho e versão.
-- Tela para quem usa o mouse, fases 3 e 4 (conferidas com o Be My Eyes). Nada
-  mudou no Tab nem no que o NVDA fala; tudo isto só aparece para o mouse:
-  - Mixer: Trim de cada deck (antes do Agudo), botões de fone 🎧 A e 🎧 B
-    embaixo dos volumes (ligado fica preenchido com a cor do deck), Mix do fone
-    (Pré / Master), e o microfone num quadrinho próprio (Mic: On fica vermelho,
-    e o Vol. mic). Divisórias entre canal A, Master e Fone, e canal B.
-  - Decks: Tap, ½, ×2 e Metrônomo na linha do EQ; o quadrinho "Ajuste" com o
-    Level (intensidade dos efeitos ligados, como o LEVEL/DEPTH da FLX4) e o
-    tempo do Eco.
-  - Barra de cima: Auto-CAF (Play e Stop da lista, como o Ctrl+F4) e Smart
-    Fader. O Gravar fica vermelho enquanto grava.
-  - Em todo o programa, o som que vai para o público se chama "Master" (antes,
-    em alguns lugares, "caixas"): Mix do fone, avisos do metrônomo e do sampler
-    sem fone, e o Shift+F2. O botão do Key Lock na tela também ficou "Key Lock".
-  - Numark Mixtrack Pro (teste no VirtualDJ): ao lado do SELECT, o CONTROL 1
-    muda o Level dos efeitos ligados e o CONTROL 2 o tempo do Eco (antes eram o
-    tempo do Eco e o Trim).
-  - Pioneer DDJ-SB3, mais perto do VirtualDJ: SHIFT + Cue volta ao início da
-    faixa (antes era a freada), SHIFT + Play faz o Cue e Play, SHIFT + PFL é o
-    Tap, MASTER CUE alterna o Mix do fone entre só pré-escuta e só Master, e a
-    seção de efeitos de cada lado funciona: FX1 Eco, FX2 Reverb, FX3 Flanger, e
-    o knob é o Level dos efeitos ligados.
-  - Alça do pitch na cor do deck, "(faltam 2:23)" em negrito, ponteiro dos
-    botões giratórios mais grosso e textos pequenos mais claros.
-- DDJ-FLX4, PAD FX2 (SHIFT + PAD FX1): oito efeitos novos nos pads, do 1 ao 8:
-  Beatgrid, Pan, Noise, Cut, Crush, Gate, Distortion e Pitch. Como no rekordbox,
-  o efeito fica ligado enquanto o pad estiver apertado e desliga ao soltar; o
-  knob LEVEL/DEPTH passa a mexer no último efeito apertado (e continua nele
-  depois de soltar: dá para deixar o nível pronto antes do próximo toque):
-  - Beatgrid: como no VirtualDJ (comparado com gravações do VirtualDJ):
-    começa na próxima batida do grid da faixa, e cada batida é dividida em 4
-    pedaços que saem na ordem 1-2-1-1 (a primeira metade normal e o começo da
-    batida mais duas vezes). O knob troca a ordem: 1-2-1-1, 1-1-1-1, 1-2-1-2,
-    1-1-2-2 ou 1-2-3-1. A música continua andando por baixo: ao desligar, ela
-    segue de onde estaria.
-  - Pan: o som passa de um lado para o outro. O knob é a velocidade, de 4
-    batidas a 1/4 de batida por volta (começa em 1 batida).
-  - Noise: o chiado que sobe para preparar a entrada (em 4 batidas), bem
-    audível desde o começo. O knob é o volume do chiado.
-  - Cut: o som some e volta no ritmo. O knob é a velocidade, de 2 batidas a 1/8
-    (começa em 1/2 batida).
-  - Crush: som de videogame antigo. Gate: a música pulsa a cada 1/4 de batida.
-    Distortion: som rasgado, sem mudar o volume (começa suave). Nos três, o
-    knob é quanto efeito.
-  - Pitch: muda o tom sem mudar o andamento, de -6 a +6 semitons pelo knob
-    (começa em +3). O tom falado da faixa continua o do Modo Tom.
-  Beatgrid, Pan, Cut e Gate seguem o BPM da faixa: sem BPM, o CAF-DJ avisa e não
-  liga. SHIFT + ON/OFF do Beat FX desliga também estes efeitos. Por enquanto só
-  na FLX4; o teclado, a tela e as outras mesas vêm depois.
+Versão 0.76 Beta 2:
+- DDJ-FLX4, PAD FX2, depois do teste da Beta 1:
+  - Como no rekordbox, o efeito fica ligado enquanto o pad estiver apertado e
+    desliga ao soltar. O knob LEVEL/DEPTH mexe no último efeito apertado e
+    continua nele depois de soltar: dá para deixar o nível pronto antes do
+    próximo toque.
+  - Beatgrid refeito como no VirtualDJ (comparado com as gravações que o DJ
+    mandou): começa na próxima batida do grid da faixa, e cada batida é dividida
+    em 4 pedaços que saem na ordem 1-2-1-1. O knob troca a ordem: 1-2-1-1,
+    1-1-1-1, 1-2-1-2, 1-1-2-2 ou 1-2-3-1. A música continua andando por baixo.
+  - Noise: bem audível desde o começo.
+  - Distortion: começa suave e não muda mais o volume.
 - DDJ-FLX4, PAD FX1: Eco, Reverb, Flanger e Phaser (pads 1 a 4) também ficam
   ligados só enquanto o pad estiver apertado, como no rekordbox. Ao apertar, o
   CAF-DJ fala "Eco, A, On"; ao soltar não fala nada (o som já diz). Loop Out,
@@ -972,6 +913,73 @@ Versão 0.76 Beta 1 (era a 0.75 Beta 5):
     RECORD: o mesmo botão Gravar da tela. O CAF-DJ fala "Gravação aguardando o
     Play" (com a opção de esperar o Play) ou "Gravando"; apertando de novo, para
     e salva a gravação.
+
+Versão 0.76 Beta 1 (era a 0.75 Beta 5):
+- Config, guia NVDA: nova caixa "Quanto a voz do NVDA abaixa com o knob de fone",
+  de 0% (não abaixa) até 95%, de 5 em 5. Começa em 80%, como na Beta 4. Vale
+  para as mesas em que o knob do fone é do programa (Numark, Hercules).
+- Guia Avisos: ao trocar a forma de informar o tom com as setas, o NVDA fala só a
+  opção escolhida, sem repetir o nome da caixa.
+- Caixas de escolha (todas): na primeira ou na última opção, a seta não repete
+  mais o item. Alt+Seta, F4 ou Enter continuam dizendo a opção e a posição.
+- Teclas A e L logo depois de carregar a faixa: agora falam "BPM em análise"
+  enquanto a análise roda. Antes mandavam usar o tap. A dica do tap fica só para
+  quando a análise termina sem achar o BPM.
+- Botões de pitch bend das controladoras (os dois perto do slider de pitch na
+  Numark): agora aceleram ou freiam enquanto estão apertados e voltam ao soltar,
+  como os botões Empurrar e Frear da tela. Antes davam só um empurrãozinho que
+  sumia em menos de meio segundo, e não dava para ouvir.
+- Config, guia Idiomas: depois de apertar "Procurar traduções atualizadas", o
+  Tab não fica mais travado (antes era preciso apertar Esc). O foco continua no
+  botão e o resultado é falado logo depois, sem ser cortado.
+- Editor de tradução: o Enter não salva mais a frase (um Enter sem querer gravava
+  o idioma inteiro na sua pasta). Agora salva com Ctrl+S ou com o botão Salvar.
+- Gerar Logs: o zip traz também idiomas.txt, a lista dos arquivos de idioma do
+  programa e da sua pasta, com data, tamanho e versão.
+- Tela para quem usa o mouse, fases 3 e 4 (conferidas com o Be My Eyes). Nada
+  mudou no Tab nem no que o NVDA fala; tudo isto só aparece para o mouse:
+  - Mixer: Trim de cada deck (antes do Agudo), botões de fone 🎧 A e 🎧 B
+    embaixo dos volumes (ligado fica preenchido com a cor do deck), Mix do fone
+    (Pré / Master), e o microfone num quadrinho próprio (Mic: On fica vermelho,
+    e o Vol. mic). Divisórias entre canal A, Master e Fone, e canal B.
+  - Decks: Tap, ½, ×2 e Metrônomo na linha do EQ; o quadrinho "Ajuste" com o
+    Level (intensidade dos efeitos ligados, como o LEVEL/DEPTH da FLX4) e o
+    tempo do Eco.
+  - Barra de cima: Auto-CAF (Play e Stop da lista, como o Ctrl+F4) e Smart
+    Fader. O Gravar fica vermelho enquanto grava.
+  - Em todo o programa, o som que vai para o público se chama "Master" (antes,
+    em alguns lugares, "caixas"): Mix do fone, avisos do metrônomo e do sampler
+    sem fone, e o Shift+F2. O botão do Key Lock na tela também ficou "Key Lock".
+  - Numark Mixtrack Pro (teste no VirtualDJ): ao lado do SELECT, o CONTROL 1
+    muda o Level dos efeitos ligados e o CONTROL 2 o tempo do Eco (antes eram o
+    tempo do Eco e o Trim).
+  - Pioneer DDJ-SB3, mais perto do VirtualDJ: SHIFT + Cue volta ao início da
+    faixa (antes era a freada), SHIFT + Play faz o Cue e Play, SHIFT + PFL é o
+    Tap, MASTER CUE alterna o Mix do fone entre só pré-escuta e só Master, e a
+    seção de efeitos de cada lado funciona: FX1 Eco, FX2 Reverb, FX3 Flanger, e
+    o knob é o Level dos efeitos ligados.
+  - Alça do pitch na cor do deck, "(faltam 2:23)" em negrito, ponteiro dos
+    botões giratórios mais grosso e textos pequenos mais claros.
+- DDJ-FLX4, PAD FX2 (SHIFT + PAD FX1): oito efeitos novos nos pads, do 1 ao 8:
+  Beatgrid, Pan, Noise, Cut, Crush, Gate, Distortion e Pitch. O mesmo pad liga e
+  desliga, e o knob LEVEL/DEPTH passa a mexer no último efeito ligado:
+  - Beatgrid: repete as 4 batidas que acabaram de tocar, numa ordem escolhida
+    pelo knob (1-1-1-1, 1-1-2-2, 1-2-1-2, 1-2-3-3 ou 4-3-2-1; começa em
+    1-2-1-2). A música continua andando por baixo: ao desligar, ela volta de
+    onde estaria.
+  - Pan: o som passa de um lado para o outro. O knob é a velocidade, de 4
+    batidas a 1/4 de batida por volta (começa em 1 batida).
+  - Noise: o chiado que sobe para preparar a entrada (em 4 batidas). O knob é
+    o volume do chiado.
+  - Cut: o som some e volta no ritmo. O knob é a velocidade, de 2 batidas a 1/8
+    (começa em 1/2 batida).
+  - Crush: som de videogame antigo. Gate: a música pulsa a cada 1/4 de batida.
+    Distortion: som rasgado. Nos três, o knob é quanto efeito.
+  - Pitch: muda o tom sem mudar o andamento, de -6 a +6 semitons pelo knob
+    (começa em +3). O tom falado da faixa continua o do Modo Tom.
+  Beatgrid, Pan, Cut e Gate seguem o BPM da faixa: sem BPM, o CAF-DJ avisa e não
+  liga. SHIFT + ON/OFF do Beat FX desliga também estes efeitos. Por enquanto só
+  na FLX4; o teclado, a tela e as outras mesas vêm depois.
 
 Versão 0.75 Beta 4:
 - Config, guia Idiomas: botão "Procurar traduções atualizadas". Baixa do site do
