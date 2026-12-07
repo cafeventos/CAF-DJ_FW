@@ -216,7 +216,9 @@ namespace
             m.push_back (e (C, c.rate + 1, Act::tempo, d, 0, Style::lsb14));
             m.push_back (e (C, c.vol, Act::volume, d, 0, Style::msb14));
             m.push_back (e (C, c.vol + 1, Act::volume, d, 0, Style::lsb14));
-            m.push_back (e (C, c.trim, Act::trim, d, 0, Style::absolute));
+            // Gain de 14 bits (lista MIDI oficial da Hercules que o DJ mandou em 07/12: parte baixa logo depois).
+            m.push_back (e (C, c.trim, Act::trim, d, 0, Style::msb14));
+            m.push_back (e (C, c.trim + 1, Act::trim, d, 0, Style::lsb14));
             m.push_back (e (C, c.hi, Act::eq, d, 0, Style::msb14));
             m.push_back (e (C, c.hi + 1, Act::eq, d, 0, Style::lsb14));
             m.push_back (e (C, c.mid, Act::eq, d, 1, Style::msb14));
@@ -242,6 +244,8 @@ namespace
             m.push_back (e (C, c.fxMix, Act::echoTime, d, 0, Style::relative));
         }
 
+        // SCRATCH (lista MIDI oficial, 0x47): liga e desliga o vinyl mode dos dois decks, como o da Numark.
+        m.push_back (e (N, 0x47, Act::vinylMode, 0, -1));
         // SOURCE de cada deck: tap (como o parceiro de testes ensinou no Mappers).
         m.push_back (e (N, 0x2b, Act::tap, 0));
         m.push_back (e (N, 0x3c, Act::tap, 1));

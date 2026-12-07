@@ -945,6 +945,8 @@ Versão 0.76 Beta 1 (era a 0.75 Beta 5):
   - Numark Mixtrack Pro FX e Platinum FX: os 6 botões de efeito (HPF, LPF,
     Flanger, Echo, Reverb, Phaser) escolhem o efeito e a alavanca FX On/Off de
     cada deck liga enquanto estiver ligada; o Wet/Dry é o nível.
+  - Hercules DJ Console RMX 2 (lista MIDI oficial): o botão SCRATCH liga e
+    desliga o vinyl mode dos dois decks, e o Gain ficou mais preciso (14 bits).
 
 Versão 0.75 Beta 4:
 - Config, guia Idiomas: botão "Procurar traduções atualizadas". Baixa do site do

@@ -559,6 +559,25 @@ public:
         hub.simulateMessage (rmx, note (0x90, 0x3c));
         expect (rec.calls == juce::StringArray ({ "tap 0", "tap 1" }), "RMX 2 SOURCE fez: " + rec.text());
 
+        beginTest ("Hercules RMX 2 (lista MIDI oficial): SCRATCH liga o vinyl mode dos dois decks; Gain de 14 bits");
+        {
+            const bool antes = Settings::vinylModeDeck (0) && Settings::vinylModeDeck (1);
+            hub.simulateMessage (rmx, note (0x90, 0x47));
+            expect ((Settings::vinylModeDeck (0) && Settings::vinylModeDeck (1)) != antes, "trocou");
+            hub.simulateMessage (rmx, note (0x90, 0x47));
+            expect ((Settings::vinylModeDeck (0) && Settings::vinylModeDeck (1)) == antes, "voltou");
+            const auto* entry = [&]() -> const MapEntry*
+            {
+                static std::vector<MapEntry> map;
+                map = ControllerMap::builtIn (rmx);
+                for (auto& m : map)
+                    if (m.status == 0xB0 && m.data1 == 0x43)
+                        return &m;
+                return nullptr;
+            }();
+            expect (entry != nullptr && entry->act == Act::trim && entry->style == Style::lsb14, "Gain A: parte baixa em 0x43");
+        }
+
         beginTest ("DDJ-FLX4: Play, crossfader de 14 bits e pads de Beat Loop");
         rec.calls.clear();
         hub.simulateMessage (flx, note (0x90, 0x0B));
