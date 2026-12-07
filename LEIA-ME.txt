@@ -902,6 +902,9 @@ Versão 0.76 Beta 1 (era a 0.75 Beta 5):
   ligados só enquanto o pad estiver apertado, como no rekordbox. Ao apertar, o
   CAF-DJ fala "Eco, A, On"; ao soltar não fala nada (o som já diz). Loop Out,
   fade com filtro, freada e backspin (pads 5 a 8) continuam disparando num toque.
+- DDJ-FLX4: o botão SMART FADER liga e desliga o Smart Fader do CAF-DJ (o mesmo
+  do Shift+F4), e o MASTER CUE alterna o Mix do fone entre Pré e Master, como na
+  DDJ-SB3. Os códigos vieram da lista oficial de mensagens MIDI da Pioneer.
 
 Versão 0.75 Beta 4:
 - Config, guia Idiomas: botão "Procurar traduções atualizadas". Baixa do site do

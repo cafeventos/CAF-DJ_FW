@@ -306,6 +306,7 @@ namespace cafdj
             (knobDeck = -1: o efeito escolhido no SELECT, nos decks da chave CH SELECT). */
         int knobDeck = -1, knobFx = -1;
         bool knobFx2 = false;                       // o knob e de um efeito do PAD FX2 (knobFx = numero no PadFx2)
+        bool flx4HeadMaster = false;                // MASTER CUE da FLX4: o Mix do fone esta no Master
         /** Pad que parou o deck (Loop Out, freada, fade com filtro, backspin): o proximo toque nele
             toca de novo. sawStopped: o deck ja parou depois do toque (antes disso, o efeito ainda
             esta acontecendo). */

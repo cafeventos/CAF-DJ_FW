@@ -864,6 +864,24 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
         if (! pressed)
             return;
 
+        // SMART FADER e MASTER CUE (codigos da "List of MIDI messages" oficial da FLX4; 0.76-beta2, pedido
+        // do DJ em 07/12). Antes a mesa mandava e o CAF-DJ ignorava.
+        if (data1 == 0x01)
+        {
+            SlowLog::noteControl ("SMART FADER");
+            if (act.smartFader) act.smartFader();
+            return;
+        }
+
+        if (data1 == 0x63)
+        {
+            // Como o MASTER CUE da SB3: alterna o Mix do fone entre Pre (so o CUE) e Master.
+            SlowLog::noteControl ("MASTER CUE");
+            flx4HeadMaster = ! flx4HeadMaster;
+            if (act.setHeadMix) announce (act.setHeadMix (flx4HeadMaster ? 1.0 : -1.0));
+            return;
+        }
+
         if (data1 == 0x41) SlowLog::noteControl ("BROWSE apertado (entra na pasta)");
         if (data1 == 0x42) SlowLog::noteControl ("SHIFT+BROWSE (volta uma pasta)");
         if (data1 == 0x41 && act.browseEnter) announce (act.browseEnter());   // entra na pasta

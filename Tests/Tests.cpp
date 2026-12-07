@@ -4453,6 +4453,14 @@ public:
         hub.flushSpeechForTests();
         expect (spokenText().contains ("Phaser, B 100%"), "falou: " + spokenText());
 
+        beginTest ("SMART FADER e MASTER CUE (codigos da lista oficial da Pioneer, 0.76-beta2)");
+        rec.calls.clear();
+        hub.simulateMessage (flx, note (0x96, 0x01));          // SMART FADER
+        hub.simulateMessage (flx, note (0x96, 0x01, 0));       // soltou: nada
+        hub.simulateMessage (flx, note (0x96, 0x63));          // MASTER CUE: Master
+        hub.simulateMessage (flx, note (0x96, 0x63));          // de novo: Pre
+        expect (rec.calls == juce::StringArray ({ "smartfader", "headmix 1.00", "headmix -1.00" }), rec.text());
+
         beginTest ("SELECT do Beat FX: o knob volta para o efeito do Beat FX");
         rec.calls.clear();
         hub.simulateMessage (flx, note (0x94, 0x63));          // SELECT: proximo efeito (do Eco para o Reverb)
