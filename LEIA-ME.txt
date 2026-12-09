@@ -830,6 +830,12 @@ Visual novo (16/11/2026)
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
 Versão 0.77 Beta 2:
+- Controladora com defeito na conexão: se a mesa mandar várias mensagens
+  impossíveis seguidas (bytes embaralhados pelo USB, como aconteceu com a
+  Mixtrack Pro do DJ em 09/12: só o som funcionava, nenhum botão), o NVDA fala
+  "DJ, deu Ruim, reconecte sua controladora!" (no máximo uma vez a cada 30
+  segundos). Essas mensagens não viram comando. Tire e ponha o cabo USB de
+  novo, de preferência numa porta direto no computador.
 - Behringer CMD DV-1 (EXPERIMENTAL): controladora de apoio, para usar junto da
   mesa principal (o CAF-DJ aceita várias controladoras ao mesmo tempo). Mapa
   feito a partir do mapa da comunidade do Mixxx, com o sampler em destaque:

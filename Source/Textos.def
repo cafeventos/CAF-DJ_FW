@@ -788,6 +788,7 @@ TXT (Janelas, InterfaceAuto,           "Automática", "opção da caixa Interfac
 TXT (Janelas, InterfaceHint,           "Tamanho de textos e botões na tela. Não muda o que o leitor de tela fala.", "seção Avançado: dica da caixa Interface")
 TXT (Janelas, EffectsInfo,            "Efeitos: Filtro LP, Eco, Reverb, Filtro HP, Flanger, Phaser e Loop Out. Equalizador: agudo, médio e grave.^Vale para o Deck A e para o Deck B. Espaço marca e desmarca.", "seção Efeitos")
 TXT (Janelas, ControllerInfo,         "Testadas: Pioneer DDJ-FLX4 e DDJ-400, Numark Mixtrack Pro e Hercules DJ Console RMX 2. Cerca de 100 outras têm mapa experimental, só com o básico.^Basta conectar o cabo; a fala acontece quando o controle para de se mexer. Mesa não reconhecida: escolha o modelo em Mapa da controladora.^Botão que não funciona: seção Mappers, ou Gerar Logs para o suporte.", "seção Controladora")
+TXT (Controladora, ControllerGarbage, "DJ, deu Ruim, reconecte sua controladora!", "a controladora está mandando mensagens com defeito (falha no USB): o DJ deve tirar e pôr o cabo de novo; frase do DJ")
 TXT (Controladora, ControllerConnectedExperimental, "Controladora @1 conectada. Mapa experimental: se algum botão não funcionar, use Gerar Logs.", "@1 = modelo da controladora (mapa ainda não testado)")
 TXT (Controladora, FilterKnobEffect, "Knob Filter: @1", "Inpulse 500: os botões FX1 a FX4 põem o efeito no knob Filter; @1 = efeito")
 TXT (Controladora, FilterKnobFilter, "Knob Filter: filtro", "Inpulse 500: o mesmo botão FX de novo devolve o filtro ao knob")

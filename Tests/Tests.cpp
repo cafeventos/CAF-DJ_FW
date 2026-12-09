@@ -4746,6 +4746,32 @@ public:
             expectWithinAbsoluteError (level[1][DeckEffects::echo], 0.86f, 0.001f);
         }
 
+        beginTest ("Mensagens com defeito do USB (Numark do DJ em 09/12): nao viram comando e o DJ e avisado");
+        {
+            ControllerHub mesa (rec.actions(), true);
+            const juce::String np = "MixTrack Pro";
+            rec.calls.clear();
+            spoken().clear();
+
+            for (int i = 0; i < 4; ++i)
+                mesa.simulateMessage (np, note (0x87, 0xF7, 0xF7));      // como no log: nota 247, valor 247
+            expect (rec.calls.isEmpty() && ! spoken().joinIntoString (" ").contains ("reconecte"), "4 ainda nao avisam: " + spokenText());
+
+            mesa.simulateMessage (np, note (0xB0, 0x6C, 0xF7));          // a 5a (CC com valor 247)
+            expect (spoken().contains (juce::String::fromUTF8 ("DJ, deu Ruim, reconecte sua controladora!")), "falou: " + spokenText());
+            expect (rec.calls.isEmpty(), "nada virou comando: " + rec.text());
+
+            // Mais lixo logo depois: nao repete o aviso (uma vez a cada 30 s).
+            spoken().clear();
+            for (int i = 0; i < 6; ++i)
+                mesa.simulateMessage (np, note (0x87, 0xF7, 0xF7));
+            expect (! spoken().joinIntoString (" ").contains ("reconecte"), "repetiu: " + spokenText());
+
+            // E a mesa continua funcionando com mensagens boas.
+            mesa.simulateMessage (np, note (0x90, 0x3B));
+            expect (rec.calls.size() == 1, "o Play bom passou: " + rec.text());
+        }
+
         beginTest ("Deck 3 ou 4 na mesa: avisa, uma vez a cada 5 segundos");
         spoken().clear();
         hub.simulateMessage (sb3, note (0x92, 0x0B));                     // Play do deck 3 da SB3

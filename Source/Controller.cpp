@@ -675,6 +675,30 @@ void ControllerHub::process (OtherDevice* other, juce::MidiInput* source, const 
     stats.lastStatus = status; stats.lastData1 = data1; stats.lastValue = value;
     stats.sourceUnknown = other == nullptr && input.get() != source;
 
+    // Byte de dado acima de 127 nao existe em MIDI: a conexao USB embaralhou a mensagem. Nao trata (nao
+    // vira comando errado) e, com 5 em 10 s, avisa o DJ com a frase dele (09/12).
+    if (data1 > 127 || raw[2] > 127)
+    {
+        auto& g = garbage[deviceName.isNotEmpty() ? deviceName : juce::String ("?")];
+        const double now = nowMs();
+
+        if (now - g.windowStart > 10000.0)
+        {
+            g.windowStart = now;
+            g.count = 0;
+        }
+
+        if (++g.count >= 5 && now - g.lastWarn > 30000.0)
+        {
+            g.lastWarn = now;
+            g.count = 0;
+            SlowLog::noteEvent ("controladora mandando mensagens com defeito (byte acima de 127): " + deviceName);
+            announce (tr (Txt::ControllerGarbage));
+        }
+
+        return;
+    }
+
     // Mappers aprendendo: o controle vai para a tela, sem agir.
     if (learnCallback != nullptr && deviceName == learnDevice)
     {

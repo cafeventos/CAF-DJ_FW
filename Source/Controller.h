@@ -247,6 +247,10 @@ namespace cafdj
 
         struct MidiStats { int received = 0, recognised = 0, lastStatus = 0, lastData1 = 0, lastValue = 0, reopened = 0; bool sourceUnknown = false; };
         std::map<juce::String, MidiStats> midiStats;
+        // Mensagens impossiveis (byte de dado acima de 127: o USB embaralhou os bytes). Numark do DJ, 09/12:
+        // 40 mensagens assim, nenhum botao respondia. Varias seguidas = aviso falado, uma vez a cada 30 s.
+        struct Garbage { int count = 0; double windowStart = 0.0, lastWarn = -1.0e12; };
+        std::map<juce::String, Garbage> garbage;
 
         // Pads do sampler: quanto o toque esperou a janela para virar som (Shift+F2).
         double messageArrivedMs = 0.0;

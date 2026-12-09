@@ -2258,6 +2258,9 @@ EffectsInfo = "Effetti: Filtro LP, Eco, Riverbero, Filtro HP, Flanger, Phaser e 
 ControllerInfo = "Testati: Pioneer DDJ-FLX4 e DDJ-400, Numark Mixtrack Pro e Hercules DJ Console RMX 2. Circa 100 altri hanno una mappa sperimentale, solo con le basi.^Basta collegare il cavo; la voce parla quando il controllo smette di muoversi. Controller non riconosciuto: scegli il modello in Mappa del controller.^Un pulsante che non funziona: sezione Mappers, oppure Genera Log per il supporto."
 
 [Controladora]
+; the controller is sending broken messages (USB failure): the DJ should unplug and plug the cable back in; the DJ's own wording, informal
+; original: DJ, deu Ruim, reconecte sua controladora!
+ControllerGarbage = "DJ, qualcosa è andato storto, ricollega il tuo controller!"
 ; @1 = controller model (map not tested yet)
 ; original: Controladora @1 conectada. Mapa experimental: se algum botão não funcionar, use Gerar Logs.
 ControllerConnectedExperimental = "Controller @1 collegato. Mappa sperimentale: se un pulsante non funziona, usa Genera Log."

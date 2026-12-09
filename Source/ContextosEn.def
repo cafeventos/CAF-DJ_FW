@@ -704,3 +704,4 @@ CTX ("botão Smart Fader: barra de cima, SMART FADER da FLX4 ou Mapeamento", "Sm
 CTX ("controladora (CMD DV-1): botão que para todos os sons do sampler", "controller (CMD DV-1): button that stops all sampler sounds")
 CTX ("knob que move o loop (CMD DV-1), com o deck parado; @1 = A ou B", "knob that moves the loop (CMD DV-1), with the deck stopped; @1 = A or B")
 CTX ("knob que move o loop (CMD DV-1): o loop não cabe antes do começo ou depois do fim; @1 = A ou B", "knob that moves the loop (CMD DV-1): the loop does not fit before the start or after the end; @1 = A or B")
+CTX ("a controladora está mandando mensagens com defeito (falha no USB): o DJ deve tirar e pôr o cabo de novo; frase do DJ", "the controller is sending broken messages (USB failure): the DJ should unplug and plug the cable back in; the DJ's own wording, informal")
