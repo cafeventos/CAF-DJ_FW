@@ -755,6 +755,34 @@ void DeckPanel::loopResize (double factor)
     refresh();
 }
 
+// Knob de baixo 4 da CMD DV-1 (0.77, decisao do DJ em 09/12: como no rekordbox, so na DV-1): o loop ligado
+// anda o proprio tamanho. Fala so com o deck parado (tocando, o som ja mostra), como o Beat Jump.
+void DeckPanel::loopMove (int direction)
+{
+    LoopLog log (*this, direction > 0 ? "MOVER O LOOP PARA A FRENTE" : "MOVER O LOOP PARA TRAS");
+    if (! engine.isLoaded())
+        return;
+
+    auto& loop = engine.getLoop();
+
+    if (! loop.isActive())
+    {
+        announce (tr (Txt::NoLoopOn, letter));
+        return;
+    }
+
+    if (! loop.shift (direction * loop.length()))
+    {
+        announce (tr (Txt::LoopMoveLimit, letter));
+        return;
+    }
+
+    refresh();
+
+    if (! engine.isPlaying())
+        announce (tr (direction > 0 ? Txt::LoopMovedForward : Txt::LoopMovedBack, letter));
+}
+
 void DeckPanel::autoLoop (double seconds)
 {
     LoopLog log (*this, "PAD DE LOOP " + juce::String (seconds, 2));

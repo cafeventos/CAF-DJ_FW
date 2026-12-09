@@ -2462,6 +2462,7 @@ void MainComponent::setupController()
     a.hasHotCue     = [eng] (int d, int pad)             { return eng (d).hasHotCue (pad); };
     a.setKey        = [deck] (int d, int s, bool speak)  { deck (d).setKey (s, speak); };
     a.shiftKey      = [deck] (int d, int dir)            { deck (d).shiftKey (dir); };
+    a.loopMove      = [deck] (int d, int dir)            { deck (d).loopMove (dir); };
 
     a.setEffect      = [deck] (int d, int fx, bool on)   { deck (d).setEffect ((DeckEffects::Effect) fx, on); };
     a.isEffectOn     = [eng] (int d, int fx)             { return eng (d).getEffects().isOn ((DeckEffects::Effect) fx); };

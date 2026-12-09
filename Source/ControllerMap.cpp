@@ -788,8 +788,8 @@ namespace
     // - segunda unidade: botoes = Eco, Reverb, Flanger e Phaser, knobs = o nivel de cada um, no deck escolhido;
     // - A e B escolhem o deck (das duas formas de FOCUS/MASTER/DOUBLE); C para os sons do sampler; D, sampler
     //   no fone;
-    // - knobs de baixo: filtro, tom e tamanho do loop do deck escolhido (o 4o, mover o loop, nao existe no
-    //   CAF-DJ ainda); botoes de loop: loops de 1, 2, 4 e 8 batidas.
+    // - knobs de baixo: filtro, tom, tamanho do loop e mover o loop (um tamanho dele por clique, como no
+    //   rekordbox) do deck escolhido; botoes de loop: loops de 1, 2, 4 e 8 batidas.
     std::vector<MapEntry> behringerCmdDv1()
     {
         std::vector<MapEntry> m;
@@ -816,6 +816,7 @@ namespace
         m.push_back (e (C, 0x40, Act::filter, F, 0, Style::relative64));
         m.push_back (e (C, 0x41, Act::keyNudge, F, 0, Style::relative64));
         m.push_back (e (C, 0x42, Act::loopDouble, F, 0, Style::relative64));
+        m.push_back (e (C, 0x43, Act::loopMove, F, 0, Style::relative64));     // como no rekordbox (DJ, 09/12)
 
         for (int bank = 0; bank < 4; ++bank)
         {

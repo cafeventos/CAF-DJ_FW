@@ -97,6 +97,9 @@ TXT (Loop, ReloopStopped,           "Reloop @1, parado",     "@1 = A ou B")
 TXT (Loop, NoLoopStored,            "Nenhum loop guardado, @1", "@1 = A ou B")
 TXT (Loop, NoLoop,                  "Nenhum loop, @1",       "@1 = A ou B")
 TXT (Loop, NoLoopOn,                "Nenhum loop ligado, @1", "@1 = A ou B")
+TXT (Loop, LoopMovedForward,        "Loop @1 para a frente", "knob que move o loop (CMD DV-1), com o deck parado; @1 = A ou B")
+TXT (Loop, LoopMovedBack,           "Loop @1 para trás",     "knob que move o loop (CMD DV-1), com o deck parado; @1 = A ou B")
+TXT (Loop, LoopMoveLimit,           "Loop @1 no limite da faixa", "knob que move o loop (CMD DV-1): o loop não cabe antes do começo ou depois do fim; @1 = A ou B")
 
 // ---- BPM, grid, metronomo e sync ----
 TXT (Bpm, BpmUnknown,               "BPM ainda não detectado. Use o tap", "")

@@ -31,6 +31,7 @@ namespace cafdj
         filterFxPick,   // botoes FX1-FX4 da Inpulse 500: o knob Filter de cada deck passa a ser o efeito (param); de novo = filtro
         record,         // botao RECORD da Hercules AIR+: grava o Master (como o botao Gravar da tela)
         deckFocus,      // botoes A e B da Behringer CMD DV-1: escolhe o deck dos controles marcados com focusDeck
+        loopMove,       // knob sem fim que move o loop ligado um tamanho dele (CMD DV-1, como no rekordbox)
         keyNudge,       // knob sem fim do tom (CMD DV-1): um semitom por clique, sem mudar o andamento
         samplerStopAll, // para todos os sons do sampler (CMD DV-1)
         samplerPhones,  // sampler so no fone / no Master e no fone (CMD DV-1; o Alt+9 do modo Sampler)

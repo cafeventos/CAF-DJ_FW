@@ -262,6 +262,15 @@ NoLoop = "Ningún loop, @1"
 ; @1 = A or B
 ; original: Nenhum loop ligado, @1
 NoLoopOn = "Ningún loop activo, @1"
+; knob that moves the loop (CMD DV-1), with the deck stopped; @1 = A or B
+; original: Loop @1 para a frente
+LoopMovedForward = "Loop @1 hacia adelante"
+; knob that moves the loop (CMD DV-1), with the deck stopped; @1 = A or B
+; original: Loop @1 para trás
+LoopMovedBack = "Loop @1 hacia atrás"
+; knob that moves the loop (CMD DV-1): the loop does not fit before the start or after the end; @1 = A or B
+; original: Loop @1 no limite da faixa
+LoopMoveLimit = "Loop @1 en el límite de la pista"
 
 [Bpm]
 ; original: BPM ainda não detectado. Use o tap

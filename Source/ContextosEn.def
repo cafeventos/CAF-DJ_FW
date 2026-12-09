@@ -702,3 +702,5 @@ CTX ("Keyboard e Key Shift, SHIFT + pad 7 ou 8: os tons que os pads tocam agora;
 CTX ("começo de cada passagem do crossfader com o Smart Fader ligado: lembra que ele está ligado", "start of each crossfader pass with Smart Fader on: reminds that it is on")
 CTX ("botão Smart Fader: barra de cima, SMART FADER da FLX4 ou Mapeamento", "Smart Fader button: top bar, SMART FADER on the FLX4 or Mapping")
 CTX ("controladora (CMD DV-1): botão que para todos os sons do sampler", "controller (CMD DV-1): button that stops all sampler sounds")
+CTX ("knob que move o loop (CMD DV-1), com o deck parado; @1 = A ou B", "knob that moves the loop (CMD DV-1), with the deck stopped; @1 = A or B")
+CTX ("knob que move o loop (CMD DV-1): o loop não cabe antes do começo ou depois do fim; @1 = A ou B", "knob that moves the loop (CMD DV-1): the loop does not fit before the start or after the end; @1 = A or B")

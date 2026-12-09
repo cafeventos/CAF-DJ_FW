@@ -1279,6 +1279,101 @@ public:
     {
         for (double rate : { 44100.0, 48000.0 })
             runAt (rate);
+
+        moveLoop();
+    }
+
+    // Mover o loop (0.77, CMD DV-1, como no rekordbox): o loop anda o proprio tamanho, o som continua no mesmo
+    // ponto dentro dele (sem sair do tempo), e nada sai de fora do trecho novo.
+    void moveLoop()
+    {
+        beginTest ("Mover o loop: o loop ligado anda o proprio tamanho, sem sair do ponto dentro dele");
+
+        constexpr int len = 44100 * 16;
+        auto wav = testRoot().getChildFile ("rampa-mover.wav");
+        {
+            juce::WavAudioFormat fmt;
+            wav.deleteFile();
+            std::unique_ptr<juce::AudioFormatWriter> w (fmt.createWriterFor (new juce::FileOutputStream (wav), 44100, 2, 32, {}, 0));
+            juce::AudioBuffer<float> b (2, len);
+
+            for (int i = 0; i < len; ++i)
+                for (int c = 0; c < 2; ++c)
+                    b.setSample (c, i, (float) i / len);
+
+            w->writeFromAudioSampleBuffer (b, 0, len);
+        }
+
+        juce::AudioFormatManager fm;
+        registerAudioFormats (fm);
+        juce::TimeSliceThread thread ("loop");
+        thread.startThread();
+        juce::AudioTransportSource transport;
+        juce::AudioFormatReaderSource src (fm.createReaderFor (wav), true);
+        transport.setSource (&src, 32768, &thread, 44100, 2);
+
+        {
+            DeckLoop loop (transport, fm);
+            loop.setFile (wav);
+            loop.prepareToPlay (512, 44100.0);
+            juce::AudioBuffer<float> buf (2, 512);
+            std::vector<double> out;
+
+            auto run = [&] (double secs)
+            {
+                out.clear();
+                for (int i = 0; i < (int) (secs * 44100.0 / 512); ++i)
+                {
+                    buf.clear();
+                    juce::AudioSourceChannelInfo info (&buf, 0, 512);
+                    loop.getNextAudioBlock (info);
+
+                    for (int k = 0; k < 512; ++k)
+                        out.push_back (buf.getSample (0, k) * (double) len / 44100.0);
+
+                    juce::Thread::sleep (11);
+                }
+            };
+            auto range = [&] (double& lo, double& hi)
+            {
+                lo = 1.0e9; hi = -1.0;
+                for (size_t i = out.size() / 4; i < out.size(); ++i)     // sem o comeco do trecho
+                {
+                    lo = juce::jmin (lo, out[i]);
+                    hi = juce::jmax (hi, out[i]);
+                }
+            };
+
+            transport.setPosition (2.0);
+            juce::Thread::sleep (300);
+            transport.start();
+            expect (! loop.shift (0.5), "sem loop ligado nao move");
+            expect (loop.activate (2.0, 2.5, false, true), "loop de 0,5 s");
+            run (1.2);
+            double lo = 0, hi = 0;
+            range (lo, hi);
+            expect (lo >= 1.99 && hi <= 2.51, "loop em 2 a 2,5 s: " + juce::String (lo, 3) + " a " + juce::String (hi, 3));
+
+            expect (loop.shift (0.5), "mover para a frente");
+            expectWithinAbsoluteError (loop.loopStart(), 2.5, 0.001);
+            run (1.2);
+            range (lo, hi);
+            expect (lo >= 2.49 && hi <= 3.01, "loop em 2,5 a 3 s: " + juce::String (lo, 3) + " a " + juce::String (hi, 3));
+
+            expect (loop.shift (-0.5) && loop.shift (-0.5), "mover duas vezes para tras");
+            run (1.2);
+            range (lo, hi);
+            expect (lo >= 1.49 && hi <= 2.01, "loop em 1,5 a 2 s: " + juce::String (lo, 3) + " a " + juce::String (hi, 3));
+
+            expect (! loop.shift (-10.0), "antes do comeco da faixa: nao move");
+            expectWithinAbsoluteError (loop.loopStart(), 1.5, 0.001);
+
+            transport.stop();
+            loop.releaseResources();
+        }
+
+        transport.setSource (nullptr);
+        thread.stopThread (1000);
     }
 
     void runAt (double devRate)
@@ -4607,6 +4702,7 @@ public:
             acoes.setFilter = [&feito] (int d, double v) { feito.add ("filtro " + juce::String (d) + " " + juce::String (v, 2)); return juce::String(); };
             acoes.shiftKey = [&feito] (int d, int dir) { feito.add ("tom " + juce::String (d) + " " + juce::String (dir)); };
             acoes.loopResize = [&feito] (int d, double f) { feito.add ("loop " + juce::String (d) + " " + juce::String (f, 1)); };
+            acoes.loopMove = [&feito] (int d, int dir) { feito.add ("mover " + juce::String (d) + " " + juce::String (dir)); };
             acoes.setEffect = [&ligado] (int d, int f, bool on) { ligado[d][f] = on; };
             acoes.isEffectOn = [&ligado] (int d, int f) { return ligado[d][f]; };
             acoes.setEffectDepth = [&level] (int d, int f, float v) { level[d][f] = v; };
@@ -4624,13 +4720,14 @@ public:
             mesa.simulateMessage (dv, note (0xB6, 0x40, 65));             // filtro do B, um clique
             mesa.simulateMessage (dv, note (0xB6, 0x41, 63));             // tom do B, um semitom abaixo
             mesa.simulateMessage (dv, note (0xB6, 0x42, 65));             // loop do B dobra
+            mesa.simulateMessage (dv, note (0xB6, 0x43, 63));             // move o loop do B para tras
             mesa.simulateMessage (dv, note (0xB6, 0x14, 65));             // pagina do sampler +1
             mesa.simulateMessage (dv, note (0xB6, 0x1E, 63));             // volume do sampler -1 (pagina FX3 da DV-1)
             mesa.simulateMessage (dv, note (0xB6, 0x17, 65));             // volume do grupo +1
             mesa.simulateMessage (dv, note (0x96, 0x15));                 // para todos os sons
             mesa.simulateMessage (dv, note (0x96, 0x43));                 // D: sampler no fone
             mesa.simulateMessage (dv, note (0x96, 0x14));                 // tom original do sampler
-            expect (feito == juce::StringArray ({ "filtro 1 0.52", "tom 1 -1", "loop 1 2.0", "sampler 0 1", "sampler 2 -1",
+            expect (feito == juce::StringArray ({ "filtro 1 0.52", "tom 1 -1", "loop 1 2.0", "mover 1 -1", "sampler 0 1", "sampler 2 -1",
                                                   "sampler 8 1", "sampler 6 0", "sampler 7 0", "sampler 3 0" }),
                     "DV-1: " + feito.joinIntoString (" | "));
 

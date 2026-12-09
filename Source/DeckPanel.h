@@ -184,6 +184,8 @@ namespace cafdj
 
         /** Pula para frente ou para tras, em segundos (pads de Beat Jump). */
         void jump (double seconds);
+        /** Move o loop ligado um tamanho dele para a frente (+1) ou para tras (-1), como no rekordbox (CMD DV-1). */
+        void loopMove (int direction);
         /** Carrega uma faixa escolhida na biblioteca (nao carrega se o deck estiver tocando). */
         void loadFromLibrary (const juce::File& file);
 

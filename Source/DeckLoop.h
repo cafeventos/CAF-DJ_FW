@@ -49,6 +49,10 @@ namespace cafdj
         void cancel();
         /** Metade ou dobro do tamanho do loop (CUE/LOOP CALL). */
         bool resize (double factor);
+        /** Move o loop inteiro (mesmo tamanho) seconds para a frente (+) ou para tras (-), como o "loop shift"
+            do rekordbox: o som continua no mesmo ponto dentro do loop, entao nao sai do tempo. So com o loop
+            ligado. Devolve false se o trecho novo passar do comeco ou do fim da faixa. */
+        bool shift (double seconds);
 
         bool isActive() const;              // repetindo, ou esperando chegar no fim para repetir
         bool isRepeating() const;           // o som esta saindo da memoria

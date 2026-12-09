@@ -2154,6 +2154,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                     case Act::airSensor:    label = "Sensor AIR"; break;
                     case Act::deckFocus:    label = "Escolhe o deck"; break;
                     case Act::keyNudge:     label = "Tom"; break;
+                    case Act::loopMove:     label = "Mover o loop"; break;
                     case Act::samplerStopAll: label = "Para os sons do sampler"; break;
                     case Act::samplerPhones:  label = "Sampler no fone"; break;
                     case Act::samplerGroupVolume: label = "Volume do grupo do sampler"; break;
@@ -2584,6 +2585,11 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                 if (act.setFilter) say ("filtro" + L, act.setFilter (d, agora));
                 break;
             }
+
+            // Mover o loop (CMD DV-1): um tamanho do loop por clique.
+            case Act::loopMove:
+                if (act.loopMove) act.loopMove (d, delta > 0 ? 1 : -1);
+                break;
 
             // Tom em knob sem fim (CMD DV-1): um semitom por clique.
             case Act::keyNudge:

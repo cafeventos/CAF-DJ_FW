@@ -842,8 +842,11 @@ Versão 0.77 Beta 2:
     de cada um. Valem para o deck escolhido nos botões A e B.
   - A e B escolhem o deck (o NVDA fala "Deck A"); C para todos os sons do
     sampler; D, sampler só no fone.
-  - Knobs de baixo: filtro, tom e tamanho do loop do deck escolhido (o quarto,
-    mover o loop, ainda não faz nada). Botões de loop: 1, 2, 4 e 8 batidas.
+  - Knobs de baixo: filtro, tom, tamanho do loop e mover o loop do deck
+    escolhido. Mover o loop, como no rekordbox: cada clique leva o loop ligado
+    para o trecho seguinte (ou anterior) do mesmo tamanho, sem sair do tempo;
+    sem loop ligado, o NVDA fala "Nenhum loop ligado". Botões de loop: 1, 2, 4
+    e 8 batidas.
   - Os botões FX1 a FX4, FOCUS, MASTER e DOUBLE da DV-1 só trocam os números
     que ela manda; o CAF-DJ faz o mesmo em todas as posições.
 

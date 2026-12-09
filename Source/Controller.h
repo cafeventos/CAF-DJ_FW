@@ -104,7 +104,8 @@ namespace cafdj
         // Keyboard e Key Shift da FLX4 (0.77-beta1): tom da faixa em semitons, sem mudar o andamento
         // (o mesmo do modo Tom do teclado). speak = fala "Tom A, +2" (Key Shift); o Keyboard fica quieto.
         std::function<void (int deck, int semitones, bool speak)> setKey;
-        std::function<void (int deck, int direction)> shiftKey;   // um semitom para cima (+1) ou para baixo (-1), falado
+        std::function<void (int deck, int direction)> shiftKey;
+        std::function<void (int deck, int direction)> loopMove;   // move o loop ligado um tamanho dele (CMD DV-1)   // um semitom para cima (+1) ou para baixo (-1), falado
         std::function<bool (int slot)> hasSample;
     };
 
