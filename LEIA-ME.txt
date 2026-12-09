@@ -855,6 +855,9 @@ Versão 0.77 Beta 2:
     e 8 batidas.
   - Os botões FX1 a FX4, FOCUS, MASTER e DOUBLE da DV-1 só trocam os números
     que ela manda; o CAF-DJ faz o mesmo em todas as posições.
+- Hercules DJControl AIR+ deixa de ser experimental: os números do mapa do
+  CAF-DJ conferem com o mapa que o suporte técnico da própria Hercules mandou
+  para o Mixxx.
 - Novos mapas EXPERIMENTAIS das controladoras mais comuns no Brasil, feitos a
   partir dos mapas que estão em revisão no Mixxx. Se algum botão não
   funcionar, use Gerar Logs e mande para a gente:

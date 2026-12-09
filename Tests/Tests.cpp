@@ -4608,7 +4608,7 @@ public:
             expect (ControllerMap::autoModel (sb2) == "Pioneer DDJ-SB2", ControllerMap::autoModel (sb2));
             expect (ControllerMap::autoModel (air) == "Hercules DJControl AIR+", ControllerMap::autoModel (air));
             expect (ControllerMap::autoModel ("DJControl AIRplus") == "Hercules DJControl AIR+");
-            expect (ControllerMap::isExperimental ("Pioneer DDJ-SB2") && ControllerMap::isExperimental ("Hercules DJControl AIR+"));
+            expect (ControllerMap::isExperimental ("Pioneer DDJ-SB2") && ! ControllerMap::isExperimental ("Hercules DJControl AIR+"));
 
             int sb2s = 0;
             for (auto& mi : ControllerMap::allModels())

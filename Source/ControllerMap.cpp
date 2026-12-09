@@ -1260,7 +1260,9 @@ namespace
         { "Numark Mixtrack Platinum FX",    "Numark Mixtrack Platinum FX",      false },
         { "Pioneer DJM-S7",                 "Pioneer DJM-S7",                   false },
         { "Pioneer DDJ-SB2",                "Pioneer DDJ-SB2",                  false },
-        { "Hercules DJControl AIR+",        "Hercules DJControl AIR+",          false },
+        // AIR+ sem "experimental" (0.77-beta2, decisao do DJ em 09/12): os numeros conferem com o mapa do
+        // suporte tecnico da Hercules no Mixxx (pedido 17363).
+        { "Hercules DJControl AIR+",        "Hercules DJControl AIR+",          true },
         { "Behringer CMD DV-1",             "Behringer CMD DV-1",               false },
         { "DDJ-FLX2",                       "Pioneer DDJ-FLX2",                 false },
         { "Pioneer DDJ-REV1",               "Pioneer DDJ-REV1",                 false },
