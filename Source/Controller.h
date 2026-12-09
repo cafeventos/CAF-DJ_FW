@@ -317,7 +317,7 @@ namespace cafdj
         int keyboardCue[2] = { -1, -1 };            // Keyboard: hot cue escolhido (-1 = escolher no proximo pad)
         int keyboardBase[2] = { 0, 0 };             // Keyboard: semitons do pad 5 (o "zero" da tabela)
         int keyShiftBase[2] = { 0, 0 };             // Key Shift: o mesmo, separado
-        void handleKeyPad (int deck, int pad, bool shifted, bool keyboard);
+        void handleKeyPad (int deck, int pad, bool shifted, bool keyboard, bool tonePlay = false);
 
         // PAD FX1: oito efeitos por deck, o mesmo pad liga e desliga.
         void handleFxPad (int deck, int pad);

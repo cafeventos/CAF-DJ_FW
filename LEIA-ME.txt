@@ -832,6 +832,18 @@ Visual novo (16/11/2026)
 Versão 0.77 Beta 3:
 - Hercules DJControl Inpulse 500: o botão Assistant liga e desliga o Auto-CAF
   (como o Ctrl+F4), do jeito que o manual descreve para o Serato (Automix).
+- Hercules DJControl Inpulse 500, mais funções (pedido do DJ em 09/12):
+  - Botões de modo dos pads: o NVDA fala o modo escolhido (Hot Cue, Beat Loop,
+    Sampler, TonePlay, Pad FX, Beat Jump). Slicer e Loop Roll avisam que ainda
+    não estão disponíveis no CAF-DJ.
+  - TonePlay (SHIFT + botão do modo 1): funciona como o Keyboard da FLX4. O
+    primeiro pad escolhe o hot cue (e marca, se estiver vazio); depois cada pad
+    toca esse hot cue num tom. SHIFT + pad 7 e 8 sobem e descem os tons; SHIFT
+    + outro pad apaga o hot cue.
+  - SHIFT + pad no modo Sampler: para o som, como diz o manual (igual ao SHIFT
+    + pad da FLX4: vale nos modos Um toque e Stutter do sampler).
+  - Botão com o desenho de fone perto dos faders (Master PFL): alterna o fone
+    entre só a pré-escuta e só o Master.
 - Guia NVDA, dica da caixa "Quanto a voz do NVDA abaixa com o knob de fone":
   não cita mais a Hercules. Na Inpulse 500, como na FLX4, o volume do fone é
   da própria mesa (manual), e a opção não muda nada nela.

@@ -4707,6 +4707,61 @@ public:
             mesaAuto.simulateMessage ("DJControl Inpulse 500", note (0x90, 0x01));
             mesaAuto.simulateMessage ("DJControl Inpulse 500", note (0x90, 0x01, 0));   // soltar nao conta
             expect (autoCaf == 1, "Assistant da Inpulse 500: " + juce::String (autoCaf));
+
+            // Inpulse 500 (0.77-beta3, pedido do DJ em 09/12): o NVDA fala o modo dos pads; TonePlay como o
+            // Keyboard da FLX4; SHIFT + pad do Sampler para o som; Master PFL poe o Master no fone.
+            {
+                ActionRecorder rec2;
+                auto acts = rec2.actions();
+                int tom[2] = { 0, 0 };
+                bool cues[2][8] = {};
+                auto* t = tom;
+                auto* c = cues;
+                acts.setKey = [t, r = &rec2] (int d, int s, bool speak) { t[d] = s; r->add ("tom " + juce::String (d) + " " + juce::String (s) + (speak ? " fala" : "")); };
+                acts.hasHotCue = [c] (int d, int p) { return c[d][p]; };
+                acts.hotCue = [c, r = &rec2] (int d, int p, bool erase)
+                {
+                    c[d][p] = ! erase;
+                    r->add ("hotcue " + juce::String (d) + " " + juce::String (p) + (erase ? " apagar" : ""));
+                };
+                ControllerHub hub (acts, true);
+                const juce::String inp = "DJControl Inpulse 500";
+
+                spoken().clear();
+                hub.simulateMessage (inp, note (0x91, 0x0F));                 // modo 1
+                hub.simulateMessage (inp, note (0x92, 0x12));                 // modo 4 no B
+                hub.simulateMessage (inp, note (0x91, 0x11));                 // modo 3: Slicer
+                hub.simulateMessage (inp, note (0x92, 0x14));                 // modo 6: Loop Roll
+                expect (spoken().contains ("Hot Cue, A") && spoken().contains ("Sampler, B")
+                        && spoken().contains ("Slicer, A: modo ainda não disponível no CAF-DJ")
+                        && spoken().contains ("Loop Roll, B: modo ainda não disponível no CAF-DJ"), "modos: " + spokenText());
+
+                // TonePlay (modo 5 = SHIFT + modo 1): o primeiro pad escolhe o hot cue; depois, os tons.
+                spoken().clear();
+                hub.simulateMessage (inp, note (0x91, 0x13));
+                expect (spoken().contains ("TonePlay, A. Escolha o hot cue num pad"), "TonePlay: " + spokenText());
+                rec2.calls.clear();
+                spoken().clear();
+                hub.simulateMessage (inp, note (0x96, 0x42));                 // pad 3: escolhe (e marca) o hot cue 3
+                expect (rec2.calls == juce::StringArray ({ "hotcue 0 2" }) && spoken().contains ("TonePlay no hot cue 3"),
+                        "escolha: " + rec2.text() + " / " + spokenText());
+                rec2.calls.clear();
+                hub.simulateMessage (inp, note (0x96, 0x40));                 // pad 1: hot cue 3 em +4
+                hub.simulateMessage (inp, note (0x96, 0x40, 0));              // soltar: nada
+                hub.simulateMessage (inp, note (0x96, 0x4A));                 // SHIFT + pad 3: apaga o hot cue 3
+                expect (rec2.calls == juce::StringArray ({ "tom 0 4", "hotcue 0 2", "hotcue 0 2 apagar" }), "TonePlay: " + rec2.text());
+
+                // SHIFT + pad do Sampler: o pad com SHIFT (para o som, no modo do pad).
+                rec2.calls.clear();
+                hub.simulateMessage (inp, note (0x97, 0x3B));                 // SHIFT + pad 4 do Sampler, no B
+                expect (rec2.calls == juce::StringArray ({ "sampler 3 shift" }), "SHIFT + pad do Sampler: " + rec2.text());
+
+                // Master PFL: alterna o fone entre so a pre-escuta e so o Master.
+                rec2.calls.clear();
+                hub.simulateMessage (inp, note (0x90, 0x02));
+                hub.simulateMessage (inp, note (0x90, 0x02));
+                expect (rec2.calls == juce::StringArray ({ "headmix 1.00", "headmix -1.00" }), "Master PFL: " + rec2.text());
+            }
         }
 
         beginTest ("Mapas das mesas comuns no Brasil (0.77, pedidos de aprovacao do Mixxx): FLX2, REV1, Mixtrack Go e Party Mix MKII");

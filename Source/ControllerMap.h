@@ -30,6 +30,10 @@ namespace cafdj
         effectLever,    // alavanca de efeito do canal (DJM-S7): ligada = o efeito escolhido toca; de volta = desliga
         filterFxPick,   // botoes FX1-FX4 da Inpulse 500: o knob Filter de cada deck passa a ser o efeito (param); de novo = filtro
         record,         // botao RECORD da Hercules AIR+: grava o Master (como o botao Gravar da tela)
+        padMode,        // botao de modo dos pads da Inpulse 500 (param = modo 1 a 8): o NVDA fala o modo
+        tonePlayPad,    // pad no modo TonePlay da Inpulse 500 (param = pad): como o Keyboard da FLX4
+        tonePlayShift,  // SHIFT + pad no modo TonePlay (param = pad)
+        sampleStop,     // SHIFT + pad no modo Sampler (param = pad): para o som (manual da Inpulse 500)
         autoCaf,        // botao Assistant da Inpulse 500: Play e Stop do Auto-CAF (como o Ctrl+F4; no Serato, o Automix)
         deckFocus,      // botoes A e B da Behringer CMD DV-1: escolhe o deck dos controles marcados com focusDeck
         loopMove,       // knob sem fim que move o loop ligado um tamanho dele (CMD DV-1, como no rekordbox)

@@ -346,6 +346,9 @@ namespace
                 m.push_back (e (P, 0x08 + i, Act::hotCueClear, d, i));               // SHIFT + pad: apaga
                 m.push_back (e (P, 0x10 + i, Act::autoLoop, d, 0, Style::button, loopSizes[i]));   // LOOP
                 m.push_back (e (P, 0x30 + i, Act::sample, d, i));                    // SAMPLER
+                m.push_back (e (P, 0x38 + i, Act::sampleStop, d, i));                // SHIFT + pad: para o som
+                m.push_back (e (P, 0x40 + i, Act::tonePlayPad, d, i));               // TONEPLAY (modo 5)
+                m.push_back (e (P, 0x48 + i, Act::tonePlayShift, d, i));             // SHIFT + pad no TonePlay
                 m.push_back (e (P, 0x70 + i, (i % 2) == 0 ? Act::seekBack : Act::seekForward, d));  // BEATJUMP
             }
 
@@ -353,6 +356,11 @@ namespace
             for (int i = 0; i < 7; ++i)
                 m.push_back (e (P, 0x60 + i, Act::effect, d, i));
             m.push_back (e (P, 0x67, Act::effectsOff, d));
+
+            // Botoes de modo dos pads (lista MIDI da Hercules): 0x0F a 0x12 = modos 1 a 4; com SHIFT,
+            // 0x13 a 0x16 = modos 5 a 8. O NVDA fala o modo escolhido (0.77, pedido do DJ em 09/12).
+            for (int i = 0; i < 8; ++i)
+                m.push_back (e (N, 0x0F + i, Act::padMode, d, i + 1));
         }
 
         m.push_back (e (0xB0, 0x00, Act::crossfader, 0, 0, Style::absolute));
@@ -362,6 +370,8 @@ namespace
         m.push_back (e (0xB3, 0x01, Act::browse, 0, 0, Style::relative));   // SHIFT + gira o Browser
         // Assistant (0.77, decisao do DJ em 09/12): liga e desliga o Auto-CAF, como o Automix no Serato (manual).
         m.push_back (e (0x90, 0x01, Act::autoCaf));
+        // Master PFL (botao com o fone, perto dos faders): o Master no fone, como o MASTER CUE das Pioneer.
+        m.push_back (e (0x90, 0x02, Act::headMix, 0, 0));
         // FX1 a FX4 (lista MIDI oficial da Hercules, 07/12): o knob Filter de cada deck vira o efeito.
         const int fxs[4] = { DeckEffects::echo, DeckEffects::reverb, DeckEffects::flanger, DeckEffects::phaser };
         for (int i = 0; i < 4; ++i)

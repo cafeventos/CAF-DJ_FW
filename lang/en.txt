@@ -978,6 +978,18 @@ KeyboardCueChosen = "Keyboard on hot cue @1"
 ; Keyboard and Key Shift, SHIFT + pad 7 or 8: the keys the pads play now; @1 and @2 = semitones, like -3 and +4
 ; original: Pads de @1 a @2
 PadKeyRange = "Pads from @1 to @2"
+; TonePlay mode button of the pads (Inpulse 500); @1 = A or B
+; original: TonePlay, @1. Escolha o hot cue num pad
+PadModeTonePlay = "TonePlay, @1. Choose the hot cue on a pad"
+; TonePlay mode: the hot cue the pads will play in several keys; @1 = number
+; original: TonePlay no hot cue @1
+TonePlayCueChosen = "TonePlay on hot cue @1"
+; Sampler mode button of the pads (Inpulse 500); @1 = A or B
+; original: Sampler, @1
+PadModeSampler = "Sampler, @1"
+; pad mode button; @1 = mode name, such as Slicer, @2 = A or B
+; original: @1, @2: modo ainda não disponível no CAF-DJ
+PadModeNamedNotAvailable = "@1, @2: mode not available in CAF-DJ yet"
 ; pad without a name; @1 = number
 ; original: Pad @1
 PadNumber = "Pad @1"

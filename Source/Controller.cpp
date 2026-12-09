@@ -1253,7 +1253,7 @@ void ControllerHub::handlePad (int deck, int note, bool shifted)
 // - Nos dois: o tom fica no ultimo pad ate apertar o "0" (pad 5) (decisao do DJ, 07/12). SHIFT + pad 7
 //   ou 8 sobe ou desce a tabela um semitom (de -12 a +12 no total) e fala a faixa ("Pads de -1 a +6").
 //   No Keyboard, SHIFT + pads 1 a 6 apagam o hot cue daquele numero.
-void ControllerHub::handleKeyPad (int deck, int pad, bool shifted, bool keyboard)
+void ControllerHub::handleKeyPad (int deck, int pad, bool shifted, bool keyboard, bool tonePlay)
 {
     int& base = keyboard ? keyboardBase[deck] : keyShiftBase[deck];
     auto signedText = [] (int v) { return v > 0 ? "+" + juce::String (v) : juce::String (v); };
@@ -1295,7 +1295,8 @@ void ControllerHub::handleKeyPad (int deck, int pad, bool shifted, bool keyboard
             return;                             // deck vazio: o hotCue ja falou
 
         keyboardCue[deck] = pad;
-        announce (tr (Txt::KeyboardCueChosen, pad + 1));
+        // TonePlay (Inpulse 500): o mesmo Keyboard, com o nome da Hercules.
+        announce (tr (tonePlay ? Txt::TonePlayCueChosen : Txt::KeyboardCueChosen, pad + 1));
         SlowLog::noteControl ("Keyboard, deck " + deckLetter (deck) + ": hot cue " + juce::String (pad + 1));
         return;
     }
@@ -2192,6 +2193,10 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                     case Act::samplerGroupVolume: label = "Volume do grupo do sampler"; break;
                     case Act::record:       label = "Gravar"; break;
                     case Act::autoCaf:      label = "Auto-CAF"; break;
+                    case Act::padMode:      label = "Modo dos pads " + L + ": " + juce::String (e.param); break;
+                    case Act::tonePlayPad:  label = "TonePlay " + L + ", pad " + juce::String (e.param + 1); break;
+                    case Act::tonePlayShift: label = "TonePlay " + L + ", SHIFT + pad " + juce::String (e.param + 1); break;
+                    case Act::sampleStop:   label = "Sampler, SHIFT + pad " + juce::String (e.param + 1); break;
                     default:                label = "controle " + juce::String ((int) e.act); break;
                 }
             }
@@ -2418,6 +2423,37 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             case Act::smartFader:   if (act.smartFader) act.smartFader(); break;
             case Act::record:       if (act.record) act.record(); break;
             case Act::autoCaf:      if (act.autoCaf) act.autoCaf(); break;
+
+            // Botoes de modo dos pads da Inpulse 500 (0.77, pedido do DJ em 09/12): a mesa troca sozinha o
+            // que os pads mandam; o CAF-DJ so fala o modo (quem nao enxerga nao ve a luz do botao).
+            // Os nomes seguem o DJUCED, o programa da Hercules; o 2 e o 6 sao o que o CAF-DJ faz neles.
+            case Act::padMode:
+                switch (e.param)
+                {
+                    case 1: announce (tr (Txt::PadModeHotCue, L)); break;
+                    case 2: announce (tr (Txt::PadModeBeatLoop, L)); break;
+                    case 3: announce (tr (Txt::PadModeNamedNotAvailable, "Slicer", L)); break;
+                    case 4: announce (tr (Txt::PadModeSampler, L)); break;
+                    case 5:
+                        keyboardCue[d] = -1;        // como o Keyboard da FLX4: o proximo pad escolhe o hot cue
+                        announce (tr (Txt::PadModeTonePlay, L));
+                        break;
+                    case 6: announce (tr (Txt::PadModeNamedNotAvailable, "Loop Roll", L)); break;
+                    case 7: announce (tr (Txt::PadModeFx, L)); break;
+                    case 8: announce (tr (Txt::PadModeBeatJump, L)); break;
+                    default: break;
+                }
+                break;
+
+            case Act::tonePlayPad:   handleKeyPad (d, e.param, false, true, true); break;
+            case Act::tonePlayShift: handleKeyPad (d, e.param, true, true, true); break;
+
+            // SHIFT + pad do Sampler: para o som, como diz o manual da Inpulse 500 (o mesmo SHIFT + pad
+            // da FLX4: para nos modos Um toque e Stutter).
+            case Act::sampleStop:
+                if (act.sampler)
+                    act.sampler (e.param, true);
+                break;
             case Act::tempoReset:   if (act.resetTempo) act.resetTempo (d); break;
             case Act::unload:       if (act.unload) act.unload (d); break;
             case Act::reanalyse:    if (act.reanalyse) act.reanalyse (d); break;
