@@ -829,6 +829,24 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.77 Beta 2:
+- Behringer CMD DV-1 (EXPERIMENTAL): controladora de apoio, para usar junto da
+  mesa principal (o CAF-DJ aceita várias controladoras ao mesmo tempo). Mapa
+  feito a partir do mapa da comunidade do Mixxx, com o sampler em destaque:
+  - Botões 1 a 8: os 8 sons da página do sampler.
+  - Primeira unidade de efeito (a dos botões e knobs de número 0x14 a 0x23):
+    knobs = página do sampler, tom, volume do sampler e volume do grupo do
+    último som tocado pela DV-1; botões = tom original, parar todos os sons e
+    sampler só no fone (o Alt+9 do modo Sampler).
+  - Segunda unidade: botões = Eco, Reverb, Flanger e Phaser; knobs = o nível
+    de cada um. Valem para o deck escolhido nos botões A e B.
+  - A e B escolhem o deck (o NVDA fala "Deck A"); C para todos os sons do
+    sampler; D, sampler só no fone.
+  - Knobs de baixo: filtro, tom e tamanho do loop do deck escolhido (o quarto,
+    mover o loop, ainda não faz nada). Botões de loop: 1, 2, 4 e 8 batidas.
+  - Os botões FX1 a FX4, FOCUS, MASTER e DOUBLE da DV-1 só trocam os números
+    que ela manda; o CAF-DJ faz o mesmo em todas as posições.
+
 Versão 0.77 Beta 1 (era a 0.76 Beta 3; 0.77 porque o Keyboard e o Key Shift
 completam os 8 modos de pad da DDJ-FLX4):
 - DDJ-FLX4 e DDJ-400: dois modos de pad novos, como no rekordbox.

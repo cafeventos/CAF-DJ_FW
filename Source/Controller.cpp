@@ -2066,6 +2066,31 @@ void ControllerHub::updateOtherLights (OtherDevice& dev, bool force)
 JUCE_BEGIN_IGNORE_WARNINGS_GCC_LIKE ("-Wswitch-enum")
 void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int status, int data1)
 {
+    // Controle do "deck escolhido" (CMD DV-1): vale para o deck que os botoes A e B escolheram.
+    if (e.deck == cafdj::focusDeck)
+    {
+        auto r = e;
+        r.deck = juce::jlimit (0, 1, st.focusDeck);
+        runEntry (r, value, st, status, data1);
+        return;
+    }
+
+    // Knobs sem fim do sampler (CMD DV-1): cada clique vale um aperto, para o lado do giro.
+    if ((e.style == Style::relative || e.style == Style::relative64)
+        && (e.act == Act::samplerPage || e.act == Act::samplerPitch || e.act == Act::samplerVolume || e.act == Act::samplerGroupVolume))
+    {
+        const int dlt = e.style == Style::relative64 ? value - 64 : (value < 64 ? value : value - 128);
+
+        if (dlt != 0)
+        {
+            auto r = e;
+            r.style = Style::button;
+            r.param = dlt > 0 ? 1 : -1;
+            runEntry (r, 127, st, status, data1);
+        }
+        return;
+    }
+
     // Escolha do efeito em dois botoes (Hercules AIR+: pads FX 2 e 3, como o "effect select -1/+1" do
     // VirtualDJ): cada aperto vale um clique do knob sem fim, para o lado do param.
     if (e.act == Act::effectSelect && e.style == Style::button)
@@ -2127,6 +2152,11 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                     case Act::effectLever:  label = "Alavanca de efeito " + L; break;
                     case Act::filterFxPick: label = "FX do knob Filter"; break;
                     case Act::airSensor:    label = "Sensor AIR"; break;
+                    case Act::deckFocus:    label = "Escolhe o deck"; break;
+                    case Act::keyNudge:     label = "Tom"; break;
+                    case Act::samplerStopAll: label = "Para os sons do sampler"; break;
+                    case Act::samplerPhones:  label = "Sampler no fone"; break;
+                    case Act::samplerGroupVolume: label = "Volume do grupo do sampler"; break;
                     case Act::record:       label = "Gravar"; break;
                     default:                label = "controle " + juce::String ((int) e.act); break;
                 }
@@ -2391,6 +2421,14 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             case Act::samplerPage:   if (act.samplerControl) announce (act.samplerControl (0, e.param)); break;
             case Act::samplerPitch:  if (act.samplerControl) announce (act.samplerControl (e.param == 0 ? 3 : 1, e.param)); break;
             case Act::samplerVolume: if (act.samplerControl) announce (act.samplerControl (2, e.param)); break;
+            case Act::samplerStopAll: if (act.samplerControl) announce (act.samplerControl (6, 0)); break;
+            case Act::samplerPhones:  if (act.samplerControl) announce (act.samplerControl (7, 0)); break;
+            case Act::samplerGroupVolume: if (act.samplerControl) announce (act.samplerControl (8, e.param)); break;
+
+            case Act::deckFocus:
+                st.focusDeck = juce::jlimit (0, 1, e.param);
+                announce (tr (Txt::DeckName, deckLetter (st.focusDeck)));
+                break;
 
             case Act::sample:
                 if (act.hasSample && ! act.hasSample (e.param))
@@ -2485,7 +2523,9 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                         alvos.add (juce::jmax (0, efeitoDoKnob (st.fxChosen[d]) >= 0 ? efeitoDoKnob (st.fxChosen[d]) : (int) DeckEffects::echo));
                 }
 
-                if (e.param < 0 && act.getEffectDepth)
+                // Le o nivel atual do efeito (0.77: tambem com efeito fixo, porque a CMD DV-1 tem um knob para
+                // cada efeito do deck e eles nao podem dividir um nivel guardado).
+                if (act.getEffectDepth)
                     st.depth[d] = act.getEffectDepth (d, alvos[0]);
 
                 st.depth[d] = juce::jlimit (0.0, 1.0, st.depth[d] + delta / 50.0);
@@ -2529,6 +2569,25 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
 
             case Act::echoTime:
                 if (act.nudgeEchoTime) say ("echo" + L, tr (Txt::EchoDeckValue, L, act.nudgeEchoTime (d, delta > 0 ? 1 : -1)));
+                break;
+
+            // Filtro em knob sem fim (CMD DV-1): 2% por clique; passando pelo meio, para no desligado.
+            case Act::filter:
+            {
+                const double antes = st.filterPos[d];
+                double agora = juce::jlimit (0.0, 1.0, antes + delta / 50.0);
+
+                if ((antes - 0.5) * (agora - 0.5) < 0.0 || std::abs (agora - 0.5) < 0.005)
+                    agora = 0.5;
+
+                st.filterPos[d] = agora;
+                if (act.setFilter) say ("filtro" + L, act.setFilter (d, agora));
+                break;
+            }
+
+            // Tom em knob sem fim (CMD DV-1): um semitom por clique.
+            case Act::keyNudge:
+                if (act.shiftKey) act.shiftKey (d, delta > 0 ? 1 : -1);
                 break;
 
             default: break;

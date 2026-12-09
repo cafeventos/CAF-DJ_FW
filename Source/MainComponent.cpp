@@ -2424,7 +2424,11 @@ void MainComponent::setupController()
     a.beatJump = [deck] (int d, double seconds)          { deck (d).jump (seconds); };
     // Os pads tocam a pagina atual do sampler.
     // O pad do sampler: o que ele faz depende do modo (Liga e desliga, Segurar, Stutter).
-    a.sampler        = [this] (int pad, bool shifted) { sampler.press (sampler.slotForPad (pad), shifted); };
+    a.sampler        = [this] (int pad, bool shifted)
+    {
+        lastControllerSlot = sampler.slotForPad (pad);
+        sampler.press (lastControllerSlot, shifted);
+    };
     a.samplerRelease = [this] (int pad)               { sampler.release (sampler.slotForPad (pad)); };
     a.reloadSampler = [this]                             { return sampler.reload(); };
     a.hasSample     = [this] (int pad)                   { return sampler.hasSound (sampler.slotForPad (pad)); };
@@ -2439,11 +2443,25 @@ void MainComponent::setupController()
                                                             : sampler.changeDeckBPage (dir); // sem: a pagina propria do Deck B
             case 1:  return sampler.nudgePitch (dir);
             case 2:  return sampler.nudgeVolume (dir);
+            // CMD DV-1 (0.77): parar todos os sons, sampler no fone, volume do grupo do ultimo som tocado.
+            case 6:
+                for (int s = 0; s < Sampler::slots; ++s)
+                    if (sampler.isPlaying (s))
+                        sampler.stop (s);
+                return tr (Txt::SamplerAllStopped);
+            case 7:
+                if (! hasPhonesOutput())
+                    return tr (Txt::NoPhonesSampler);
+                samplerPhonesOnly.store (! samplerPhonesOnly.load());
+                return tr (samplerPhonesOnly.load() ? Txt::SamplerPhonesOnly : Txt::SamplerMasterAndPhones);
+            case 8:
+                return sampler.nudgeGroupVolume (Sampler::groupOf (lastControllerSlot), dir);
             default: return sampler.resetPitch();
         }
     };
     a.hasHotCue     = [eng] (int d, int pad)             { return eng (d).hasHotCue (pad); };
     a.setKey        = [deck] (int d, int s, bool speak)  { deck (d).setKey (s, speak); };
+    a.shiftKey      = [deck] (int d, int dir)            { deck (d).shiftKey (dir); };
 
     a.setEffect      = [deck] (int d, int fx, bool on)   { deck (d).setEffect ((DeckEffects::Effect) fx, on); };
     a.isEffectOn     = [eng] (int d, int fx)             { return eng (d).getEffects().isOn ((DeckEffects::Effect) fx); };

@@ -268,6 +268,7 @@ namespace cafdj
         void toggleSmartFader();
         void smartFaderFollow (double t);
         bool smartFader = false;
+        int lastControllerSlot = 0;         // ultimo som do sampler tocado por uma controladora (volume do grupo, CMD DV-1)
         SmartFader::Passage smartPassage;   // so durante a passagem (0.77-beta1: nao guarda nada entre passagens)
         int tapDeck = -1;
         /** A tecla ja estava apertada (repeticao automatica do Windows)? Barra de espaco, W e O. */

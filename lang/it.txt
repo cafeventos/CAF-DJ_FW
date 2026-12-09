@@ -870,6 +870,9 @@ PitchSemitones = "Tonalità del sampler @1 semitoni"
 ; @1 = percentage
 ; original: Volume do sampler @1%
 SamplerVolume = "Volume del sampler @1%"
+; controller (CMD DV-1): button that stops all sampler sounds
+; original: Sons do sampler parados
+SamplerAllStopped = "Suoni del sampler fermati"
 ; sampler pad with no sound; @1 = such as Page 1, pad 3
 ; original: @1 vazio
 SlotEmpty = "@1 vuoto"

@@ -775,6 +775,71 @@ namespace
         return m;
     }
 
+    // Behringer CMD DV-1 (0.77, pedido do DJ em 09/12 para um voluntario novo). A DV-1 e uma controladora de
+    // apoio, sem mixer nem jog: fica ao lado da mesa principal (ou, no futuro, dos toca-discos do timecode).
+    // Numeros do mapa da comunidade do Mixxx (github.com/Tikeri/mixxxstuff, CMD_DV-1_MIDI_1.midi.xml e o
+    // script): tudo no canal 7; os knobs sao sem fim (63 para um lado, 65 para o outro). FX1 a FX4 e
+    // FOCUS/MASTER/DOUBLE sao um "shift" da propria DV-1: so mudam os numeros dos controles, e por isso cada
+    // funcao aqui vale nas quatro paginas.
+    // Desenho combinado com o DJ (09/12), com o sampler em destaque:
+    // - botoes 1 a 8: os 8 sons da pagina do sampler;
+    // - primeira unidade de efeito: knobs = pagina, tom, volume do sampler e volume do grupo do ultimo som
+    //   tocado; botoes = tom original, parar todos os sons, sampler no fone;
+    // - segunda unidade: botoes = Eco, Reverb, Flanger e Phaser, knobs = o nivel de cada um, no deck escolhido;
+    // - A e B escolhem o deck (das duas formas de FOCUS/MASTER/DOUBLE); C para os sons do sampler; D, sampler
+    //   no fone;
+    // - knobs de baixo: filtro, tom e tamanho do loop do deck escolhido (o 4o, mover o loop, nao existe no
+    //   CAF-DJ ainda); botoes de loop: loops de 1, 2, 4 e 8 batidas.
+    std::vector<MapEntry> behringerCmdDv1()
+    {
+        std::vector<MapEntry> m;
+        constexpr int N = 0x96, C = 0xB6, F = cafdj::focusDeck;
+
+        for (int i = 0; i < 4; ++i)
+        {
+            m.push_back (e (N, 0x5C + i, Act::sample, 0, i));          // botoes 1 a 4
+            m.push_back (e (N, 0x58 + i, Act::sample, 0, 4 + i));      // botoes 5 a 8
+        }
+
+        constexpr double loops[4] = { 1.0, 2.0, 4.0, 8.0 };
+        for (int i = 0; i < 4; ++i)
+            m.push_back (e (N, 0x50 + i, Act::autoLoop, F, 0, Style::button, loops[i]));
+
+        for (int set : { 0x40, 0x44, 0x48 })                           // A B C D, nos tres modos
+        {
+            m.push_back (e (N, set + 0, Act::deckFocus, 0, 0));
+            m.push_back (e (N, set + 1, Act::deckFocus, 0, 1));
+            m.push_back (e (N, set + 2, Act::samplerStopAll));
+            m.push_back (e (N, set + 3, Act::samplerPhones));
+        }
+
+        m.push_back (e (C, 0x40, Act::filter, F, 0, Style::relative64));
+        m.push_back (e (C, 0x41, Act::keyNudge, F, 0, Style::relative64));
+        m.push_back (e (C, 0x42, Act::loopDouble, F, 0, Style::relative64));
+
+        for (int bank = 0; bank < 4; ++bank)
+        {
+            const int a = 0x14 + bank * 4;      // primeira unidade: o sampler
+            m.push_back (e (C, a + 0, Act::samplerPage, 0, 0, Style::relative64));
+            m.push_back (e (C, a + 1, Act::samplerPitch, 0, 0, Style::relative64));
+            m.push_back (e (C, a + 2, Act::samplerVolume, 0, 0, Style::relative64));
+            m.push_back (e (C, a + 3, Act::samplerGroupVolume, 0, 0, Style::relative64));
+            m.push_back (e (N, a + 0, Act::samplerPitch, 0, 0));        // tom original
+            m.push_back (e (N, a + 1, Act::samplerStopAll));
+            m.push_back (e (N, a + 2, Act::samplerPhones));
+
+            const int b = 0x24 + bank * 4;      // segunda unidade: efeitos do deck escolhido
+            const int fx[4] = { DeckEffects::echo, DeckEffects::reverb, DeckEffects::flanger, DeckEffects::phaser };
+            for (int i = 0; i < 4; ++i)
+            {
+                m.push_back (e (N, b + i, Act::effect, F, fx[i]));
+                m.push_back (e (C, b + i, Act::effectDepth, F, fx[i], Style::relative64));
+            }
+        }
+
+        return m;
+    }
+
     // Pioneer DJM-S7 (0.76-beta2, pela "List of MIDI message" oficial que o DJ mandou em 07/12). Mixer de
     // batalha de 2 canais para o Serato com toca-discos: nao tem Play, Cue nem jog (isso fica no teclado).
     // Canal 1 = Deck A, 2 = Deck B; mixer, efeitos e Browse no canal 7; pads nos canais 8 (A) e 9 (B).
@@ -913,6 +978,9 @@ static juce::String handMadeModel (const juce::String& name)
     if (n.contains ("ddj-sb2"))
         return "Pioneer DDJ-SB2";
 
+    if (n.contains ("cmd dv-1") || n.contains ("cmd dv1") || n.contains ("cmddv1") || n.contains ("cmd dv 1"))
+        return "Behringer CMD DV-1";
+
     // A AIR+ antes da AIR do Mixxx: os codigos sao outros. O Windows pode chamar de "AIR+" ou "AIRplus".
     if (n.contains ("air+") || n.contains ("airplus") || n.contains ("air plus"))
         return "Hercules DJControl AIR+";
@@ -1022,6 +1090,7 @@ namespace
         { "Pioneer DJM-S7",                 "Pioneer DJM-S7",                   false },
         { "Pioneer DDJ-SB2",                "Pioneer DDJ-SB2",                  false },
         { "Hercules DJControl AIR+",        "Hercules DJControl AIR+",          false },
+        { "Behringer CMD DV-1",             "Behringer CMD DV-1",               false },
     };
 }
 
@@ -1082,6 +1151,7 @@ std::vector<MapEntry> builtIn (const juce::String& name)
     if (model == "Pioneer DJM-S7")              return pioneerDjmS7();
     if (model == "Pioneer DDJ-SB2")             return pioneerDdjSb2();
     if (model == "Hercules DJControl AIR+")     return herculesAirPlus();
+    if (model == "Behringer CMD DV-1")          return behringerCmdDv1();
 
     if (auto* m = mixxxNamed (model))
     {

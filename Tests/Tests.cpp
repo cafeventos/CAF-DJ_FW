@@ -4593,6 +4593,62 @@ public:
             expect (gravar == 2, "RECORD da AIR+: " + juce::String (gravar));
         }
 
+        beginTest ("Behringer CMD DV-1 (mapa da comunidade do Mixxx; desenho do DJ em 09/12): sampler em destaque");
+        {
+            const juce::String dv = "CMD DV-1";
+            expect (ControllerMap::autoModel (dv) == "Behringer CMD DV-1", ControllerMap::autoModel (dv));
+            expect (ControllerMap::isExperimental ("Behringer CMD DV-1"));
+
+            juce::StringArray feito;
+            bool ligado[2][7] = {};
+            float level[2][7] = {};
+            auto acoes = rec.actions();
+            acoes.samplerControl = [&feito] (int what, int dir) { feito.add ("sampler " + juce::String (what) + " " + juce::String (dir)); return juce::String(); };
+            acoes.setFilter = [&feito] (int d, double v) { feito.add ("filtro " + juce::String (d) + " " + juce::String (v, 2)); return juce::String(); };
+            acoes.shiftKey = [&feito] (int d, int dir) { feito.add ("tom " + juce::String (d) + " " + juce::String (dir)); };
+            acoes.loopResize = [&feito] (int d, double f) { feito.add ("loop " + juce::String (d) + " " + juce::String (f, 1)); };
+            acoes.setEffect = [&ligado] (int d, int f, bool on) { ligado[d][f] = on; };
+            acoes.isEffectOn = [&ligado] (int d, int f) { return ligado[d][f]; };
+            acoes.setEffectDepth = [&level] (int d, int f, float v) { level[d][f] = v; };
+            acoes.getEffectDepth = [&level] (int d, int f) { return level[d][f]; };
+            ControllerHub mesa (acoes, true);
+
+            rec.calls.clear();
+            mesa.simulateMessage (dv, note (0x96, 0x5C));                 // botao 1: som 1 da pagina
+            mesa.simulateMessage (dv, note (0x96, 0x5B));                 // botao 8: som 8
+            mesa.simulateMessage (dv, note (0x96, 0x52));                 // 3o botao de loop: 4 batidas no Deck A
+            mesa.simulateMessage (dv, note (0x96, 0x45));                 // B (no modo MASTER): o deck escolhido vira o B
+            mesa.simulateMessage (dv, note (0x96, 0x53));                 // 4o botao de loop: 8 batidas, agora no B
+            expect (rec.calls == juce::StringArray ({ "sampler 0", "sampler 7", "autoloop 0 4.00", "autoloop 1 8.00" }), "DV-1: " + rec.text());
+
+            mesa.simulateMessage (dv, note (0xB6, 0x40, 65));             // filtro do B, um clique
+            mesa.simulateMessage (dv, note (0xB6, 0x41, 63));             // tom do B, um semitom abaixo
+            mesa.simulateMessage (dv, note (0xB6, 0x42, 65));             // loop do B dobra
+            mesa.simulateMessage (dv, note (0xB6, 0x14, 65));             // pagina do sampler +1
+            mesa.simulateMessage (dv, note (0xB6, 0x1E, 63));             // volume do sampler -1 (pagina FX3 da DV-1)
+            mesa.simulateMessage (dv, note (0xB6, 0x17, 65));             // volume do grupo +1
+            mesa.simulateMessage (dv, note (0x96, 0x15));                 // para todos os sons
+            mesa.simulateMessage (dv, note (0x96, 0x43));                 // D: sampler no fone
+            mesa.simulateMessage (dv, note (0x96, 0x14));                 // tom original do sampler
+            expect (feito == juce::StringArray ({ "filtro 1 0.52", "tom 1 -1", "loop 1 2.0", "sampler 0 1", "sampler 2 -1",
+                                                  "sampler 8 1", "sampler 6 0", "sampler 7 0", "sampler 3 0" }),
+                    "DV-1: " + feito.joinIntoString (" | "));
+
+            // Segunda unidade: botao 3 = Flanger, knob 3 = o nivel dele, no deck escolhido (B); o knob 1 (Eco)
+            // tem o seu proprio nivel.
+            level[1][DeckEffects::flanger] = 0.5f;
+            level[1][DeckEffects::echo] = 0.9f;
+            // (Dois cliques: o nivel ignora um passo solto, contra o tremido do knob.)
+            mesa.simulateMessage (dv, note (0x96, 0x26));
+            mesa.simulateMessage (dv, note (0xB6, 0x26, 65));
+            mesa.simulateMessage (dv, note (0xB6, 0x26, 65));
+            mesa.simulateMessage (dv, note (0xB6, 0x24, 63));
+            mesa.simulateMessage (dv, note (0xB6, 0x24, 63));
+            expect (ligado[1][DeckEffects::flanger] && ! ligado[0][DeckEffects::flanger], "Flanger no B");
+            expectWithinAbsoluteError (level[1][DeckEffects::flanger], 0.54f, 0.001f);
+            expectWithinAbsoluteError (level[1][DeckEffects::echo], 0.86f, 0.001f);
+        }
+
         beginTest ("Deck 3 ou 4 na mesa: avisa, uma vez a cada 5 segundos");
         spoken().clear();
         hub.simulateMessage (sb3, note (0x92, 0x0B));                     // Play do deck 3 da SB3

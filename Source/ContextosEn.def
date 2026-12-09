@@ -701,3 +701,4 @@ CTX ("modo Keyboard: o hot cue que os pads vão tocar em vários tons; @1 = núm
 CTX ("Keyboard e Key Shift, SHIFT + pad 7 ou 8: os tons que os pads tocam agora; @1 e @2 = semitons, como -3 e +4", "Keyboard and Key Shift, SHIFT + pad 7 or 8: the keys the pads play now; @1 and @2 = semitones, like -3 and +4")
 CTX ("começo de cada passagem do crossfader com o Smart Fader ligado: lembra que ele está ligado", "start of each crossfader pass with Smart Fader on: reminds that it is on")
 CTX ("botão Smart Fader: barra de cima, SMART FADER da FLX4 ou Mapeamento", "Smart Fader button: top bar, SMART FADER on the FLX4 or Mapping")
+CTX ("controladora (CMD DV-1): botão que para todos os sons do sampler", "controller (CMD DV-1): button that stops all sampler sounds")

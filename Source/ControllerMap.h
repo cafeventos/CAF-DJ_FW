@@ -30,9 +30,17 @@ namespace cafdj
         effectLever,    // alavanca de efeito do canal (DJM-S7): ligada = o efeito escolhido toca; de volta = desliga
         filterFxPick,   // botoes FX1-FX4 da Inpulse 500: o knob Filter de cada deck passa a ser o efeito (param); de novo = filtro
         record,         // botao RECORD da Hercules AIR+: grava o Master (como o botao Gravar da tela)
+        deckFocus,      // botoes A e B da Behringer CMD DV-1: escolhe o deck dos controles marcados com focusDeck
+        keyNudge,       // knob sem fim do tom (CMD DV-1): um semitom por clique, sem mudar o andamento
+        samplerStopAll, // para todos os sons do sampler (CMD DV-1)
+        samplerPhones,  // sampler so no fone / no Master e no fone (CMD DV-1; o Alt+9 do modo Sampler)
+        samplerGroupVolume, // volume do grupo do ultimo som tocado pela controladora; param = direcao (CMD DV-1)
         airSensor,      // botao MAGIC da Hercules AIR+: liga e desliga o sensor de proximidade (effectDepth param -3)
         notAvailable
     };
+
+    /** MapEntry::deck com este valor: o deck escolhido na propria controladora (Act::deckFocus; CMD DV-1). */
+    constexpr int focusDeck = 9;
 
     /** Como o controle manda o valor. */
     enum class Style

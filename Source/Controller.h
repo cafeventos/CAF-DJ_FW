@@ -104,6 +104,7 @@ namespace cafdj
         // Keyboard e Key Shift da FLX4 (0.77-beta1): tom da faixa em semitons, sem mudar o andamento
         // (o mesmo do modo Tom do teclado). speak = fala "Tom A, +2" (Key Shift); o Keyboard fica quieto.
         std::function<void (int deck, int semitones, bool speak)> setKey;
+        std::function<void (int deck, int direction)> shiftKey;   // um semitom para cima (+1) ou para baixo (-1), falado
         std::function<bool (int slot)> hasSample;
     };
 
@@ -171,6 +172,8 @@ namespace cafdj
         {
             std::map<int, int> msb;
             double trim[2] = { 0.5, 0.5 }, depth[2] = { 1.0, 1.0 };
+            int focusDeck = 0;                         // deck escolhido nos botoes A e B (CMD DV-1)
+            double filterPos[2] = { 0.5, 0.5 };        // filtro em knob sem fim (CMD DV-1): 0,5 = desligado
             int fxChosen[2] = { 2, 2 };                // posicao do knob de efeitos (Mixtrack Pro): 0 a 8 = teclas 1 a 9; 2 = Eco
             bool deleteMode[2] = { false, false };
             bool headMixNoMaster = false;              // MASTER CUE da DDJ-SB3 (0.76): alterna Pre e Master
