@@ -4782,7 +4782,8 @@ public:
             mesa.simulateMessage (rev, note (0x99, 0x02));                // hot cue 3 do B
             mesa.simulateMessage (rev, note (0x98, 0x01));                // SHIFT + hot cue 2 do A: apaga
             mesa.simulateMessage (rev, note (0x97, 0x14));                // auto loop: pad 5 = 4 batidas
-            expect (rec.calls == juce::StringArray ({ "play 0", "sync 1", "hotcue 1 2", "hotcue 0 1 apagar", "autoloop 0 4.00" }),
+            mesa.simulateMessage (rev, note (0x90, 0x47));                // SHIFT + Play: Stutter (manual)
+            expect (rec.calls == juce::StringArray ({ "play 0", "sync 1", "hotcue 1 2", "hotcue 0 1 apagar", "autoloop 0 4.00", "cueplay 0" }),
                     "REV1: " + rec.text());
 
             const juce::String go = "Mixtrack Go";

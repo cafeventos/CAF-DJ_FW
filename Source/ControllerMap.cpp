@@ -874,7 +874,7 @@ namespace
 
             m.push_back (e (N, 0x0B, Act::play, d));
             m.push_back (e (N, 0x0C, Act::cue, d));
-            m.push_back (e (N, 0x47, Act::brake, d));                // SHIFT + Play: freada (como no Mixxx)
+            m.push_back (e (N, 0x47, Act::cuePlay, d));              // SHIFT + Play: Stutter (manual da REV1; no Mixxx era a freada)
             m.push_back (e (N, 0x48, Act::toStart, d));              // SHIFT + Cue
             m.push_back (e (N, 0x58, Act::sync, d));
             m.push_back (e (N, 0x54, Act::pfl, d));

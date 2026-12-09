@@ -832,6 +832,8 @@ Visual novo (16/11/2026)
 Versão 0.77 Beta 3:
 - Hercules DJControl Inpulse 500: o botão Assistant liga e desliga o Auto-CAF
   (como o Ctrl+F4), do jeito que o manual descreve para o Serato (Automix).
+- Pioneer DDJ-REV1: SHIFT + Play agora faz Cue e Play (Stutter), como diz o
+  manual da mesa. Antes freava, como no mapa do Mixxx.
 - Hercules DJControl Inpulse 500, mais funções (pedido do DJ em 09/12):
   - Botões de modo dos pads: o NVDA fala o modo escolhido (Hot Cue, Beat Loop,
     Sampler, TonePlay, Pad FX, Beat Jump). Slicer e Loop Roll avisam que ainda
