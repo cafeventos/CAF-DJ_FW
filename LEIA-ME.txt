@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.77 - protótipo
+Versão 0.78 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 Suporte: www.cafeventos.com.br/cafdjfw
@@ -829,7 +829,8 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
-Versão 0.77 Beta 3:
+Versão 0.78 Beta 1 (era a 0.77 Beta 3; 0.78 porque analisar faixas e pastas
+na Biblioteca é algo novo):
 - Biblioteca, menu de contexto (Shift+F10, tecla de Aplicação ou botão
   direito): "Analisar faixa" e "Analisar pasta". Fazem, antes de carregar no
   deck, as mesmas análises de quando a faixa é carregada (BPM e grid, tom e o
@@ -844,6 +845,8 @@ Versão 0.77 Beta 3:
     análise começa quando a música parar"). A faixa que já começou a ser
     analisada termina.
   - O BPM ajustado por você (tap, grid) nunca é trocado.
+  - A Ajuda completa (F1 duas vezes) explica as duas opções, logo depois do
+    menu de contexto dos stems.
 - Hercules DJControl Inpulse 500: o botão Assistant liga e desliga o Auto-CAF
   (como o Ctrl+F4), do jeito que o manual descreve para o Serato (Automix).
 - Pioneer DDJ-FLX10 e DDJ-1000 (EXPERIMENTAIS): mapa novo, pela lista MIDI

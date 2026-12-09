@@ -3508,6 +3508,9 @@ HelpStems05 = "EQ acts as Stems: on a track with ready stems, the treble is the 
 ; line of the full Help (F1 twice)
 ; original: Menu de contexto da Biblioteca (Shift+F10, tecla de Aplicação ou botão direito): nas faixas, Pedir Música (em Pedidos, Apagar) e a opção dos stems conforme a faixa: Preparar stems (sem stems), Apagar da fila (na fila) ou Apagar stems (com stems, pede confirmação); nas pastas, Preparar a pasta inteira. Setas para cima e para baixo escolhem, Enter executa, Esc fecha
 HelpStems06 = "Library context menu (Shift+F10, Applications key or right click): on tracks, Request Song (in Requests, Remove) and the stems option for that track: Prepare stems (no stems), Remove from queue (queued) or Delete stems (has stems, asks for confirmation); on folders, Prepare the whole folder. Up and down arrows choose, Enter runs, Esc closes"
+; line of the full Help (F1 twice)
+; original: Analisar na Biblioteca (menu de contexto): nas faixas, Analisar faixa; nas pastas, Analisar pasta (só as faixas soltas que ainda faltam, sem as subpastas). Faz antes de carregar a análise de BPM, tom e volume, e guarda: ao carregar, a faixa já vem pronta, e as setas da Biblioteca falam o BPM. Não analisa com música tocando: espera os decks pararem. Analisar pasta de novo, no meio, fala o andamento. O BPM ajustado por você nunca é trocado
+HelpAnalise01 = "Analyse in the Library (context menu): on tracks, Analyse track; on folders, Analyse folder (only the loose tracks still missing, without subfolders). It runs the BPM, key and volume analysis before loading and stores it: when loaded, the track is ready, and the Library arrows speak its BPM. It does not analyse while music is playing: it waits for the decks to stop. Analyse folder again, midway, speaks the progress. The BPM you adjusted is never replaced"
 
 [Stems]
 ; screen: name of the high knob in Stems mode (short)

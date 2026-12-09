@@ -2258,6 +2258,7 @@ juce::String MainComponent::helpText()
         + tr (Txt::HelpStems04) + "\n"
         + tr (Txt::HelpStems05) + "\n"
         + tr (Txt::HelpStems06) + "\n"
+        + tr (Txt::HelpAnalise01) + "\n"
         + "\n"
         + tr (Txt::HelpAutoCaf01) + "\n"
         + tr (Txt::HelpAutoCaf02) + "\n"

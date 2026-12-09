@@ -3508,6 +3508,9 @@ HelpStems05 = "EQ actúa como Stems: en una pista con stems listos, el agudo es 
 ; line of the full Help (F1 twice)
 ; original: Menu de contexto da Biblioteca (Shift+F10, tecla de Aplicação ou botão direito): nas faixas, Pedir Música (em Pedidos, Apagar) e a opção dos stems conforme a faixa: Preparar stems (sem stems), Apagar da fila (na fila) ou Apagar stems (com stems, pede confirmação); nas pastas, Preparar a pasta inteira. Setas para cima e para baixo escolhem, Enter executa, Esc fecha
 HelpStems06 = "Menú contextual de la Biblioteca (Shift+F10, tecla de Aplicación o clic derecho): en las pistas, Pedir Canción (en Pedidos, Quitar) y la opción de stems según la pista: Preparar stems (sin stems), Quitar de la cola (en la cola) o Borrar stems (con stems, pide confirmación); en las carpetas, Preparar la carpeta entera. Flechas arriba y abajo eligen, Enter ejecuta, Esc cierra"
+; line of the full Help (F1 twice)
+; original: Analisar na Biblioteca (menu de contexto): nas faixas, Analisar faixa; nas pastas, Analisar pasta (só as faixas soltas que ainda faltam, sem as subpastas). Faz antes de carregar a análise de BPM, tom e volume, e guarda: ao carregar, a faixa já vem pronta, e as setas da Biblioteca falam o BPM. Não analisa com música tocando: espera os decks pararem. Analisar pasta de novo, no meio, fala o andamento. O BPM ajustado por você nunca é trocado
+HelpAnalise01 = "Analizar en la Biblioteca (menú contextual): en las pistas, Analizar pista; en las carpetas, Analizar carpeta (solo las pistas sueltas que faltan, sin las subcarpetas). Hace antes de cargar el análisis de BPM, tono y volumen, y lo guarda: al cargar, la pista ya viene lista, y las flechas de la Biblioteca dicen el BPM. No analiza con música sonando: espera a que los decks se detengan. Analizar carpeta otra vez, a mitad, dice el avance. El BPM ajustado por usted nunca se cambia"
 
 [Stems]
 ; screen: name of the high knob in Stems mode (short)
