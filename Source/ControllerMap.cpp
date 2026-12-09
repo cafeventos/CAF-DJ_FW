@@ -162,6 +162,9 @@ namespace
             // O knob 0x1B / 0x1E escolhe o efeito, como no VirtualDJ (diagnostico do DJ de 01/12, girando
             // so esse knob). Antes era a forca do eco.
             m.push_back (e (C, c.depth, Act::effectSelect, d, 0, Style::relative));
+            // Apertar o EFFECT SELECT pula para o proximo efeito, como diz o manual (0.77-beta2, pedido do DJ
+            // em 09/12). Codigos do mapa novo do Mixxx (pedido 15629): 0x68 no A, 0x67 no B.
+            m.push_back (e (N, d == 0 ? 0x68 : 0x67, Act::effectSelect, d, 1));
             // CONTROL 1 e CONTROL 2 (0.76, teste do DJ no VirtualDJ, 06/12): o primeiro e o Level dos
             // efeitos ligados; o segundo, o tempo (o Eco mais rapido ou mais lento). Antes eram o tempo
             // do eco e o Trim (nomes do mapa do Mixxx); a Mixtrack Pro nao tem knob de Trim no canal.

@@ -466,6 +466,18 @@ public:
                 expect (anySpokenContains ("Filtro LP A"), "da a volta: " + spokenText());
             }
 
+            // Apertar o EFFECT SELECT pula para o proximo efeito, como no manual (0.77-beta2): 0x68 no A, 0x67 no B.
+            {
+                ControllerHub mesa3 (acoes, true);
+                spoken().clear();
+                mesa3.simulateMessage (numark, note (0x90, 0x68));         // do Eco para o Reverb
+                mesa3.simulateMessage (numark, note (0x90, 0x68, 0));      // soltar nao pula de novo
+                expect (anySpokenContains ("Reverb A") && ! anySpokenContains ("Flanger A"), "aperto do knob A: " + spokenText());
+                spoken().clear();
+                mesa3.simulateMessage (numark, note (0x90, 0x67));
+                expect (anySpokenContains ("Reverb B"), "aperto do knob B: " + spokenText());
+            }
+
             // O Deck B tem o knob dele (0x1E) e o FX dele (0x64); o A nao muda.
             mesa.simulateMessage (numark, note (0x90, 0x64));
             expect (ligado[1][DeckEffects::echo], "FX B continua no Eco");
