@@ -829,6 +829,10 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.77 Beta 3:
+- Hercules DJControl Inpulse 500: o botão Assistant liga e desliga o Auto-CAF
+  (como o Ctrl+F4), do jeito que o manual descreve para o Serato (Automix).
+
 Versão 0.77 Beta 2:
 - Controladora com defeito na conexão: se a mesa mandar várias mensagens
   impossíveis seguidas (bytes embaralhados pelo USB, como aconteceu com a

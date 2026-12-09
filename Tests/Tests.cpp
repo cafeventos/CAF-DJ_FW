@@ -4698,6 +4698,15 @@ public:
             mesaRec.simulateMessage (air, note (0x90, 0x41, 0));          // soltar nao conta
             mesaRec.simulateMessage (air, note (0x90, 0x41));
             expect (gravar == 2, "RECORD da AIR+: " + juce::String (gravar));
+
+            // Assistant da Inpulse 500 (0.77-beta2): Play e Stop do Auto-CAF, como o Automix do Serato.
+            int autoCaf = 0;
+            auto acoesAuto = rec.actions();
+            acoesAuto.autoCaf = [&autoCaf] { ++autoCaf; };
+            ControllerHub mesaAuto (acoesAuto, true);
+            mesaAuto.simulateMessage ("DJControl Inpulse 500", note (0x90, 0x01));
+            mesaAuto.simulateMessage ("DJControl Inpulse 500", note (0x90, 0x01, 0));   // soltar nao conta
+            expect (autoCaf == 1, "Assistant da Inpulse 500: " + juce::String (autoCaf));
         }
 
         beginTest ("Mapas das mesas comuns no Brasil (0.77, pedidos de aprovacao do Mixxx): FLX2, REV1, Mixtrack Go e Party Mix MKII");

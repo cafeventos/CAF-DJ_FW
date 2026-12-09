@@ -2191,6 +2191,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                     case Act::samplerPhones:  label = "Sampler no fone"; break;
                     case Act::samplerGroupVolume: label = "Volume do grupo do sampler"; break;
                     case Act::record:       label = "Gravar"; break;
+                    case Act::autoCaf:      label = "Auto-CAF"; break;
                     default:                label = "controle " + juce::String ((int) e.act); break;
                 }
             }
@@ -2416,6 +2417,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
 
             case Act::smartFader:   if (act.smartFader) act.smartFader(); break;
             case Act::record:       if (act.record) act.record(); break;
+            case Act::autoCaf:      if (act.autoCaf) act.autoCaf(); break;
             case Act::tempoReset:   if (act.resetTempo) act.resetTempo (d); break;
             case Act::unload:       if (act.unload) act.unload (d); break;
             case Act::reanalyse:    if (act.reanalyse) act.reanalyse (d); break;

@@ -42,6 +42,7 @@ namespace cafdj
         void paint (juce::Graphics&) override;
         void resized() override;
         bool keyPressed (const juce::KeyPress& key) override;
+        void autoCafPlayStop();
         /** Soltar W ou O (Cue segurado, como no CDJ). */
         bool keyStateChanged (bool isKeyDown) override;
 

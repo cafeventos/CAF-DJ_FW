@@ -1274,6 +1274,24 @@ void MainComponent::chooseFileWhenKeysReleased (DeckPanel& deck, int triesLeft)
     deck.chooseFile();
 }
 
+// Play e Stop da lista do Auto-CAF, sem abrir a janela (Ctrl+F4 e o botao Assistant da Inpulse 500).
+// No Stop, a musica continua.
+void MainComponent::autoCafPlayStop()
+{
+    if (autoCaf.isRunning())
+    {
+        autoCaf.stop (false);
+        announce (tr (Txt::AutoCafOff));
+    }
+    else if (autoCaf.playlist.isEmpty())
+        announce (tr (Txt::AutoCafNoList));
+    else
+    {
+        autoCaf.created = true;
+        autoCaf.start();     // o Auto-CAF fala a primeira faixa (ou por que nao comecou)
+    }
+}
+
 bool MainComponent::keyPressed (const juce::KeyPress& key)
 {
     const auto mods = key.getModifiers();
@@ -1345,18 +1363,7 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         else if (mods.isCtrlDown())
         {
             // Ctrl+F4: Play e Stop da lista do Auto-CAF, sem abrir a janela. No Stop, a musica continua.
-            if (autoCaf.isRunning())
-            {
-                autoCaf.stop (false);
-                announce (tr (Txt::AutoCafOff));
-            }
-            else if (autoCaf.playlist.isEmpty())
-                announce (tr (Txt::AutoCafNoList));
-            else
-            {
-                autoCaf.created = true;
-                autoCaf.start();     // o Auto-CAF fala a primeira faixa (ou por que nao comecou)
-            }
+            autoCafPlayStop();
         }
         else
             return false;       // F4 sozinho fica livre para o futuro (o Auto-CAF esta no Config, F3)
@@ -2537,6 +2544,7 @@ void MainComponent::setupController()
     a.metronome = [this, deck] (int d)                 { deck (d).toggleMetronome (hasPhonesOutput()); };
     a.smartFader = [this]                              { toggleSmartFader(); };
     a.record = [this]                                  { recordButton.onClick(); };
+    a.autoCaf = [this]                                 { autoCafPlayStop(); };
     a.controllerConnected = [this]                     { checkPreferredCard(); };
     a.scaleBpm  = [deck] (int d, double f)             { deck (d).scaleBpm (f); };
     a.nudgeGrid = [deck] (int d, double ms)            { deck (d).nudgeGrid (ms); };

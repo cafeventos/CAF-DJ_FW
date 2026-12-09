@@ -360,6 +360,8 @@ namespace
         m.push_back (e (0x90, 0x00, Act::browseEnter));
         m.push_back (e (0x93, 0x00, Act::browseUp));                 // SHIFT + botao do Browser
         m.push_back (e (0xB3, 0x01, Act::browse, 0, 0, Style::relative));   // SHIFT + gira o Browser
+        // Assistant (0.77, decisao do DJ em 09/12): liga e desliga o Auto-CAF, como o Automix no Serato (manual).
+        m.push_back (e (0x90, 0x01, Act::autoCaf));
         // FX1 a FX4 (lista MIDI oficial da Hercules, 07/12): o knob Filter de cada deck vira o efeito.
         const int fxs[4] = { DeckEffects::echo, DeckEffects::reverb, DeckEffects::flanger, DeckEffects::phaser };
         for (int i = 0; i < 4; ++i)
