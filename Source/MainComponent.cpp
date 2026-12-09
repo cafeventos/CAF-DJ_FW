@@ -345,6 +345,11 @@ MainComponent::MainComponent()
     filaStems.mudou = [this] { library.stemsChanged(); atualizaStemsDosDecks(); guardaFilaStems(); };
     Stems::lerDoConfig();
     Stems::ligacao().pedir = [this] (const juce::File& f) { return filaStems.pedir (f); };
+
+    // Analisar na Biblioteca (0.77): nao analisa com musica tocando (decisao do DJ, 09/12).
+    analiseBiblioteca.algumDeckTocando = [this] { return engineA.isPlaying() || engineB.isPlaying(); };
+    AnaliseLigacao::ligacao().faixa = [this] (const juce::File& f) { return analiseBiblioteca.analisarFaixa (f); };
+    AnaliseLigacao::ligacao().pasta = [this] (const juce::File& d) { return analiseBiblioteca.analisarPasta (d); };
     ConfigPanel::abrirManual = [this] { showHelp(); };
     Stems::ligacao().estado = [this] (const juce::File& f) { return filaStems.estado (f); };
     Stems::ligacao().esperando = [this] { return filaStems.esperando(); };

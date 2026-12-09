@@ -1,4 +1,5 @@
 #include "Tema.h"
+#include "AnaliseBiblioteca.h"
 #include "Library.h"
 #include "Stems.h"
 #include "Lang.h"
@@ -1717,6 +1718,9 @@ void LibraryPanel::PaneList::abrirMenu()
             menu.addItem (5, tr (Txt::LibMenuApagarFila));
         else
             menu.addItem (1, tr (Txt::LibMenuPrepararStems));
+
+        // 0.77 (decisao do DJ, 09/12): BPM, tom e volume antes de carregar no deck.
+        menu.addItem (6, tr (Txt::LibMenuAnalisarFaixa));
     }
     else
     {
@@ -1727,6 +1731,7 @@ void LibraryPanel::PaneList::abrirMenu()
         }
 
         menu.addItem (3, tr (Txt::LibMenuPrepararPasta));
+        menu.addItem (7, tr (Txt::LibMenuAnalisarPasta));
     }
 
     // O menu abre em cima da linha escolhida (pelo teclado o mouse pode estar em qualquer lugar).
@@ -1775,6 +1780,19 @@ void LibraryPanel::PaneList::abrirMenu()
         else if (escolha == 3)
         {
             dono.prepararPasta();
+        }
+        else if (escolha == 6)
+        {
+            const auto f = br.selectedTrack();
+
+            if (f != juce::File())
+                if (auto& analisar = AnaliseLigacao::ligacao().faixa)
+                    dono.say (analisar (f));
+        }
+        else if (escolha == 7)
+        {
+            if (auto& analisar = AnaliseLigacao::ligacao().pasta)
+                dono.say (analisar (br.folder()));
         }
         else if (escolha == 5)
         {

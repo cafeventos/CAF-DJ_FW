@@ -16,5 +16,7 @@ namespace cafdj::KeyDetect
 
     /** Guardado por faixa em %APPDATA%\CAF-DJ\tons.xml (para nao analisar de novo). */
     juce::String cached (const juce::File& track);
+    /** Guarda um tom ja estimado (Analisar na Biblioteca, 0.77). */
+    void remember (const juce::File& track, const juce::String& key);
     void shutdown();
 }

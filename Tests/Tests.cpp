@@ -6,6 +6,7 @@
 // Cada grupo abaixo e um juce::UnitTest. Para incluir um teste novo, copie um grupo parecido.
 
 #include <JuceHeader.h>
+#include "AnaliseBiblioteca.h"
 #include "Settings.h"
 #include "MainComponent.h"
 #include "Speech.h"
@@ -7496,6 +7497,79 @@ class ConsoleRunner : public juce::UnitTestRunner
         std::fflush (stdout);
     }
 };
+
+//==============================================================================
+// Analisar faixa / Analisar pasta na Biblioteca (0.77, decisao do DJ em 09/12).
+class AnaliseBibliotecaTests : public juce::UnitTest
+{
+public:
+    AnaliseBibliotecaTests() : juce::UnitTest ("Analisar na Biblioteca", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        auto pasta = testRoot().getChildFile ("analise");
+        pasta.deleteRecursively();
+        pasta.createDirectory();
+        auto mover = [&] (const juce::File& f, const juce::String& nome)
+        {
+            auto destino = pasta.getChildFile (nome);
+            f.moveFileTo (destino);
+            return destino;
+        };
+        const auto f120 = mover (writeKick ("a120.wav", 120.0, 0.1, 20.0), "faixa120.wav");
+        const auto f128 = mover (writeKick ("a128.wav", 128.0, 0.1, 20.0), "faixa128.wav");
+        pasta.getChildFile ("sub").createDirectory();
+        writeKick ("sub.wav", 100.0, 0.1, 10.0).moveFileTo (pasta.getChildFile ("sub").getChildFile ("faixa100.wav"));
+
+        beginTest ("A analise da faixa guarda BPM, volume (e o tom) sem carregar no deck");
+        {
+            expect (! AnaliseBiblioteca::jaAnalisada (f120));
+            const auto r = AnaliseBiblioteca::analisarAgora (f120);
+            AnaliseBiblioteca::guardar (r);
+            TrackBeats b;
+            expect (Beats::load (f120, b) && std::abs (b.bpm - 120.0) < 0.6, "BPM guardado: " + juce::String (b.bpm));
+            expect (AnaliseBiblioteca::jaAnalisada (f120));
+        }
+
+        beginTest ("O BPM ajustado pelo DJ nunca e trocado");
+        {
+            TrackBeats meu;
+            meu.bpm = 64.0; meu.anchor = 0.1; meu.fromTap = true;
+            Beats::save (f128, meu);
+            AnaliseBiblioteca::Resultado r;
+            r.faixa = f128; r.bpm = 128.0; r.ancora = 0.1;
+            AnaliseBiblioteca::guardar (r);
+            TrackBeats b;
+            expect (Beats::load (f128, b) && std::abs (b.bpm - 64.0) < 0.01 && b.fromTap, "continua o do DJ: " + juce::String (b.bpm));
+        }
+
+        beginTest ("Analisar faixa e Analisar pasta: o que fala, so as que faltam, sem subpastas, espera a musica parar");
+        {
+            AnaliseBiblioteca a;
+            bool tocando = true;
+            a.algumDeckTocando = [&tocando] { return tocando; };
+
+            expectEquals (a.analisarFaixa (f120), juce::String::fromUTF8 ("Faixa já analisada"));
+
+            // f128 tem BPM (do DJ) mas nao o volume: falta. A da subpasta nao entra.
+            const auto disse = a.analisarPasta (pasta);
+            expectEquals (disse, juce::String::fromUTF8 ("Analisando a faixa. A análise começa quando a música parar"));
+            expectEquals (a.naFila(), 1);
+            expectEquals (a.analisarPasta (pasta), juce::String ("Analisando 1 de 1"), "de novo no meio: o andamento");
+            expectEquals (a.naFila(), 1, "nao repete na fila");
+
+            a.rodarAgora();
+            expect (! a.ocupada(), "com musica tocando, nao comeca");
+            tocando = false;
+            a.rodarAgora();
+            expect (a.ocupada(), "parou a musica: comeca");
+        }
+
+        pasta.deleteRecursively();
+    }
+};
+
+static AnaliseBibliotecaTests analiseBibliotecaTests;
 
 int main()
 {

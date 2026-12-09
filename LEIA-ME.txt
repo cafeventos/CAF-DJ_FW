@@ -830,6 +830,20 @@ Visual novo (16/11/2026)
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
 Versão 0.77 Beta 3:
+- Biblioteca, menu de contexto (Shift+F10, tecla de Aplicação ou botão
+  direito): "Analisar faixa" e "Analisar pasta". Fazem, antes de carregar no
+  deck, as mesmas análises de quando a faixa é carregada (BPM e grid, tom e o
+  volume do ganho automático) e guardam tudo: ao carregar, a faixa já vem
+  pronta, e as setas da Biblioteca já falam o BPM dela.
+  - "Analisar faixa": numa faixa já analisada, avisa "Faixa já analisada".
+  - "Analisar pasta": só as faixas soltas da pasta que ainda faltam (sem as
+    subpastas). Fala no começo ("Analisando 40 faixas") e no fim ("Análise da
+    pasta terminada"). Apertar de novo no meio fala o andamento ("Analisando
+    12 de 40").
+  - Não analisa com música tocando: espera os dois decks pararem (avisa "A
+    análise começa quando a música parar"). A faixa que já começou a ser
+    analisada termina.
+  - O BPM ajustado por você (tap, grid) nunca é trocado.
 - Hercules DJControl Inpulse 500: o botão Assistant liga e desliga o Auto-CAF
   (como o Ctrl+F4), do jeito que o manual descreve para o Serato (Automix).
 - Pioneer DDJ-FLX10 e DDJ-1000 (EXPERIMENTAIS): mapa novo, pela lista MIDI

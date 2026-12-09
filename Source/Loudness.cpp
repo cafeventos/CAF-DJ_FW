@@ -225,6 +225,15 @@ void analyse (const juce::File& track, std::function<void (Result)> done)
     });
 }
 
+void remember (const juce::File& track, const Result& r)
+{
+    if (! r.valid())
+        return;
+
+    const juce::ScopedLock sl (storeLock);
+    file().setValue (keyFor (track), juce::String (r.lufs, 2) + ";" + juce::String (r.peak, 6));
+}
+
 bool cached (const juce::File& track, Result& out)
 {
     const juce::ScopedLock sl (storeLock);

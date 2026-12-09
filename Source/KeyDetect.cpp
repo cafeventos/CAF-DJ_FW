@@ -170,6 +170,15 @@ void analyse (const juce::File& track, std::function<void (juce::String)> done)
     });
 }
 
+void remember (const juce::File& track, const juce::String& key)
+{
+    if (key.isEmpty())
+        return;
+
+    const juce::ScopedLock sl (storeLock);
+    file().setValue (keyFor (track), key);
+}
+
 juce::String cached (const juce::File& track)
 {
     const juce::ScopedLock sl (storeLock);

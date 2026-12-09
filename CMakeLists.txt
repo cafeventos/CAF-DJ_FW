@@ -146,6 +146,7 @@ set(CAFDJ_SOURCES
     Source/Speech.cpp
     Source/AudioFormats.cpp
     Source/KeyDetect.cpp
+    Source/AnaliseBiblioteca.cpp
     Source/Recorder.cpp
     Source/GridView.cpp
     Source/Loudness.cpp

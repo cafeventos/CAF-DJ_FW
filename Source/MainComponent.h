@@ -1,6 +1,7 @@
 #pragma once
 
 #include "SmartFader.h"
+#include "AnaliseBiblioteca.h"
 #include <map>
 #include "KeyModes.h"
 #include "Recorder.h"
@@ -151,6 +152,7 @@ namespace cafdj
         DeckPanel deckA, deckB;
         MixerPanel mixerPanel;
         AutoCaf autoCaf { deckA, deckB, engineA, engineB, mixerPanel };
+        AnaliseBiblioteca analiseBiblioteca;     // "Analisar faixa" e "Analisar pasta" (0.77)
 
         CafButton helpButton, configButton;
         // Barra de cima, so para o mouse (fase 1, beta2): o teclado tem o F6 e o modo Gravacao.

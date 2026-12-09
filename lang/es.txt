@@ -3461,6 +3461,36 @@ LibMenuTirarPedidos = "Quitar"
 ; Library context menu option (folders): stems of all tracks in the folder
 ; original: Preparar a pasta inteira
 LibMenuPrepararPasta = "Preparar la carpeta entera"
+; Library context menu option (tracks): analyses BPM, key and volume before loading
+; original: Analisar faixa
+LibMenuAnalisarFaixa = "Analizar pista"
+; Library context menu option (folders): analyses the tracks in the folder not analysed yet
+; original: Analisar pasta
+LibMenuAnalisarPasta = "Analizar carpeta"
+; spoken: Analyse track on a track already analysed
+; original: Faixa já analisada
+AnaliseJaFeita = "Pista ya analizada"
+; spoken: the analysis of a Library track started (or was queued)
+; original: Analisando a faixa
+AnaliseFaixaComeca = "Analizando la pista"
+; spoken: the folder analysis started; @1 = how many tracks were missing
+; original: Analisando @1 faixas
+AnalisePastaComeca = "Analizando @1 pistas"
+; spoken: Analyse folder on a folder with no tracks left to analyse
+; original: Pasta já analisada
+AnalisePastaPronta = "Carpeta ya analizada"
+; spoken: Analyse folder again while analysing; @1 = current track, @2 = total
+; original: Analisando @1 de @2
+AnaliseAndamento = "Analizando @1 de @2"
+; spoken: the analysis waits for the decks to stop playing
+; original: A análise começa quando a música parar
+AnaliseEspera = "El análisis empieza cuando la música se detenga"
+; spoken: the folder analysis finished
+; original: Análise da pasta terminada
+AnalisePastaTerminada = "Análisis de la carpeta terminado"
+; spoken: the analysis of a Library track finished
+; original: Faixa analisada
+AnaliseFaixaTerminada = "Pista analizada"
 ; spoken: context menu where there is no option
 ; original: Nada no menu aqui
 LibMenuVazio = "Nada en el menú aquí"

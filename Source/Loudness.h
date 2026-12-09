@@ -31,6 +31,8 @@ namespace cafdj::Loudness
         em %APPDATA%\CAF-DJ\volume.xml (a faixa nao e medida de novo). */
     void analyse (const juce::File& track, std::function<void (Result)> done);
     bool cached (const juce::File& track, Result& out);
+    /** Guarda uma medida ja feita (Analisar na Biblioteca, 0.77). */
+    void remember (const juce::File& track, const Result& r);
     void shutdown();
 
     /** Ganho automatico ligado (Config, secao Efeitos). Lido pelo audio a cada bloco. */
