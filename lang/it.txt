@@ -3821,8 +3821,8 @@ InformarAnoFaixa = "Annunciare l'anno della traccia al caricamento"
 ; original: Quanto a voz do NVDA abaixa com o knob de fone
 NvdaKnobTitulo = "Quanto si abbassa la voce di NVDA con la manopola delle cuffie"
 ; tip of the phones knob box in the NVDA tab
-; original: Com o knob de fone da controladora no zero, a voz do NVDA no fone abaixa essa porcentagem. Vale para as mesas em que o knob é do CAF-DJ, como Numark e Hercules. Na FLX4 o knob é da própria placa.
-NvdaKnobHint = "Con la manopola delle cuffie del controller a zero, la voce di NVDA in cuffia si abbassa di questa percentuale. Vale per i controller in cui la manopola appartiene a CAF-DJ, come Numark e Hercules. Sulla FLX4 la manopola appartiene alla scheda stessa."
+; original: Com o knob de fone da controladora no zero, a voz do NVDA no fone abaixa essa porcentagem. Vale para as mesas em que o knob é do CAF-DJ, como as Numark. Na FLX4 e na Inpulse 500 o knob é da própria placa.
+NvdaKnobHint = "Con la manopola delle cuffie del controller a zero, la voce di NVDA in cuffia si abbassa di questa percentuale. Vale per i controller in cui la manopola appartiene a CAF-DJ, come i Numark. Sulla FLX4 e sulla Inpulse 500 la manopola appartiene alla scheda stessa."
 ; first option of the phones knob box: the voice does not follow the knob
 ; original: 0% (não abaixa)
 NvdaKnobNaoAbaixa = "0% (non si abbassa)"

@@ -832,6 +832,9 @@ Visual novo (16/11/2026)
 Versão 0.77 Beta 3:
 - Hercules DJControl Inpulse 500: o botão Assistant liga e desliga o Auto-CAF
   (como o Ctrl+F4), do jeito que o manual descreve para o Serato (Automix).
+- Guia NVDA, dica da caixa "Quanto a voz do NVDA abaixa com o knob de fone":
+  não cita mais a Hercules. Na Inpulse 500, como na FLX4, o volume do fone é
+  da própria mesa (manual), e a opção não muda nada nela.
 
 Versão 0.77 Beta 2:
 - Controladora com defeito na conexão: se a mesa mandar várias mensagens
