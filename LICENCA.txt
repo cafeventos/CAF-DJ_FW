@@ -28,6 +28,9 @@ Componentes de terceiros:
 - Mapas em revisao no Mixxx (github.com/mixxxdj/mixxx, pedidos 16567 DDJ-FLX2, 16722 DDJ-REV1,
   16813 Mixtrack Go e 16155 Party Mix MKII), dos seus autores - GPL 2 ou posterior (compativel com a
   AGPLv3). Os mapas do CAF-DJ dessas mesas (Source/ControllerMap.cpp) usam os numeros MIDI levantados neles.
+- Mapa da Pioneer DDJ-1000 em revisao no Mixxx (pedido 17174, GPL 2 ou posterior) e o repositorio da
+  comunidade github.com/Loui1979/MIXXX-FLX10 (dominio publico, Unlicense), de onde veio a copia da lista MIDI
+  oficial da DDJ-FLX10. O mapa pioneerDdjFlx10 do CAF-DJ usa os numeros MIDI conferidos neles.
 - Eigen (https://eigen.tuxfamily.org) - MPL 2.0. Baixado na compilacao, sem modificacoes.
 - Modelo Demucs v4 (htdemucs), de Alexandre Defossez e Simon Rouard, Meta AI Research
   (https://github.com/facebookresearch/demucs) - MIT. Vai na pasta modelos do zip.

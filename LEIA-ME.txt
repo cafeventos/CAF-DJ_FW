@@ -832,6 +832,19 @@ Visual novo (16/11/2026)
 Versão 0.77 Beta 3:
 - Hercules DJControl Inpulse 500: o botão Assistant liga e desliga o Auto-CAF
   (como o Ctrl+F4), do jeito que o manual descreve para o Serato (Automix).
+- Pioneer DDJ-FLX10 e DDJ-1000 (EXPERIMENTAIS): mapa novo, pela lista MIDI
+  oficial da FLX10. As duas mandam os mesmos números, que são os da FLX4:
+  - Play, Cue, Sync, Tempo Reset, fone, loops (IN, OUT, 4 BEAT/EXIT, CUE/LOOP
+    CALL), jog, volume, tempo, EQ, Trim, COLOR (o filtro), crossfader, Mix do
+    fone e MASTER CUE.
+  - Os pads funcionam como na FLX4, com os mesmos modos: Hot Cue, Pad FX 1 e 2,
+    Beat Jump, Sampler, Keyboard, Beat Loop e Key Shift. O NVDA fala o modo.
+    Por enquanto, só a página 1 dos pads.
+  - BROWSE gira na lista; apertado, carrega no deck do lado (elas não têm
+    botão LOAD); SHIFT + BROWSE entra na pasta; BACK volta.
+  - Decks 3 e 4: o NVDA avisa que ainda não estão disponíveis.
+  - Ainda sem: Beat FX, Sound Color FX, separação de partes (Vocal, Drums,
+    Inst), 4 BEAT JUMP, Slip e Quantize.
 - Pioneer DDJ-REV1: SHIFT + Play agora faz Cue e Play (Stutter), como diz o
   manual da mesa. Antes freava, como no mapa do Mixxx.
 - Hercules DJControl Inpulse 500, mais funções (pedido do DJ em 09/12):

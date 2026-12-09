@@ -4786,6 +4786,32 @@ public:
             expect (rec.calls == juce::StringArray ({ "play 0", "sync 1", "hotcue 1 2", "hotcue 0 1 apagar", "autoloop 0 4.00", "cueplay 0" }),
                     "REV1: " + rec.text());
 
+            // DDJ-FLX10 e DDJ-1000 (0.77-beta3): mesmos numeros; pads e modos pelo motor da FLX4.
+            for (auto nome : { "DDJ-FLX10", "DDJ-1000" })
+            {
+                const juce::String mesaNome = nome;
+                const juce::String modelo = juce::String ("Pioneer ") + nome;
+                expect (ControllerMap::autoModel (mesaNome) == modelo, ControllerMap::autoModel (mesaNome));
+                expect (ControllerMap::isExperimental (modelo));
+                expect (! ControllerMap::isFlx4Family (mesaNome), "nao usa o caminho proprio da FLX4");
+
+                ControllerHub hubFlx (rec.actions(), true);
+                rec.calls.clear();
+                spoken().clear();
+                hubFlx.simulateMessage (mesaNome, note (0x90, 0x0B));          // Play A
+                hubFlx.simulateMessage (mesaNome, note (0x91, 0x58));          // Sync B
+                hubFlx.simulateMessage (mesaNome, note (0x90, 0x1B));          // modo HOT CUE no A
+                hubFlx.simulateMessage (mesaNome, note (0x97, 0x02));          // pad 3 do A: hot cue 3
+                hubFlx.simulateMessage (mesaNome, note (0x9A, 0x01));          // SHIFT + pad 2 do B: apaga
+                expect (rec.calls == juce::StringArray ({ "play 0", "sync 1", "hotcue 0 2", "hotcue 1 1 apagar" }),
+                        mesaNome + ": " + rec.text());
+                expect (spoken().contains ("Hot Cue, A"), mesaNome + " modo: " + spokenText());
+
+                spoken().clear();
+                hubFlx.simulateMessage (mesaNome, note (0x92, 0x0B));          // Play no deck 3: aviso
+                expect (spoken().contains ("Suporte a 4 decks ainda não disponível"), mesaNome + " deck 3: " + spokenText());
+            }
+
             const juce::String go = "Mixtrack Go";
             expect (ControllerMap::autoModel (go) == "Numark Mixtrack Go", ControllerMap::autoModel (go));
             expect (ControllerMap::isExperimental ("Numark Mixtrack Go"));

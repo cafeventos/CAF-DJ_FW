@@ -34,6 +34,8 @@ namespace cafdj
         tonePlayPad,    // pad no modo TonePlay da Inpulse 500 (param = pad): como o Keyboard da FLX4
         tonePlayShift,  // SHIFT + pad no modo TonePlay (param = pad)
         sampleStop,     // SHIFT + pad no modo Sampler (param = pad): para o som (manual da Inpulse 500)
+        flxPad,         // pad da FLX10 e da DDJ-1000 (param = nota; amount 1 = com SHIFT): o mesmo motor de pads da FLX4
+        flxPadMode,     // botao de modo dos pads da FLX10 e da DDJ-1000 (param = nota, a mesma da FLX4)
         autoCaf,        // botao Assistant da Inpulse 500: Play e Stop do Auto-CAF (como o Ctrl+F4; no Serato, o Automix)
         deckFocus,      // botoes A e B da Behringer CMD DV-1: escolhe o deck dos controles marcados com focusDeck
         loopMove,       // knob sem fim que move o loop ligado um tamanho dele (CMD DV-1, como no rekordbox)

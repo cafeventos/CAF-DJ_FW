@@ -24,6 +24,8 @@ namespace cafdj
         if (model == "Pioneer DDJ-REV1")                return 1.8 / 720.0;    // como a SB3
         if (model == "Numark Mixtrack Go")              return 1.8 / 242.0;    // 242 dentes por volta (Mixxx)
         if (model == "Numark Party Mix MKII")           return 1.8 / 300.0;    // 300 dentes por volta (Mixxx)
+        if (model == "Pioneer DDJ-FLX10")               return 1.8 / 5760.0;   // 5760 dentes por volta (mapas da comunidade)
+        if (model == "Pioneer DDJ-1000")                return 1.8 / 5760.0;   // o mesmo prato da FLX10 (a conferir)
         return otherSecondsPerTick;
     }
 
@@ -35,6 +37,11 @@ namespace
     bool mandaDeck3ou4 (const juce::String& model, int status)
     {
         const int canal = status & 0x0F, tipo = status & 0xF0;
+
+        // DDJ-FLX10 e DDJ-1000: decks 3 e 4 nos canais 3 e 4; os pads deles nos canais 12 a 15.
+        if (model == "Pioneer DDJ-FLX10" || model == "Pioneer DDJ-1000")
+            return ((tipo == 0x90 || tipo == 0xB0) && (canal == 2 || canal == 3))
+                || (tipo == 0x90 && canal >= 11 && canal <= 14);
 
         if (model == "Pioneer DDJ-SB3")
             return ((tipo == 0x90 || tipo == 0xB0) && (canal == 2 || canal == 3))
@@ -2193,6 +2200,9 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                     case Act::samplerGroupVolume: label = "Volume do grupo do sampler"; break;
                     case Act::record:       label = "Gravar"; break;
                     case Act::autoCaf:      label = "Auto-CAF"; break;
+                    case Act::flxPad:       label = "Pad " + L + ", nota 0x" + juce::String::toHexString (e.param).toUpperCase()
+                                                    + (e.amount > 0.5 ? " com SHIFT" : ""); break;
+                    case Act::flxPadMode:   label = "Modo dos pads " + L; break;
                     case Act::padMode:      label = "Modo dos pads " + L + ": " + juce::String (e.param); break;
                     case Act::tonePlayPad:  label = "TonePlay " + L + ", pad " + juce::String (e.param + 1); break;
                     case Act::tonePlayShift: label = "TonePlay " + L + ", SHIFT + pad " + juce::String (e.param + 1); break;
@@ -2298,6 +2308,25 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                 act.setEffect (d, st.leverOn[d], false);
                 st.leverOn[d] = -1;
             }
+
+            return;
+        }
+
+        // Pads da FLX10 e da DDJ-1000: o motor de pads da FLX4 (as notas sao as mesmas). Soltar: o sampler no
+        // modo Segurar para o som, e o PAD FX desliga.
+        if (e.act == Act::flxPad)
+        {
+            if (quiet)
+                return;
+
+            const int note = e.param;
+
+            if (value > 0)
+                handlePad (d, note, e.amount > 0.5);
+            else if (note >= samplerFirst && note < samplerFirst + 8 && act.samplerRelease)
+                act.samplerRelease (samplerPad (d, note - samplerFirst));
+            else
+                handlePadRelease (d, note);
 
             return;
         }
@@ -2423,6 +2452,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             case Act::smartFader:   if (act.smartFader) act.smartFader(); break;
             case Act::record:       if (act.record) act.record(); break;
             case Act::autoCaf:      if (act.autoCaf) act.autoCaf(); break;
+            case Act::flxPadMode:   handlePadMode (d, e.param); break;
 
             // Botoes de modo dos pads da Inpulse 500 (0.77, pedido do DJ em 09/12): a mesa troca sozinha o
             // que os pads mandam; o CAF-DJ so fala o modo (quem nao enxerga nao ve a luz do botao).

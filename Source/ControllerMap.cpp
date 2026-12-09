@@ -930,6 +930,90 @@ namespace
         return m;
     }
 
+    // Pioneer DDJ-FLX10 e DDJ-1000 (0.77, pedido do DJ em 09/12). Pela "List of MIDI message" oficial da FLX10
+    // (AlphaTheta, copia no repositorio da comunidade github.com/Loui1979/MIXXX-FLX10) e pelo mapa da DDJ-1000
+    // do Mixxx (pedido 17174): as duas mandam os mesmos numeros nos decks, pads, mixer e browser, e esses
+    // numeros sao os da FLX4. Os pads e os botoes de modo usam o motor de pads da FLX4 (Hot Cue, Pad FX 1 e 2,
+    // Beat Jump, Sampler, Keyboard, Beat Loop e Key Shift). So a pagina 1 dos pads; decks 3 e 4 avisam que
+    // ainda nao. EXPERIMENTAIS.
+    std::vector<MapEntry> pioneerDdjFlx10()
+    {
+        std::vector<MapEntry> m;
+
+        for (int d = 0; d < 2; ++d)
+        {
+            const int N = 0x90 + d, C = 0xB0 + d, P = 0x97 + d * 2, S = 0x98 + d * 2;
+
+            m.push_back (e (N, 0x0B, Act::play, d));
+            m.push_back (e (N, 0x0C, Act::cue, d));
+            m.push_back (e (N, 0x47, Act::backspin, d));             // SHIFT + Play: como na FLX4
+            m.push_back (e (N, 0x48, Act::toStart, d));              // SHIFT + Cue
+            m.push_back (e (N, 0x58, Act::sync, d));                 // BEAT SYNC
+            m.push_back (e (N, 0x41, Act::tempoReset, d));           // TEMPO RESET
+            m.push_back (e (N, 0x54, Act::pfl, d));                  // CUE do fone
+            m.push_back (e (N, 0x10, Act::loopIn, d));               // LOOP IN
+            m.push_back (e (N, 0x4C, Act::loopHalf, d));             // SHIFT: 1/2X
+            m.push_back (e (N, 0x11, Act::loopOut, d));              // LOOP OUT
+            m.push_back (e (N, 0x4D, Act::loopDouble, d));           // SHIFT: 2X
+            m.push_back (e (N, 0x14, Act::autoLoop, d, 0, Style::button, 4.0));   // 4 BEAT / EXIT
+            m.push_back (e (N, 0x50, Act::reloop, d));               // SHIFT + 4 BEAT / EXIT
+            m.push_back (e (N, 0x51, Act::loopHalf, d));             // CUE/LOOP CALL esquerda (como na FLX4)
+            m.push_back (e (N, 0x53, Act::loopDouble, d));           // CUE/LOOP CALL direita
+
+            // Jog: toque em cima; o prato (com e sem Vinyl) e o aro. Com SHIFT, a mesa manda outros numeros
+            // (busca rapida), que ficam de fora por enquanto.
+            m.push_back (e (N, 0x36, Act::jogTouch, d));
+            for (int j : { 0x22, 0x23, 0x21 })
+                m.push_back (e (C, j, Act::jog, d, 0, Style::relative64));
+
+            // Faders e knobs de 14 bits. Tempo ao contrario, como as outras Pioneer (com SHIFT, o mesmo fader).
+            m.push_back (e (C, 0x13, Act::volume, d, 0, Style::msb14));
+            m.push_back (e (C, 0x33, Act::volume, d, 0, Style::lsb14, 32.0));
+            for (int t : { 0x00, 0x05 })
+            {
+                m.push_back (e (C, t, Act::tempo, d, 1, Style::msb14));
+                m.push_back (e (C, t + 0x20, Act::tempo, d, 1, Style::lsb14, 32.0));
+            }
+            m.push_back (e (C, 0x07, Act::eq, d, 0, Style::msb14));
+            m.push_back (e (C, 0x27, Act::eq, d, 0, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x0B, Act::eq, d, 1, Style::msb14));
+            m.push_back (e (C, 0x2B, Act::eq, d, 1, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x0F, Act::eq, d, 2, Style::msb14));
+            m.push_back (e (C, 0x2F, Act::eq, d, 2, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x04, Act::trim, d, 0, Style::msb14));
+            m.push_back (e (C, 0x24, Act::trim, d, 0, Style::lsb14, 32.0));
+            m.push_back (e (0xB6, 0x17 + d, Act::filter, d, 0, Style::msb14));      // COLOR (o filtro do canal)
+            m.push_back (e (0xB6, 0x37 + d, Act::filter, d, 0, Style::lsb14, 32.0));
+
+            // Botoes de modo dos pads (os mesmos numeros da FLX4): HOT CUE, PAD FX 1, BEAT JUMP e SAMPLER;
+            // com SHIFT, KEYBOARD, PAD FX 2, BEAT LOOP e KEY SHIFT.
+            for (int b : { 0x1B, 0x1E, 0x20, 0x22, 0x69, 0x6B, 0x6D, 0x6F })
+                m.push_back (e (N, b, Act::flxPadMode, d, b));
+
+            // Pads, pagina 1 de cada modo (8 notas a partir de 0x00, 0x10, ... 0x70); com SHIFT, no canal seguinte.
+            for (int base = 0x00; base < 0x80; base += 0x10)
+                for (int i = 0; i < 8; ++i)
+                {
+                    m.push_back (e (P, base + i, Act::flxPad, d, base + i));
+                    m.push_back (e (S, base + i, Act::flxPad, d, base + i, Style::button, 1.0));
+                }
+
+            // BROWSE apertado (a FLX10 e a DDJ-1000 nao tem botao LOAD): carrega no deck do lado.
+            m.push_back (e (0x96, 0x46 + d, Act::load, d));
+        }
+
+        m.push_back (e (0xB6, 0x1F, Act::crossfader, 0, 0, Style::msb14));
+        m.push_back (e (0xB6, 0x3F, Act::crossfader, 0, 0, Style::lsb14, 32.0));
+        m.push_back (e (0xB6, 0x0C, Act::headMix, 0, 0, Style::msb14));          // HEADPHONES MIX
+        m.push_back (e (0xB6, 0x2C, Act::headMix, 0, 0, Style::lsb14, 32.0));
+        m.push_back (e (0x96, 0x63, Act::headMix, 0, 0));                        // MASTER CUE: alterna
+        m.push_back (e (0xB6, 0x40, Act::browse, 0, 0, Style::relative));
+        m.push_back (e (0x96, 0x5D, Act::browseEnter));                          // SHIFT + BROWSE: entra na pasta
+        m.push_back (e (0x96, 0x6D, Act::browseEnter));
+        m.push_back (e (0x96, 0x65, Act::browseUp));                             // BACK
+        return m;
+    }
+
     // Numark Mixtrack Go (pedido 16813 do Mixxx). Faders e knobs de 7 bits (o tempo de 14 bits, ao
     // contrario); jog sem fim (1 para um lado, 127 para o outro), 242 dentes por volta; 4 pads por deck:
     // hot cues 1 a 4 (com SHIFT apagam).
@@ -1145,6 +1229,12 @@ static juce::String handMadeModel (const juce::String& name)
     if (n.contains ("ddj-rev1"))
         return "Pioneer DDJ-REV1";
 
+    if (n.contains ("ddj-flx10"))
+        return "Pioneer DDJ-FLX10";
+
+    if (n.contains ("ddj-1000"))
+        return "Pioneer DDJ-1000";
+
     if (n.contains ("mixtrack") && n.contains (" go"))
         return "Numark Mixtrack Go";
 
@@ -1281,6 +1371,8 @@ namespace
         { "Behringer CMD DV-1",             "Behringer CMD DV-1",               false },
         { "DDJ-FLX2",                       "Pioneer DDJ-FLX2",                 false },
         { "Pioneer DDJ-REV1",               "Pioneer DDJ-REV1",                 false },
+        { "Pioneer DDJ-FLX10",              "Pioneer DDJ-FLX10",                false },
+        { "Pioneer DDJ-1000",               "Pioneer DDJ-1000",                 false },
         { "Numark Mixtrack Go",             "Numark Mixtrack Go",               false },
         { "Numark Party Mix MKII",          "Numark Party Mix MKII",            false },
     };
@@ -1345,6 +1437,8 @@ std::vector<MapEntry> builtIn (const juce::String& name)
     if (model == "Hercules DJControl AIR+")     return herculesAirPlus();
     if (model == "Behringer CMD DV-1")          return behringerCmdDv1();
     if (model == "Pioneer DDJ-REV1")            return pioneerDdjRev1();
+    if (model == "Pioneer DDJ-FLX10")           return pioneerDdjFlx10();
+    if (model == "Pioneer DDJ-1000")            return pioneerDdjFlx10();
     if (model == "Numark Mixtrack Go")          return numarkMixtrackGo();
     if (model == "Numark Party Mix MKII")       return numarkPartyMixMk2();
 
