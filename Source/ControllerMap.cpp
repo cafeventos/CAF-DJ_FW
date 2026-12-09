@@ -1014,6 +1014,74 @@ namespace
         return m;
     }
 
+    // Pioneer DDJ-RR (0.77, pedido do DJ em 09/12). Sem a lista MIDI oficial: os numeros vem do mapa "Beta" da
+    // DDJ-RR do openDJ (github.com/openwave-studio/opendj, GPL 2; feito a partir do mapa da DDJ-RX, com as
+    // mensagens que a RR manda) e batem com a familia da DDJ-SB2 e da SB3. So o que as fotos da mesa confirmam:
+    // deck, loops, mixer, Browse e LOAD, HOT CUE e SAMPLER. PAD FX, SLICER e SEQUENCE CALL ficam de fora (no
+    // mapa do openDJ o segundo modo e o Roll, mas na RR e o PAD FX 1). EXPERIMENTAL.
+    std::vector<MapEntry> pioneerDdjRr()
+    {
+        std::vector<MapEntry> m;
+
+        for (int d = 0; d < 2; ++d)
+        {
+            const int N = 0x90 + d, C = 0xB0 + d, P = 0x97 + d;
+
+            m.push_back (e (N, 0x0B, Act::play, d));
+            m.push_back (e (N, 0x0C, Act::cue, d));
+            m.push_back (e (N, 0x47, Act::cuePlay, d));              // SHIFT + Play: Stutter
+            m.push_back (e (N, 0x48, Act::toStart, d));              // SHIFT + Cue: inicio da faixa
+            m.push_back (e (N, 0x58, Act::sync, d));
+            m.push_back (e (N, 0x54, Act::pfl, d));                  // CUE do fone
+            m.push_back (e (N, 0x68, Act::tap, d));                  // SHIFT + CUE do fone: TAP (escrito na mesa)
+            m.push_back (e (N, 0x17, Act::vinylMode, d));            // VINYL (SHIFT + SLIP)
+            m.push_back (e (N, 0x1A, Act::keyLock, d));              // MASTER TEMPO
+            m.push_back (e (0x96, 0x46 + d, Act::load, d));          // LOAD
+
+            m.push_back (e (N, 0x10, Act::loopIn, d));               // 4 BEAT IN
+            m.push_back (e (N, 0x11, Act::loopOut, d));              // OUT
+            m.push_back (e (N, 0x4D, Act::reloop, d));               // SHIFT + OUT: RELOOP/EXIT
+            m.push_back (e (N, 0x12, Act::loopHalf, d));             // 1/2X
+            m.push_back (e (N, 0x13, Act::loopDouble, d));           // 2X
+            m.push_back (e (N, 0x14, Act::autoLoop, d, 0, Style::button, 4.0));   // AUTO BEAT LOOP
+
+            for (int t : { 0x36, 0x67 })
+                m.push_back (e (N, t, Act::jogTouch, d));
+            for (int j : { 0x22, 0x23, 0x21, 0x1F, 0x26 })
+                m.push_back (e (C, j, Act::jog, d, 0, Style::relative64));
+
+            m.push_back (e (C, 0x13, Act::volume, d, 0, Style::msb14));
+            m.push_back (e (C, 0x33, Act::volume, d, 0, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x00, Act::tempo, d, 1, Style::msb14));   // ao contrario, como as outras Pioneer
+            m.push_back (e (C, 0x20, Act::tempo, d, 1, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x07, Act::eq, d, 0, Style::msb14));
+            m.push_back (e (C, 0x27, Act::eq, d, 0, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x0B, Act::eq, d, 1, Style::msb14));
+            m.push_back (e (C, 0x2B, Act::eq, d, 1, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x0F, Act::eq, d, 2, Style::msb14));
+            m.push_back (e (C, 0x2F, Act::eq, d, 2, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x04, Act::trim, d, 0, Style::msb14));
+            m.push_back (e (C, 0x24, Act::trim, d, 0, Style::lsb14, 32.0));
+            m.push_back (e (0xB6, 0x17 + d, Act::filter, d, 0, Style::msb14));
+            m.push_back (e (0xB6, 0x37 + d, Act::filter, d, 0, Style::lsb14, 32.0));
+
+            for (int i = 0; i < 8; ++i)
+            {
+                m.push_back (e (P, 0x00 + i, Act::hotCue, d, i));             // HOT CUE
+                m.push_back (e (P, 0x08 + i, Act::hotCueClear, d, i));        // SHIFT: apaga
+                m.push_back (e (P, 0x30 + i, Act::sample, d, i));             // SAMPLER
+                m.push_back (e (P, 0x38 + i, Act::sampleStop, d, i));         // SHIFT: para o som
+            }
+        }
+
+        m.push_back (e (0xB6, 0x1F, Act::crossfader, 0, 0, Style::msb14));
+        m.push_back (e (0xB6, 0x3F, Act::crossfader, 0, 0, Style::lsb14, 32.0));
+        m.push_back (e (0xB6, 0x40, Act::browse, 0, 0, Style::relative));
+        m.push_back (e (0x96, 0x41, Act::browseEnter));
+        m.push_back (e (0x96, 0x65, Act::browseUp));             // BACK
+        return m;
+    }
+
     // Numark Mixtrack Go (pedido 16813 do Mixxx). Faders e knobs de 7 bits (o tempo de 14 bits, ao
     // contrario); jog sem fim (1 para um lado, 127 para o outro), 242 dentes por volta; 4 pads por deck:
     // hot cues 1 a 4 (com SHIFT apagam).
@@ -1229,6 +1297,9 @@ static juce::String handMadeModel (const juce::String& name)
     if (n.contains ("ddj-rev1"))
         return "Pioneer DDJ-REV1";
 
+    if (n.contains ("ddj-rr"))
+        return "Pioneer DDJ-RR";
+
     if (n.contains ("ddj-flx10"))
         return "Pioneer DDJ-FLX10";
 
@@ -1373,6 +1444,7 @@ namespace
         { "Pioneer DDJ-REV1",               "Pioneer DDJ-REV1",                 false },
         { "Pioneer DDJ-FLX10",              "Pioneer DDJ-FLX10",                false },
         { "Pioneer DDJ-1000",               "Pioneer DDJ-1000",                 false },
+        { "Pioneer DDJ-RR",                 "Pioneer DDJ-RR",                   false },
         { "Numark Mixtrack Go",             "Numark Mixtrack Go",               false },
         { "Numark Party Mix MKII",          "Numark Party Mix MKII",            false },
     };
@@ -1439,6 +1511,7 @@ std::vector<MapEntry> builtIn (const juce::String& name)
     if (model == "Pioneer DDJ-REV1")            return pioneerDdjRev1();
     if (model == "Pioneer DDJ-FLX10")           return pioneerDdjFlx10();
     if (model == "Pioneer DDJ-1000")            return pioneerDdjFlx10();
+    if (model == "Pioneer DDJ-RR")              return pioneerDdjRr();
     if (model == "Numark Mixtrack Go")          return numarkMixtrackGo();
     if (model == "Numark Party Mix MKII")       return numarkPartyMixMk2();
 

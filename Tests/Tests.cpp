@@ -4812,6 +4812,22 @@ public:
                 expect (spoken().contains ("Suporte a 4 decks ainda não disponível"), mesaNome + " deck 3: " + spokenText());
             }
 
+            // DDJ-RR (0.77-beta3): so o que as fotos da mesa confirmam.
+            {
+                const juce::String rr = "DDJ-RR";
+                expect (ControllerMap::autoModel (rr) == "Pioneer DDJ-RR", ControllerMap::autoModel (rr));
+                expect (ControllerMap::isExperimental ("Pioneer DDJ-RR"));
+                ControllerHub hubRr (rec.actions(), true);
+                rec.calls.clear();
+                hubRr.simulateMessage (rr, note (0x90, 0x0B));                // Play A
+                hubRr.simulateMessage (rr, note (0x91, 0x47));                // SHIFT + Play B: Stutter
+                hubRr.simulateMessage (rr, note (0x97, 0x03));                // hot cue 4 do A
+                hubRr.simulateMessage (rr, note (0x98, 0x0A));                // SHIFT + pad 3 do B: apaga
+                hubRr.simulateMessage (rr, note (0x97, 0x3A));                // SHIFT + pad 3 do Sampler
+                expect (rec.calls == juce::StringArray ({ "play 0", "cueplay 1", "hotcue 0 3", "hotcue 1 2 apagar", "sampler 2 shift" }),
+                        "DDJ-RR: " + rec.text());
+            }
+
             const juce::String go = "Mixtrack Go";
             expect (ControllerMap::autoModel (go) == "Numark Mixtrack Go", ControllerMap::autoModel (go));
             expect (ControllerMap::isExperimental ("Numark Mixtrack Go"));

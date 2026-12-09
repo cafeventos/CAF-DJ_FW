@@ -31,6 +31,8 @@ Componentes de terceiros:
 - Mapa da Pioneer DDJ-1000 em revisao no Mixxx (pedido 17174, GPL 2 ou posterior) e o repositorio da
   comunidade github.com/Loui1979/MIXXX-FLX10 (dominio publico, Unlicense), de onde veio a copia da lista MIDI
   oficial da DDJ-FLX10. O mapa pioneerDdjFlx10 do CAF-DJ usa os numeros MIDI conferidos neles.
+- Mapa "Beta" da Pioneer DDJ-RR do openDJ (github.com/openwave-studio/opendj, GPL 2; baseado no mapa da
+  DDJ-SX do Mixxx, de Maximilian Beiersdorfer). O mapa pioneerDdjRr do CAF-DJ usa os numeros MIDI dele.
 - Eigen (https://eigen.tuxfamily.org) - MPL 2.0. Baixado na compilacao, sem modificacoes.
 - Modelo Demucs v4 (htdemucs), de Alexandre Defossez e Simon Rouard, Meta AI Research
   (https://github.com/facebookresearch/demucs) - MIT. Vai na pasta modelos do zip.

@@ -845,6 +845,14 @@ Versão 0.77 Beta 3:
   - Decks 3 e 4: o NVDA avisa que ainda não estão disponíveis.
   - Ainda sem: Beat FX, Sound Color FX, separação de partes (Vocal, Drums,
     Inst), 4 BEAT JUMP, Slip e Quantize.
+- Pioneer DDJ-RR (EXPERIMENTAL): mapa novo, só com o que dá para confiar (sem
+  a lista MIDI oficial; números de um mapa da comunidade, conferidos com as
+  fotos da mesa): Play, Cue, SHIFT + Play (Stutter), SHIFT + Cue (início),
+  Sync, fone (com SHIFT, TAP), Vinyl, Master Tempo, LOAD, Browse, BACK, loops
+  (IN, OUT, RELOOP/EXIT, 1/2X, 2X, AUTO BEAT LOOP), jog, volume, tempo, EQ,
+  Trim, Filter, crossfader, HOT CUE (com SHIFT apaga) e SAMPLER (com SHIFT
+  para o som). Ainda sem: PAD FX, SLICER, SEQUENCE CALL e os efeitos. Decks 3
+  e 4: o NVDA avisa que ainda não estão disponíveis.
 - Pioneer DDJ-REV1: SHIFT + Play agora faz Cue e Play (Stutter), como diz o
   manual da mesa. Antes freava, como no mapa do Mixxx.
 - Hercules DJControl Inpulse 500, mais funções (pedido do DJ em 09/12):

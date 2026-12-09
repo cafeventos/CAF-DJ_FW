@@ -26,6 +26,7 @@ namespace cafdj
         if (model == "Numark Party Mix MKII")           return 1.8 / 300.0;    // 300 dentes por volta (Mixxx)
         if (model == "Pioneer DDJ-FLX10")               return 1.8 / 5760.0;   // 5760 dentes por volta (mapas da comunidade)
         if (model == "Pioneer DDJ-1000")                return 1.8 / 5760.0;   // o mesmo prato da FLX10 (a conferir)
+        if (model == "Pioneer DDJ-RR")                  return 1.8 / 720.0;    // como a SB3 (a conferir)
         return otherSecondsPerTick;
     }
 
@@ -43,7 +44,7 @@ namespace
             return ((tipo == 0x90 || tipo == 0xB0) && (canal == 2 || canal == 3))
                 || (tipo == 0x90 && canal >= 11 && canal <= 14);
 
-        if (model == "Pioneer DDJ-SB3")
+        if (model == "Pioneer DDJ-SB3" || model == "Pioneer DDJ-RR")
             return ((tipo == 0x90 || tipo == 0xB0) && (canal == 2 || canal == 3))
                 || (tipo == 0x90 && (canal == 9 || canal == 10));
 
