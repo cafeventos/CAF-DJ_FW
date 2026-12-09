@@ -855,6 +855,20 @@ Versão 0.77 Beta 2:
     e 8 batidas.
   - Os botões FX1 a FX4, FOCUS, MASTER e DOUBLE da DV-1 só trocam os números
     que ela manda; o CAF-DJ faz o mesmo em todas as posições.
+- Novos mapas EXPERIMENTAIS das controladoras mais comuns no Brasil, feitos a
+  partir dos mapas que estão em revisão no Mixxx. Se algum botão não
+  funcionar, use Gerar Logs e mande para a gente:
+  - Pioneer DDJ-FLX2: usa o mesmo caminho da DDJ-FLX4 (os números MIDI são
+    os mesmos); os modos de pads que a FLX2 tiver funcionam como na FLX4.
+  - Pioneer DDJ-REV1: Play, Cue, Sync, fone, Load, jog, mixer, loops e os
+    pads HOT CUE (com SHIFT apagam), AUTO LOOP (1/4 a 32 batidas) e SAMPLER.
+    SHIFT + Play freia; SHIFT + Cue vai para o início.
+  - Numark Mixtrack Go: Play, Cue, Sync, fone, Load, jog, volume, filtro,
+    tempo e os 4 pads como hot cues 1 a 4 (com SHIFT apagam). SHIFT + Play
+    faz Cue e Play; SHIFT + Cue vai para o início.
+  - Numark Party Mix MKII: Play, Cue, Sync, fone, Load, jog, ganho, agudo,
+    grave, filtro, volume, tempo e os 4 pads como hot cues 1 a 4 (com SHIFT
+    apagam). Os botões de modo dos pads ainda não mudam o que eles fazem.
 
 Versão 0.77 Beta 1 (era a 0.76 Beta 3; 0.77 porque o Keyboard e o Key Shift
 completam os 8 modos de pad da DDJ-FLX4):

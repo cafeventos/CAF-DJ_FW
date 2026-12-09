@@ -4688,6 +4688,50 @@ public:
             expect (gravar == 2, "RECORD da AIR+: " + juce::String (gravar));
         }
 
+        beginTest ("Mapas das mesas comuns no Brasil (0.77, pedidos de aprovacao do Mixxx): FLX2, REV1, Mixtrack Go e Party Mix MKII");
+        {
+            // DDJ-FLX2: os mesmos numeros da FLX4, entao usa o caminho dela.
+            expect (ControllerMap::autoModel ("DDJ-FLX2") == "DDJ-FLX2", ControllerMap::autoModel ("DDJ-FLX2"));
+            expect (ControllerMap::isFlx4Family ("DDJ-FLX2"));
+            expect (ControllerMap::isExperimental ("DDJ-FLX2"));
+
+            ControllerHub mesa (rec.actions(), true);
+
+            const juce::String rev = "DDJ-REV1";
+            expect (ControllerMap::autoModel (rev) == "Pioneer DDJ-REV1", ControllerMap::autoModel (rev));
+            expect (ControllerMap::isExperimental ("Pioneer DDJ-REV1"));
+            rec.calls.clear();
+            mesa.simulateMessage (rev, note (0x90, 0x0B));                // Play A
+            mesa.simulateMessage (rev, note (0x91, 0x58));                // Sync B
+            mesa.simulateMessage (rev, note (0x99, 0x02));                // hot cue 3 do B
+            mesa.simulateMessage (rev, note (0x98, 0x01));                // SHIFT + hot cue 2 do A: apaga
+            mesa.simulateMessage (rev, note (0x97, 0x14));                // auto loop: pad 5 = 4 batidas
+            expect (rec.calls == juce::StringArray ({ "play 0", "sync 1", "hotcue 1 2", "hotcue 0 1 apagar", "autoloop 0 4.00" }),
+                    "REV1: " + rec.text());
+
+            const juce::String go = "Mixtrack Go";
+            expect (ControllerMap::autoModel (go) == "Numark Mixtrack Go", ControllerMap::autoModel (go));
+            expect (ControllerMap::isExperimental ("Numark Mixtrack Go"));
+            rec.calls.clear();
+            mesa.simulateMessage (go, note (0x91, 0x00));                 // Play B
+            mesa.simulateMessage (go, note (0x90, 0x02));                 // Sync A
+            mesa.simulateMessage (go, note (0x94, 0x15));                 // pad 2 do A: hot cue 2
+            mesa.simulateMessage (go, note (0x95, 0x1F));                 // SHIFT + pad 4 do B: apaga
+            mesa.simulateMessage (go, note (0x91, 0x1B));                 // fone do B
+            expect (rec.calls == juce::StringArray ({ "play 1", "sync 0", "hotcue 0 1", "hotcue 1 3 apagar", "fone 1" }),
+                    "Mixtrack Go: " + rec.text());
+
+            const juce::String pm = "Party Mix MKII";
+            expect (ControllerMap::autoModel (pm) == "Numark Party Mix MKII", ControllerMap::autoModel (pm));
+            expect (ControllerMap::isExperimental ("Numark Party Mix MKII"));
+            rec.calls.clear();
+            mesa.simulateMessage (pm, note (0x90, 0x00));                 // Play A
+            mesa.simulateMessage (pm, note (0x95, 0x14));                 // pad 1 do B: hot cue 1
+            mesa.simulateMessage (pm, note (0x94, 0x1D));                 // SHIFT + pad 2 do A: apaga
+            expect (rec.calls == juce::StringArray ({ "play 0", "hotcue 1 0", "hotcue 0 1 apagar" }),
+                    "Party Mix MKII: " + rec.text());
+        }
+
         beginTest ("Behringer CMD DV-1 (mapa da comunidade do Mixxx; desenho do DJ em 09/12): sampler em destaque");
         {
             const juce::String dv = "CMD DV-1";

@@ -21,6 +21,9 @@ namespace cafdj
         if (model == "Pioneer DDJ-SB3")                 return 1.8 / 720.0;    // 720 dentes por volta (Mixxx)
         if (model == "Numark Mixtrack Platinum FX")     return 1.8 / 1024.0;   // como a Pro FX
         if (model == "Numark Mixtrack Platinum")        return 1.8 / 1240.0;   // 1240 dentes por volta (Mixxx)
+        if (model == "Pioneer DDJ-REV1")                return 1.8 / 720.0;    // como a SB3
+        if (model == "Numark Mixtrack Go")              return 1.8 / 242.0;    // 242 dentes por volta (Mixxx)
+        if (model == "Numark Party Mix MKII")           return 1.8 / 300.0;    // 300 dentes por volta (Mixxx)
         return otherSecondsPerTick;
     }
 
@@ -237,7 +240,12 @@ void ControllerHub::scanDevices()
         SlowLog::noteEvent ("controladora conectada: " + d.name);
 
         if (! silentConnect)
-            announce (tr (Txt::FlxConnected, ControllerMap::knownModel (d.name)), false);
+        {
+            const auto modelo = ControllerMap::knownModel (d.name);
+            // DDJ-FLX2 (0.77): mesmo caminho da FLX4, mas ainda sem teste de voluntario.
+            announce (ControllerMap::isExperimental (modelo) ? tr (Txt::ControllerConnectedExperimental, modelo)
+                                                            : tr (Txt::FlxConnected, modelo), false);
+        }
 
         if (act.controllerConnected)
             act.controllerConnected();

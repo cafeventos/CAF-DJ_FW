@@ -841,6 +841,162 @@ namespace
         return m;
     }
 
+    // Mapas em revisao no Mixxx (0.77, pedido do DJ em 09/12: as mais comuns no Brasil). Os numeros vem dos
+    // arquivos .midi.xml dos pedidos de aprovacao no GitHub do Mixxx (GPL), lidos com os scripts; quase tudo
+    // neles e feito por script, por isso o conversor automatico aproveitava pouco. EXPERIMENTAIS.
+
+    // Pioneer DDJ-REV1 (pedido 16722 do Mixxx). Da familia da DDJ-400 (mesmos numeros de Play, Cue, Sync, jog,
+    // mixer e Browse), mas feita para o Serato: os pads de 0x10 sao loop automatico, nao Pad FX. Pads do Deck A
+    // no canal 8 (SHIFT no 9), do B no 10 (SHIFT no 11), como na FLX4.
+    std::vector<MapEntry> pioneerDdjRev1()
+    {
+        std::vector<MapEntry> m;
+        constexpr double loops[8] = { 0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0, 32.0 };
+
+        for (int d = 0; d < 2; ++d)
+        {
+            const int N = 0x90 + d, C = 0xB0 + d, P = 0x97 + d * 2, S = 0x98 + d * 2;
+
+            m.push_back (e (N, 0x0B, Act::play, d));
+            m.push_back (e (N, 0x0C, Act::cue, d));
+            m.push_back (e (N, 0x47, Act::brake, d));                // SHIFT + Play: freada (como no Mixxx)
+            m.push_back (e (N, 0x48, Act::toStart, d));              // SHIFT + Cue
+            m.push_back (e (N, 0x58, Act::sync, d));
+            m.push_back (e (N, 0x54, Act::pfl, d));
+            m.push_back (e (N, 0x17, Act::vinylMode, d));
+            m.push_back (e (0x96, 0x46 + d, Act::load, d));
+            m.push_back (e (N, 0x10, Act::loopIn, d));
+            m.push_back (e (N, 0x11, Act::loopOut, d));
+            m.push_back (e (N, 0x12, Act::loopHalf, d));
+            m.push_back (e (N, 0x13, Act::loopDouble, d));
+            m.push_back (e (N, 0x14, Act::autoLoop, d, 0, Style::button, 4.0));
+            m.push_back (e (N, 0x50, Act::reloop, d));
+
+            for (int t : { 0x36, 0x67 })
+                m.push_back (e (N, t, Act::jogTouch, d));
+            for (int j : { 0x21, 0x22, 0x23, 0x1F, 0x26 })
+                m.push_back (e (C, j, Act::jog, d, 0, Style::relative64));
+
+            m.push_back (e (C, 0x13, Act::volume, d, 0, Style::msb14));
+            m.push_back (e (C, 0x33, Act::volume, d, 0, Style::lsb14, 32.0));
+            // Tempo: ao contrario, como as outras Pioneer (conferir com a mesa: no Mixxx o REV1 esta "normal").
+            m.push_back (e (C, 0x00, Act::tempo, d, 1, Style::msb14));
+            m.push_back (e (C, 0x20, Act::tempo, d, 1, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x07, Act::eq, d, 0, Style::msb14));
+            m.push_back (e (C, 0x27, Act::eq, d, 0, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x0B, Act::eq, d, 1, Style::msb14));
+            m.push_back (e (C, 0x2B, Act::eq, d, 1, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x0F, Act::eq, d, 2, Style::msb14));
+            m.push_back (e (C, 0x2F, Act::eq, d, 2, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x04, Act::trim, d, 0, Style::msb14));
+            m.push_back (e (C, 0x24, Act::trim, d, 0, Style::lsb14, 32.0));
+            m.push_back (e (0xB6, 0x17 + d, Act::filter, d, 0, Style::msb14));
+            m.push_back (e (0xB6, 0x37 + d, Act::filter, d, 0, Style::lsb14, 32.0));
+
+            for (int i = 0; i < 8; ++i)
+            {
+                m.push_back (e (P, 0x00 + i, Act::hotCue, d, i));                   // HOT CUE
+                m.push_back (e (S, 0x00 + i, Act::hotCueClear, d, i));              // SHIFT: apaga
+                m.push_back (e (P, 0x10 + i, Act::autoLoop, d, 0, Style::button, loops[i]));   // AUTO LOOP
+                m.push_back (e (P, 0x30 + i, Act::sample, d, i));                  // SAMPLER (sons 1 a 8)
+            }
+        }
+
+        m.push_back (e (0xB6, 0x1F, Act::crossfader, 0, 0, Style::msb14));
+        m.push_back (e (0xB6, 0x3F, Act::crossfader, 0, 0, Style::lsb14, 32.0));
+        m.push_back (e (0xB6, 0x08, Act::masterVolume, 0, 0, Style::msb14));
+        m.push_back (e (0xB6, 0x28, Act::masterVolume, 0, 0, Style::lsb14, 32.0));
+        m.push_back (e (0xB6, 0x0D, Act::phonesVolume, 0, 0, Style::msb14));
+        m.push_back (e (0xB6, 0x2D, Act::phonesVolume, 0, 0, Style::lsb14, 32.0));
+        m.push_back (e (0xB6, 0x40, Act::browse, 0, 0, Style::relative));
+        m.push_back (e (0x96, 0x41, Act::browseEnter));
+        m.push_back (e (0x96, 0x42, Act::browseUp));                     // SHIFT + aperta o Browse
+        m.push_back (e (0x96, 0x63, Act::headMix, 0, 0));                // MASTER CUE: alterna
+        return m;
+    }
+
+    // Numark Mixtrack Go (pedido 16813 do Mixxx). Faders e knobs de 7 bits (o tempo de 14 bits, ao
+    // contrario); jog sem fim (1 para um lado, 127 para o outro), 242 dentes por volta; 4 pads por deck:
+    // hot cues 1 a 4 (com SHIFT apagam).
+    std::vector<MapEntry> numarkMixtrackGo()
+    {
+        std::vector<MapEntry> m;
+
+        for (int d = 0; d < 2; ++d)
+        {
+            const int N = 0x90 + d, C = 0xB0 + d, P = 0x94 + d;
+
+            m.push_back (e (N, 0x00, Act::play, d));
+            m.push_back (e (N, 0x01, Act::cue, d));
+            m.push_back (e (N, 0x02, Act::sync, d));
+            m.push_back (e (N, 0x04, Act::cuePlay, d));              // SHIFT + Play
+            m.push_back (e (N, 0x05, Act::toStart, d));              // SHIFT + Cue
+            m.push_back (e (N, 0x1B, Act::pfl, d));
+            m.push_back (e (N, 0x50, Act::jogTouch, d));
+            m.push_back (e (C, 0x06, Act::jog, d, 0, Style::relative));
+            m.push_back (e (C, 0x16, Act::volume, d));
+            m.push_back (e (C, 0x1A, Act::filter, d));
+            m.push_back (e (C, 0x09, Act::tempo, d, 1, Style::msb14));
+            m.push_back (e (C, 0x29, Act::tempo, d, 1, Style::lsb14, 32.0));
+            m.push_back (e (0x9F, 0x02 + d, Act::load, d));
+
+            for (int i = 0; i < 4; ++i)
+            {
+                m.push_back (e (P, 0x14 + i, Act::hotCue, d, i));
+                m.push_back (e (P, 0x1C + i, Act::hotCueClear, d, i));
+            }
+        }
+
+        m.push_back (e (0xBF, 0x08, Act::crossfader));
+        m.push_back (e (0xBF, 0x0A, Act::masterVolume));
+        m.push_back (e (0xBF, 0x0C, Act::phonesVolume));
+        m.push_back (e (0xBF, 0x00, Act::browse, 0, 0, Style::relative));
+        m.push_back (e (0x9F, 0x07, Act::browseEnter));
+        m.push_back (e (0x9F, 0x49, Act::vinylMode, 0, -1));           // botao do scratch: vale para os dois decks
+        return m;
+    }
+
+    // Numark Party Mix MKII (pedido 16155 do Mixxx). Knobs de 7 bits; EQ de duas faixas (agudo e grave);
+    // jog sem fim, 300 dentes por volta; 4 pads por deck: hot cues 1 a 4 (com SHIFT apagam). Os botoes de
+    // modo dos pads ainda nao mudam o que os pads fazem.
+    std::vector<MapEntry> numarkPartyMixMk2()
+    {
+        std::vector<MapEntry> m;
+
+        for (int d = 0; d < 2; ++d)
+        {
+            const int N = 0x90 + d, C = 0xB0 + d, P = 0x94 + d;
+
+            m.push_back (e (N, 0x00, Act::play, d));
+            m.push_back (e (N, 0x01, Act::cue, d));
+            m.push_back (e (N, 0x02, Act::sync, d));
+            m.push_back (e (N, 0x1B, Act::pfl, d));
+            m.push_back (e (N, 0x06, Act::jogTouch, d));
+            m.push_back (e (C, 0x06, Act::jog, d, 0, Style::relative));
+            m.push_back (e (C, 0x17, Act::trim, d));
+            m.push_back (e (C, 0x18, Act::eq, d, 0));                // agudo
+            m.push_back (e (C, 0x19, Act::eq, d, 2));                // grave
+            m.push_back (e (C, 0x1A, Act::filter, d));
+            m.push_back (e (C, 0x1C, Act::volume, d));
+            m.push_back (e (C, 0x09, Act::tempo, d));
+            m.push_back (e (0x9F, 0x02 + d, Act::load, d));
+
+            for (int i = 0; i < 4; ++i)
+            {
+                m.push_back (e (P, 0x14 + i, Act::hotCue, d, i));
+                m.push_back (e (P, 0x1C + i, Act::hotCueClear, d, i));
+            }
+        }
+
+        m.push_back (e (0xBF, 0x08, Act::crossfader));
+        m.push_back (e (0xBF, 0x0A, Act::masterVolume));
+        m.push_back (e (0xBF, 0x0C, Act::phonesVolume));
+        m.push_back (e (0xBF, 0x0D, Act::headMix));
+        m.push_back (e (0xBF, 0x00, Act::browse, 0, 0, Style::relative));
+        m.push_back (e (0x9F, 0x07, Act::browseEnter));
+        return m;
+    }
+
     // Pioneer DJM-S7 (0.76-beta2, pela "List of MIDI message" oficial que o DJ mandou em 07/12). Mixer de
     // batalha de 2 canais para o Serato com toca-discos: nao tem Play, Cue nem jog (isso fica no teclado).
     // Canal 1 = Deck A, 2 = Deck B; mixer, efeitos e Browse no canal 7; pads nos canais 8 (A) e 9 (B).
@@ -966,6 +1122,20 @@ static juce::String handMadeModel (const juce::String& name)
     if (n.contains ("ddj-400"))
         return "DDJ-400";
 
+    // DDJ-FLX2 (0.77, mapa em revisao no Mixxx, pedido do DJ em 09/12): os mesmos numeros da FLX4 e da
+    // DDJ-400, entao usa o caminho delas (isFlx4Family). Experimental ate um voluntario testar.
+    if (n.contains ("ddj-flx2"))
+        return "DDJ-FLX2";
+
+    if (n.contains ("ddj-rev1"))
+        return "Pioneer DDJ-REV1";
+
+    if (n.contains ("mixtrack") && n.contains (" go"))
+        return "Numark Mixtrack Go";
+
+    if (n.contains ("party") && n.contains ("mix") && (n.contains ("mkii") || n.contains ("mk2") || n.contains (" ii") || n.contains ("mix 2")))
+        return "Numark Party Mix MKII";
+
     if (n.contains ("mixtrack") && n.contains ("pro") && ! n.contains ("fx") && ! n.contains ("3")
         && ! n.contains ("ii") && ! n.contains ("platinum"))
         return "Numark Mixtrack Pro";
@@ -1003,12 +1173,12 @@ static juce::String handMadeModel (const juce::String& name)
 
 bool isFlx4Family (const juce::String& name)
 {
-    if (name.containsIgnoreCase ("DDJ-FLX4") || name.containsIgnoreCase ("DDJ-400"))
+    if (name.containsIgnoreCase ("DDJ-FLX4") || name.containsIgnoreCase ("DDJ-400") || name.containsIgnoreCase ("DDJ-FLX2"))
         return true;
 
     // Escolhida no Config (mesa com outro nome no Windows).
     const auto chosen = Settings::controllerModelFor (baseDeviceName (name));
-    return chosen == "DDJ-FLX4" || chosen == "DDJ-400";
+    return chosen == "DDJ-FLX4" || chosen == "DDJ-400" || chosen == "DDJ-FLX2";
 }
 
 //==============================================================================
@@ -1092,6 +1262,10 @@ namespace
         { "Pioneer DDJ-SB2",                "Pioneer DDJ-SB2",                  false },
         { "Hercules DJControl AIR+",        "Hercules DJControl AIR+",          false },
         { "Behringer CMD DV-1",             "Behringer CMD DV-1",               false },
+        { "DDJ-FLX2",                       "Pioneer DDJ-FLX2",                 false },
+        { "Pioneer DDJ-REV1",               "Pioneer DDJ-REV1",                 false },
+        { "Numark Mixtrack Go",             "Numark Mixtrack Go",               false },
+        { "Numark Party Mix MKII",          "Numark Party Mix MKII",            false },
     };
 }
 
@@ -1153,6 +1327,9 @@ std::vector<MapEntry> builtIn (const juce::String& name)
     if (model == "Pioneer DDJ-SB2")             return pioneerDdjSb2();
     if (model == "Hercules DJControl AIR+")     return herculesAirPlus();
     if (model == "Behringer CMD DV-1")          return behringerCmdDv1();
+    if (model == "Pioneer DDJ-REV1")            return pioneerDdjRev1();
+    if (model == "Numark Mixtrack Go")          return numarkMixtrackGo();
+    if (model == "Numark Party Mix MKII")       return numarkPartyMixMk2();
 
     if (auto* m = mixxxNamed (model))
     {
