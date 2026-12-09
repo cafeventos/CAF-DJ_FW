@@ -858,6 +858,9 @@ Versão 0.77 Beta 2:
 - Numark Mixtrack Pro: apertar o knob EFFECT SELECT pula para o próximo
   efeito, como diz o manual da mesa. O NVDA fala o nome do efeito, como ao
   girar o knob.
+- Botões de pitch bend das controladoras e botões Empurrar e Frear da tela:
+  aceleram e freiam mais (cerca de 3% a 5,5%, antes 1,8% a 3,3%), porque o
+  efeito estava quase imperceptível.
 - Hercules DJControl AIR+ deixa de ser experimental: os números do mapa do
   CAF-DJ conferem com o mapa que o suporte técnico da própria Hercules mandou
   para o Mixxx.

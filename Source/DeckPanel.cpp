@@ -3132,9 +3132,9 @@ void DeckPanel::atualizaTelaMouse()
     if (engine.isPlaying())
     {
         if (bendUpButton.isDown())
-            engine.nudge (1.5);
+            engine.nudge (2.5);       // como os botoes de pitch bend da controladora (0.77-beta2)
         else if (bendDownButton.isDown())
-            engine.nudge (-1.5);
+            engine.nudge (-2.5);
     }
 
     // Fase 4 (0.75-beta5): o metronomo aceso; a Forca e o tempo do Eco acompanham a controladora.

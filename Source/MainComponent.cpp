@@ -2094,9 +2094,11 @@ void MainComponent::timerCallback()
     deckB.refresh (updateText);
     autoCaf.update();
     // Pitch bend da controladora seguro (0.75-beta5): empurra a cada quadro, como Empurrar/Frear da tela.
+    // 2.5 por quadro (0.77-beta2, pedido do DJ em 09/12: com 1.5 o efeito era quase imperceptivel). Com o
+    // decaimento de 0.55 por quadro, fica entre uns 3% e 5,5% (antes entre 1,8% e 3,3%).
     for (int d = 0; d < 2; ++d)
         if (bendHeld[(size_t) d] != 0 && (d == 0 ? engineA : engineB).isPlaying())
-            (d == 0 ? engineA : engineB).nudge (1.5 * bendHeld[(size_t) d]);
+            (d == 0 ? engineA : engineB).nudge (2.5 * bendHeld[(size_t) d]);
 
     engineA.decayNudge();
     engineB.decayNudge();
@@ -2500,7 +2502,7 @@ void MainComponent::setupController()
         bendHeld[(size_t) juce::jlimit (0, 1, d)] = dir;
 
         if (dir != 0 && eng (d).isPlaying())
-            eng (d).nudge (1.5 * dir);       // ja na hora; o resto vem do relogio da tela
+            eng (d).nudge (2.5 * dir);       // ja na hora; o resto vem do relogio da tela
     };
     a.setMasterVolume = [this] (double v)
     {
