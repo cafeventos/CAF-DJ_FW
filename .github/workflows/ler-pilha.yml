@@ -1,0 +1,40 @@
+name: Ler pilha de tela parada (ferramenta)
+
+on:
+  push:
+    branches: [ ferramenta-pilha ]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  ler:
+    runs-on: windows-latest
+    env:
+      RUN_SIMBOLOS: '48332205829'
+      ENDERECOS: '0x670ecf 0x7ce97e 0x7fa744 0x8d440 0x8717f 0x878090 0x50ff27 0x8770f0 0x7a5e3 0xfc0f8 0x18488e 0x79f59 0xb1bbd0 0x83570 0x50d1e1 0x502000 0xb6f330 0x7f97ec 0x88f15 0x52da90 0x62ba5 0xfd068 0x50cffd 0x50da98'
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: CAF-DJ-simbolos
+          run-id: ${{ env.RUN_SIMBOLOS }}
+          github-token: ${{ github.token }}
+          path: simbolos
+      - name: Traduzir os enderecos
+        shell: pwsh
+        run: |
+          Get-ChildItem simbolos
+          $exe = (Get-ChildItem simbolos -Filter *.exe | Select-Object -First 1).FullName
+          $pdb = (Get-ChildItem simbolos -Filter *.pdb | Select-Object -First 1).FullName
+          $sym = 'C:\Program Files\LLVM\bin\llvm-symbolizer.exe'
+          $b = [IO.File]::ReadAllBytes($exe)
+          $pe = [BitConverter]::ToInt32($b, 0x3C)
+          $base = [BitConverter]::ToUInt64($b, $pe + 24 + 24)
+          Write-Output ("ImageBase 0x{0:x}" -f $base)
+          foreach ($a in $env:ENDERECOS.Split(' ')) {
+            $rva = [Convert]::ToUInt64($a.Substring(2), 16)
+            $va = '0x{0:x}' -f ($base + $rva - 1)
+            Write-Output "===== $a"
+            & $sym --obj=$exe --pdb=$pdb --inlining --demangle --pretty-print $va
+          }
