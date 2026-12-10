@@ -829,6 +829,13 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.78 Beta 3:
+- O primeiro loop de cada sessão não deixa mais a janela parada por cerca de
+  1 segundo (a medida feita no primeiro loop esperava uma resposta que não vinha).
+- Cronômetro da abertura: os Eventos do Shift+F2 (e do Gerar Logs) mostram
+  quanto tempo cada parte da abertura do CAF-DJ levou, para descobrir por que
+  em alguns computadores o primeiro Tab demora a funcionar.
+
 Versão 0.78 Beta 2:
 - Behringer CMD DV-1 deixa de ser experimental: o voluntário com a mesa
   confirmou tudo funcionando (e disse que ficou até melhor que no VirtualDJ).

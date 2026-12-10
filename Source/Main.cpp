@@ -1,5 +1,6 @@
 #include <JuceHeader.h>
 #include "MainComponent.h"
+#include "Abertura.h"
 #include "HotCues.h"
 #include "Beats.h"
 #include "KeyDetect.h"
@@ -33,6 +34,7 @@ namespace cafdj
             centreWithSize (getWidth(), getHeight());
             setVisible (true);
             toFront (true);
+            Abertura::marca ("mostrar a janela");
         }
 
         void closeButtonPressed() override
@@ -55,6 +57,7 @@ namespace cafdj
 
         void initialise (const juce::String&) override
         {
+            Abertura::comeca();
             // O visual do CAF-DJ (cores, fontes e o desenho dos controles) vale para a janela
             // principal e para todas as outras.
             juce::Desktop::getInstance().setDefaultLookAndFeel (&tema);
@@ -65,6 +68,7 @@ namespace cafdj
 
             // O tamanho da interface (Config, Avancado) vale desde a primeira janela.
             Interface::apply (Settings::interfaceSize());
+            Abertura::marca ("configuracoes e idioma");
 
             if (const int other = platform::claimSingleInstance(); other != 0)
             {
@@ -86,6 +90,7 @@ namespace cafdj
             // e o Tab so funcionava depois de sair e voltar para a janela.
             juce::MessageManager::callAsync ([this]
             {
+                Abertura::marca ("espera para criar a janela");
                 mainWindow = std::make_unique<MainWindow> (getApplicationName());
 
                 // Vigia: se a janela parar de responder de vez, anota e grava a foto do programa.

@@ -8,6 +8,7 @@
 #include <JuceHeader.h>
 #include "AnaliseBiblioteca.h"
 #include "AvisoSemSom.h"
+#include "Abertura.h"
 #include "Settings.h"
 #include "MainComponent.h"
 #include "Speech.h"
@@ -11267,3 +11268,84 @@ public:
 };
 
 static AvisoSemSomTests avisoSemSomTests;
+
+class AberturaTests : public juce::UnitTest
+{
+public:
+    AberturaTests() : juce::UnitTest ("Cronometro da abertura", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        beginTest ("Cada parte com o seu tempo, o total, e a linha sai uma vez so");
+
+        Abertura::comeca();
+        juce::Thread::sleep (120);
+        Abertura::marca ("primeira parte");
+        Abertura::marca ("segunda parte");
+        const auto linha = Abertura::termina();
+        logMessage (linha);
+
+        expect (linha.startsWith ("abertura em 0,1 s: primeira parte 0,1 s; segunda parte 0,0 s; ate a janela responder 0,0 s"), linha);
+        expect (Abertura::termina().isEmpty(), "a linha saiu duas vezes");
+
+        Abertura::marca ("depois de terminar");      // nao quebra nada
+        expect (Abertura::termina().isEmpty());
+    }
+};
+
+static AberturaTests aberturaTests;
+
+class PrimeiroLoopTests : public juce::UnitTest
+{
+public:
+    PrimeiroLoopTests() : juce::UnitTest ("Primeiro loop sem a janela esperar", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        beginTest ("O primeiro loop de uma taxa nova nao espera o transporte de medida parar");
+
+        // Por que este teste existe: na 0.78-beta1 (notebook do DJ, 10/12 09:58) o primeiro loop parou
+        // a janela 1,2 s: a medida do atraso do leitor chamava AudioTransportSource::stop(), que espera
+        // uma confirmacao do audio que nunca vem. Taxas incomuns, para a medida nao vir de outro teste.
+        constexpr double taxaArquivo = 22050.0, taxaPlaca = 47000.0;
+        constexpr int len = (int) taxaArquivo * 6;
+        auto wav = testRoot().getChildFile ("loop-taxa-nova.wav");
+        {
+            juce::WavAudioFormat fmt;
+            wav.deleteFile();
+            std::unique_ptr<juce::AudioFormatWriter> w (fmt.createWriterFor (new juce::FileOutputStream (wav), taxaArquivo, 2, 16, {}, 0));
+            juce::AudioBuffer<float> b (2, len);
+            b.clear();
+            w->writeFromAudioSampleBuffer (b, 0, len);
+        }
+
+        juce::AudioFormatManager fm;
+        registerAudioFormats (fm);
+        juce::TimeSliceThread thread ("loop");
+        thread.startThread();
+        juce::AudioTransportSource transport;
+        juce::AudioFormatReaderSource src (fm.createReaderFor (wav), true);
+        transport.setSource (&src, 32768, &thread, taxaArquivo, 2);
+
+        {
+            DeckLoop loop (transport, fm);
+            loop.setFile (wav);
+            loop.prepareToPlay (512, taxaPlaca);
+            juce::Thread::sleep (300);      // o ajudante do loop termina de abrir o arquivo
+
+            const auto t0 = juce::Time::getMillisecondCounterHiRes();
+            const bool ok = loop.activate (1.0, 2.0, false, false);
+            const auto ms = juce::Time::getMillisecondCounterHiRes() - t0;
+
+            logMessage ("primeiro loop levou " + juce::String (ms, 1) + " ms");
+            expect (ok, "o loop nao foi feito");
+            expect (ms < 400.0, "a janela esperou " + juce::String (ms, 0) + " ms no primeiro loop");
+        }
+
+        transport.setSource (nullptr);
+        thread.stopThread (2000);
+        wav.deleteFile();
+    }
+};
+
+static PrimeiroLoopTests primeiroLoopTests;

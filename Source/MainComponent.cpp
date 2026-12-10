@@ -10,6 +10,7 @@
 #include "Speech.h"
 #include "Dialogs.h"
 #include "Platform.h"
+#include "Abertura.h"
 #include "SmartFader.h"
 #include "Settings.h"
 #include "Suporte.h"
@@ -147,6 +148,7 @@ MainComponent::MainComponent()
       deckB ("B", engineB, keysB, Palette::deckB()),
       mixerPanel (engineA, engineB, meter)
 {
+    Abertura::marca ("decks, mixer e partes do programa");
     registerAudioFormats (formatManager);
     readAheadThread.startThread (juce::Thread::Priority::high);
 
@@ -328,7 +330,9 @@ MainComponent::MainComponent()
     lastMasterLevel = Loudness::masterLevelGain();
 
     // Separa uma vez da outra no registro de eventos do Shift+F2 (beta3).
+    Abertura::marca ("telas");
     SlowLog::noteEvent ("CAF-DJ " + appVersion() + " aberto. " + retratoDoComputador());
+    Abertura::marca ("retrato do computador (placa de video e discos)");
 
     // Stems, etapa 0 (beta4): o Config pede o teste por aqui.
     Stems::ligacao().testar = [this] (int deck) { testarStems (deck); };
@@ -393,6 +397,7 @@ MainComponent::MainComponent()
                                  .getParentDirectory().getChildFile ("Samples CAF-DJ"),
                              sampler.folder());
     sampler.reload();
+    Abertura::marca ("fila dos stems e sons do sampler");
     sampler.secondsToNextBeat = [this] { return secondsToNextBeat(); };
 
     // Abre o audio com a configuracao salva da ultima vez (se houver).
@@ -400,6 +405,7 @@ MainComponent::MainComponent()
     // Ate 8 saidas: o master e os fones vao para os pares escolhidos na tela Audio
     // (padrao: master nos canais 1 e 2, fones nos canais 3 e 4, quando a placa tem).
     setAudioChannels (0, 8, saved.get());
+    Abertura::marca ("abrir o audio");
 
     // A ultima placa configurada volta sozinha, mesmo que o Windows tenha mudado o numero
     // dela ("Linha (2- DDJ-FLX4)" virou "Linha (3- DDJ-FLX4)"), com o master e os fones dela.
@@ -411,6 +417,7 @@ MainComponent::MainComponent()
     Settings::setMicEnabled (false);
     AudioMemory::applyMic (deviceManager);
     deviceManager.addChangeListener (this);
+    Abertura::marca ("escolher a placa de som");
 
     // As unidades de disco do Config (secao Biblioteca) ja vao sendo consultadas, fora da janela.
     ConfigPanel::prepareDrives();
@@ -428,7 +435,9 @@ MainComponent::MainComponent()
     if (Settings::stopLoopMidi() && platform::stopLoopMidi() > 0)
         juce::Thread::sleep (500);     // o Windows leva um instante para soltar as portas
 
+    Abertura::marca ("unidades de disco e loopMIDI");
     setupController();
+    Abertura::marca ("controladoras (portas MIDI)");
 
     juce::Timer::callAfterDelay (600, [safe = juce::Component::SafePointer<MainComponent> (this)]
     {
@@ -1981,6 +1990,9 @@ void MainComponent::conferirVoicemeeter()
 void MainComponent::timerCallback()
 {
     Watchdog::beatIfRunning();      // o vigia da janela sabe que ela esta viva
+
+    if (const auto abertura = Abertura::termina(); abertura.isNotEmpty())
+        SlowLog::noteEvent (abertura);
     retratoParaSuporte();
 
     // As teclas que chegam a janela sem controle em foco tambem valem (e o foco volta).

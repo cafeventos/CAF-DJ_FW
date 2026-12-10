@@ -53,7 +53,10 @@ namespace
             ++count;
         }
 
-        t.stop();
+        // Sem t.stop() (0.78-beta3): o stop() do JUCE espera o audio confirmar que parou, ate 500 vezes
+        // 2 ms, e este transporte de medida nao esta ligado a placa: ninguem confirma. No Windows cada
+        // espera de 2 ms dura mais, e a janela ficou 1,2 s parada no primeiro loop (notebook do DJ, 10/12
+        // 09:58, Ctrl+4). Soltar a fonte basta.
         t.setSource (nullptr);
 
         const int lag = juce::jlimit (0, 64, count > 0 ? juce::roundToInt (sum / count) : 0);
