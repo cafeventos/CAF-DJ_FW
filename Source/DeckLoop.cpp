@@ -170,6 +170,13 @@ bool DeckLoop::fillMemory (double start, double end, juce::AudioBuffer<float>& d
     const int preroll = (int) (startDev - prerollStart);
     const int outLength = (int) std::ceil ((end - start) * rate);
 
+    // Uma copia, para nao segurar a chave dos stems durante a leitura.
+    Envolver envolverAgora;
+    {
+        const juce::SpinLock::ScopedLockType el (envolverLock);
+        envolverAgora = envolver;
+    }
+
     // saida 0 = a faixa original; 1 = so a voz; 2 = so o instrumental.
     auto le = [&] (int saida, juce::AudioBuffer<float>& destino) -> bool
     {
@@ -178,7 +185,7 @@ bool DeckLoop::fillMemory (double start, double end, juce::AudioBuffer<float>& d
 
         if (saida != 0)
         {
-            envolto = envolver ? envolver (source, saida) : nullptr;
+            envolto = envolverAgora ? envolverAgora (source, saida) : nullptr;
 
             if (envolto == nullptr)
                 return false;

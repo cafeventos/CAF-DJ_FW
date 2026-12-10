@@ -11124,3 +11124,62 @@ public:
 };
 
 static VozNoFoneTests vozNoFoneTests;
+
+class ChaveDoLoopTests : public juce::UnitTest
+{
+public:
+    ChaveDoLoopTests() : juce::UnitTest ("Chave do loop: carregar a faixa nao espera o ajudante do loop", "CAF-DJ") {}
+
+    // Um formato que demora 1,5 s para abrir: faz o papel do MP3 percorrido inteiro num HD.
+    struct FormatoLento : juce::WavAudioFormat
+    {
+        juce::StringArray getFileExtensions() const override        { return { ".lento" }; }
+        bool canHandleFile (const juce::File& f) override           { return f.hasFileExtension ("lento"); }
+
+        juce::AudioFormatReader* createReaderFor (juce::InputStream* in, bool apagar) override
+        {
+            juce::Thread::sleep (1500);
+            return juce::WavAudioFormat::createReaderFor (in, apagar);
+        }
+    };
+
+    void runTest() override
+    {
+        beginTest ("Ligar os stems no loop nao espera o ajudante que esta lendo o arquivo");
+
+        // Por que este teste existe: na 0.77-beta2 (Mixtrack Pro FX, HD, 09/12 22:33 e 22:37) a
+        // janela ficou 1,4 s parada ao carregar no deck B: DeckEngine::load chamava setEnvolver, que
+        // esperava a mesma chave que o ajudante do loop segurava enquanto percorria o MP3 no HD.
+        constexpr int len = 44100 * 4;
+        auto arq = testRoot().getChildFile ("faixa-inventada.lento");
+        {
+            juce::WavAudioFormat fmt;
+            arq.deleteFile();
+            std::unique_ptr<juce::AudioFormatWriter> w (fmt.createWriterFor (new juce::FileOutputStream (arq), 44100, 2, 16, {}, 0));
+            juce::AudioBuffer<float> b (2, len);
+            b.clear();
+            w->writeFromAudioSampleBuffer (b, 0, len);
+        }
+
+        juce::AudioFormatManager fm;
+        fm.registerFormat (new FormatoLento(), false);
+        juce::AudioTransportSource transport;
+
+        {
+            DeckLoop loop (transport, fm);
+            loop.setFile (arq);                 // o ajudante comeca a abrir o arquivo (1,5 s)
+            juce::Thread::sleep (150);
+
+            const auto t0 = juce::Time::getMillisecondCounterHiRes();
+            loop.setEnvolver ([] (juce::PositionableAudioSource&, int) { return std::unique_ptr<juce::PositionableAudioSource>(); });
+            const auto ms = juce::Time::getMillisecondCounterHiRes() - t0;
+
+            logMessage ("setEnvolver levou " + juce::String (ms, 1) + " ms");
+            expect (ms < 200.0, "a janela esperou o ajudante do loop: " + juce::String (ms, 0) + " ms");
+        }
+
+        arq.deleteFile();
+    }
+};
+
+static ChaveDoLoopTests chaveDoLoopTests;

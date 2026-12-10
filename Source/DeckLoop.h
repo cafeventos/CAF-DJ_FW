@@ -32,7 +32,10 @@ namespace cafdj
             na hora com o knob do momento (beta8; na beta6 guardava a mistura e o knob so valia no fim
             do loop). */
         using Envolver = std::function<std::unique_ptr<juce::PositionableAudioSource> (juce::PositionableAudioSource&, int saida)>;
-        void setEnvolver (Envolver e)           { const juce::ScopedLock rl (readerLock); envolver = std::move (e); }
+        /** Chave propria, separada do readerLock (0.78-beta2): o ajudante que prepara o loop segura o
+            readerLock enquanto percorre o MP3 inteiro, e num HD isso passa de 1 segundo. Com a mesma
+            chave, a janela esperava por ele ao carregar a faixa (Mixtrack Pro FX, 09/12: 1,4 s). */
+        void setEnvolver (Envolver e)           { const juce::SpinLock::ScopedLockType el (envolverLock); envolver = std::move (e); }
         void setStems (std::shared_ptr<Stems::Estado> e)     { std::atomic_store (&estadoStems, std::move (e)); }
 
         /** Loop de start a end. Devolve false se nao conseguir ler o trecho.
@@ -80,7 +83,8 @@ namespace cafdj
         // percorrer o arquivo ate o ponto) demorava ate 2 segundos.
         std::unique_ptr<juce::AudioFormatReader> loopReader;
         juce::CriticalSection readerLock;
-        Envolver envolver;      // Stems (beta6), trocado so com o readerLock
+        Envolver envolver;      // Stems (beta6), trocado e copiado so com o envolverLock
+        juce::SpinLock envolverLock;
         std::shared_ptr<Stems::Estado> estadoStems;     // lido pelo audio com std::atomic_load
         juce::AudioBuffer<float> memVoz, memInstr;      // stems do trecho (beta8); trocados com a memoria
         bool memStems = false;

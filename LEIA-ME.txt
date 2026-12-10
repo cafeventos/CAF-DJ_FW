@@ -834,6 +834,9 @@ Versão 0.78 Beta 2:
   confirmou tudo funcionando (e disse que ficou até melhor que no VirtualDJ).
 - Biblioteca, menu de contexto das pastas: "Preparar a pasta inteira" passa a
   se chamar "Preparar stems da pasta", para não confundir com "Analisar pasta".
+- Carregar uma faixa com o outro deck tocando não deixa mais a janela parada
+  por mais de 1 segundo em computadores com HD. A espera vinha do preparo do
+  loop, que percorre o MP3 inteiro em segundo plano.
 
 Versão 0.78 Beta 1 (era a 0.77 Beta 3; 0.78 porque analisar faixas e pastas
 na Biblioteca é algo novo):
