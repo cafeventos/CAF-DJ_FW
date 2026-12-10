@@ -404,8 +404,19 @@ MainComponent::MainComponent()
     auto saved = juce::XmlDocument::parse (settingsFile());
     // Ate 8 saidas: o master e os fones vao para os pares escolhidos na tela Audio
     // (padrao: master nos canais 1 e 2, fones nos canais 3 e 4, quando a placa tem).
+    // Cronometro mais fino (0.78-beta4): na abertura com o notebook do DJ recem-ligado, "abrir o audio"
+    // levou 3,3 de 4,9 s. Separa a procura das placas (cada tipo de driver do Windows) da abertura da placa.
+    {
+        juce::StringArray tipos;
+
+        for (auto* tipo : deviceManager.getAvailableDeviceTypes())
+            tipos.add (tipo->getTypeName() + " " + juce::String (tipo->getDeviceNames (false).size()));
+
+        Abertura::marca ("procurar as placas (" + tipos.joinIntoString (", ") + ")");
+    }
+
     setAudioChannels (0, 8, saved.get());
-    Abertura::marca ("abrir o audio");
+    Abertura::marca ("abrir a placa de som");
 
     // A ultima placa configurada volta sozinha, mesmo que o Windows tenha mudado o numero
     // dela ("Linha (2- DDJ-FLX4)" virou "Linha (3- DDJ-FLX4)"), com o master e os fones dela.
