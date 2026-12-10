@@ -829,6 +829,10 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.78 Beta 2:
+- Behringer CMD DV-1 deixa de ser experimental: o voluntário com a mesa
+  confirmou tudo funcionando (e disse que ficou até melhor que no VirtualDJ).
+
 Versão 0.78 Beta 1 (era a 0.77 Beta 3; 0.78 porque analisar faixas e pastas
 na Biblioteca é algo novo):
 - Biblioteca, menu de contexto (Shift+F10, tecla de Aplicação ou botão

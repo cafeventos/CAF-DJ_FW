@@ -1439,7 +1439,8 @@ namespace
         // AIR+ sem "experimental" (0.77-beta2, decisao do DJ em 09/12): os numeros conferem com o mapa do
         // suporte tecnico da Hercules no Mixxx (pedido 17363).
         { "Hercules DJControl AIR+",        "Hercules DJControl AIR+",          true },
-        { "Behringer CMD DV-1",             "Behringer CMD DV-1",               false },
+        // DV-1 sem "experimental" (0.78-beta2, 10/12): o voluntario com a mesa confirmou tudo funcionando.
+        { "Behringer CMD DV-1",             "Behringer CMD DV-1",               true },
         { "DDJ-FLX2",                       "Pioneer DDJ-FLX2",                 false },
         { "Pioneer DDJ-REV1",               "Pioneer DDJ-REV1",                 false },
         { "Pioneer DDJ-FLX10",              "Pioneer DDJ-FLX10",                false },

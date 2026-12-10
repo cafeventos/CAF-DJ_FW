@@ -4856,7 +4856,7 @@ public:
         {
             const juce::String dv = "CMD DV-1";
             expect (ControllerMap::autoModel (dv) == "Behringer CMD DV-1", ControllerMap::autoModel (dv));
-            expect (ControllerMap::isExperimental ("Behringer CMD DV-1"));
+            expect (! ControllerMap::isExperimental ("Behringer CMD DV-1"), "testada por voluntario (10/12)");
 
             juce::StringArray feito;
             bool ligado[2][7] = {};
