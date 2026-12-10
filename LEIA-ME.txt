@@ -835,6 +835,11 @@ Versão 0.78 Beta 3:
 - Cronômetro da abertura: os Eventos do Shift+F2 (e do Gerar Logs) mostram
   quanto tempo cada parte da abertura do CAF-DJ levou, para descobrir por que
   em alguns computadores o primeiro Tab demora a funcionar.
+- Análise de BPM: quando o número inteiro encaixa nas batidas praticamente tão
+  bem quanto o número com casas decimais, fica o inteiro (133 em vez de 133,1).
+  Faixas que são mesmo quebradas, como edições antigas, continuam com o número
+  fino. Vale para as análises novas; as faixas já analisadas mudam só quando
+  forem analisadas de novo (Ctrl+Shift+B com a faixa no deck).
 
 Versão 0.78 Beta 2:
 - Behringer CMD DV-1 deixa de ser experimental: o voluntário com a mesa

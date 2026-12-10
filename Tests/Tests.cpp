@@ -1568,6 +1568,17 @@ public:
             const auto half = Beats::analyseNow (kick, 61.7);
             expect (std::abs (half.bpm - 61.675) < 0.03, "tag na metade: achou " + juce::String (half.bpm, 3));
         }
+        beginTest ("BPM inteiro quando ele serve; numero quebrado de verdade continua quebrado");
+        {
+            // Pedido do DJ (10/12): musica feita no computador tem BPM inteiro, e a analise dava 133,1.
+            const auto redondo = Beats::analyseNow (writeKick ("inteiro133.wav", 133.0, 0.1, 60.0));
+            expectEquals (redondo.bpm, 133.0, "faixa de 133: achou " + juce::String (redondo.bpm, 3));
+
+            // Uma edicao que e mesmo 133,15: o 133 escorrega quase uma batida inteira em 1 minuto.
+            const auto quebrado = Beats::analyseNow (writeKick ("quebrado133.wav", 133.15, 0.1, 60.0));
+            expect (std::abs (quebrado.bpm - 133.15) < 0.03, "faixa de 133,15: achou " + juce::String (quebrado.bpm, 3));
+        }
+
         expectEquals (Beats::bpmText (128.0), juce::String ("128 BPM"));
         expectEquals (Beats::bpmText (127.5), juce::String ("127,5 BPM"));
 

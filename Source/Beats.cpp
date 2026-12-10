@@ -224,18 +224,21 @@ namespace
     /** Acerta o BPM fino e acha a fase: a grade que mais cai em cima dos ataques, em toda a faixa
         analisada (bem mais preciso que a autocorrelacao, que fica presa a quadros de 11,6 ms).
         Devolve a fase em quadros; bpm sai ajustado. */
+    /** A fase (em quadros) em que a grade de um periodo mais cai em cima dos ataques; bestSum = a soma. */
+    double bestPhaseFor (const Onsets& o, double periodFrames, double& bestSum)
+    {
+        double best = 0.0;
+        bestSum = -1.0;
+
+        for (double phase = 0.0; phase < periodFrames; phase += 0.25)
+            if (const double sum = gridSum (o, periodFrames, phase); sum > bestSum) { bestSum = sum; best = phase; }
+
+        return best;
+    }
+
     double fitGrid (const Onsets& o, double& bpm, bool keepBpm)
     {
-        auto bestPhaseFor = [&o] (double periodFrames, double& bestSum)
-        {
-            double best = 0.0;
-            bestSum = -1.0;
-
-            for (double phase = 0.0; phase < periodFrames; phase += 0.25)
-                if (const double sum = gridSum (o, periodFrames, phase); sum > bestSum) { bestSum = sum; best = phase; }
-
-            return best;
-        };
+        auto bestPhaseFor = [&o] (double periodFrames, double& bestSum) { return cafdj::Beats::bestPhaseFor (o, periodFrames, bestSum); };
 
         double bestBpm = bpm, bestSum = -1.0;
         double phase = bestPhaseFor (60.0 * o.fps / bpm, bestSum);
@@ -255,6 +258,29 @@ namespace
         }
 
         return phase;
+    }
+
+    /** BPM inteiro quando ele serve (0.78-beta3, pedido do DJ em 10/12). Musica feita no computador
+        quase sempre tem BPM inteiro, e a analise fina dava, por exemplo, 133,1 numa faixa de 133: erro
+        de medida, nao a musica. Se o inteiro mais perto (a ate 0,25 BPM) encaixa a grade nos ataques
+        praticamente tao bem quanto o numero fino, fica o inteiro. Faixas editadas de verdade (123,35)
+        continuam com o numero fino: nelas o inteiro escorrega e encaixa bem pior. */
+    void preferInteger (const Onsets& o, double& bpm, double& phase)
+    {
+        const double whole = std::round (bpm);
+
+        if (std::abs (whole - bpm) > 0.25 || std::abs (whole - bpm) < 1.0e-9)
+            return;
+
+        double fineSum = -1.0, wholeSum = -1.0;
+        bestPhaseFor (o, 60.0 * o.fps / bpm, fineSum);
+        const double wholePhase = bestPhaseFor (o, 60.0 * o.fps / whole, wholeSum);
+
+        if (fineSum > 0.0 && wholeSum >= fineSum * 0.995)
+        {
+            bpm = whole;
+            phase = wholePhase;
+        }
     }
 
     /** Ancora em segundos, a partir da fase da grade (em quadros). */
@@ -312,7 +338,8 @@ TrackBeats analyseNow (const juce::File& track, double knownBpm)
     // de 123,35). Parece nada, mas em 2 minutos o grid ja fica 300 ms fora (mais de meia batida) e o
     // Sync desencontra no meio da mixagem. Entao o BPM fino (ate 0,6% para cada lado) vem da propria
     // musica; a tag so decide a "oitava" (o dobro ou a metade). Medido em faixas reais editadas.
-    const double phase = fitGrid (onsets, bpm, false);
+    double phase = fitGrid (onsets, bpm, false);
+    preferInteger (onsets, bpm, phase);
     result.bpm = bpm;
     result.anchor = anchorSeconds (onsets, phase, bpm, offsetSeconds);
     return result;
