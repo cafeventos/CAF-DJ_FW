@@ -28,6 +28,10 @@ jobs:
           $exe = (Get-ChildItem simbolos -Filter *.exe | Select-Object -First 1).FullName
           $pdb = (Get-ChildItem simbolos -Filter *.pdb | Select-Object -First 1).FullName
           $sym = 'C:\Program Files\LLVM\bin\llvm-symbolizer.exe'
+          $dbg = & 'C:\Program Files\LLVM\bin\llvm-readobj.exe' --coff-debug-directory $exe | Select-String 'PDBFileName'
+          Write-Output $dbg
+          $orig = ($dbg.ToString() -replace '.*PDBFileName:\s*','').Trim()
+          if ($orig) { New-Item -ItemType Directory -Force (Split-Path $orig) | Out-Null; Copy-Item $pdb $orig -Force }
           $b = [IO.File]::ReadAllBytes($exe)
           $pe = [BitConverter]::ToInt32($b, 0x3C)
           $base = [BitConverter]::ToUInt64($b, $pe + 24 + 24)
@@ -36,5 +40,5 @@ jobs:
             $rva = [Convert]::ToUInt64($a.Substring(2), 16)
             $va = '0x{0:x}' -f ($base + $rva - 1)
             Write-Output "===== $a"
-            & $sym --obj=$exe --pdb=$pdb --inlining --demangle --pretty-print $va
+            & $sym --obj=$exe --inlining --demangle --pretty-print $va
           }
