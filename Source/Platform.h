@@ -40,6 +40,10 @@ namespace cafdj::platform
         Devolve quantos programas fechou. */
     int stopLoopMidi();
 
+    /** O programa do Voicemeeter (qualquer edicao: Voicemeeter, Banana, Potato) esta aberto? A placa
+        "VoiceMeeter Input" so leva o som as caixas com ele aberto (0.78-beta2). Fora do Windows: true. */
+    bool voicemeeterRunning();
+
     /** Abre de novo o que stopLoopMidi fechou (ao sair do CAF-DJ, ou ao desmarcar a opcao). */
     void restartLoopMidi();
 

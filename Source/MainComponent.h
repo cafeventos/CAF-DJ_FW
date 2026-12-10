@@ -2,6 +2,7 @@
 
 #include "SmartFader.h"
 #include "AnaliseBiblioteca.h"
+#include "AvisoSemSom.h"
 #include <map>
 #include "KeyModes.h"
 #include "Recorder.h"
@@ -163,6 +164,11 @@ namespace cafdj
         // Desenho da tela (beta3): tela leve com leitor de tela, e o desenho pelo processador quando a
         // placa de video trava a janela (o vigia conta as paradas dentro dela).
         int telaTicks = 0;
+        int avisoSemSomTicks = 0;
+        AvisoSemSom avisoSemSom;            // deck tocando sem chegar as caixas (0.78-beta2)
+        bool voicemeeterAvisado = false;    // placa do Voicemeeter com o programa fechado (0.78-beta2)
+        void conferirAvisoSemSom();
+        void conferirVoicemeeter();
         bool telaLeveAnotada = false;
         void conferirDesenhoDaTela();
 

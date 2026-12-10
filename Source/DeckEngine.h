@@ -140,6 +140,10 @@ namespace cafdj
         void setKeySemitones (int s)                { tempoStage.setSemitones (s); }
         int keySemitones() const                    { return tempoStage.semitones(); }
 
+        /** O fader do canal e o ganho do crossfader para este deck, cada um de 0 a 1 (aviso sem som). */
+        float channelVolume() const                 { return volume; }
+        float crossfaderGain() const                { return crossfadeGain; }
+
         /** Ganho para as caixas (volume x crossfader). */
         float getMasterGain() const                 { return masterGain.load(); }
 

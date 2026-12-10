@@ -719,3 +719,7 @@ CTX ("controladora (CMD DV-1): botão que para todos os sons do sampler", "contr
 CTX ("knob que move o loop (CMD DV-1), com o deck parado; @1 = A ou B", "knob that moves the loop (CMD DV-1), with the deck stopped; @1 = A or B")
 CTX ("knob que move o loop (CMD DV-1): o loop não cabe antes do começo ou depois do fim; @1 = A ou B", "knob that moves the loop (CMD DV-1): the loop does not fit before the start or after the end; @1 = A or B")
 CTX ("a controladora está mandando mensagens com defeito (falha no USB): o DJ deve tirar e pôr o cabo de novo; frase do DJ", "the controller is sending broken messages (USB failure): the DJ should unplug and plug the cable back in; the DJ's own wording, informal")
+CTX ("aviso falado: o deck toca, mas o crossfader corta o som dele para as caixas; @1 = A ou B, @2 = o outro deck", "spoken warning: the deck is playing, but the crossfader cuts its sound to the speakers; @1 = A or B, @2 = the other deck")
+CTX ("aviso falado: o deck toca, mas o volume do canal está zerado; @1 = A ou B", "spoken warning: the deck is playing, but the channel volume is at zero; @1 = A or B")
+CTX ("aviso falado: o deck toca, mas o volume master da controladora está zerado; @1 = A ou B", "spoken warning: the deck is playing, but the controller master volume is at zero; @1 = A or B")
+CTX ("aviso falado: a placa de som escolhida é a do Voicemeeter, e o programa Voicemeeter não está aberto", "spoken warning: the chosen sound card is the Voicemeeter one, and the Voicemeeter program is not open")

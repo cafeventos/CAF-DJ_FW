@@ -7,6 +7,7 @@
 
 #include <JuceHeader.h>
 #include "AnaliseBiblioteca.h"
+#include "AvisoSemSom.h"
 #include "Settings.h"
 #include "MainComponent.h"
 #include "Speech.h"
@@ -11183,3 +11184,86 @@ public:
 };
 
 static ChaveDoLoopTests chaveDoLoopTests;
+
+class AvisoSemSomTests : public juce::UnitTest
+{
+public:
+    AvisoSemSomTests() : juce::UnitTest ("Aviso: deck tocando sem chegar nas caixas", "CAF-DJ") {}
+
+    static AvisoSemSom::Deck deck (bool tocando, float volume, float crossfader, bool fone = false)
+    {
+        AvisoSemSom::Deck d;
+        d.tocando = tocando;
+        d.volume = volume;
+        d.crossfader = crossfader;
+        d.fone = fone;
+        return d;
+    }
+
+    void runTest() override
+    {
+        const auto parado = deck (false, 1.0f, 1.0f);
+
+        beginTest ("Crossfader do outro lado: fala depois de 3 segundos, uma vez so");
+        {
+            // O caso de 09/12: deck A tocando com o crossfader todo do lado do B.
+            AvisoSemSom a;
+            const auto semSom = deck (true, 0.99f, 0.0f);
+            expect (a.verificar (semSom, parado, 1.0f, false, 0.0).isEmpty());
+            expect (a.verificar (semSom, parado, 1.0f, false, 2.5).isEmpty());
+            expectEquals (a.verificar (semSom, parado, 1.0f, false, 3.0),
+                          juce::String::fromUTF8 ("Deck A tocando, mas o crossfader está no lado do B"));
+            expect (a.verificar (semSom, parado, 1.0f, false, 10.0).isEmpty(), "falou de novo");
+
+            // Parou e tocou de novo, ainda sem som: avisa outra vez.
+            expect (a.verificar (parado, parado, 1.0f, false, 11.0).isEmpty());
+            expect (a.verificar (semSom, parado, 1.0f, false, 12.0).isEmpty());
+            expect (a.verificar (semSom, parado, 1.0f, false, 15.0).isNotEmpty());
+        }
+
+        beginTest ("Volume do canal e master zerados");
+        {
+            AvisoSemSom a;
+            a.verificar (parado, deck (true, 0.0f, 1.0f), 1.0f, false, 0.0);
+            expectEquals (a.verificar (parado, deck (true, 0.0f, 1.0f), 1.0f, false, 3.0),
+                          juce::String ("Deck B tocando com o volume do canal zerado"));
+
+            AvisoSemSom m;
+            m.verificar (deck (true, 1.0f, 1.0f), parado, 0.0f, false, 0.0);
+            expectEquals (m.verificar (deck (true, 1.0f, 1.0f), parado, 0.0f, false, 3.0),
+                          juce::String::fromUTF8 ("Deck A tocando, mas o volume master está zerado"));
+        }
+
+        beginTest ("Nao fala: pre-escuta, Auto-CAF, outro deck no ar ou o som voltou");
+        {
+            const auto semSom = deck (true, 1.0f, 0.0f);
+
+            AvisoSemSom fone;       // preparando a proxima no fone
+            fone.verificar (deck (true, 1.0f, 0.0f, true), parado, 1.0f, false, 0.0);
+            expect (fone.verificar (deck (true, 1.0f, 0.0f, true), parado, 1.0f, false, 5.0).isEmpty());
+
+            AvisoSemSom autoCaf;
+            autoCaf.verificar (semSom, parado, 1.0f, true, 0.0);
+            expect (autoCaf.verificar (semSom, parado, 1.0f, true, 5.0).isEmpty());
+
+            AvisoSemSom outro;      // o B esta no ar: o publico ouve algo, o A so esta esperando
+            outro.verificar (semSom, deck (true, 1.0f, 1.0f), 1.0f, false, 0.0);
+            expect (outro.verificar (semSom, deck (true, 1.0f, 1.0f), 1.0f, false, 5.0).isEmpty());
+
+            AvisoSemSom voltou;     // o DJ mexeu no crossfader antes dos 3 s
+            voltou.verificar (semSom, parado, 1.0f, false, 0.0);
+            voltou.verificar (deck (true, 1.0f, 1.0f), parado, 1.0f, false, 2.0);
+            expect (voltou.verificar (semSom, parado, 1.0f, false, 4.0).isEmpty(), "contou o tempo de antes");
+        }
+
+        beginTest ("Placa do Voicemeeter");
+        {
+            expect (AvisoSemSom::placaDoVoicemeeter ("VoiceMeeter Input (VB-Audio VoiceMeeter VAIO)"));
+            expect (AvisoSemSom::placaDoVoicemeeter ("Voicemeeter AUX Input (VB-Audio Voicemeeter AUX VAIO)"));
+            expect (! AvisoSemSom::placaDoVoicemeeter ("CABLE In 16ch (VB-Audio Virtual Cable)"));
+            expect (! AvisoSemSom::placaDoVoicemeeter ("Alto-falantes (5- MixTrack Platinum FX)"));
+        }
+    }
+};
+
+static AvisoSemSomTests avisoSemSomTests;

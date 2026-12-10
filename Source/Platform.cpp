@@ -197,6 +197,29 @@ namespace
 int claimSingleInstance() { return 0; }
 #endif
 
+bool voicemeeterRunning()
+{
+   #if defined (_WIN32)
+    HANDLE snap = CreateToolhelp32Snapshot (TH32CS_SNAPPROCESS, 0);
+
+    if (snap == INVALID_HANDLE_VALUE)
+        return true;        // sem saber, nao avisa
+
+    PROCESSENTRY32W pe {};
+    pe.dwSize = sizeof (pe);
+    bool found = false;
+
+    // voicemeeter.exe, voicemeeterpro.exe (Banana), voicemeeter8.exe (Potato) e as versoes _x64/x64.
+    for (BOOL ok = Process32FirstW (snap, &pe); ok && ! found; ok = Process32NextW (snap, &pe))
+        found = lower (pe.szExeFile).rfind (L"voicemeeter", 0) == 0;
+
+    CloseHandle (snap);
+    return found;
+   #else
+    return true;
+   #endif
+}
+
 int stopLoopMidi()
 {
    #if defined (_WIN32)

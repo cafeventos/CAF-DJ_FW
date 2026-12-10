@@ -837,6 +837,12 @@ Versão 0.78 Beta 2:
 - Carregar uma faixa com o outro deck tocando não deixa mais a janela parada
   por mais de 1 segundo em computadores com HD. A espera vinha do preparo do
   loop, que percorre o MP3 inteiro em segundo plano.
+- Aviso de deck tocando sem som nas caixas: se um deck toca por 3 segundos e
+  nada chega ao Master, o NVDA diz o motivo: o crossfader do outro lado, o
+  volume do canal zerado ou o volume master zerado. Não avisa com o deck na
+  pré-escuta, com o Auto-CAF ligado ou com o outro deck no ar.
+- Voicemeeter: se a placa de som escolhida é a do Voicemeeter e o programa
+  dele está fechado, o CAF-DJ avisa (o som não sairia em lugar nenhum).
 
 Versão 0.78 Beta 1 (era a 0.77 Beta 3; 0.78 porque analisar faixas e pastas
 na Biblioteca é algo novo):

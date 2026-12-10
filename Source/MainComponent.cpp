@@ -1936,6 +1936,48 @@ bool MainComponent::KeyRescue::keyStateChanged (bool isKeyDown, juce::Component*
     return owner.keyStateChanged (isKeyDown);
 }
 
+void MainComponent::conferirAvisoSemSom()
+{
+    auto estado = [] (const DeckEngine& e)
+    {
+        AvisoSemSom::Deck d;
+        d.tocando = e.isLoaded() && e.isPlaying();
+        d.fone = e.isHeadphoneCue();
+        d.volume = e.channelVolume();
+        d.crossfader = e.crossfaderGain();
+        return d;
+    };
+
+    const auto texto = avisoSemSom.verificar (estado (engineA), estado (engineB), masterVolume.load(), autoCaf.isRunning(),
+                                              juce::Time::getMillisecondCounterHiRes() / 1000.0);
+
+    if (texto.isNotEmpty())
+    {
+        announce (texto, false);
+        SlowLog::noteEvent ("aviso: " + texto);
+    }
+}
+
+void MainComponent::conferirVoicemeeter()
+{
+    // A placa do Voicemeeter so leva o som as caixas com o programa dele aberto. Fala uma vez; volta
+    // a valer depois que o Voicemeeter abrir ou a placa mudar.
+    const auto* device = deviceManager.getCurrentAudioDevice();
+
+    if (device == nullptr || ! AvisoSemSom::placaDoVoicemeeter (device->getName()) || platform::voicemeeterRunning())
+    {
+        voicemeeterAvisado = false;
+        return;
+    }
+
+    if (voicemeeterAvisado)
+        return;
+
+    voicemeeterAvisado = true;
+    announce (tr (Txt::AvisoVoicemeeterFechado), false);
+    SlowLog::noteEvent ("aviso: placa do Voicemeeter com o programa fechado");
+}
+
 void MainComponent::timerCallback()
 {
     Watchdog::beatIfRunning();      // o vigia da janela sabe que ela esta viva
@@ -1972,10 +2014,17 @@ void MainComponent::timerCallback()
         }
     }
 
+    if (++avisoSemSomTicks >= 8)
+    {
+        avisoSemSomTicks = 0;
+        conferirAvisoSemSom();
+    }
+
     if (++telaTicks >= 48)
     {
         telaTicks = 0;
         conferirDesenhoDaTela();
+        conferirVoicemeeter();
     }
 
     // Voz do NVDA no fone: o canal so fica aberto com a opcao ligada e um fone para onde mandar.

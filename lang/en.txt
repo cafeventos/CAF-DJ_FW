@@ -737,6 +737,18 @@ WelcomePhonesSamePair = " Warning: headphones off, they are on the same pair as 
 ; sound card connected while the program is open; @1 = card name
 ; original: Placa @1 conectada
 CardConnected = "Sound card @1 connected"
+; spoken warning: the deck is playing, but the crossfader cuts its sound to the speakers; @1 = A or B, @2 = the other deck
+; original: Deck @1 tocando, mas o crossfader está no lado do @2
+AvisoSemSomCrossfader = "Deck @1 playing, but the crossfader is on the @2 side"
+; spoken warning: the deck is playing, but the channel volume is at zero; @1 = A or B
+; original: Deck @1 tocando com o volume do canal zerado
+AvisoSemSomVolume = "Deck @1 playing with the channel volume at zero"
+; spoken warning: the deck is playing, but the controller master volume is at zero; @1 = A or B
+; original: Deck @1 tocando, mas o volume master está zerado
+AvisoSemSomMaster = "Deck @1 playing, but the master volume is at zero"
+; spoken warning: the chosen sound card is the Voicemeeter one, and the Voicemeeter program is not open
+; original: O som está indo para o Voicemeeter, mas ele está fechado. Abra o Voicemeeter, ou escolha outra placa no Config, seção Áudio.
+AvisoVoicemeeterFechado = "Sound is going to Voicemeeter, but it is closed. Open Voicemeeter, or choose another card in Settings, Audio section."
 ; Alt+F4 with music playing
 ; original: Há música tocando. Deseja parar o baile?
 QuitQuestion = "Music is playing. Do you want to stop the party?"
