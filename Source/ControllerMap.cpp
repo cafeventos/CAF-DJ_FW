@@ -1433,7 +1433,7 @@ namespace
         { "Hercules DJControl Inpulse 500", "Hercules DJControl Inpulse 500",   false },
         { "Numark Mixtrack Pro FX",         "Numark Mixtrack Pro FX",           false },
         { "Numark Mixtrack Platinum",       "Numark Mixtrack Platinum",         false },
-        { "Numark Mixtrack Platinum FX",    "Numark Mixtrack Platinum FX",      false },
+        { "Numark Mixtrack Platinum FX",    "Numark Mixtrack Platinum FX",      true },
         { "Pioneer DJM-S7",                 "Pioneer DJM-S7",                   false },
         { "Pioneer DDJ-SB2",                "Pioneer DDJ-SB2",                  false },
         // AIR+ sem "experimental" (0.77-beta2, decisao do DJ em 09/12): os numeros conferem com o mapa do

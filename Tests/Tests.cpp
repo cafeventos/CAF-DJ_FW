@@ -4639,6 +4639,8 @@ public:
         hub.simulateMessage (platFx, note (0x91, 0x00));                  // Play B
         hub.simulateMessage (platFx, note (0x94, 0x15));                  // pad 2 do deck A: hot cue 2
         expect (rec.calls == juce::StringArray ({ "play 1", "hotcue 0 1" }), "Platinum FX fez: " + rec.text());
+        expect (! ControllerMap::isExperimental ("Numark Mixtrack Platinum FX"), "testada por voluntario (10/12)");
+        expect (ControllerMap::isExperimental ("Numark Mixtrack Platinum"), "a Platinum sem FX ainda nao foi testada");
 
         rec.calls.clear();
         hub.simulateMessage (platFx, note (0x99, 0x04));                  // botao Reverb
