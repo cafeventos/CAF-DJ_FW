@@ -14,6 +14,8 @@ Componentes de terceiros:
 - SoundTouch 2.3.3, de Olli Parviainen (https://codeberg.org/soundtouch/soundtouch)
   - LGPL 2.1. Codigo-fonte original, sem modificacoes, na pasta
   ThirdParty/soundtouch do projeto (licenca em COPYING.TXT).
+- TagLib 2.1.1 (https://taglib.org) - LGPL 2.1 ou MPL 1.1. Baixada na compilacao,
+  sem modificacoes; le e grava as tags das faixas no editor de tags.
 - demucs.cpp, de Sevag H (https://github.com/sevagh/demucs.cpp) - MIT. Baixado na
   compilacao; o CAF-DJ troca so a funcao que abre o arquivo do modelo (para aceitar acentos).
 - Mixxx (https://mixxx.org), do Mixxx Development Team - GPL 2 ou posterior

@@ -9,6 +9,9 @@
 #include "AnaliseBiblioteca.h"
 #include "AvisoSemSom.h"
 #include "Abertura.h"
+#include "TagsArquivo.h"
+#include <fileref.h>
+#include <tpropertymap.h>
 #include "Settings.h"
 #include "MainComponent.h"
 #include "Speech.h"
@@ -11381,3 +11384,193 @@ public:
 };
 
 static PrimeiroLoopTests primeiroLoopTests;
+
+class TagsArquivoTests : public juce::UnitTest
+{
+public:
+    TagsArquivoTests() : juce::UnitTest ("Editor de tags: ler e gravar no arquivo", "CAF-DJ") {}
+
+    static juce::File pasta()
+    {
+        auto d = testRoot().getChildFile ("tags-arquivo");
+        d.deleteRecursively();
+        d.createDirectory();
+        return d;
+    }
+
+    // Um tom curto gravado pelo proprio JUCE (WAV, AIFF, FLAC), sem tag nenhuma.
+    static juce::File escreve (const juce::File& destino, juce::AudioFormat& fmt)
+    {
+        destino.deleteFile();
+        std::unique_ptr<juce::AudioFormatWriter> w (fmt.createWriterFor (new juce::FileOutputStream (destino), 44100, 2, 16, {}, 0));
+        juce::AudioBuffer<float> b (2, 44100 * 2);
+
+        for (int i = 0; i < b.getNumSamples(); ++i)
+            for (int c = 0; c < 2; ++c)
+                b.setSample (c, i, 0.3f * std::sin ((float) i * 0.0627f * (float) (c + 1)));
+
+        w->writeFromAudioSampleBuffer (b, 0, b.getNumSamples());
+        return destino;
+    }
+
+    /** O som decodificado (vazio se o JUCE nao decodifica este formato aqui, como o M4A no Linux). */
+    static juce::AudioBuffer<float> som (const juce::File& f)
+    {
+        juce::AudioFormatManager fm;
+        registerAudioFormats (fm);
+        std::unique_ptr<juce::AudioFormatReader> r (fm.createReaderFor (f));
+        juce::AudioBuffer<float> b;
+
+        if (r != nullptr)
+        {
+            b.setSize ((int) r->numChannels, (int) r->lengthInSamples);
+            r->read (&b, 0, (int) r->lengthInSamples, 0, true, true);
+        }
+
+        return b;
+    }
+
+    static bool igual (const juce::AudioBuffer<float>& a, const juce::AudioBuffer<float>& b)
+    {
+        if (a.getNumChannels() != b.getNumChannels() || a.getNumSamples() != b.getNumSamples())
+            return false;
+
+        for (int c = 0; c < a.getNumChannels(); ++c)
+            if (std::memcmp (a.getReadPointer (c), b.getReadPointer (c), sizeof (float) * (size_t) a.getNumSamples()) != 0)
+                return false;
+
+        return true;
+    }
+
+    static TagLib::FileName nome (const juce::File& f)
+    {
+       #if JUCE_WINDOWS
+        return f.getFullPathName().toWideCharPointer();
+       #else
+        return f.getFullPathName().toRawUTF8();
+       #endif
+    }
+
+    void confere (const juce::File& f, bool bpmQuebrado, bool leitorDoCafDj)
+    {
+        const auto tipo = f.getFileExtension();
+        const auto antes = som (f);
+
+        // Uma tag que nao e do editor (como as do rekordbox e do Serato): tem que sobreviver.
+        {
+            TagLib::FileRef ref (nome (f), false);
+            expect (! ref.isNull(), tipo + ": a TagLib nao abriu");
+            auto p = ref.properties();
+            p.replace ("LABEL", TagLib::StringList (TagLib::String ("Selo Inventado")));
+            ref.setProperties (p);
+            ref.save();
+        }
+
+        TagsArquivo::Campos c;
+        c.titulo = juce::String::fromUTF8 ("Música Inventada");
+        c.artista = juce::String::fromUTF8 ("Artista de Teste & Convidada");
+        c.album = "Album de Teste";
+        c.genero = "House";
+        c.comentario = juce::String::fromUTF8 ("Comentário com acento: ção");
+        c.tom = "F#m";
+        c.ano = 2024;
+        c.bpm = bpmQuebrado ? 123.35 : 132.0;
+
+        const auto erro = TagsArquivo::gravar (f, c);
+        expect (erro.isEmpty(), tipo + ": " + erro);
+
+        TagsArquivo::Campos lidos;
+        expect (TagsArquivo::ler (f, lidos), tipo + ": nao leu de volta");
+        expectEquals (lidos.titulo, c.titulo, tipo);
+        expectEquals (lidos.artista, c.artista, tipo);
+        expectEquals (lidos.comentario, c.comentario, tipo);
+        expectEquals (lidos.tom, c.tom, tipo);
+        expectEquals (lidos.ano, 2024, tipo);
+        expect (std::abs (lidos.bpm - c.bpm) < 0.01, tipo + ": BPM " + juce::String (lidos.bpm, 2));
+
+        {
+            TagLib::FileRef ref (nome (f), false);
+            const auto p = ref.properties();
+            expect (p.contains ("LABEL") && p["LABEL"].front() == "Selo Inventado", tipo + ": perdeu a tag de outro programa");
+        }
+
+        const auto depois = som (f);
+
+        if (antes.getNumSamples() > 0)
+            expect (igual (antes, depois), tipo + ": o som mudou depois de gravar as tags");
+
+        // O leitor que o CAF-DJ ja usa (Tags.cpp) le o BPM, o tom e o ano gravados.
+        if (leitorDoCafDj)
+        {
+            const auto t = Tags::read (f);
+            expect (std::abs (t.bpm - c.bpm) < 0.01, tipo + ": Tags::read leu BPM " + juce::String (t.bpm, 2));
+            expectEquals (t.key, juce::String ("F#m"), tipo + ": Tags::read, tom");
+            expectEquals (t.year, juce::String ("2024"), tipo + ": Tags::read, ano");
+        }
+
+        // Campos vazios apagam.
+        expect (TagsArquivo::gravar (f, {}).isEmpty(), tipo + ": nao apagou");
+        TagsArquivo::Campos vazios;
+        TagsArquivo::ler (f, vazios);
+        expect (vazios == TagsArquivo::Campos(), tipo + ": sobrou campo depois de apagar");
+
+        if (antes.getNumSamples() > 0)
+            expect (igual (antes, som (f)), tipo + ": o som mudou depois de apagar as tags");
+    }
+
+    void runTest() override
+    {
+        const auto d = pasta();
+        const juce::File fontes (CAFDJ_TEST_FILES);
+
+        beginTest ("MP3: grava em ID3v2.3, le de volta, o som nao muda e as outras tags ficam");
+        {
+            const auto mp3 = d.getChildFile ("faixa-inventada.mp3");
+            fontes.getChildFile ("tom_440.mp3").copyFileTo (mp3);
+            confere (mp3, true, true);
+
+            TagsArquivo::Campos c;
+            c.titulo = "x";
+            TagsArquivo::gravar (mp3, c);
+            juce::MemoryBlock cabeca;
+            mp3.loadFileAsData (cabeca);
+            expect (cabeca.getSize() > 4 && std::memcmp (cabeca.getData(), "ID3\x03", 4) == 0, "nao gravou ID3v2.3");
+        }
+
+        beginTest ("M4A: o BPM vai inteiro (tmpo do iTunes)");
+        {
+            const auto m4a = d.getChildFile ("faixa-inventada.m4a");
+            fontes.getChildFile ("tom_440_880.m4a").copyFileTo (m4a);
+            confere (m4a, false, false);
+        }
+
+        beginTest ("WAV, AIFF e FLAC");
+        {
+            juce::WavAudioFormat wav;
+            juce::AiffAudioFormat aiff;
+            juce::FlacAudioFormat flac;
+            confere (escreve (d.getChildFile ("faixa-inventada.wav"), wav), true, true);
+            confere (escreve (d.getChildFile ("faixa-inventada.aiff"), aiff), true, true);
+            confere (escreve (d.getChildFile ("faixa-inventada.flac"), flac), true, true);
+        }
+
+        beginTest ("Formato sem suporte e arquivo que nao e musica");
+        {
+            const auto txt = d.getChildFile ("nao-e-musica.txt");
+            txt.replaceWithText ("texto");
+            TagsArquivo::Campos c;
+            expect (! TagsArquivo::ler (txt, c));
+            expect (TagsArquivo::gravar (txt, c).isNotEmpty());
+
+            const auto falso = d.getChildFile ("falso.mp3");
+            falso.replaceWithText ("isto nao e um mp3");
+            expect (! TagsArquivo::ler (falso, c) || c == TagsArquivo::Campos());
+        }
+
+        expectEquals (TagsArquivo::textoDoBpm (132.0), juce::String ("132"));
+        expectEquals (TagsArquivo::textoDoBpm (123.35), juce::String ("123.35"));
+        d.deleteRecursively();
+    }
+};
+
+static TagsArquivoTests tagsArquivoTests;

@@ -37,6 +37,36 @@ else()
 endif()
 
 # ---------------------------------------------------------------------------
+# TagLib 2.1.1 (LGPL 2.1 / MPL 1.1): le e grava as tags das faixas (editor de tags, 0.80). Versao fixa,
+# baixada na primeira compilacao, com o utfcpp (submodulo). Biblioteca estatica, sem zlib (so serve
+# para quadros ID3 comprimidos, rarissimos) e com o mesmo runtime do Visual C++ do CAF-DJ.
+# ---------------------------------------------------------------------------
+FetchContent_Declare(taglib
+    GIT_REPOSITORY https://github.com/taglib/taglib.git
+    GIT_TAG v2.1.1
+    GIT_SHALLOW TRUE
+    GIT_SUBMODULES 3rdparty/utfcpp)
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
+set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(BUILD_BINDINGS OFF CACHE BOOL "" FORCE)
+set(WITH_ZLIB OFF CACHE BOOL "" FORCE)
+set(ENABLE_STATIC_RUNTIME ON CACHE BOOL "" FORCE)
+set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)
+FetchContent_MakeAvailable(taglib)
+set_target_properties(tag PROPERTIES POSITION_INDEPENDENT_CODE ON)
+# Dentro da nossa compilacao a TagLib nao publica as pastas dos cabecalhos (so na instalacao): cada formato
+# fica numa pasta (mpeg/id3v2, mp4, riff/wav...). O CAF-DJ inclui pelo nome do arquivo, como a TagLib instalada.
+file(GLOB_RECURSE CAFDJ_TAGLIB_HEADERS ${taglib_SOURCE_DIR}/taglib/*.h)
+set(CAFDJ_TAGLIB_INCLUDES ${taglib_BINARY_DIR} ${taglib_BINARY_DIR}/taglib)
+foreach(cabecalho ${CAFDJ_TAGLIB_HEADERS})
+    get_filename_component(pasta ${cabecalho} DIRECTORY)
+    list(APPEND CAFDJ_TAGLIB_INCLUDES ${pasta})
+endforeach()
+list(REMOVE_DUPLICATES CAFDJ_TAGLIB_INCLUDES)
+target_include_directories(tag INTERFACE "$<BUILD_INTERFACE:${CAFDJ_TAGLIB_INCLUDES}>")
+
+# ---------------------------------------------------------------------------
 # Stems com IA, etapa 0 (0.74-beta4): demucs.cpp (MIT, Sevag H), a separacao Demucs v4 em C++, e
 # o Eigen (MPL 2.0), de que ele depende. Versoes fixas; baixados na primeira compilacao. O
 # SOURCE_SUBDIR inexistente faz o FetchContent so baixar (sem rodar os CMakeLists deles, que pedem
@@ -148,6 +178,7 @@ set(CAFDJ_SOURCES
     Source/KeyDetect.cpp
     Source/AnaliseBiblioteca.cpp
     Source/AvisoSemSom.cpp
+    Source/TagsArquivo.cpp
     Source/Recorder.cpp
     Source/GridView.cpp
     Source/Loudness.cpp
@@ -198,6 +229,7 @@ endif()
 target_link_libraries(CAFDJ
     PRIVATE
         soundtouch
+        tag
         demucs
         juce::juce_audio_utils
         juce::juce_audio_devices
@@ -246,6 +278,7 @@ endif()
 target_link_libraries(CAFDJTests
     PRIVATE
         soundtouch
+        tag
         demucs
         juce::juce_audio_utils
         juce::juce_audio_devices
