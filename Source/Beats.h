@@ -22,6 +22,9 @@ namespace cafdj
         /** Guardado por faixa em %APPDATA%\CAF-DJ\batidas.xml (as correcoes do DJ ficam). */
         bool load (const juce::File& track, TrackBeats& out);
         void save (const juce::File& track, const TrackBeats&);
+        /** Grava o texto guardado como esta ("133.100;0.2500;auto3"): so para os testes imitarem uma
+            analise feita por uma versao antiga. */
+        void saveRawForTests (const juce::File& track, const juce::String& text);
         void shutdown();
 
         /** Analisa a faixa numa thread separada (SoundTouch BPMDetect) e chama o callback

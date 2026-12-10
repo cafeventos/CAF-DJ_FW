@@ -1579,6 +1579,25 @@ public:
             expect (std::abs (quebrado.bpm - 133.15) < 0.03, "faixa de 133,15: achou " + juce::String (quebrado.bpm, 3));
         }
 
+        beginTest ("Analises automaticas de versoes antigas sao refeitas; o ajuste do DJ fica");
+        {
+            const auto faixa = testRoot().getChildFile ("faixa-inventada-antiga.mp3");
+            TrackBeats b;
+
+            Beats::saveRawForTests (faixa, "133.100;0.2500;auto3");     // analise de uma versao antiga
+            expect (! Beats::load (faixa, b), "a analise antiga nao foi refeita");
+
+            Beats::saveRawForTests (faixa, "133.100;0.2500;tap");       // ajustado pelo DJ
+            expect (Beats::load (faixa, b) && b.fromTap && std::abs (b.bpm - 133.1) < 0.001, "perdeu o ajuste do DJ");
+
+            TrackBeats nova;
+            nova.bpm = 132.0;
+            nova.anchor = 0.25;
+            Beats::save (faixa, nova);                                   // analise nova
+            TrackBeats lida;
+            expect (Beats::load (faixa, lida) && ! lida.fromTap && std::abs (lida.bpm - 132.0) < 0.001, "a analise nova nao ficou guardada");
+        }
+
         expectEquals (Beats::bpmText (128.0), juce::String ("128 BPM"));
         expectEquals (Beats::bpmText (127.5), juce::String ("127,5 BPM"));
 

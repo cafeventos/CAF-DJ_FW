@@ -839,7 +839,10 @@ Versão 0.78 Beta 3:
   bem quanto o número com casas decimais, fica o inteiro (133 em vez de 133,1).
   Faixas que são mesmo quebradas, como edições antigas, continuam com o número
   fino. Vale para as análises novas; as faixas já analisadas mudam só quando
-  forem analisadas de novo (Ctrl+Shift+B com a faixa no deck).
+  forem analisadas de novo.
+- As análises de BPM feitas por versões anteriores são refeitas uma vez: ao
+  carregar a faixa no deck, ou pelo Analisar faixa e Analisar pasta da
+  Biblioteca. O BPM que você ajustou (tap, dobro, metade, grid) fica como está.
 
 Versão 0.78 Beta 2:
 - Behringer CMD DV-1 deixa de ser experimental: o voluntário com a mesa

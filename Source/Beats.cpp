@@ -362,7 +362,10 @@ bool load (const juce::File& track, TrackBeats& out)
     // Analise do detector antigo (versoes ate a 0.72): analisa de novo, uma vez, com o novo.
     // O que o DJ acertou (tap, dobro, metade) fica como esta.
     // auto3 (0.73-teste13): o BPM da tag deixou de ser usado como esta (as tags vem arredondadas).
-    if (! out.fromTap && (parts.size() < 3 || parts[2] != "auto3"))
+    // auto4 (0.78-beta3): BPM inteiro quando ele serve. Decisao do DJ (10/12): as analises automaticas
+    // antigas sao refeitas uma vez (ao carregar no deck ou pelo Analisar faixa/pasta); o que o DJ
+    // ajustou a mao fica. Caso real: uma faixa de 132 guardada como 133,1, e o Analisar pasta pulava.
+    if (! out.fromTap && (parts.size() < 3 || parts[2] != "auto4"))
         return false;
 
     out.bpm = parts[0].getDoubleValue();
@@ -375,7 +378,12 @@ void save (const juce::File& track, const TrackBeats& b)
     if (! b.known())
         return;
 
-    file().setValue (keyFor (track), juce::String (b.bpm, 3) + ";" + juce::String (b.anchor, 4) + ";" + (b.fromTap ? "tap" : "auto3"));
+    file().setValue (keyFor (track), juce::String (b.bpm, 3) + ";" + juce::String (b.anchor, 4) + ";" + (b.fromTap ? "tap" : "auto4"));
+}
+
+void saveRawForTests (const juce::File& track, const juce::String& text)
+{
+    file().setValue (keyFor (track), text);
 }
 
 void shutdown()
