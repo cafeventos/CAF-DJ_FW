@@ -829,6 +829,10 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.78 Beta 4:
+- Cronômetro da abertura mais detalhado: separa a procura das placas de som
+  (com quantas cada tipo de driver encontrou) da abertura da placa em si.
+
 Versão 0.78 Beta 3:
 - Numark Mixtrack Platinum FX deixa de ser experimental: o voluntário com a mesa
   usou quase todos os controles com o mapa pronto, e o CAF-DJ reconheceu 99,7%
