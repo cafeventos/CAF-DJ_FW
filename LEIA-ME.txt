@@ -832,6 +832,8 @@ Visual novo (16/11/2026)
 Versão 0.78 Beta 2:
 - Behringer CMD DV-1 deixa de ser experimental: o voluntário com a mesa
   confirmou tudo funcionando (e disse que ficou até melhor que no VirtualDJ).
+- Biblioteca, menu de contexto das pastas: "Preparar a pasta inteira" passa a
+  se chamar "Preparar stems da pasta", para não confundir com "Analisar pasta".
 
 Versão 0.78 Beta 1 (era a 0.77 Beta 3; 0.78 porque analisar faixas e pastas
 na Biblioteca é algo novo):

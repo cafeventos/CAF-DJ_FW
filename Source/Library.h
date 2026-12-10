@@ -256,7 +256,7 @@ namespace cafdj
         void cancelSearch();
         void load (int deck);
         void updateTabStops();
-        /** Menu de contexto, opcao "Preparar a pasta inteira": as faixas soltas da pasta vao para a fila. */
+        /** Menu de contexto, opcao "Preparar stems da pasta": as faixas soltas da pasta vao para a fila. */
         void prepararPasta();
 
         LibraryBrowser& browser;
