@@ -48,7 +48,7 @@ namespace cafdj
         // quando o usuario para numa opcao por um instante ou sai da caixa.
         void schedule (std::function<void()> apply);
         void applyPending();
-        void timerCallback() override       { applyPending(); }
+        void timerCallback() override       { applyPending(); }     // nao usado desde a 0.80 (so Tab ou fechar)
         std::function<void()> pendingApply;
 
         juce::AudioDeviceManager& dm;
@@ -345,6 +345,7 @@ namespace cafdj
         {
         public:
             explicit ControllerPage (juce::AudioDeviceManager& deviceManager);
+            ~ControllerPage() override;
             void focusFirst()   { deviceBox.grabKeyboardFocus(); }
             void resized() override;
             void paint (juce::Graphics&) override;
@@ -362,6 +363,8 @@ namespace cafdj
             juce::String device() const;
             juce::Label deviceLabel, modelLabel;
             CafSelector deviceBox, modelBox;
+            bool modeloPendente = false;    // modelo escolhido, ainda nao aplicado (vale no Tab ou ao fechar)
+            void aplicarModelo();
             juce::StringArray devices;
             std::vector<ControllerMap::ModelInfo> models;
         };

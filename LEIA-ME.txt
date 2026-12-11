@@ -829,6 +829,11 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.80 Beta 1:
+- Config: nas caixas da placa de som (tipo, placa, taxa e buffer) e na caixa
+  Modelo da controladora, a escolha só vale quando você sai da caixa com Tab
+  ou fecha o Config. Antes, cada seta já trocava a placa ou reconectava a mesa.
+
 Versão 0.78 Beta 4:
 - Cronômetro da abertura mais detalhado: separa a procura das placas de som
   (com quantas cada tipo de driver encontrou) da abertura da placa em si.

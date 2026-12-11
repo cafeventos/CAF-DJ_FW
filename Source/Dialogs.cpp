@@ -186,8 +186,11 @@ AudioSettingsPanel::~AudioSettingsPanel()
 
 void AudioSettingsPanel::schedule (std::function<void()> apply)
 {
+    // A escolha so vale quando o foco sai da caixa (Tab) ou o Config fecha (0.80, pedido do DJ em 11/12).
+    // Antes valia 0,6 s depois da ultima seta: andar pela lista reabria a placa de som a cada parada, e o
+    // Windows segurava a janela por segundos (notebook do DJ, 11/12 05:51: 3,7 s). Foi assim tambem que um
+    // voluntario caiu no Voicemeeter sem querer (05/12).
     pendingApply = std::move (apply);
-    startTimer (600);
 }
 
 void AudioSettingsPanel::applyPending()
@@ -1883,25 +1886,17 @@ ConfigPanel::ControllerPage::ControllerPage (juce::AudioDeviceManager& deviceMan
     addAndMakeVisible (modelLabel);
     modelBox.setTitle (tr (Txt::MapaControladora));
     models = ControllerMap::allModels();
+    // O modelo so vale quando o foco sai da caixa (Tab) ou o Config fecha (0.80, pedido do DJ em 11/12):
+    // cada troca reconecta a mesa, e andar pela lista com as setas reconectava ~50 vezes por minuto.
     modelBox.onChange = [this]
     {
-        const auto d = device();
-
-        if (d.isEmpty())
+        if (device().isEmpty())
             return;
 
-        const int i = modelBox.getSelectedIndex() - 1;     // 0 = Automatico
-        Settings::setControllerModelFor (ControllerMap::baseDeviceName (d),
-                                         juce::isPositiveAndBelow (i, (int) models.size()) ? models[(size_t) i].id : juce::String());
-
-        if (auto* hub = ControllerHub::current())
-        {
-            hub->reloadUserMaps();
-            hub->reconnectOthers();
-        }
-
+        modeloPendente = true;
         announce (modelBox.choiceText());      // so o modelo (pedido do DJ, 07/12)
     };
+    modelBox.onFocusLost = [this] { aplicarModelo(); };
     addAndMakeVisible (modelBox);
     refreshDevices();
 
@@ -1953,6 +1948,33 @@ juce::String ConfigPanel::ControllerPage::device() const
     return juce::isPositiveAndBelow (deviceBox.getSelectedIndex(), devices.size()) ? devices[deviceBox.getSelectedIndex()] : juce::String();
 }
 
+ConfigPanel::ControllerPage::~ControllerPage()
+{
+    aplicarModelo();
+}
+
+void ConfigPanel::ControllerPage::aplicarModelo()
+{
+    if (! modeloPendente)
+        return;
+
+    modeloPendente = false;
+    const auto d = device();
+
+    if (d.isEmpty())
+        return;
+
+    const int i = modelBox.getSelectedIndex() - 1;     // 0 = Automatico
+    Settings::setControllerModelFor (ControllerMap::baseDeviceName (d),
+                                     juce::isPositiveAndBelow (i, (int) models.size()) ? models[(size_t) i].id : juce::String());
+
+    if (auto* hub = ControllerHub::current())
+    {
+        hub->reloadUserMaps();
+        hub->reconnectOthers();
+    }
+}
+
 void ConfigPanel::ControllerPage::refreshDevices()
 {
     const auto now = ControllerHub::availableDevices();
@@ -1960,6 +1982,7 @@ void ConfigPanel::ControllerPage::refreshDevices()
     if (now == devices && ! deviceBox.getItems().isEmpty())
         return;
 
+    aplicarModelo();        // a lista de mesas mudou: a escolha pendente vale para a mesa em que foi feita
     const auto previous = device();
     devices = now;
 
