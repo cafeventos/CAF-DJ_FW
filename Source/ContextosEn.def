@@ -723,3 +723,5 @@ CTX ("aviso falado: o deck toca, mas o crossfader corta o som dele para as caixa
 CTX ("aviso falado: o deck toca, mas o volume do canal está zerado; @1 = A ou B", "spoken warning: the deck is playing, but the channel volume is at zero; @1 = A or B")
 CTX ("aviso falado: o deck toca, mas o volume master da controladora está zerado; @1 = A ou B", "spoken warning: the deck is playing, but the controller master volume is at zero; @1 = A or B")
 CTX ("aviso falado: a placa de som escolhida é a do Voicemeeter, e o programa Voicemeeter não está aberto", "spoken warning: the chosen sound card is the Voicemeeter one, and the Voicemeeter program is not open")
+CTX ("botão MODE da Mixtrack Pro: os botões de loop marcam Loop In, Loop Out e Reloop; @1 = A ou B", "Mixtrack Pro MODE button: the loop buttons set Loop In, Loop Out and Reloop; @1 = A or B")
+CTX ("botão MODE da Mixtrack Pro: os botões de loop cortam pela metade, fazem 1 compasso e dobram; @1 = A ou B", "Mixtrack Pro MODE button: the loop buttons halve, make 1 bar and double; @1 = A or B")

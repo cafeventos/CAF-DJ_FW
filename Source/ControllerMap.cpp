@@ -140,10 +140,12 @@ namespace
             m.push_back (e (N, c.hc2, Act::hotCue, d, 1));
             m.push_back (e (N, c.hc3, Act::hotCue, d, 2));
             m.push_back (e (N, c.del, Act::hotCueDeleteMode, d));
-            m.push_back (e (N, c.manual, Act::autoLoop, d, 0, Style::button, 2.0));
-            m.push_back (e (N, c.in, Act::loopIn, d));
-            m.push_back (e (N, c.out, Act::loopOut, d));
-            m.push_back (e (N, c.re, Act::reloop, d));
+            // MODE e os botoes de loop como no manual (0.80): Manual = IN, OUT, RELOOP; Autoloop = 1/2X,
+            // 1 BAR, 2X. Antes o MODE ligava um loop de 2 batidas.
+            m.push_back (e (N, c.manual, Act::loopMode, d));
+            m.push_back (e (N, c.in, Act::loopButton, d, 0));
+            m.push_back (e (N, c.out, Act::loopButton, d, 1));
+            m.push_back (e (N, c.re, Act::loopButton, d, 2));
             m.push_back (e (N, c.load, Act::load, d));
             m.push_back (e (N, c.bendUp, Act::bendUp, d));
             m.push_back (e (N, c.bendDown, Act::bendDown, d));

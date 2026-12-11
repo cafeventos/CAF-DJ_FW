@@ -2168,6 +2168,44 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
         return;
     }
 
+    // Mixtrack Pro (0.80, manual que o DJ mandou em 11/12): MODE alterna os tres botoes de loop. Manual: IN,
+    // OUT e RELOOP. Autoloop: o IN corta o loop pela metade, o OUT liga um loop de 1 compasso (ou sai dele)
+    // e o RELOOP dobra o loop - como o script do Mixxx (NumarkMixTrackPro.loopIn/loopOut/reLoop).
+    if (e.act == Act::loopMode)
+    {
+        if (value > 0 && juce::isPositiveAndBelow (e.deck, 2))
+        {
+            const bool autoloop = ! st.autoloopMode[e.deck];
+            st.autoloopMode[e.deck] = autoloop;
+            SlowLog::noteControl (juce::String (autoloop ? "Autoloop " : "Loop manual ") + deckLetter (e.deck));
+            announce (tr (autoloop ? Txt::LoopModeAuto : Txt::LoopModeManual, deckLetter (e.deck)));
+        }
+        return;
+    }
+
+    if (e.act == Act::loopButton && juce::isPositiveAndBelow (e.deck, 2))
+    {
+        auto r = e;
+        r.style = Style::button;
+        r.amount = 0.0;
+
+        if (st.autoloopMode[e.deck])
+        {
+            switch (e.param)
+            {
+                case 0:  r.act = Act::loopHalf; break;
+                case 1:  r.act = Act::autoLoop; r.amount = 4.0; break;     // 1 compasso; de novo, sai
+                default: r.act = Act::loopDouble; break;
+            }
+        }
+        else
+            r.act = e.param == 0 ? Act::loopIn : e.param == 1 ? Act::loopOut : Act::reloop;
+
+        r.param = 0;
+        runEntry (r, value, st, status, data1);
+        return;
+    }
+
     if (e.act == Act::proFxPad && juce::isPositiveAndBelow (e.deck, 2))
     {
         const int d = e.deck, pad = e.param;

@@ -342,6 +342,8 @@ TXT (Controladora, PadModeHotCue,   "Hot Cue, @1",           "botão de modo dos
 TXT (Controladora, PadModeBeatJump, "Beat Jump, @1",         "botão de modo dos pads; @1 = A ou B")
 TXT (Controladora, PadModeBeatLoop, "Beat Loop, @1",         "botão de modo dos pads; @1 = A ou B")
 TXT (Controladora, PadModeAutoLoop, "Auto Loop, @1",         "botão de modo dos pads; @1 = A ou B")
+TXT (Controladora, LoopModeManual, "Loop manual, @1", "botão MODE da Mixtrack Pro: os botões de loop marcam Loop In, Loop Out e Reloop; @1 = A ou B")
+TXT (Controladora, LoopModeAuto, "Autoloop, @1", "botão MODE da Mixtrack Pro: os botões de loop cortam pela metade, fazem 1 compasso e dobram; @1 = A ou B")
 TXT (Controladora, PadModeFx,       "Pad FX, @1",            "botão PAD FX1 dos pads (os pads ligam e desligam efeitos); @1 = A ou B")
 TXT (Controladora, PadModeFx2, "Pad FX 2, @1", "botão PAD FX2 dos pads (SHIFT + PAD FX1); @1 = A ou B")
 TXT (Controladora, SamplerNoSounds, "Sampler, @1, nenhum som na pasta Samples", "botão SAMPLER; @1 = A ou B")

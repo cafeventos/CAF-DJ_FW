@@ -848,6 +848,11 @@ Versão 0.80 Beta 1:
   - SHIFT + Loop 1/2 marca o Loop In; SHIFT + Loop x2 marca o Loop Out.
   - SHIFT + Pitch Bend + liga o Key Lock; SHIFT + Sync desliga o Sync.
   - A Mixtrack Platinum FX continua como foi testada.
+- Numark Mixtrack Pro: o botão MODE segue o manual. Ele alterna os três botões
+  de loop entre Loop manual (IN, OUT e RELOOP) e Autoloop (o IN corta o loop pela
+  metade, o OUT faz um loop de 1 compasso ou sai dele, e o RELOOP dobra o loop).
+  O NVDA fala "Loop manual" ou "Autoloop". Antes, o MODE ligava um loop de
+  2 batidas.
 
 Versão 0.78 Beta 4:
 - Cronômetro da abertura mais detalhado: separa a procura das placas de som

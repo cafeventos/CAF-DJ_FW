@@ -45,7 +45,9 @@ namespace cafdj
         samplerGroupVolume, // volume do grupo do ultimo som tocado pela controladora; param = direcao (CMD DV-1)
         airSensor,
         proFxPadMode,   // botoes Cue, Auto Loop, Fader Cuts e Sampler da Mixtrack Pro FX (param = modo 1 a 4)
-        proFxPad,       // pad da Mixtrack Pro FX (param = 0 a 7; amount 1 = com SHIFT): faz o que o modo escolhido manda      // botao MAGIC da Hercules AIR+: liga e desliga o sensor de proximidade (effectDepth param -3)
+        proFxPad,       // pad da Mixtrack Pro FX (param = 0 a 7; amount 1 = com SHIFT): faz o que o modo escolhido manda
+        loopMode,       // botao MODE da Mixtrack Pro: alterna os botoes de loop entre Manual e Autoloop (manual)
+        loopButton,     // IN, OUT e RELOOP da Mixtrack Pro (param 0, 1, 2): o que o modo do MODE manda      // botao MAGIC da Hercules AIR+: liga e desliga o sensor de proximidade (effectDepth param -3)
         notAvailable
     };
 

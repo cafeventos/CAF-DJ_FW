@@ -5032,6 +5032,36 @@ public:
             expect (rec.calls.size() == 1, "o Play bom passou: " + rec.text());
         }
 
+        beginTest ("Mixtrack Pro: MODE alterna os botoes de loop entre Manual e Autoloop (manual, 0.80)");
+        {
+            ControllerHub mesa (rec.actions(), true);
+            const juce::String np = "MixTrack Pro";
+            rec.calls.clear();
+            spoken().clear();
+
+            // Comeca no Manual: IN, OUT e RELOOP do deck A.
+            mesa.simulateMessage (np, note (0x90, 0x53));
+            mesa.simulateMessage (np, note (0x90, 0x54));
+            mesa.simulateMessage (np, note (0x90, 0x55));
+            expect (rec.calls == juce::StringArray ({ "loopin 0", "loopout 0", "reloop 0" }), "Manual: " + rec.text());
+
+            // MODE do deck A: Autoloop. O OUT faz 1 compasso (4 batidas).
+            rec.calls.clear();
+            mesa.simulateMessage (np, note (0x90, 0x61));
+            expect (anySpokenContains ("Autoloop, A"), spokenText());
+            mesa.simulateMessage (np, note (0x90, 0x54));
+            expect (rec.calls == juce::StringArray ({ "autoloop 0 4.00" }), "Autoloop OUT: " + rec.text());
+
+            // O deck B continua no Manual; MODE de novo no A volta ao Manual.
+            rec.calls.clear();
+            mesa.simulateMessage (np, note (0x90, 0x56));
+            spoken().clear();
+            mesa.simulateMessage (np, note (0x90, 0x61));
+            mesa.simulateMessage (np, note (0x90, 0x53));
+            expect (rec.calls == juce::StringArray ({ "loopin 1", "loopin 0" }), "B no Manual, A de volta: " + rec.text());
+            expect (anySpokenContains ("Loop manual, A"), spokenText());
+        }
+
         beginTest ("Lixo em canais que o mapa nem usa (Mixtrack Pro do DJ em 11/12) tambem avisa");
         {
             ControllerHub mesa (rec.actions(), true);

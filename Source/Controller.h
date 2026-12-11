@@ -184,6 +184,7 @@ namespace cafdj
             int filterFx = -1;                         // Inpulse 500: efeito no knob Filter (FX1-FX4); -1 = filtro
             bool airOn = false;                        // Hercules AIR+: sensor de proximidade ligado pelo MAGIC
             int proFxModo[2] = { 1, 1 };               // Mixtrack Pro FX: modo dos pads (1 Cue, 2 Auto Loop, 3 Fader Cuts, 4 Sampler)
+            bool autoloopMode[2] = { false, false };   // Mixtrack Pro: botoes de loop no modo Autoloop (MODE)
             bool killed[2][3] = {};
             double eqBefore[2][3] = { { 0.5, 0.5, 0.5 }, { 0.5, 0.5, 0.5 } };
             double loadDownAt[2] = { -1.0, -1.0 };     // quando o Load foi apertado (segurar = tirar a faixa)

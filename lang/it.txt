@@ -969,6 +969,12 @@ PadModeBeatLoop = "Beat Loop, @1"
 ; pad mode button; @1 = A or B
 ; original: Auto Loop, @1
 PadModeAutoLoop = "Auto Loop, @1"
+; Mixtrack Pro MODE button: the loop buttons set Loop In, Loop Out and Reloop; @1 = A or B
+; original: Loop manual, @1
+LoopModeManual = "Loop manuale, @1"
+; Mixtrack Pro MODE button: the loop buttons halve, make 1 bar and double; @1 = A or B
+; original: Autoloop, @1
+LoopModeAuto = "Autoloop, @1"
 ; PAD FX1 button of the pads (the pads turn effects on and off); @1 = A or B
 ; original: Pad FX, @1
 PadModeFx = "Pad FX, @1"
