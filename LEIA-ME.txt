@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.78 - protótipo
+Versão 0.80 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 Suporte: www.cafeventos.com.br/cafdjfw
