@@ -966,6 +966,9 @@ PadModeBeatJump = "Beat Jump, @1"
 ; pad mode button; @1 = A or B
 ; original: Beat Loop, @1
 PadModeBeatLoop = "Beat Loop, @1"
+; pad mode button; @1 = A or B
+; original: Auto Loop, @1
+PadModeAutoLoop = "Auto Loop, @1"
 ; PAD FX1 button of the pads (the pads turn effects on and off); @1 = A or B
 ; original: Pad FX, @1
 PadModeFx = "Pad FX, @1"
@@ -1035,6 +1038,15 @@ NotAvailableKeyLock = "Key Lock: non ancora disponibile in CAF-DJ"
 ; button with no function yet
 ; original: Fim da faixa: ainda não disponível no CAF-DJ
 NotAvailableEnd = "Fine traccia: non ancora disponibile in CAF-DJ"
+; button with no function yet
+; original: Faixa anterior: ainda não disponível no CAF-DJ
+NotAvailablePrevTrack = "Traccia precedente: non ancora disponibile in CAF-DJ"
+; button with no function yet
+; original: Censura: ainda não disponível no CAF-DJ
+NotAvailableCensor = "Censura: non ancora disponibile in CAF-DJ"
+; button with no function yet
+; original: Faixa do pitch: ainda não disponível no CAF-DJ
+NotAvailablePitchRange = "Gamma del pitch: non ancora disponibile in CAF-DJ"
 
 [AutoCaf]
 ; new track in the automatic mixing; @3 = track name

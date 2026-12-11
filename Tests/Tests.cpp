@@ -193,6 +193,8 @@ namespace
             a.cue          = [r] (int d)                 { r->add ("cue " + juce::String (d)); };
             a.cueRelease   = [r] (int d)                 { r->add ("cuesolto " + juce::String (d)); };
             a.cuePlay      = [r] (int d)                 { r->add ("cueplay " + juce::String (d)); };
+            a.keyLock      = [r] (int d)                 { r->add ("keylock " + juce::String (d)); };
+            a.seek         = [r] (int d, double s)       { r->add ("procurar " + juce::String (d) + " " + juce::String (s, 0)); };
             a.backspin     = [r] (int d)                 { r->add ("backspin " + juce::String (d)); };
             a.toStart      = [r] (int d)                 { r->add ("inicio " + juce::String (d)); };
             a.load         = [r] (int d)                 { r->add ("carregar " + juce::String (d)); };
@@ -4564,6 +4566,63 @@ public:
         hub.simulateMessage (fx, note (0xB0, 0x06, 127));                 // jog A para tras
         expect (rec.has ("jog 0 -1"), rec.text());
         expectWithinAbsoluteError (rec.jogTick, 1.8 / 1024.0, 1e-9);      // 1024 dentes por volta
+
+        beginTest ("Mixtrack Pro FX segue o manual dela (0.80): modos dos pads, fileira de baixo e SHIFT");
+        {
+            ControllerHub mesa (rec.actions(), true);
+            rec.calls.clear();
+            spoken().clear();
+
+            // Modo Auto Loop no deck A: pads de cima = loops de 1, 2, 4 e 8 batidas.
+            mesa.simulateMessage (fx, note (0x94, 0x0D));
+            expect (anySpokenContains ("Auto Loop, A"), spokenText());
+            for (int i = 0; i < 4; ++i)
+                mesa.simulateMessage (fx, note (0x94, 0x14 + i));
+            expect (rec.calls == juce::StringArray ({ "autoloop 0 1.00", "autoloop 0 2.00", "autoloop 0 4.00", "autoloop 0 8.00" }),
+                    "Auto Loop: " + rec.text());
+
+            // O deck B continua no modo Cue: pad 1 = hot cue 1.
+            rec.calls.clear();
+            mesa.simulateMessage (fx, note (0x95, 0x14));
+            expect (rec.calls == juce::StringArray ({ "hotcue 1 0" }), "deck B ainda em Cue: " + rec.text());
+
+            // Sampler no deck B: pads de cima = sons 5 a 8; SHIFT + pad para o som.
+            rec.calls.clear();
+            mesa.simulateMessage (fx, note (0x95, 0x0B));
+            mesa.simulateMessage (fx, note (0x95, 0x15));
+            mesa.simulateMessage (fx, note (0x95, 0x1D));
+            expect (rec.has ("sampler 5") && rec.has ("sampler 5 shift"), "Sampler: " + rec.text());
+
+            // Fader Cuts: avisa, e os pads de cima nao fazem nada.
+            rec.calls.clear();
+            spoken().clear();
+            mesa.simulateMessage (fx, note (0x94, 0x07));
+            mesa.simulateMessage (fx, note (0x94, 0x14));
+            expect (rec.calls.isEmpty() && anySpokenContains ("Fader Cuts"), "Fader Cuts: " + rec.text() + " " + spokenText());
+
+            // Fileira de baixo, em qualquer modo: Stutter, Faixa anterior, procurar para tras e para a frente.
+            rec.calls.clear();
+            spoken().clear();
+            for (int i = 4; i < 8; ++i)
+                mesa.simulateMessage (fx, note (0x94, 0x14 + i));
+            expect (rec.calls == juce::StringArray ({ "cueplay 0", "procurar 0 -5", "procurar 0 5" }), "fileira de baixo: " + rec.text());
+            expect (anySpokenContains ("Faixa anterior"), spokenText());
+
+            // SHIFT pelo manual: Loop 1/2 = Loop In, Loop x2 = Loop Out, Pitch Bend + = Key Lock, Sync = Sync.
+            rec.calls.clear();
+            mesa.simulateMessage (fx, note (0x94, 0x36));
+            mesa.simulateMessage (fx, note (0x94, 0x37));
+            mesa.simulateMessage (fx, note (0x90, 0x2B));
+            mesa.simulateMessage (fx, note (0x90, 0x03));
+            expect (rec.calls == juce::StringArray ({ "loopin 0", "loopout 0", "keylock 0", "sync 0" }), "SHIFT: " + rec.text());
+
+            // A Platinum FX fica como foi testada: pads sempre hot cues, SHIFT + Sync = Key Lock.
+            rec.calls.clear();
+            mesa.simulateMessage ("Mixtrack Platinum FX", note (0x94, 0x0D));
+            mesa.simulateMessage ("Mixtrack Platinum FX", note (0x94, 0x14));
+            mesa.simulateMessage ("Mixtrack Platinum FX", note (0x90, 0x03));
+            expect (rec.calls == juce::StringArray ({ "hotcue 0 0", "keylock 0" }), "Platinum FX mudou: " + rec.text());
+        }
 
         beginTest ("Pioneer DDJ-SB3");
         const juce::String sb3 = "PIONEER DDJ-SB3";

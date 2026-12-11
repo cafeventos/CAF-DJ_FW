@@ -839,6 +839,15 @@ Versão 0.80 Beta 1:
 - "Quantize nos loops e no Beat Jump" passa a vir ligado: os loops caem nas
   batidas e o NVDA fala o tamanho em batidas. Quem já tinha desligado a opção
   continua com ela desligada.
+- Numark Mixtrack Pro FX segue o manual dela:
+  - Botões de modo dos pads: Cue (hot cues), Auto Loop (loops de 1, 2, 4 e 8
+    batidas nos pads de cima), Sampler (sons 1 a 4 no deck A e 5 a 8 no B; SHIFT +
+    pad para o som) e Fader Cuts (ainda não disponível). O NVDA fala o modo.
+  - Pads de baixo, em qualquer modo: Stutter, Faixa anterior (ainda não
+    disponível), procurar para trás e procurar para a frente.
+  - SHIFT + Loop 1/2 marca o Loop In; SHIFT + Loop x2 marca o Loop Out.
+  - SHIFT + Pitch Bend + liga o Key Lock; SHIFT + Sync desliga o Sync.
+  - A Mixtrack Platinum FX continua como foi testada.
 
 Versão 0.78 Beta 4:
 - Cronômetro da abertura mais detalhado: separa a procura das placas de som

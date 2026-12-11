@@ -2146,6 +2146,77 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
         return;
     }
 
+    // Mixtrack Pro FX (0.80, manual que o DJ mandou em 11/12): a mesa manda as mesmas notas nos pads em
+    // qualquer modo; quem lembra o modo e o CAF-DJ. Fileira de cima: o que o modo manda. Fileira de baixo,
+    // em todos os modos (manual): Stutter, Faixa anterior, Procurar para tras e Procurar para a frente.
+    if (e.act == Act::proFxPadMode)
+    {
+        if (value > 0 && juce::isPositiveAndBelow (e.deck, 2))
+        {
+            const auto L = deckLetter (e.deck);
+            st.proFxModo[e.deck] = e.param;
+            SlowLog::noteControl ("Modo dos pads " + L + ": " + juce::String (e.param));
+
+            switch (e.param)
+            {
+                case 1:  announce (tr (Txt::PadModeHotCue, L)); break;
+                case 2:  announce (tr (Txt::PadModeAutoLoop, L)); break;
+                case 3:  announce (tr (Txt::PadModeNamedNotAvailable, "Fader Cuts", L)); break;
+                default: announce (tr (Txt::PadModeSampler, L)); break;
+            }
+        }
+        return;
+    }
+
+    if (e.act == Act::proFxPad && juce::isPositiveAndBelow (e.deck, 2))
+    {
+        const int d = e.deck, pad = e.param;
+        const bool shift = e.amount > 0.5;
+        auto r = e;
+        r.amount = 0.0;
+        r.style = Style::button;
+
+        if (pad >= 4)
+        {
+            switch (pad)
+            {
+                case 4:  r.act = Act::cuePlay; break;                       // Stutter
+                case 5:  r.act = Act::notAvailable; r.param = 3; break;     // Faixa anterior
+                case 6:  r.act = Act::seekBack; break;
+                default: r.act = Act::seekForward; break;
+            }
+        }
+        else
+        {
+            switch (st.proFxModo[d])
+            {
+                case 2:
+                {
+                    const double batidas[4] = { 1.0, 2.0, 4.0, 8.0 };
+                    r.act = Act::autoLoop;
+                    r.amount = batidas[pad];
+                    break;
+                }
+                case 3:
+                    if (value > 0)
+                        announce (tr (Txt::PadModeNamedNotAvailable, "Fader Cuts", deckLetter (d)));
+                    return;
+                case 4:
+                    r.act = shift ? Act::sampleStop : Act::sample;
+                    r.deck = 0;
+                    r.param = d * 4 + pad;      // deck A: sons 1 a 4; deck B: 5 a 8
+                    break;
+                default:
+                    r.act = shift ? Act::hotCueClear : Act::hotCue;
+                    r.param = pad;
+                    break;
+            }
+        }
+
+        runEntry (r, value, st, status, data1);
+        return;
+    }
+
     // Knobs sem fim do sampler (CMD DV-1): cada clique vale um aperto, para o lado do giro.
     if ((e.style == Style::relative || e.style == Style::relative64)
         && (e.act == Act::samplerPage || e.act == Act::samplerPitch || e.act == Act::samplerVolume || e.act == Act::samplerGroupVolume))
@@ -2574,8 +2645,9 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
 
             case Act::notAvailable:
             {
-                const Txt what[3] = { Txt::NotAvailableSync, Txt::NotAvailableKeyLock, Txt::NotAvailableEnd };
-                announce (tr (what[juce::jlimit (0, 2, e.param)]));
+                const Txt what[6] = { Txt::NotAvailableSync, Txt::NotAvailableKeyLock, Txt::NotAvailableEnd,
+                                      Txt::NotAvailablePrevTrack, Txt::NotAvailableCensor, Txt::NotAvailablePitchRange };
+                announce (tr (what[juce::jlimit (0, 5, e.param)]));
                 break;
             }
 

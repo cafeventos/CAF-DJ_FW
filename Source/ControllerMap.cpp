@@ -380,11 +380,13 @@ namespace
     }
 
     // Numark Mixtrack Pro FX (Mixxx: Numark Mixtrack Pro FX.midi.xml). Deck A no canal 1, B no 2; os pads
-    // nos canais 5 e 6 mandam sempre as mesmas notas (o modo dos pads, no Mixxx, e do programa): aqui eles
-    // sao os hot cues 1 a 8, e com SHIFT apagam. O SHIFT muda a nota dos botoes (Play 0x00 -> 0x04...).
+    // nos canais 5 e 6 mandam sempre as mesmas notas (o modo dos pads e do programa). Na Platinum FX eles sao
+    // os hot cues 1 a 8, e com SHIFT apagam; na Pro FX (0.80) seguem o modo escolhido (Act::proFxPad). O SHIFT
+    // muda a nota dos botoes (Play 0x00 -> 0x04...).
     std::vector<MapEntry> numarkMixtrackProFx (bool platinumFx = false)
     {
         std::vector<MapEntry> m;
+        const bool proFx = ! platinumFx;     // 0.80: a Pro FX segue o manual dela; a Platinum FX fica como testada
 
         for (int d = 0; d < 2; ++d)
         {
@@ -395,13 +397,26 @@ namespace
             m.push_back (e (N, 0x01, Act::cue, d));
             m.push_back (e (N, 0x05, Act::toStart, d));              // SHIFT + Cue: volta ao inicio
             m.push_back (e (N, 0x02, Act::sync, d));
-            m.push_back (e (N, 0x03, Act::keyLock, d));              // SHIFT + Sync
+            // SHIFT + Sync: Key Lock na Platinum FX (testada assim); na Pro FX, desliga o Sync (manual, 0.80).
+            m.push_back (e (N, 0x03, proFx ? Act::sync : Act::keyLock, d));
             m.push_back (e (N, 0x1B, Act::pfl, d));
             m.push_back (e (N, 0x07, Act::vinylMode, d));            // SCRATCH
             m.push_back (e (N, 0x0B, Act::bendUp, d));
             m.push_back (e (N, 0x0C, Act::bendDown, d));
-            m.push_back (e (N, 0x2B, Act::seekForward, d));          // SHIFT + bend: anda 5 segundos
-            m.push_back (e (N, 0x2C, Act::seekBack, d));
+
+            if (proFx)
+            {
+                // Manual da Pro FX: SHIFT + Pitch Bend + liga o Key Lock; SHIFT + Pitch Bend - muda a faixa do
+                // pitch; SHIFT + Scratch, censura (os dois ultimos ainda nao existem no CAF-DJ).
+                m.push_back (e (N, 0x2B, Act::keyLock, d));
+                m.push_back (e (N, 0x2C, Act::notAvailable, d, 5));
+                m.push_back (e (N, 0x08, Act::notAvailable, d, 4));
+            }
+            else
+            {
+                m.push_back (e (N, 0x2B, Act::seekForward, d));      // SHIFT + bend: anda 5 segundos
+                m.push_back (e (N, 0x2C, Act::seekBack, d));
+            }
             m.push_back (e (0x9F, 0x02 + d, Act::load, d));
             m.push_back (e (0x98 + d, 0x09, Act::tap, d));
 
@@ -419,18 +434,36 @@ namespace
             m.push_back (e (C, 0x16, Act::trim, d, 0, Style::absolute));
             m.push_back (e (C, 0x1A, Act::filter, d, 0, Style::absolute));
 
-            // Loop: liga um loop de 4 batidas; SHIFT, reloop. Metade e dobro (com e sem SHIFT).
+            // Loop: liga um loop de 4 batidas; SHIFT, reloop. Metade e dobro. Com SHIFT: na Pro FX, Loop In e
+            // Loop Out (manual); na Platinum FX, metade e dobro de novo (como foi testada).
             m.push_back (e (P, 0x40, Act::autoLoop, d, 0, Style::button, 4.0));
             m.push_back (e (P, 0x41, Act::reloop, d));
             m.push_back (e (P, 0x34, Act::loopHalf, d));
-            m.push_back (e (P, 0x36, Act::loopHalf, d));
+            m.push_back (e (P, 0x36, proFx ? Act::loopIn : Act::loopHalf, d));
             m.push_back (e (P, 0x35, Act::loopDouble, d));
-            m.push_back (e (P, 0x37, Act::loopDouble, d));
+            m.push_back (e (P, 0x37, proFx ? Act::loopOut : Act::loopDouble, d));
 
-            for (int i = 0; i < 8; ++i)
+            if (proFx)
             {
-                m.push_back (e (P, 0x14 + i, Act::hotCue, d, i));
-                m.push_back (e (P, 0x1C + i, Act::hotCueClear, d, i));
+                // Botoes de modo dos pads (manual; codigos do Mixxx): Cue, Auto Loop, Fader Cuts e Sampler.
+                m.push_back (e (P, 0x00, Act::proFxPadMode, d, 1));
+                m.push_back (e (P, 0x0D, Act::proFxPadMode, d, 2));
+                m.push_back (e (P, 0x07, Act::proFxPadMode, d, 3));
+                m.push_back (e (P, 0x0B, Act::proFxPadMode, d, 4));
+
+                for (int i = 0; i < 8; ++i)
+                {
+                    m.push_back (e (P, 0x14 + i, Act::proFxPad, d, i));
+                    m.push_back (e (P, 0x1C + i, Act::proFxPad, d, i, Style::button, 1.0));     // com SHIFT
+                }
+            }
+            else
+            {
+                for (int i = 0; i < 8; ++i)
+                {
+                    m.push_back (e (P, 0x14 + i, Act::hotCue, d, i));
+                    m.push_back (e (P, 0x1C + i, Act::hotCueClear, d, i));
+                }
             }
         }
 

@@ -43,7 +43,9 @@ namespace cafdj
         samplerStopAll, // para todos os sons do sampler (CMD DV-1)
         samplerPhones,  // sampler so no fone / no Master e no fone (CMD DV-1; o Alt+9 do modo Sampler)
         samplerGroupVolume, // volume do grupo do ultimo som tocado pela controladora; param = direcao (CMD DV-1)
-        airSensor,      // botao MAGIC da Hercules AIR+: liga e desliga o sensor de proximidade (effectDepth param -3)
+        airSensor,
+        proFxPadMode,   // botoes Cue, Auto Loop, Fader Cuts e Sampler da Mixtrack Pro FX (param = modo 1 a 4)
+        proFxPad,       // pad da Mixtrack Pro FX (param = 0 a 7; amount 1 = com SHIFT): faz o que o modo escolhido manda      // botao MAGIC da Hercules AIR+: liga e desliga o sensor de proximidade (effectDepth param -3)
         notAvailable
     };
 

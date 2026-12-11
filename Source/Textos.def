@@ -341,6 +341,7 @@ TXT (Controladora, ControllerDisconnectedName, "Controladora @1 desconectada", "
 TXT (Controladora, PadModeHotCue,   "Hot Cue, @1",           "botão de modo dos pads; @1 = A ou B")
 TXT (Controladora, PadModeBeatJump, "Beat Jump, @1",         "botão de modo dos pads; @1 = A ou B")
 TXT (Controladora, PadModeBeatLoop, "Beat Loop, @1",         "botão de modo dos pads; @1 = A ou B")
+TXT (Controladora, PadModeAutoLoop, "Auto Loop, @1",         "botão de modo dos pads; @1 = A ou B")
 TXT (Controladora, PadModeFx,       "Pad FX, @1",            "botão PAD FX1 dos pads (os pads ligam e desligam efeitos); @1 = A ou B")
 TXT (Controladora, PadModeFx2, "Pad FX 2, @1", "botão PAD FX2 dos pads (SHIFT + PAD FX1); @1 = A ou B")
 TXT (Controladora, SamplerNoSounds, "Sampler, @1, nenhum som na pasta Samples", "botão SAMPLER; @1 = A ou B")
@@ -364,6 +365,9 @@ TXT (Controladora, DeleteModeOff,   "Apagar Off, @1",        "@1 = A ou B")
 TXT (Controladora, NotAvailableSync, "Sync: ainda não disponível no CAF-DJ", "botão sem função ainda")
 TXT (Controladora, NotAvailableKeyLock, "Key Lock: ainda não disponível no CAF-DJ", "botão Key Lock sem função ainda")
 TXT (Controladora, NotAvailableEnd, "Fim da faixa: ainda não disponível no CAF-DJ", "botão sem função ainda")
+TXT (Controladora, NotAvailablePrevTrack, "Faixa anterior: ainda não disponível no CAF-DJ", "botão sem função ainda")
+TXT (Controladora, NotAvailableCensor, "Censura: ainda não disponível no CAF-DJ", "botão sem função ainda")
+TXT (Controladora, NotAvailablePitchRange, "Faixa do pitch: ainda não disponível no CAF-DJ", "botão sem função ainda")
 
 // ---- Auto-CAF ----
 TXT (AutoCaf, AutoCafTrack,         "Auto-CAF, faixa @1 de @2: @3", "faixa nova na mixagem automática; @3 = nome da faixa")
