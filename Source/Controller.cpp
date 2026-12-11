@@ -691,9 +691,10 @@ void ControllerHub::process (OtherDevice* other, juce::MidiInput* source, const 
     stats.lastStatus = status; stats.lastData1 = data1; stats.lastValue = value;
     stats.sourceUnknown = other == nullptr && input.get() != source;
 
-    // Byte de dado acima de 127 nao existe em MIDI: a conexao USB embaralhou a mensagem. Nao trata (nao
-    // vira comando errado) e, com 5 em 10 s, avisa o DJ com a frase dele (09/12).
-    if (data1 > 127 || raw[2] > 127)
+    // Mensagem com defeito: 5 em 10 s avisam o DJ com a frase dele (09/12), no maximo uma vez a cada 30 s.
+    // Pelo menos uma delas tem que ter byte acima de 127: um canal que o mapa nao usa sozinho nao prova
+    // defeito (um mapa da comunidade pode cobrir so parte da mesa), mas byte impossivel prova.
+    auto contaDefeito = [this, &deviceName] (const char* motivo, bool byteInvalido)
     {
         auto& g = garbage[deviceName.isNotEmpty() ? deviceName : juce::String ("?")];
         const double now = nowMs();
@@ -702,16 +703,26 @@ void ControllerHub::process (OtherDevice* other, juce::MidiInput* source, const 
         {
             g.windowStart = now;
             g.count = 0;
+            g.byteInvalido = false;
         }
 
-        if (++g.count >= 5 && now - g.lastWarn > 30000.0)
+        g.byteInvalido = g.byteInvalido || byteInvalido;
+
+        if (++g.count >= 5 && g.byteInvalido && now - g.lastWarn > 30000.0)
         {
             g.lastWarn = now;
             g.count = 0;
-            SlowLog::noteEvent ("controladora mandando mensagens com defeito (byte acima de 127): " + deviceName);
+            g.byteInvalido = false;
+            SlowLog::noteEvent (juce::String ("controladora mandando mensagens com defeito (") + motivo + "): " + deviceName);
             announce (tr (Txt::ControllerGarbage));
         }
+    };
 
+    // Byte de dado acima de 127 nao existe em MIDI: a conexao USB embaralhou a mensagem. Nao trata (nao
+    // vira comando errado).
+    if (data1 > 127 || raw[2] > 127)
+    {
+        contaDefeito ("byte acima de 127", true);
         return;
     }
 
@@ -731,13 +742,23 @@ void ControllerHub::process (OtherDevice* other, juce::MidiInput* source, const 
             ++stats.recognised;
             runEntry (*entry, value, other->state, status, data1);
         }
-        else if (mandaDeck3ou4 (other->model, status) && (type == 0xB0 || value > 0)
-                 && nowMs() - other->state.avisoQuatroDecks > 5000.0)
+        else if (mandaDeck3ou4 (other->model, status))
         {
             // A mesa foi trocada para o deck 3 ou 4 (DDJ-SB3, Mixtrack Platinum): sem o aviso, os controles
             // "morrem" sem explicacao. Texto do DJ (05/12): esperanca, nao decepcao.
-            other->state.avisoQuatroDecks = nowMs();
-            announce (tr (Txt::QuatroDecksAindaNao));
+            if ((type == 0xB0 || value > 0) && nowMs() - other->state.avisoQuatroDecks > 5000.0)
+            {
+                other->state.avisoQuatroDecks = nowMs();
+                announce (tr (Txt::QuatroDecksAindaNao));
+            }
+        }
+        else if (! other->map.empty() && ! canalNoMapa (other->map, status & 0x0F))
+        {
+            // Num canal MIDI que o mapa desta mesa nem usa: tambem e mensagem embaralhada. Caso real (DJ,
+            // 11/12, Mixtrack Pro com o notebook recem-ligado): notas soltas nos canais 2 a 7, quase todas com
+            // valores validos - so 4 passavam de 127 (uma no meio da rajada), e o aviso nao disparou. Tirar e
+            // por o cabo resolveu.
+            contaDefeito ("canal que o mapa nao usa", false);
         }
 
         return;
@@ -1930,6 +1951,15 @@ void ControllerHub::reloadUserMaps()
 
     for (auto& o : others)
         o->map = buildMap (o->name);
+}
+
+bool ControllerHub::canalNoMapa (const std::vector<MapEntry>& map, int channel)
+{
+    for (auto& e : map)
+        if ((e.status & 0x0F) == channel)
+            return true;
+
+    return false;
 }
 
 const MapEntry* ControllerHub::findEntry (const std::vector<MapEntry>& map, int status, int data1) const

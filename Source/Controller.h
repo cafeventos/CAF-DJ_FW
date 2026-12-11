@@ -250,7 +250,8 @@ namespace cafdj
         std::map<juce::String, MidiStats> midiStats;
         // Mensagens impossiveis (byte de dado acima de 127: o USB embaralhou os bytes). Numark do DJ, 09/12:
         // 40 mensagens assim, nenhum botao respondia. Varias seguidas = aviso falado, uma vez a cada 30 s.
-        struct Garbage { int count = 0; double windowStart = 0.0, lastWarn = -1.0e12; };
+        struct Garbage { int count = 0; bool byteInvalido = false; double windowStart = 0.0, lastWarn = -1.0e12; };
+        static bool canalNoMapa (const std::vector<MapEntry>& map, int channel);
         std::map<juce::String, Garbage> garbage;
 
         // Pads do sampler: quanto o toque esperou a janela para virar som (Shift+F2).

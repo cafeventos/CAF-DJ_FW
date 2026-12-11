@@ -833,6 +833,9 @@ Versão 0.80 Beta 1:
 - Config: nas caixas da placa de som (tipo, placa, taxa e buffer) e na caixa
   Modelo da controladora, a escolha só vale quando você sai da caixa com Tab
   ou fecha o Config. Antes, cada seta já trocava a placa ou reconectava a mesa.
+- O aviso "DJ, deu Ruim, reconecte sua controladora!" agora também reconhece
+  mensagens embaralhadas em canais que a mesa nem usa (aconteceu com a Mixtrack
+  Pro logo depois de ligar o notebook).
 
 Versão 0.78 Beta 4:
 - Cronômetro da abertura mais detalhado: separa a procura das placas de som

@@ -4973,6 +4973,34 @@ public:
             expect (rec.calls.size() == 1, "o Play bom passou: " + rec.text());
         }
 
+        beginTest ("Lixo em canais que o mapa nem usa (Mixtrack Pro do DJ em 11/12) tambem avisa");
+        {
+            ControllerHub mesa (rec.actions(), true);
+            const juce::String np = "MixTrack Pro";
+            rec.calls.clear();
+            spoken().clear();
+
+            // Como no log de 11/12 05:49: notas soltas nos canais 3 a 7, com valores validos (76).
+            const int lixo[][2] = { { 0x85, 0x62 }, { 0x84, 0x62 }, { 0x82, 0x02 }, { 0x84, 0x42 } };
+
+            for (auto& m : lixo)
+                mesa.simulateMessage (np, note (m[0], m[1], 76));
+            mesa.simulateMessage (np, note (0x86, 0x22, 76));
+            expect (! spoken().joinIntoString (" ").contains ("reconecte"),
+                    "so canal estranho, sem byte impossivel, nao prova defeito: " + spokenText());
+
+            mesa.simulateMessage (np, note (0x82, 0x4C, 0xF7));     // a do log: nota 0x4C com valor 247
+            expect (spoken().contains (juce::String::fromUTF8 ("DJ, deu Ruim, reconecte sua controladora!")), "falou: " + spokenText());
+            expect (rec.calls.isEmpty(), "nada virou comando: " + rec.text());
+
+            // Um botao sem funcao no canal da propria mesa (canal 1) nao conta como defeito.
+            ControllerHub outra (rec.actions(), true);
+            spoken().clear();
+            for (int i = 0; i < 8; ++i)
+                outra.simulateMessage (np, note (0x90, 0x7E, 127));
+            expect (! spoken().joinIntoString (" ").contains ("reconecte"), "botao sem funcao virou defeito: " + spokenText());
+        }
+
         beginTest ("Deck 3 ou 4 na mesa: avisa, uma vez a cada 5 segundos");
         spoken().clear();
         hub.simulateMessage (sb3, note (0x92, 0x0B));                     // Play do deck 3 da SB3
