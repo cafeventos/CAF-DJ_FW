@@ -80,6 +80,11 @@ namespace cafdj
             disco "solta" sozinho meio segundo depois do jog parar. */
         void scratchTouch (bool down);
         void scratchMove (double deltaSeconds);
+        /** Censura (0.80): segura o disco como a mao no jog, sem marcar o jog como sensivel ao toque.
+            false = o deck nao estava tocando. Depois, scratchMove para tras e endCensor. */
+        bool startCensor();
+        /** Solta a censura: a faixa volta a tocar em 'resumeAt' (onde estaria sem a censura). */
+        void endCensor (double resumeAt);
         bool isScratchHolding() const               { return scratchHold; }
         /** Soltou o jog girando para tras: o disco ainda esta voltando sozinho (backspin). */
         bool isSpinningBack() const                 { return spinning && ! motorOnly; }

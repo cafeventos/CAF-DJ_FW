@@ -843,16 +843,22 @@ Versão 0.80 Beta 1:
   - Botões de modo dos pads: Cue (hot cues), Auto Loop (loops de 1, 2, 4 e 8
     batidas nos pads de cima), Sampler (sons 1 a 4 no deck A e 5 a 8 no B; SHIFT +
     pad para o som) e Fader Cuts (ainda não disponível). O NVDA fala o modo.
-  - Pads de baixo, em qualquer modo: Stutter, Faixa anterior (ainda não
-    disponível), procurar para trás e procurar para a frente.
+  - Pads de baixo, em qualquer modo: Stutter, Faixa anterior (carrega a faixa
+    de cima na lista da Biblioteca, com o deck parado), procurar para trás e
+    procurar para a frente.
   - SHIFT + Loop 1/2 marca o Loop In; SHIFT + Loop x2 marca o Loop Out.
   - SHIFT + Pitch Bend + liga o Key Lock; SHIFT + Sync desliga o Sync.
+  - SHIFT + Pitch Bend - muda a faixa do pitch: 8%, 16% e 50% (o NVDA fala a nova).
+  - SHIFT + Scratch é a censura: enquanto segura, a música toca de trás para
+    frente; ao soltar, volta tocando onde estaria.
   - A Mixtrack Platinum FX continua como foi testada.
 - Numark Mixtrack Pro: o botão MODE segue o manual. Ele alterna os três botões
   de loop entre Loop manual (IN, OUT e RELOOP) e Autoloop (o IN corta o loop pela
   metade, o OUT faz um loop de 1 compasso ou sai dele, e o RELOOP dobra o loop).
   O NVDA fala "Loop manual" ou "Autoloop". Antes, o MODE ligava um loop de
   2 batidas.
+- Hercules DJ Console RMX 2: o botão End vai para 30 segundos antes do fim da
+  faixa (antes dizia que ainda não estava disponível).
 
 Versão 0.78 Beta 4:
 - Cronômetro da abertura mais detalhado: separa a procura das placas de som

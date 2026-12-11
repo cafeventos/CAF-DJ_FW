@@ -1044,15 +1044,15 @@ NotAvailableKeyLock = "Key Lock: not available in CAF-DJ yet"
 ; button with no function yet
 ; original: Fim da faixa: ainda não disponível no CAF-DJ
 NotAvailableEnd = "End of track: not available in CAF-DJ yet"
-; button with no function yet
-; original: Faixa anterior: ainda não disponível no CAF-DJ
-NotAvailablePrevTrack = "Previous track: not available in CAF-DJ yet"
-; button with no function yet
-; original: Censura: ainda não disponível no CAF-DJ
-NotAvailableCensor = "Censor: not available in CAF-DJ yet"
-; button with no function yet
-; original: Faixa do pitch: ainda não disponível no CAF-DJ
-NotAvailablePitchRange = "Pitch range: not available in CAF-DJ yet"
+; went to 30 seconds before the end of the track (End button); @1 = A or B
+; original: Fim da faixa, @1
+EndOfTrackJump = "End of track, @1"
+; the tempo fader range changed; @1 = 8, 16 or 50, @2 = A or B
+; original: Faixa do pitch @1%, @2
+PitchRangeNow = "Pitch range @1%, @2"
+; Previous track pad with the deck playing; @1 = A or B
+; original: Deck @1 tocando: pare antes de carregar a faixa anterior
+PrevTrackStopFirst = "Deck @1 playing: stop it before loading the previous track"
 
 [AutoCaf]
 ; new track in the automatic mixing; @3 = track name

@@ -475,6 +475,30 @@ void DeckEngine::scratchTouch (bool down)
     releaseScratch();
 }
 
+bool DeckEngine::startCensor()
+{
+    if (! isLoaded() || ! transport.isPlaying() || scrubbing || spinning)
+        return false;
+
+    scratchHold = true;
+    scratchResume = true;
+    scrubBy (0.0);
+    return true;
+}
+
+void DeckEngine::endCensor (double resumeAt)
+{
+    // Sem passar pelo releaseScratch: la, soltar andando para tras na velocidade da musica viraria backspin.
+    scratchHold = scratchTouchDown = false;
+    scratchPulses.clear();
+    const bool resume = scratchResume;
+    scratchResume = false;
+    setPosition (resumeAt);         // termina o arraste e poe a agulha onde a musica estaria
+
+    if (resume)
+        play();
+}
+
 void DeckEngine::scratchMove (double deltaSeconds)
 {
     if (! isLoaded())

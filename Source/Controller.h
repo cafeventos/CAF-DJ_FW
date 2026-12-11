@@ -94,6 +94,10 @@ namespace cafdj
         // Usados pelas outras controladoras e pelos mapeamentos do usuario
         std::function<void (int deck)> cuePlay;
         std::function<void (int deck, double seconds)> seek;
+        std::function<juce::String (int deck)> cycleTempoRange;     // devolve o que falar
+        std::function<double (int deck)> tempoRange;                // faixa do fader de tempo, em % (8 sem o deck)
+        std::function<void (int deck)> toEnd, loadPrevious;
+        std::function<void (int deck, bool down)> censor;
         std::function<void (int deck, double percent)> bend;
         /** Botoes de pitch bend segurados (0.75-beta5): dir +1 acelera, -1 freia, 0 soltou. Enquanto
             seguros, o andamento fica empurrado, como os botoes Empurrar/Frear da tela. */

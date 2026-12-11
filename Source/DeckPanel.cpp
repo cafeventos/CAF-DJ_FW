@@ -1210,11 +1210,11 @@ void DeckPanel::syncTo (const DeckEngine& other, const juce::String& otherLetter
     auto percentFor = [&mine] (double t) { return (t / mine.bpm - 1.0) * 100.0; };
 
     for (double f : { 2.0, 0.5 })
-        if (std::abs (percentFor (target)) > 8.0 && std::abs (percentFor (target * f)) < std::abs (percentFor (target)))
+        if (std::abs (percentFor (target)) > tempoRangePercent && std::abs (percentFor (target * f)) < std::abs (percentFor (target)))
             target *= f;
 
     const double pct = percentFor (target);
-    setSliderQuietly (tempoSlider, juce::jlimit (-8.0, 8.0, pct));
+    setSliderQuietly (tempoSlider, juce::jlimit (-tempoRangePercent, tempoRangePercent, pct));
 
     // Batidas alinhadas: os bumbos das duas faixas caem juntos. Com o deck parado, a agulha fica onde o
     // DJ deixou (modelo do Mixxx, teste29): o encaixe vem no Play, no tempo do outro deck. Ate a teste28
@@ -1812,7 +1812,7 @@ void DeckPanel::applyTempoOnLoad()
         return;
     }
 
-    setSliderQuietly (tempoSlider, juce::jlimit (-8.0, 8.0, pct));
+    setSliderQuietly (tempoSlider, juce::jlimit (-tempoRangePercent, tempoRangePercent, pct));
 }
 
 void DeckPanel::nudgeTempoBpm (double deltaBpm)
@@ -1829,7 +1829,7 @@ void DeckPanel::nudgeTempoBpm (double deltaBpm)
     const double alvo = std::round ((agora + deltaBpm) * 10.0) / 10.0;   // encosta no decimo
     const double querida = (alvo / batidas.bpm - 1.0) * 100.0;
 
-    nudgeTempo (juce::jlimit (-8.0, 8.0, querida) - tempoSlider.getValue());
+    nudgeTempo (juce::jlimit (-tempoRangePercent, tempoRangePercent, querida) - tempoSlider.getValue());
 }
 
 juce::String DeckPanel::soltaQuemMeSegue (const juce::String& motivo)
@@ -2603,6 +2603,64 @@ void DeckPanel::jumpToStart()
     engine.setPosition (audioStart > 0.0 ? audioStart : 0.0);
     refresh();
     announce (tr (Txt::StartOfTrack, letter));
+}
+
+void DeckPanel::jumpToEnd()
+{
+    if (! engine.isLoaded())
+        return;
+
+    engine.setPosition (juce::jmax (0.0, engine.getLength() - 30.0));
+    refresh();
+    announce (tr (Txt::EndOfTrackJump, letter));
+}
+
+juce::String DeckPanel::cycleTempoRange()
+{
+    tempoRangePercent = tempoRangePercent < 12.0 ? 16.0 : tempoRangePercent < 30.0 ? 50.0 : 8.0;
+    const double agora = tempoSlider.getValue();
+    tempoSlider.setRange (-tempoRangePercent, tempoRangePercent, 0.01);
+
+    // Voltando para uma faixa menor com o tempo fora dela: o tempo encosta no limite novo.
+    if (std::abs (agora) > tempoRangePercent)
+        setSliderQuietly (tempoSlider, juce::jlimit (-tempoRangePercent, tempoRangePercent, agora));
+
+    refresh();
+    return tr (Txt::PitchRangeNow, juce::String ((int) tempoRangePercent), letter);
+}
+
+void DeckPanel::censor (bool down)
+{
+    if (down)
+    {
+        if (censura.ativa || ! engine.startCensor())
+            return;
+
+        censura.ativa = true;
+        censura.inicio = engine.getPosition();
+        censura.desdeMs = censura.ultimoMs = juce::Time::getMillisecondCounterHiRes();
+        censura.startTimer (10);
+        return;
+    }
+
+    if (! censura.ativa)
+        return;
+
+    censura.stopTimer();
+    censura.ativa = false;
+
+    // Onde a musica estaria se tivesse seguido tocando para a frente o tempo todo.
+    const double passou = (juce::Time::getMillisecondCounterHiRes() - censura.desdeMs) / 1000.0;
+    engine.endCensor (censura.inicio + passou * engine.getTempoRatio());
+    refresh();
+}
+
+void DeckPanel::censorStep()
+{
+    const double agora = juce::Time::getMillisecondCounterHiRes();
+    const double dt = (agora - censura.ultimoMs) / 1000.0;
+    censura.ultimoMs = agora;
+    engine.scratchMove (-dt * engine.getTempoRatio());      // para tras, na velocidade da musica
 }
 
 void DeckPanel::cuePlay()

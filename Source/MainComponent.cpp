@@ -2449,6 +2449,23 @@ void MainComponent::setupController()
     a.filterFade = [deck] (int d) { deck (d).filterFade(); };
     a.isFilterFading = [eng] (int d) { return eng (d).getEffects().isFilterFading(); };
     a.toStart    = [deck] (int d) { deck (d).jumpToStart(); };
+    a.toEnd      = [deck] (int d) { deck (d).jumpToEnd(); };
+    a.cycleTempoRange = [deck] (int d) { return deck (d).cycleTempoRange(); };
+    a.tempoRange = [deck] (int d) { return deck (d).tempoRange(); };
+    a.censor     = [deck] (int d, bool down) { deck (d).censor (down); };
+    // Faixa anterior (pad da Mixtrack Pro FX, 0.80): a faixa de cima na lista da Biblioteca, so com o deck
+    // parado - carregar por cima de uma musica tocando e coisa que o DJ faz de proposito, nao num pad.
+    a.loadPrevious = [this, eng] (int d)
+    {
+        if (eng (d).isPlaying())
+        {
+            announce (tr (Txt::PrevTrackStopFirst, d == 0 ? "A" : "B"));
+            return;
+        }
+
+        library.move (-1);
+        loadFromLibrary (d);
+    };
     a.load       = [this] (int d) { loadFromLibrary (d); };
     a.unload     = [deck] (int d) { deck (d).unload(); };
     a.resetTempo = [deck] (int d) { deck (d).resetTempo(); };

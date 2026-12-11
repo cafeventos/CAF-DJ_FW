@@ -210,7 +210,7 @@ namespace
             m.push_back (e (N, c.back, Act::seekBack, d));
             m.push_back (e (N, c.fwd, Act::seekForward, d));
             m.push_back (e (N, c.start, Act::toStart, d));
-            m.push_back (e (N, c.end, Act::notAvailable, d, 2));
+            m.push_back (e (N, c.end, Act::toEnd, d));     // 30 s antes do fim (0.80)
             m.push_back (e (N, c.bendDown, Act::bendDown, d));
             m.push_back (e (N, c.bendUp, Act::bendUp, d));
             // Jog sensivel ao toque (como no Mixxx): mao em cima = scratch (vinyl mode); sem a mao, empurra.
@@ -409,10 +409,10 @@ namespace
             if (proFx)
             {
                 // Manual da Pro FX: SHIFT + Pitch Bend + liga o Key Lock; SHIFT + Pitch Bend - muda a faixa do
-                // pitch; SHIFT + Scratch, censura (os dois ultimos ainda nao existem no CAF-DJ).
+                // pitch (8, 16 e 50%); SHIFT + Scratch, censura (segurando, de tras para frente).
                 m.push_back (e (N, 0x2B, Act::keyLock, d));
-                m.push_back (e (N, 0x2C, Act::notAvailable, d, 5));
-                m.push_back (e (N, 0x08, Act::notAvailable, d, 4));
+                m.push_back (e (N, 0x2C, Act::tempoRange, d));
+                m.push_back (e (N, 0x08, Act::censor, d));
             }
             else
             {

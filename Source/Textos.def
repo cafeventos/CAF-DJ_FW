@@ -367,9 +367,9 @@ TXT (Controladora, DeleteModeOff,   "Apagar Off, @1",        "@1 = A ou B")
 TXT (Controladora, NotAvailableSync, "Sync: ainda não disponível no CAF-DJ", "botão sem função ainda")
 TXT (Controladora, NotAvailableKeyLock, "Key Lock: ainda não disponível no CAF-DJ", "botão Key Lock sem função ainda")
 TXT (Controladora, NotAvailableEnd, "Fim da faixa: ainda não disponível no CAF-DJ", "botão sem função ainda")
-TXT (Controladora, NotAvailablePrevTrack, "Faixa anterior: ainda não disponível no CAF-DJ", "botão sem função ainda")
-TXT (Controladora, NotAvailableCensor, "Censura: ainda não disponível no CAF-DJ", "botão sem função ainda")
-TXT (Controladora, NotAvailablePitchRange, "Faixa do pitch: ainda não disponível no CAF-DJ", "botão sem função ainda")
+TXT (Controladora, EndOfTrackJump, "Fim da faixa, @1", "foi para 30 segundos antes do fim da faixa (botão End); @1 = A ou B")
+TXT (Controladora, PitchRangeNow, "Faixa do pitch @1%, @2", "faixa do fader de tempo mudou; @1 = 8, 16 ou 50, @2 = A ou B")
+TXT (Controladora, PrevTrackStopFirst, "Deck @1 tocando: pare antes de carregar a faixa anterior", "pad Faixa anterior com o deck tocando; @1 = A ou B")
 
 // ---- Auto-CAF ----
 TXT (AutoCaf, AutoCafTrack,         "Auto-CAF, faixa @1 de @2: @3", "faixa nova na mixagem automática; @3 = nome da faixa")

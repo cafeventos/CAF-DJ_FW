@@ -47,7 +47,11 @@ namespace cafdj
         proFxPadMode,   // botoes Cue, Auto Loop, Fader Cuts e Sampler da Mixtrack Pro FX (param = modo 1 a 4)
         proFxPad,       // pad da Mixtrack Pro FX (param = 0 a 7; amount 1 = com SHIFT): faz o que o modo escolhido manda
         loopMode,       // botao MODE da Mixtrack Pro: alterna os botoes de loop entre Manual e Autoloop (manual)
-        loopButton,     // IN, OUT e RELOOP da Mixtrack Pro (param 0, 1, 2): o que o modo do MODE manda      // botao MAGIC da Hercules AIR+: liga e desliga o sensor de proximidade (effectDepth param -3)
+        loopButton,     // IN, OUT e RELOOP da Mixtrack Pro (param 0, 1, 2): o que o modo do MODE manda
+        tempoRange,     // faixa do pitch: +-8%, +-16%, +-50% (SHIFT + Pitch Bend - da Mixtrack Pro FX)
+        toEnd,          // 30 s antes do fim da faixa (End da Hercules RMX 2)
+        loadPrevious,   // faixa de cima na lista da Biblioteca, no deck parado (pad Faixa anterior da Pro FX)
+        censor,         // segurando: a musica de tras para frente; soltou, volta onde estaria (SHIFT + Scratch da Pro FX)      // botao MAGIC da Hercules AIR+: liga e desliga o sensor de proximidade (effectDepth param -3)
         notAvailable
     };
 

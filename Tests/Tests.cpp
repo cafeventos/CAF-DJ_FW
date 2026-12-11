@@ -194,6 +194,10 @@ namespace
             a.cueRelease   = [r] (int d)                 { r->add ("cuesolto " + juce::String (d)); };
             a.cuePlay      = [r] (int d)                 { r->add ("cueplay " + juce::String (d)); };
             a.keyLock      = [r] (int d)                 { r->add ("keylock " + juce::String (d)); };
+            a.loadPrevious = [r] (int d)                 { r->add ("anterior " + juce::String (d)); };
+            a.toEnd        = [r] (int d)                 { r->add ("fim " + juce::String (d)); };
+            a.censor       = [r] (int d, bool down)      { r->add ("censura " + juce::String (d) + (down ? " segura" : " solta")); };
+            a.cycleTempoRange = [r] (int d)              { r->add ("faixa do pitch " + juce::String (d)); return juce::String ("Faixa do pitch 16%, A"); };
             a.seek         = [r] (int d, double s)       { r->add ("procurar " + juce::String (d) + " " + juce::String (s, 0)); };
             a.backspin     = [r] (int d)                 { r->add ("backspin " + juce::String (d)); };
             a.toStart      = [r] (int d)                 { r->add ("inicio " + juce::String (d)); };
@@ -4605,8 +4609,14 @@ public:
             spoken().clear();
             for (int i = 4; i < 8; ++i)
                 mesa.simulateMessage (fx, note (0x94, 0x14 + i));
-            expect (rec.calls == juce::StringArray ({ "cueplay 0", "procurar 0 -5", "procurar 0 5" }), "fileira de baixo: " + rec.text());
-            expect (anySpokenContains ("Faixa anterior"), spokenText());
+            expect (rec.calls == juce::StringArray ({ "cueplay 0", "anterior 0", "procurar 0 -5", "procurar 0 5" }), "fileira de baixo: " + rec.text());
+
+            // SHIFT + Scratch: censura enquanto segura; SHIFT + Pitch Bend -: faixa do pitch.
+            rec.calls.clear();
+            mesa.simulateMessage (fx, note (0x90, 0x08));
+            mesa.simulateMessage (fx, note (0x90, 0x08, 0));
+            mesa.simulateMessage (fx, note (0x91, 0x2C));
+            expect (rec.calls == juce::StringArray ({ "censura 0 segura", "censura 0 solta", "faixa do pitch 1" }), "censura e faixa: " + rec.text());
 
             // SHIFT pelo manual: Loop 1/2 = Loop In, Loop x2 = Loop Out, Pitch Bend + = Key Lock, Sync = Sync.
             rec.calls.clear();
@@ -11691,3 +11701,68 @@ public:
 };
 
 static TagsArquivoTests tagsArquivoTests;
+
+class FuncoesDaMesaTests : public juce::UnitTest
+{
+public:
+    FuncoesDaMesaTests() : juce::UnitTest ("Faixa do pitch, fim da faixa e censura no deck", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        constexpr int len = 44100 * 60;
+        auto wav = testRoot().getChildFile ("faixa-inventada-60s.wav");
+        {
+            juce::WavAudioFormat fmt;
+            wav.deleteFile();
+            std::unique_ptr<juce::AudioFormatWriter> w (fmt.createWriterFor (new juce::FileOutputStream (wav), 44100, 2, 16, {}, 0));
+            juce::AudioBuffer<float> b (2, len);
+            b.clear();
+            w->writeFromAudioSampleBuffer (b, 0, len);
+        }
+
+        juce::AudioFormatManager formats;
+        registerAudioFormats (formats);
+        juce::TimeSliceThread thread ("mesa");
+        thread.startThread();
+        {
+            DeckEngine engine (formats, thread);
+            const DeckKeys keys { "Q", "W", "Ctrl+L", "modo BPM" };
+            DeckPanel deck ("A", engine, keys, Palette::deckA());
+            deck.loadFromLibrary (wav);
+
+            beginTest ("Faixa do pitch: 8, 16, 50 e de volta a 8; o fader da mesa usa a faixa nova");
+            expect (engine.isLoaded());
+            expectEquals (deck.tempoRange(), 8.0);
+            expectEquals (deck.cycleTempoRange(), juce::String ("Faixa do pitch 16%, A"));
+            expectEquals (deck.cycleTempoRange(), juce::String ("Faixa do pitch 50%, A"));
+            deck.setTempoFromController (40.0);
+            expectWithinAbsoluteError (deck.tempoPercent(), 40.0, 0.01);
+            expectEquals (deck.cycleTempoRange(), juce::String ("Faixa do pitch 8%, A"));
+            expectWithinAbsoluteError (deck.tempoPercent(), 8.0, 0.01, "voltou para 8%: o tempo encosta no limite");
+
+            beginTest ("Fim da faixa: 30 segundos antes do fim");
+            deck.jumpToEnd();
+            expectWithinAbsoluteError (engine.getPosition(), 30.0, 0.05);
+
+            beginTest ("Censura: so com o deck tocando; ao soltar, volta tocando onde estaria");
+            engine.setPosition (10.0);
+            deck.censor (true);                         // parado: nada acontece
+            deck.censor (false);
+            expectWithinAbsoluteError (engine.getPosition(), 10.0, 0.05, "parado, a censura nao mexe");
+
+            engine.play();
+            const double antes = engine.getPosition();
+            deck.censor (true);
+            juce::Thread::sleep (300);
+            deck.censor (false);
+            expect (engine.isPlaying(), "depois da censura a musica nao seguiu");
+            expect (engine.getPosition() > antes + 0.2 && engine.getPosition() < antes + 0.6,
+                    "volta onde estaria: " + juce::String (engine.getPosition() - antes, 3) + " s depois");
+            engine.stop();
+        }
+        thread.stopThread (2000);
+        wav.deleteFile();
+    }
+};
+
+static FuncoesDaMesaTests funcoesDaMesaTests;

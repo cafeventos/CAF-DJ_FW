@@ -103,6 +103,15 @@ namespace cafdj
         juce::String setFilterFromController (double value);
         juce::String toggleHeadphoneCue (bool hasHeadphoneOutput);
         void jumpToStart();
+        /** 30 segundos antes do fim da faixa (botao End da Hercules RMX 2, 0.80). */
+        void jumpToEnd();
+        /** Faixa do pitch (SHIFT + Pitch Bend - da Mixtrack Pro FX, 0.80): +-8%, +-16% e +-50%, nessa ordem.
+            Devolve o que falar. */
+        juce::String cycleTempoRange();
+        double tempoRange() const               { return tempoRangePercent; }
+        /** Censura (SHIFT + Scratch da Mixtrack Pro FX, 0.80): enquanto segura, a musica toca de tras para
+            frente; ao soltar, volta tocando onde estaria se nada tivesse acontecido. */
+        void censor (bool down);
         /** Volta ao ponto de cue e ja toca (botao Stutter da Numark). */
         void cuePlay();
         juce::String setTrimFromController (double value01);
@@ -213,6 +222,18 @@ namespace cafdj
         void resized() override;
 
     private:
+        double tempoRangePercent = 8.0;         // faixa do fader de tempo (0.80: 8, 16 ou 50)
+
+        struct Censura : juce::Timer
+        {
+            DeckPanel& dono;
+            explicit Censura (DeckPanel& d) : dono (d) {}
+            void timerCallback() override       { dono.censorStep(); }
+            double inicio = 0.0, desdeMs = 0.0, ultimoMs = 0.0;
+            bool ativa = false;
+        } censura { *this };
+        void censorStep();
+
         /** Loop Out ligando: cria o loop de 1 batida e acerta o tempo do fade. false = nao deu (deck parado). */
         bool startLoopOut();
         void finishLoopOut();

@@ -2206,6 +2206,14 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
         return;
     }
 
+    // Censura: segurar e soltar valem (o resto dos botoes so age no aperto).
+    if (e.act == Act::censor)
+    {
+        if (act.censor && juce::isPositiveAndBelow (e.deck, 2))
+            act.censor (e.deck, value > 0);
+        return;
+    }
+
     if (e.act == Act::proFxPad && juce::isPositiveAndBelow (e.deck, 2))
     {
         const int d = e.deck, pad = e.param;
@@ -2219,7 +2227,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             switch (pad)
             {
                 case 4:  r.act = Act::cuePlay; break;                       // Stutter
-                case 5:  r.act = Act::notAvailable; r.param = 3; break;     // Faixa anterior
+                case 5:  r.act = Act::loadPrevious; break;                  // Faixa anterior
                 case 6:  r.act = Act::seekBack; break;
                 default: r.act = Act::seekForward; break;
             }
@@ -2681,11 +2689,14 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                 }
                 break;
 
+            case Act::tempoRange:   if (act.cycleTempoRange) announce (act.cycleTempoRange (d)); break;
+            case Act::toEnd:        if (act.toEnd) act.toEnd (d); break;
+            case Act::loadPrevious: if (act.loadPrevious) act.loadPrevious (d); break;
+
             case Act::notAvailable:
             {
-                const Txt what[6] = { Txt::NotAvailableSync, Txt::NotAvailableKeyLock, Txt::NotAvailableEnd,
-                                      Txt::NotAvailablePrevTrack, Txt::NotAvailableCensor, Txt::NotAvailablePitchRange };
-                announce (tr (what[juce::jlimit (0, 5, e.param)]));
+                const Txt what[3] = { Txt::NotAvailableSync, Txt::NotAvailableKeyLock, Txt::NotAvailableEnd };
+                announce (tr (what[juce::jlimit (0, 2, e.param)]));
                 break;
             }
 
@@ -2879,7 +2890,9 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             // param 1: o fader desta mesa e ao contrario (Mixtrack Pro FX, como o "invert" do Mixxx).
             const double sign = (Settings::controllerTempoInverted() ? -1.0 : 1.0) * (e.param == 1 ? -1.0 : 1.0);
             // O fader de tempo tem a sua propria opcao de fala (o BPM), separada dos outros faders.
-            if (act.setTempo) sayTempo ("tempo" + L, act.setTempo (d, sign * (v * 2.0 - 1.0) * 8.0));
+            // A faixa do fader e a do deck (8%, ou 16% e 50% pela faixa do pitch, 0.80).
+            const double faixa = act.tempoRange ? act.tempoRange (d) : 8.0;
+            if (act.setTempo) sayTempo ("tempo" + L, act.setTempo (d, sign * (v * 2.0 - 1.0) * faixa));
             break;
         }
 

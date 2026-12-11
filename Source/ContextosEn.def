@@ -725,3 +725,6 @@ CTX ("aviso falado: o deck toca, mas o volume master da controladora está zerad
 CTX ("aviso falado: a placa de som escolhida é a do Voicemeeter, e o programa Voicemeeter não está aberto", "spoken warning: the chosen sound card is the Voicemeeter one, and the Voicemeeter program is not open")
 CTX ("botão MODE da Mixtrack Pro: os botões de loop marcam Loop In, Loop Out e Reloop; @1 = A ou B", "Mixtrack Pro MODE button: the loop buttons set Loop In, Loop Out and Reloop; @1 = A or B")
 CTX ("botão MODE da Mixtrack Pro: os botões de loop cortam pela metade, fazem 1 compasso e dobram; @1 = A ou B", "Mixtrack Pro MODE button: the loop buttons halve, make 1 bar and double; @1 = A or B")
+CTX ("foi para 30 segundos antes do fim da faixa (botão End); @1 = A ou B", "went to 30 seconds before the end of the track (End button); @1 = A or B")
+CTX ("faixa do fader de tempo mudou; @1 = 8, 16 ou 50, @2 = A ou B", "the tempo fader range changed; @1 = 8, 16 or 50, @2 = A or B")
+CTX ("pad Faixa anterior com o deck tocando; @1 = A ou B", "Previous track pad with the deck playing; @1 = A or B")
