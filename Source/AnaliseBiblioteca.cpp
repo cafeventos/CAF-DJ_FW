@@ -118,6 +118,7 @@ void AnaliseBiblioteca::timerCallback()
     }
 
     trabalhando = true;
+    atual = f;
     auto vivoAgora = vivo;
 
     pool.addJob ([this, f, vivoAgora]

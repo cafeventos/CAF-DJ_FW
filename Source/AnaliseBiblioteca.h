@@ -34,6 +34,11 @@ namespace cafdj
         // Para os testes.
         int naFila() const                  { return (int) fila.size() + (trabalhando ? 1 : 0); }
         bool ocupada() const                { return trabalhando; }
+        /** A faixa esta na fila ou sendo analisada agora (o editor de tags espera). */
+        bool usa (const juce::File& f) const
+        {
+            return (trabalhando && f == atual) || std::find (fila.begin(), fila.end(), f) != fila.end();
+        }
         void rodarAgora()                   { timerCallback(); }
 
         /** O resultado de uma faixa, calculado fora da thread da interface. */
@@ -53,6 +58,7 @@ namespace cafdj
 
         std::deque<juce::File> fila;
         bool trabalhando = false;
+        juce::File atual;                   // a faixa sendo analisada agora
         bool lotePasta = false;             // o lote de agora veio de "Analisar pasta" (fala no fim)
         int totalLote = 0, feitasLote = 0;
         juce::ThreadPool pool { juce::ThreadPoolOptions{}.withThreadName ("CAF-DJ analise")

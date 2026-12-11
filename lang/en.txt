@@ -3503,6 +3503,9 @@ LibMenuAnalisarFaixa = "Analyse track"
 ; Library context menu option (folders): analyses the tracks in the folder not analysed yet
 ; original: Analisar pasta
 LibMenuAnalisarPasta = "Analyse folder"
+; Library context menu option (tracks): opens the tag editor
+; original: Editar tags
+LibMenuEditarTags = "Edit tags"
 ; spoken: Analyse track on a track already analysed
 ; original: Faixa já analisada
 AnaliseJaFeita = "Track already analysed"
@@ -3527,6 +3530,72 @@ AnalisePastaTerminada = "Folder analysis finished"
 ; spoken: the analysis of a Library track finished
 ; original: Faixa analisada
 AnaliseFaixaTerminada = "Track analysed"
+; title of the tag editor window, spoken on opening; @1 = track
+; original: Editor de tags: @1
+TagsTitulo = "Tag editor: @1"
+; tag editor: song title field
+; original: Título
+TagsCampoTitulo = "Title"
+; tag editor: artist field
+; original: Artista
+TagsCampoArtista = "Artist"
+; tag editor: album field
+; original: Álbum
+TagsCampoAlbum = "Album"
+; tag editor: music genre field
+; original: Gênero
+TagsCampoGenero = "Genre"
+; tag editor: song year field
+; original: Ano
+TagsCampoAno = "Year"
+; tag editor: BPM field
+; original: BPM
+TagsCampoBpm = "BPM"
+; tag editor: musical key field
+; original: Tom
+TagsCampoTom = "Key"
+; tag editor: comment field
+; original: Comentário
+TagsCampoComentario = "Comment"
+; tag editor: button that saves the tags
+; original: Salvar
+TagsSalvar = "Save"
+; tag editor: button that closes without saving
+; original: Cancelar
+TagsCancelar = "Cancel"
+; tag editor: field hint, read by NVDA
+; original: Enter salva, Esc cancela
+TagsDica = "Enter saves, Esc cancels"
+; spoken: the tag editor saved the file
+; original: Tags salvas
+TagsSalvas = "Tags saved"
+; spoken after Tags saved: the track was on a stopped deck and was reloaded; @1 = A or B
+; original: deck @1 atualizado
+TagsDeckAtualizado = "deck @1 updated"
+; spoken: Save in the tag editor with no change
+; original: Nada mudou, nada gravado
+TagsNadaMudou = "Nothing changed, nothing saved"
+; spoken: the tag editor could not save
+; original: Não consegui salvar as tags. O arquivo pode estar só para leitura ou aberto em outro programa
+TagsFalhou = "Could not save the tags. The file may be read-only or open in another program"
+; spoken: the tag editor cannot open the file
+; original: Não consegui abrir as tags desta faixa
+TagsNaoAbre = "Could not open the tags of this track"
+; spoken: tag editor with the track playing; @1 = A or B
+; original: A faixa está tocando no deck @1. Pare o deck para editar as tags
+TagsTocando = "The track is playing on deck @1. Stop the deck to edit the tags"
+; spoken: tag editor with the track in the stems queue
+; original: A faixa está na fila dos stems. Edite as tags depois que os stems ficarem prontos
+TagsNaFilaStems = "The track is in the stems queue. Edit the tags after the stems are ready"
+; spoken: tag editor with the track being analysed
+; original: A faixa está sendo analisada. Tente de novo daqui a pouco
+TagsEmAnalise = "The track is being analysed. Try again in a moment"
+; spoken: tag editor, wrong year
+; original: Ano inválido: use 4 algarismos, como 1998, ou deixe vazio
+TagsAnoInvalido = "Invalid year: use 4 digits, like 1998, or leave it empty"
+; spoken: tag editor, wrong BPM
+; original: BPM inválido: use um número entre 40 e 300, como 128 ou 123,5, ou deixe vazio
+TagsBpmInvalido = "Invalid BPM: use a number between 40 and 300, like 128 or 123.5, or leave it empty"
 ; spoken: context menu where there is no option
 ; original: Nada no menu aqui
 LibMenuVazio = "Nothing in the menu here"
@@ -3547,6 +3616,9 @@ HelpStems06 = "Library context menu (Shift+F10, Applications key or right click)
 ; line of the full Help (F1 twice)
 ; original: Analisar na Biblioteca (menu de contexto): nas faixas, Analisar faixa; nas pastas, Analisar pasta (só as faixas soltas que ainda faltam, sem as subpastas). Faz antes de carregar a análise de BPM, tom e volume, e guarda: ao carregar, a faixa já vem pronta, e as setas da Biblioteca falam o BPM. Não analisa com música tocando: espera os decks pararem. Analisar pasta de novo, no meio, fala o andamento. O BPM ajustado por você nunca é trocado
 HelpAnalise01 = "Analyse in the Library (context menu): on tracks, Analyse track; on folders, Analyse folder (only the loose tracks still missing, without subfolders). It runs the BPM, key and volume analysis before loading and stores it: when loaded, the track is ready, and the Library arrows speak its BPM. It does not analyse while music is playing: it waits for the decks to stop. Analyse folder again, midway, speaks the progress. The BPM you adjusted is never replaced"
+; line of the full Help (F1 twice)
+; original: Editor de tags (menu de contexto da faixa na Biblioteca, Editar tags): Título, Artista, Álbum, Gênero, Ano, BPM, Tom e Comentário, gravados no próprio arquivo. Tab passa de um campo para o outro, Enter salva e Esc cancela. O BPM digitado vale como ajustado por você: nenhuma análise troca depois. Não edita uma faixa tocando; num deck parado, o deck recarrega a faixa no mesmo lugar
+HelpTags01 = "Tag editor (track context menu in the Library, Edit tags): Title, Artist, Album, Genre, Year, BPM, Key and Comment, saved in the file itself. Tab moves from one field to the next, Enter saves and Esc cancels. The BPM you type counts as adjusted by you: no analysis replaces it later. It does not edit a playing track; on a stopped deck, the deck reloads the track at the same spot"
 
 [Stems]
 ; screen: name of the high knob in Stems mode (short)

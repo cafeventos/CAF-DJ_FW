@@ -1843,6 +1843,24 @@ juce::String DeckPanel::soltaQuemMeSegue (const juce::String& motivo)
     return "soltou o Deck " + outroPainel->letter + ", que o seguia";
 }
 
+bool DeckPanel::recarregar()
+{
+    if (engine.isPlaying() || ! engine.isLoaded())
+        return false;
+
+    const auto f = engine.getFile();
+    const double posicao = engine.getPosition(), cuePoint = engine.getCuePoint();
+
+    if (! loadFile (f))
+        return false;
+
+    engine.setPosition (posicao);
+    engine.setCuePoint (cuePoint);
+    SlowLog::noteLoad ("Deck " + letter + ": faixa recarregada depois do editor de tags (" + f.getFileName() + ")");
+    refresh();
+    return true;
+}
+
 void DeckPanel::unload()
 {
     // Nunca tira o disco que esta tocando.

@@ -829,6 +829,19 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.80 Beta 2:
+- Editor de tags: na Biblioteca, no menu de contexto da faixa, a opção
+  "Editar tags" abre uma janela com Título, Artista, Álbum, Gênero, Ano, BPM,
+  Tom e Comentário. Tab passa de um campo para o outro, Enter salva e Esc
+  cancela. As tags são gravadas no próprio arquivo (MP3, M4A, WAV, AIFF, FLAC
+  e OGG), e as outras informações do arquivo (capa e as tags de outros
+  programas) ficam como estavam.
+  - O BPM digitado vale como ajustado por você: nenhuma análise troca depois.
+  - Faixa tocando num deck: o CAF-DJ avisa e não grava. Faixa num deck parado:
+    grava, e o deck carrega a faixa de novo no mesmo ponto (os loops ativos
+    se perdem).
+  - Faixa na fila dos stems ou sendo analisada: o CAF-DJ pede para esperar.
+
 Versão 0.80 Beta 1:
 - Config: nas caixas da placa de som (tipo, placa, taxa e buffer) e na caixa
   Modelo da controladora, a escolha só vale quando você sai da caixa com Tab

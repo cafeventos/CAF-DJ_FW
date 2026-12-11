@@ -1,6 +1,7 @@
 #include "Tema.h"
 #include "AnaliseBiblioteca.h"
 #include "Library.h"
+#include "EditorTags.h"
 #include "Stems.h"
 #include "Lang.h"
 #include "Dialogs.h"
@@ -1721,6 +1722,10 @@ void LibraryPanel::PaneList::abrirMenu()
 
         // 0.77 (decisao do DJ, 09/12): BPM, tom e volume antes de carregar no deck.
         menu.addItem (6, tr (Txt::LibMenuAnalisarFaixa));
+
+        // 0.80 (decisao do DJ, 10/12): o editor de tags abre so por aqui.
+        if (TagsArquivo::formatoSuportado (faixa))
+            menu.addItem (8, tr (Txt::LibMenuEditarTags));
     }
     else
     {
@@ -1788,6 +1793,26 @@ void LibraryPanel::PaneList::abrirMenu()
             if (f != juce::File())
                 if (auto& analisar = AnaliseLigacao::ligacao().faixa)
                     dono.say (analisar (f));
+        }
+        else if (escolha == 8)
+        {
+            const auto f = br.selectedTrack();
+
+            if (f != juce::File())
+            {
+                // A janela fecha (Salvar, Cancelar ou Esc) e o foco volta para a lista.
+                juce::Component::SafePointer<PaneList> lista (eu.getComponent());
+                EditorTags::abrir (f, &dono, [lista]
+                {
+                    juce::MessageManager::callAsync ([lista]
+                    {
+                        if (lista != nullptr)
+                            lista->grabKeyboardFocus();
+                    });
+                });
+            }
+
+            return;
         }
         else if (escolha == 7)
         {

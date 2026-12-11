@@ -4,6 +4,7 @@
 #include "Version.h"
 #include "AudioFormats.h"
 #include "MainComponent.h"
+#include "EditorTags.h"
 #include "KeyModes.h"
 #include "Lang.h"
 #include "SlowLog.h"
@@ -355,6 +356,47 @@ MainComponent::MainComponent()
     AnaliseLigacao::ligacao().faixa = [this] (const juce::File& f) { return analiseBiblioteca.analisarFaixa (f); };
     AnaliseLigacao::ligacao().pasta = [this] (const juce::File& d) { return analiseBiblioteca.analisarPasta (d); };
     ConfigPanel::abrirManual = [this] { showHelp(); };
+
+    // Editor de tags (0.80): faixa tocando, na fila dos stems ou em analise fica de fora; deck parado recarrega.
+    EditorTags::ligacao().ocupada = [this] (const juce::File& f) -> juce::String
+    {
+        if (engineA.getFile() == f && engineA.isPlaying())  return tr (Txt::TagsTocando, "A");
+        if (engineB.getFile() == f && engineB.isPlaying())  return tr (Txt::TagsTocando, "B");
+
+        if (auto& estado = Stems::ligacao().estado)
+            if (estado (f).isNotEmpty())
+                return tr (Txt::TagsNaFilaStems);
+
+        if (analiseBiblioteca.usa (f))
+            return tr (Txt::TagsEmAnalise);
+
+        return {};
+    };
+    EditorTags::ligacao().gravou = [this] (const juce::File& f)
+    {
+        juce::String s;
+
+        if (engineA.getFile() == f && deckA.recarregar())  s << ", " << tr (Txt::TagsDeckAtualizado, "A");
+        if (engineB.getFile() == f && deckB.recarregar())  s << ", " << tr (Txt::TagsDeckAtualizado, "B");
+
+        return s;
+    };
+    EditorTags::ligacao().gridPronto = [this] (const juce::File& f, const TrackBeats& b)
+    {
+        auto troca = [&] (DeckEngine& e, DeckPanel& d)
+        {
+            const auto agora = e.getBeats();
+
+            // So troca o grid provisorio (ancora 0, o BPM do editor); se o DJ mexeu, fica o dele.
+            if (e.getFile() == f && agora.bpm == b.bpm && agora.anchor == 0.0)
+            {
+                e.setBeats (b);
+                d.refresh();
+            }
+        };
+        troca (engineA, deckA);
+        troca (engineB, deckB);
+    };
     Stems::ligacao().estado = [this] (const juce::File& f) { return filaStems.estado (f); };
     Stems::ligacao().esperando = [this] { return filaStems.esperando(); };
     Stems::ligacao().apagar = [this] (const juce::File& f) { return apagaStems (f); };
@@ -2331,6 +2373,7 @@ juce::String MainComponent::helpText()
         + tr (Txt::HelpStems05) + "\n"
         + tr (Txt::HelpStems06) + "\n"
         + tr (Txt::HelpAnalise01) + "\n"
+        + tr (Txt::HelpTags01) + "\n"
         + "\n"
         + tr (Txt::HelpAutoCaf01) + "\n"
         + tr (Txt::HelpAutoCaf02) + "\n"

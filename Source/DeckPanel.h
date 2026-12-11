@@ -76,6 +76,9 @@ namespace cafdj
         /** Anda a volta do tempo (chamado pelo refresh; publico para os testes). */
         void updateTempoGlide();
         void unload();
+        /** Carrega de novo a mesma faixa, calado, na mesma posicao e com o mesmo cue (editor de tags, 0.80:
+            o arquivo mudou e o deck nao pode continuar lendo o antigo). So com o deck parado. */
+        bool recarregar();
         void toggleEffect (DeckEffects::Effect);
         void nudgeEq (DeckEffects::Band, int direction);
         bool eqSemEfeito() const;      // stems na fila, no modo Stems (beta6)

@@ -10,6 +10,7 @@
 #include "AvisoSemSom.h"
 #include "Abertura.h"
 #include "TagsArquivo.h"
+#include "EditorTags.h"
 #include <fileref.h>
 #include <tpropertymap.h>
 #include "Settings.h"
@@ -11722,6 +11723,151 @@ public:
 };
 
 static TagsArquivoTests tagsArquivoTests;
+
+//==============================================================================
+/** A janela do editor de tags (0.80, etapas 2 e 3): numeros, Enter salva, nada mudou, faixa ocupada,
+    BPM digitado vira "ajustado por voce". Nomes de faixa inventados. */
+class EditorTagsTests : public juce::UnitTest
+{
+public:
+    EditorTagsTests() : juce::UnitTest ("Editor de tags: a janela", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        using namespace EditorTags;
+
+        beginTest ("BPM e ano: o que vale e o que nao vale");
+        {
+            double b = -1.0;
+            expect (lerBpm ("", b) && b == 0.0, "vazio apaga");
+            expect (lerBpm ("128", b) && b == 128.0);
+            expect (lerBpm (" 123,5 ", b) && b == 123.5, "virgula");
+            expect (lerBpm ("123.354", b) && b == 123.35, "duas casas");
+            expect (! lerBpm ("12", b), "baixo demais");
+            expect (! lerBpm ("400", b), "alto demais");
+            expect (! lerBpm ("12a", b), "letra");
+            expect (! lerBpm ("1.2.3", b), "dois pontos");
+
+            int a = -1;
+            expect (lerAno ("", a) && a == 0);
+            expect (lerAno ("1998", a) && a == 1998);
+            expect (! lerAno ("98", a), "dois algarismos");
+            expect (! lerAno ("1850", a), "antes de 1900");
+        }
+
+        auto d = testRoot().getChildFile ("editor-tags");
+        d.deleteRecursively();
+        d.createDirectory();
+        const auto mp3 = d.getChildFile ("Faixa Inventada Editor.mp3");
+        juce::File (CAFDJ_TEST_FILES).getChildFile ("tom_440.mp3").copyFileTo (mp3);
+        auto& lig = ligacao();
+        const auto antesLig = lig;
+        juce::String motivo;
+        int recarregou = 0;
+        lig.ocupada = [&motivo] (const juce::File&) { return motivo; };
+        lig.gravou = [&recarregou] (const juce::File&) { ++recarregou; return juce::String (", deck A atualizado"); };
+        lig.gridPronto = {};
+
+        beginTest ("Enter salva os oito campos no arquivo");
+        {
+            TagsArquivo::Campos lidos;
+            expect (TagsArquivo::ler (mp3, lidos));
+            Janela j (mp3, lidos);
+            j.campo (Janela::titulo).setText ("Cancao Inventada");
+            j.campo (Janela::artista).setText ("Artista Ficticio");
+            j.campo (Janela::album).setText ("Album de Teste");
+            j.campo (Janela::genero).setText ("House");
+            j.campo (Janela::ano).setText ("1998");
+            j.campo (Janela::bpm).setText ("124,5");
+            j.campo (Janela::tom).setText ("8A");
+            j.campo (Janela::comentario).setText ("so um teste");
+
+            bool fechar = false;
+            const auto fala = j.salvar (fechar);
+            expect (fechar, "fecha depois de salvar");
+            expectEquals (fala, tr (Txt::TagsSalvas) + ", deck A atualizado");
+            expectEquals (recarregou, 1);
+
+            TagsArquivo::Campos c;
+            expect (TagsArquivo::ler (mp3, c));
+            expectEquals (c.titulo, juce::String ("Cancao Inventada"));
+            expectEquals (c.artista, juce::String ("Artista Ficticio"));
+            expectEquals (c.album, juce::String ("Album de Teste"));
+            expectEquals (c.genero, juce::String ("House"));
+            expectEquals (c.ano, 1998);
+            expectEquals (c.bpm, 124.5);
+            expectEquals (c.tom, juce::String ("8A"));
+            expectEquals (c.comentario, juce::String ("so um teste"));
+
+            TrackBeats b;
+            expect (Beats::load (mp3, b), "o BPM ficou guardado");
+            expectEquals (b.bpm, 124.5);
+            expect (b.fromTap, "BPM digitado vale como ajustado pelo DJ");
+        }
+
+        beginTest ("Nada mudou: nao grava, so fecha");
+        {
+            TagsArquivo::Campos lidos;
+            TagsArquivo::ler (mp3, lidos);
+            const auto hora = mp3.getLastModificationTime();
+            Janela j (mp3, lidos);
+            expectEquals (j.campo (Janela::bpm).getText(), textoDoBpm (124.5));
+            expect (textoDoBpm (124.5).endsWith ("4,5") || textoDoBpm (124.5).endsWith ("4.5"));
+            expectEquals (textoDoBpm (128.0), juce::String ("128"));
+            bool fechar = false;
+            expectEquals (j.salvar (fechar), tr (Txt::TagsNadaMudou));
+            expect (fechar);
+            expect (mp3.getLastModificationTime() == hora, "o arquivo nao foi tocado");
+            expectEquals (recarregou, 1);
+        }
+
+        beginTest ("Ano ou BPM errado: avisa e a janela fica aberta");
+        {
+            TagsArquivo::Campos lidos;
+            TagsArquivo::ler (mp3, lidos);
+            Janela j (mp3, lidos);
+            j.campo (Janela::ano).setText ("98");
+            bool fechar = true;
+            expectEquals (j.salvar (fechar), tr (Txt::TagsAnoInvalido));
+            expect (! fechar);
+            j.campo (Janela::ano).setText ("1998");
+            j.campo (Janela::bpm).setText ("500");
+            expectEquals (j.salvar (fechar), tr (Txt::TagsBpmInvalido));
+            expect (! fechar);
+        }
+
+        beginTest ("Faixa ocupada (tocando no deck): nao grava");
+        {
+            TagsArquivo::Campos lidos;
+            TagsArquivo::ler (mp3, lidos);
+            Janela j (mp3, lidos);
+            j.campo (Janela::titulo).setText ("Outro Titulo");
+            motivo = tr (Txt::TagsTocando, "B");
+            bool fechar = true;
+            expectEquals (j.salvar (fechar), motivo);
+            expect (! fechar);
+            TagsArquivo::Campos c;
+            TagsArquivo::ler (mp3, c);
+            expectEquals (c.titulo, juce::String ("Cancao Inventada"));
+            motivo = {};
+        }
+
+        beginTest ("BPM novo numa faixa com grid: a ancora fica");
+        {
+            Beats::save (mp3, { 124.5, 0.37, false });
+            guardarBpm (mp3, 125.0);
+            TrackBeats b;
+            expect (Beats::load (mp3, b));
+            expectEquals (b.bpm, 125.0);
+            expectWithinAbsoluteError (b.anchor, 0.37, 0.001);
+            expect (b.fromTap);
+        }
+
+        lig = antesLig;
+    }
+};
+
+static EditorTagsTests editorTagsTests;
 
 class FuncoesDaMesaTests : public juce::UnitTest
 {
