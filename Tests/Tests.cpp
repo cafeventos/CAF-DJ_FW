@@ -195,6 +195,8 @@ namespace
             a.cuePlay      = [r] (int d)                 { r->add ("cueplay " + juce::String (d)); };
             a.keyLock      = [r] (int d)                 { r->add ("keylock " + juce::String (d)); };
             a.loadPrevious = [r] (int d)                 { r->add ("anterior " + juce::String (d)); };
+            a.loadNext     = [r] (int d)                 { r->add ("proxima " + juce::String (d)); };
+            a.browseOrLoad = [r] (int d)                 { r->add ("select " + juce::String (d)); return juce::String(); };
             a.toEnd        = [r] (int d)                 { r->add ("fim " + juce::String (d)); };
             a.censor       = [r] (int d, bool down)      { r->add ("censura " + juce::String (d) + (down ? " segura" : " solta")); };
             a.cycleTempoRange = [r] (int d)              { r->add ("faixa do pitch " + juce::String (d)); return juce::String ("Faixa do pitch 16%, A"); };
@@ -4632,6 +4634,25 @@ public:
             mesa.simulateMessage ("Mixtrack Platinum FX", note (0x94, 0x14));
             mesa.simulateMessage ("Mixtrack Platinum FX", note (0x90, 0x03));
             expect (rec.calls == juce::StringArray ({ "hotcue 0 0", "keylock 0" }), "Platinum FX mudou: " + rec.text());
+        }
+
+        beginTest ("Pioneer CDJ-350 (manual oficial, 0.80): canal 1 = deck A, canal 2 = deck B");
+        {
+            const juce::String cdj = "PIONEER CDJ-350", cdj2 = "2- PIONEER CDJ-350";
+            expectEquals (ControllerMap::knownModel (cdj), juce::String ("Pioneer CDJ-350"));
+            expectEquals (ControllerMap::knownModel (cdj2), juce::String ("Pioneer CDJ-350"));
+            expect (ControllerMap::isExperimental ("Pioneer CDJ-350"));
+
+            rec.calls.clear();
+            hub.simulateMessage (cdj, note (0x90, 0x00));                 // PLAY no CDJ do canal 1
+            hub.simulateMessage (cdj2, note (0x91, 0x01));                // CUE no CDJ do canal 2
+            hub.simulateMessage (cdj, note (0x90, 0x06));                 // LOOP IN
+            hub.simulateMessage (cdj, note (0x90, 0x26));                 // BPM LOCK
+            hub.simulateMessage (cdj2, note (0x91, 0x11));                // MASTER TEMPO
+            hub.simulateMessage (cdj2, note (0x91, 0x05));                // TRACK SEARCH >>|
+            hub.simulateMessage (cdj, note (0x90, 0x33));                 // SELECT apertado
+            expect (rec.calls == juce::StringArray ({ "play 0", "cue 1", "loopin 0", "sync 0", "keylock 1", "proxima 1", "select 0" }),
+                    "CDJ-350 fez: " + rec.text());
         }
 
         beginTest ("Pioneer DDJ-SB3");

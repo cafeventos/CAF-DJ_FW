@@ -51,7 +51,10 @@ namespace cafdj
         tempoRange,     // faixa do pitch: +-8%, +-16%, +-50% (SHIFT + Pitch Bend - da Mixtrack Pro FX)
         toEnd,          // 30 s antes do fim da faixa (End da Hercules RMX 2)
         loadPrevious,   // faixa de cima na lista da Biblioteca, no deck parado (pad Faixa anterior da Pro FX)
-        censor,         // segurando: a musica de tras para frente; soltou, volta onde estaria (SHIFT + Scratch da Pro FX)      // botao MAGIC da Hercules AIR+: liga e desliga o sensor de proximidade (effectDepth param -3)
+        censor,         // segurando: a musica de tras para frente; soltou, volta onde estaria (SHIFT + Scratch da Pro FX)
+        loadNext,       // faixa de baixo na lista da Biblioteca, no deck parado (TRACK SEARCH >>| do CDJ-350)
+        browseOrLoad,   // SELECT apertado do CDJ-350: na pasta, entra; na faixa, carrega no deck deste CDJ
+        speakTime,      // TIME MODE do CDJ-350: o NVDA fala o tempo da faixa      // botao MAGIC da Hercules AIR+: liga e desliga o sensor de proximidade (effectDepth param -3)
         notAvailable
     };
 

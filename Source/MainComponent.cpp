@@ -2455,17 +2455,19 @@ void MainComponent::setupController()
     a.censor     = [deck] (int d, bool down) { deck (d).censor (down); };
     // Faixa anterior (pad da Mixtrack Pro FX, 0.80): a faixa de cima na lista da Biblioteca, so com o deck
     // parado - carregar por cima de uma musica tocando e coisa que o DJ faz de proposito, nao num pad.
-    a.loadPrevious = [this, eng] (int d)
+    auto vizinha = [this, eng] (int d, int passo)
     {
         if (eng (d).isPlaying())
         {
-            announce (tr (Txt::PrevTrackStopFirst, d == 0 ? "A" : "B"));
+            announce (tr (passo < 0 ? Txt::PrevTrackStopFirst : Txt::NextTrackStopFirst, d == 0 ? "A" : "B"));
             return;
         }
 
-        library.move (-1);
+        library.move (passo);
         loadFromLibrary (d);
     };
+    a.loadPrevious = [vizinha] (int d) { vizinha (d, -1); };
+    a.loadNext     = [vizinha] (int d) { vizinha (d, 1); };   // TRACK SEARCH >>| do CDJ-350
     a.load       = [this] (int d) { loadFromLibrary (d); };
     a.unload     = [deck] (int d) { deck (d).unload(); };
     a.resetTempo = [deck] (int d) { deck (d).resetTempo(); };
@@ -2657,6 +2659,18 @@ void MainComponent::setupController()
     };
     a.browse      = [this, browsing] (int delta) { return browsing (library.move (delta)); };
     a.browseEnter = [this, browsing]             { return browsing (library.enter()); };
+    // SELECT apertado do CDJ-350 (0.80): ele nao tem botao LOAD - cada CDJ e um deck. Numa faixa, carrega
+    // no deck dele; numa pasta, entra, como o BROWSE apertado das outras mesas.
+    a.browseOrLoad = [this, browsing] (int d) -> juce::String
+    {
+        if (library.selectedTrack() != juce::File())
+        {
+            loadFromLibrary (d);
+            return {};
+        }
+
+        return browsing (library.enter());
+    };
     a.browseUp    = [this, browsing]             { return browsing (library.switchPane()); };     // Shift + BROWSE: pastas <-> faixas
     a.keyLock     = [this] (int d)     { (d == 0 ? deckA : deckB).toggleKeyLock(); };
     a.isKeyLocked = [this] (int d)     { return (d == 0 ? engineA : engineB).keyLock(); };

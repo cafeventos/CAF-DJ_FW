@@ -27,6 +27,7 @@ namespace cafdj
         if (model == "Pioneer DDJ-FLX10")               return 1.8 / 5760.0;   // 5760 dentes por volta (mapas da comunidade)
         if (model == "Pioneer DDJ-1000")                return 1.8 / 5760.0;   // o mesmo prato da FLX10 (a conferir)
         if (model == "Pioneer DDJ-RR")                  return 1.8 / 720.0;    // como a SB3 (a conferir)
+        if (model == "Pioneer CDJ-350")                 return 1.8 / 2880.0;   // o jog manda velocidade, nao dentes (a conferir)
         return otherSecondsPerTick;
     }
 
@@ -2692,6 +2693,9 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             case Act::tempoRange:   if (act.cycleTempoRange) announce (act.cycleTempoRange (d)); break;
             case Act::toEnd:        if (act.toEnd) act.toEnd (d); break;
             case Act::loadPrevious: if (act.loadPrevious) act.loadPrevious (d); break;
+            case Act::loadNext:     if (act.loadNext) act.loadNext (d); break;
+            case Act::browseOrLoad: if (act.browseOrLoad) announce (act.browseOrLoad (d)); break;
+            case Act::speakTime:    if (act.positionText) announce (tr (Txt::TimeOfDeck, L, act.positionText (d))); break;
 
             case Act::notAvailable:
             {

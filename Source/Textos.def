@@ -370,6 +370,8 @@ TXT (Controladora, NotAvailableEnd, "Fim da faixa: ainda não disponível no CAF
 TXT (Controladora, EndOfTrackJump, "Fim da faixa, @1", "foi para 30 segundos antes do fim da faixa (botão End); @1 = A ou B")
 TXT (Controladora, PitchRangeNow, "Faixa do pitch @1%, @2", "faixa do fader de tempo mudou; @1 = 8, 16 ou 50, @2 = A ou B")
 TXT (Controladora, PrevTrackStopFirst, "Deck @1 tocando: pare antes de carregar a faixa anterior", "pad Faixa anterior com o deck tocando; @1 = A ou B")
+TXT (Controladora, NextTrackStopFirst, "Deck @1 tocando: pare antes de carregar a próxima faixa", "botão de próxima faixa com o deck tocando; @1 = A ou B")
+TXT (Controladora, TimeOfDeck, "@1, @2", "botão TIME MODE do CDJ: o tempo tocado da faixa; @1 = A ou B, @2 = tempo, como 1:23,4")
 
 // ---- Auto-CAF ----
 TXT (AutoCaf, AutoCafTrack,         "Auto-CAF, faixa @1 de @2: @3", "faixa nova na mixagem automática; @3 = nome da faixa")

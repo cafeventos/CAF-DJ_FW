@@ -859,6 +859,13 @@ Versão 0.80 Beta 1:
   2 batidas.
 - Hercules DJ Console RMX 2: o botão End vai para 30 segundos antes do fim da
   faixa (antes dizia que ainda não estava disponível).
+- Pioneer CDJ-350 (experimental), pela lista MIDI do manual oficial. Cada CDJ é
+  um deck: o canal MIDI dele (MIDI CH. no menu UTILITY) escolhe o deck, canal 1 =
+  deck A e canal 2 = deck B. O SELECT apertado entra na pasta ou carrega a faixa
+  no deck do próprio CDJ. TRACK SEARCH volta ao início ou carrega a próxima faixa
+  da lista (com o deck parado); TIME MODE faz o NVDA falar o tempo da faixa;
+  TEMPO RANGE alterna 8%, 16% e 50%; MASTER TEMPO é o Key Lock; BPM LOCK é o Sync.
+  Precisa do driver da Pioneer no Windows.
 
 Versão 0.78 Beta 4:
 - Cronômetro da abertura mais detalhado: separa a procura das placas de som

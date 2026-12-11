@@ -728,3 +728,5 @@ CTX ("botão MODE da Mixtrack Pro: os botões de loop cortam pela metade, fazem 
 CTX ("foi para 30 segundos antes do fim da faixa (botão End); @1 = A ou B", "went to 30 seconds before the end of the track (End button); @1 = A or B")
 CTX ("faixa do fader de tempo mudou; @1 = 8, 16 ou 50, @2 = A ou B", "the tempo fader range changed; @1 = 8, 16 or 50, @2 = A or B")
 CTX ("pad Faixa anterior com o deck tocando; @1 = A ou B", "Previous track pad with the deck playing; @1 = A or B")
+CTX ("botão de próxima faixa com o deck tocando; @1 = A ou B", "next track button with the deck playing; @1 = A or B")
+CTX ("botão TIME MODE do CDJ: o tempo tocado da faixa; @1 = A ou B, @2 = tempo, como 1:23,4", "CDJ TIME MODE button: the elapsed time of the track; @1 = A or B, @2 = time, like 1:23.4")

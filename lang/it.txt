@@ -1053,6 +1053,12 @@ PitchRangeNow = "Gamma del pitch @1%, @2"
 ; Previous track pad with the deck playing; @1 = A or B
 ; original: Deck @1 tocando: pare antes de carregar a faixa anterior
 PrevTrackStopFirst = "Deck @1 in riproduzione: fermalo prima di caricare la traccia precedente"
+; next track button with the deck playing; @1 = A or B
+; original: Deck @1 tocando: pare antes de carregar a próxima faixa
+NextTrackStopFirst = "Deck @1 in riproduzione: fermalo prima di caricare la traccia successiva"
+; CDJ TIME MODE button: the elapsed time of the track; @1 = A or B, @2 = time, like 1:23.4
+; original: @1, @2
+TimeOfDeck = "@1, @2"
 
 [AutoCaf]
 ; new track in the automatic mixing; @3 = track name

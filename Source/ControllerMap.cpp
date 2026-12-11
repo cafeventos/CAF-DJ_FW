@@ -1049,6 +1049,46 @@ namespace
         return m;
     }
 
+    // Pioneer CDJ-350 (0.80, pedido do DJ em 11/12), pela "List of MIDI Messages" do manual oficial que o DJ
+    // mandou (pagina 25). Cada CDJ e um deck: o canal MIDI dele (MIDI CH. no menu UTILITY, 1 de fabrica) escolhe
+    // o deck - canal 1 = A, canal 2 = B. Sem mixer e sem LOAD: o SELECT apertado carrega no deck do proprio CDJ.
+    // O jog manda a velocidade (40 = parado, 41-7F para a frente, 3F-00 para tras), em cima (scratch, com o
+    // toque em 0x20) e na borda (pitch bend). EXPERIMENTAL: ninguem testou ainda.
+    std::vector<MapEntry> pioneerCdj350()
+    {
+        std::vector<MapEntry> m;
+
+        for (int d = 0; d < 2; ++d)
+        {
+            const int N = 0x90 + d, C = 0xB0 + d;
+            m.push_back (e (N, 0x00, Act::play, d));
+            m.push_back (e (N, 0x01, Act::cue, d));
+            m.push_back (e (N, 0x02, Act::seekBack, d));             // SEARCH <<
+            m.push_back (e (N, 0x03, Act::seekForward, d));          // SEARCH >>
+            m.push_back (e (N, 0x04, Act::toStart, d));              // TRACK SEARCH |<<: inicio da faixa
+            m.push_back (e (N, 0x05, Act::loadNext, d));             // TRACK SEARCH >>|: proxima faixa da lista
+            m.push_back (e (N, 0x06, Act::loopIn, d));
+            m.push_back (e (N, 0x07, Act::loopOut, d));
+            m.push_back (e (N, 0x08, Act::reloop, d));
+            m.push_back (e (N, 0x0E, Act::speakTime, d));            // TIME MODE: o NVDA fala o tempo
+            m.push_back (e (N, 0x10, Act::tempoRange, d));           // TEMPO RANGE
+            m.push_back (e (N, 0x11, Act::keyLock, d));              // MASTER TEMPO
+            m.push_back (e (N, 0x12, Act::vinylMode, d));            // VINYL MODE
+            m.push_back (e (N, 0x16, Act::loopDouble, d));           // BEAT LOOP +
+            m.push_back (e (N, 0x17, Act::loopHalf, d));             // BEAT LOOP -
+            m.push_back (e (N, 0x20, Act::jogTouch, d));             // mao em cima do jog
+            m.push_back (e (N, 0x26, Act::sync, d));                 // BPM LOCK
+            m.push_back (e (N, 0x32, Act::browseUp, d));             // BACK
+            m.push_back (e (N, 0x33, Act::browseOrLoad, d));         // SELECT apertado
+            m.push_back (e (C, 0x10, Act::jog, d, 0, Style::relative64));
+            m.push_back (e (C, 0x30, Act::jog, d, 0, Style::relative64));
+            m.push_back (e (C, 0x1D, Act::tempo, d, 0, Style::absolute));
+            m.push_back (e (C, 0x4F, Act::browse, d, 0, Style::relative));
+        }
+
+        return m;
+    }
+
     // Pioneer DDJ-RR (0.77, pedido do DJ em 09/12). Sem a lista MIDI oficial: os numeros vem do mapa "Beta" da
     // DDJ-RR do openDJ (github.com/openwave-studio/opendj, GPL 2; feito a partir do mapa da DDJ-RX, com as
     // mensagens que a RR manda) e batem com a familia da DDJ-SB2 e da SB3. So o que as fotos da mesa confirmam:
@@ -1335,6 +1375,9 @@ static juce::String handMadeModel (const juce::String& name)
     if (n.contains ("ddj-rr"))
         return "Pioneer DDJ-RR";
 
+    if (n.contains ("cdj-350"))
+        return "Pioneer CDJ-350";
+
     if (n.contains ("ddj-flx10"))
         return "Pioneer DDJ-FLX10";
 
@@ -1479,6 +1522,7 @@ namespace
         { "DDJ-FLX2",                       "Pioneer DDJ-FLX2",                 false },
         { "Pioneer DDJ-REV1",               "Pioneer DDJ-REV1",                 false },
         { "Pioneer DDJ-FLX10",              "Pioneer DDJ-FLX10",                false },
+        { "Pioneer CDJ-350",                "Pioneer CDJ-350",                  false },
         { "Pioneer DDJ-1000",               "Pioneer DDJ-1000",                 false },
         { "Pioneer DDJ-RR",                 "Pioneer DDJ-RR",                   false },
         { "Numark Mixtrack Go",             "Numark Mixtrack Go",               false },
@@ -1548,6 +1592,7 @@ std::vector<MapEntry> builtIn (const juce::String& name)
     if (model == "Pioneer DDJ-FLX10")           return pioneerDdjFlx10();
     if (model == "Pioneer DDJ-1000")            return pioneerDdjFlx10();
     if (model == "Pioneer DDJ-RR")              return pioneerDdjRr();
+    if (model == "Pioneer CDJ-350")             return pioneerCdj350();
     if (model == "Numark Mixtrack Go")          return numarkMixtrackGo();
     if (model == "Numark Party Mix MKII")       return numarkPartyMixMk2();
 
