@@ -272,7 +272,7 @@ bool speakBpmNotices()                      { return file()->getBoolValue ("spea
 void setSpeakBpmNotices (bool on)           { grava ("speakBpmNotices", on); file()->saveIfNeeded(); }
 bool faderStart()                           { return file()->getBoolValue ("faderStart", false); }
 void setFaderStart (bool on)                { grava ("faderStart", on); file()->saveIfNeeded(); }
-bool loopQuantize()                         { return file()->getBoolValue ("loopQuantize", false); }
+bool loopQuantize()                         { return file()->getBoolValue ("loopQuantize", true); }    // ligado de fabrica desde a 0.80 (decisao do DJ, 11/12)
 void setLoopQuantize (bool on)              { grava ("loopQuantize", on); file()->saveIfNeeded(); }
 juce::StringArray libraryRequests()         { return juce::StringArray::fromLines (file()->getValue ("libraryRequests")); }
 void setLibraryRequests (const juce::StringArray& list) { grava ("libraryRequests", list.joinIntoString ("\n")); file()->saveIfNeeded(); }

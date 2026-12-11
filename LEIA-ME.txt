@@ -836,6 +836,9 @@ Versão 0.80 Beta 1:
 - O aviso "DJ, deu Ruim, reconecte sua controladora!" agora também reconhece
   mensagens embaralhadas em canais que a mesa nem usa (aconteceu com a Mixtrack
   Pro logo depois de ligar o notebook).
+- "Quantize nos loops e no Beat Jump" passa a vir ligado: os loops caem nas
+  batidas e o NVDA fala o tamanho em batidas. Quem já tinha desligado a opção
+  continua com ela desligada.
 
 Versão 0.78 Beta 4:
 - Cronômetro da abertura mais detalhado: separa a procura das placas de som
