@@ -3575,9 +3575,9 @@ TagsSalvas = "Tag salvati"
 ; spoken after Tags saved: the track was on a stopped deck and was reloaded; @1 = A or B
 ; original: deck @1 atualizado
 TagsDeckAtualizado = "deck @1 aggiornato"
-; spoken: Save in the tag editor with no change
-; original: Nada mudou, nada gravado
-TagsNadaMudou = "Nessuna modifica, niente salvato"
+; spoken: Save in the tag editor with no change (text chosen by the DJ, 12/12)
+; original: Sem alterações
+TagsNadaMudou = "Nessuna modifica"
 ; spoken: the tag editor could not save
 ; original: Não consegui salvar as tags. O arquivo pode estar só para leitura ou aberto em outro programa
 TagsFalhou = "Non sono riuscito a salvare i tag. Il file potrebbe essere di sola lettura o aperto in un altro programma"

@@ -745,7 +745,7 @@ CTX ("editor de tags: botão que fecha sem gravar", "tag editor: button that clo
 CTX ("editor de tags: dica dos campos, lida pelo NVDA", "tag editor: field hint, read by NVDA")
 CTX ("fala: o editor de tags gravou o arquivo", "spoken: the tag editor saved the file")
 CTX ("fala, depois de Tags salvas: a faixa estava no deck parado e foi recarregada; @1 = A ou B", "spoken after Tags saved: the track was on a stopped deck and was reloaded; @1 = A or B")
-CTX ("fala: Salvar no editor de tags sem nenhuma mudança", "spoken: Save in the tag editor with no change")
+CTX ("fala: Salvar no editor de tags sem nenhuma mudança (texto do DJ, 12/12)", "spoken: Save in the tag editor with no change (text chosen by the DJ, 12/12)")
 CTX ("fala: o editor de tags não conseguiu gravar", "spoken: the tag editor could not save")
 CTX ("fala: o editor de tags não abre o arquivo", "spoken: the tag editor cannot open the file")
 CTX ("fala: editor de tags com a faixa tocando (texto do DJ, 12/12)", "spoken: tag editor with the track playing (text chosen by the DJ, 12/12)")

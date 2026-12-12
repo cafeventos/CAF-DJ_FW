@@ -1231,7 +1231,7 @@ TXT (Biblioteca, TagsCancelar, "Cancelar", "editor de tags: botão que fecha sem
 TXT (Biblioteca, TagsDica, "Enter salva, Esc cancela", "editor de tags: dica dos campos, lida pelo NVDA")
 TXT (Biblioteca, TagsSalvas, "Tags salvas", "fala: o editor de tags gravou o arquivo")
 TXT (Biblioteca, TagsDeckAtualizado, "deck @1 atualizado", "fala, depois de Tags salvas: a faixa estava no deck parado e foi recarregada; @1 = A ou B")
-TXT (Biblioteca, TagsNadaMudou, "Nada mudou, nada gravado", "fala: Salvar no editor de tags sem nenhuma mudança")
+TXT (Biblioteca, TagsNadaMudou, "Sem alterações", "fala: Salvar no editor de tags sem nenhuma mudança (texto do DJ, 12/12)")
 TXT (Biblioteca, TagsFalhou, "Não consegui salvar as tags. O arquivo pode estar só para leitura ou aberto em outro programa", "fala: o editor de tags não conseguiu gravar")
 TXT (Biblioteca, TagsNaoAbre, "Não consegui abrir as tags desta faixa", "fala: o editor de tags não abre o arquivo")
 TXT (Biblioteca, TagsTocando, "Deck tocando, pare a reprodução para editar", "fala: editor de tags com a faixa tocando (texto do DJ, 12/12)")
