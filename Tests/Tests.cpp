@@ -3420,12 +3420,14 @@ public:
             beginTest ("Registro dos loops (loops.txt) com o antes, o depois e a fala");
             {
                 const auto logFile = Settings::dataFolder().getChildFile ("loops.txt");
+                EscritaFundo::esperar (5000);       // 0.80-beta3: o registro e gravado em segundo plano
                 logFile.deleteFile();
                 a.setPosition (2.1);
                 deckA.loopIn();
                 a.setPosition (3.1);
                 deckA.loopOut();
                 deckA.reloopExit();
+                EscritaFundo::esperar (5000);
                 const auto lines = juce::StringArray::fromLines (logFile.loadFileAsString().trim());
                 expect (lines.size() == 3, "linhas: " + juce::String (lines.size()));
                 expect (lines[0].contains ("LOOP IN") && lines[0].contains ("inicio pendente 2,10 s"), lines[0]);
