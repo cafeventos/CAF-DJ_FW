@@ -19,6 +19,8 @@ FetchContent_Declare(JUCE
     URL https://github.com/juce-framework/JUCE/archive/refs/tags/${CAFDJ_JUCE_VERSION}.zip
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
 FetchContent_MakeAvailable(JUCE)
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/CorrigeJuce.cmake)
+cafdj_corrige_juce("${juce_SOURCE_DIR}")
 
 # ---------------------------------------------------------------------------
 # O programa

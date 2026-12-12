@@ -840,6 +840,9 @@ Versão 0.80 Beta 3:
   outro loop de 4 batidas). Quando o IN não consegue mais cortar, o NVDA fala
   "Loop no mínimo" e lembra que o OUT desliga.
 - Caixas de marcar: o NVDA não fala mais "somente leitura" nelas.
+- Campos de texto (editor de tags e os outros): ao apagar com Backspace, o NVDA
+  fala o caractere apagado. Antes dizia "em branco". Era um defeito na
+  biblioteca que o CAF-DJ usa para as telas (JUCE), corrigido na compilação.
 - Esc fecha as janelas de onde o foco estiver: Config, editor de tags e as
   outras (antes, em várias delas, o Esc não fazia nada). Nos Mapeamentos,
   enquanto o programa espera um botão da controladora, o Esc continua
