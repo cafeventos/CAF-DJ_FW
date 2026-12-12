@@ -1,5 +1,6 @@
 #pragma once
 
+#include "EscFecha.h"
 #include "Lang.h"
 #include "Widgets.h"
 #include "ControllerMap.h"
@@ -434,9 +435,10 @@ namespace cafdj
         };
 
         /** Secao Mappers: o proprio DJ ensina ao CAF-DJ o que cada controle da sua mesa faz. */
-        class MappersPage : public juce::Component, private juce::Timer
+        class MappersPage : public juce::Component, private juce::Timer, public EscProprio
         {
         public:
+            bool querEsc() const override   { return learningRow >= 0; }   // Esc cancela o aprender
             MappersPage();
             ~MappersPage() override;
             void focusFirst()   { deviceBox.grabKeyboardFocus(); }

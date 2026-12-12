@@ -79,6 +79,10 @@ namespace cafdj
         /** Carrega de novo a mesma faixa, calado, na mesma posicao e com o mesmo cue (editor de tags, 0.80:
             o arquivo mudou e o deck nao pode continuar lendo o antigo). So com o deck parado. */
         bool recarregar();
+        /** Antes de gravar as tags: solta o arquivo (deck parado com esta faixa), guardando posicao e cue para
+            o recarregar. */
+        bool soltarParaGravar (const juce::File& f);
+        bool temRecarga (const juce::File& f) const     { return recargaArquivo != juce::File() && recargaArquivo == f; }
         void toggleEffect (DeckEffects::Effect);
         void nudgeEq (DeckEffects::Band, int direction);
         bool eqSemEfeito() const;      // stems na fila, no modo Stems (beta6)
@@ -296,6 +300,8 @@ namespace cafdj
 
         std::unique_ptr<juce::FileChooser> chooser;
         bool warnedThirtySeconds = false;
+        juce::File recargaArquivo;                 // solto para o editor de tags gravar
+        double recargaPosicao = 0.0, recargaCue = 0.0;
         double pendingLoopIn = -1.0;
 
         /** Registro dos loops (%APPDATA%\\CAF-DJ\\loops.txt): cada Loop In, Loop Out, Reloop e pad de loop,

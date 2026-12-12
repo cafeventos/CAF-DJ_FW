@@ -27,6 +27,10 @@ namespace cafdj
             /** Depois de gravar: recarrega os decks parados com a faixa. Devolve o que falar a mais
                 (", deck A atualizado"), ou vazio. */
             std::function<juce::String (const juce::File&)> gravou;
+            /** Antes de gravar: os decks parados com a faixa soltam o arquivo (0.80-beta3: o leitor do Windows
+                para M4A segura o arquivo e a TagLib nao conseguia gravar). Depois, gravando ou nao, o gravou
+                (ou o recarregar, na falha) carrega de novo. */
+            std::function<void (const juce::File&)> soltar, recarregar;
             /** O grid ficou pronto (analise so da fase, com o BPM digitado): os decks com a faixa e com o
                 grid provisorio (ancora 0) recebem o novo. */
             std::function<void (const juce::File&, const TrackBeats&)> gridPronto;

@@ -99,7 +99,26 @@ juce::String gravar (const juce::File& faixa, const Campos& c)
         return "arquivo so de leitura";
 
     {
-        TagLib::FileRef ref (nomeDoArquivo (faixa), false);
+        // Outro programa (ou um leitor do proprio CAF-DJ) com o arquivo aberto sem deixar escrever: a TagLib
+        // abre so para leitura. O Windows (Media Foundation, que le o M4A) segura o arquivo assim; uma analise
+        // que ainda esta lendo solta logo. Tenta de novo por ate 1 s antes de desistir.
+        std::unique_ptr<TagLib::FileRef> aberto;
+
+        for (int tentativa = 0; tentativa < 5; ++tentativa)
+        {
+            aberto = std::make_unique<TagLib::FileRef> (nomeDoArquivo (faixa), false);
+
+            if (aberto->isNull() || ! aberto->file()->readOnly())
+                break;
+
+            aberto.reset();
+            juce::Thread::sleep (250);
+        }
+
+        if (aberto == nullptr)
+            return "o arquivo esta aberto em outro programa (so deu para abrir para leitura)";
+
+        auto& ref = *aberto;
 
         if (ref.isNull())
             return "a TagLib nao abriu o arquivo";
@@ -129,7 +148,7 @@ juce::String gravar (const juce::File& faixa, const Campos& c)
             ok = ref.save();
 
         if (! ok)
-            return "a TagLib nao conseguiu gravar";
+            return juce::String ("a TagLib nao conseguiu gravar") + (ref.file()->isValid() ? "" : " (arquivo com defeito)");
     }
 
     // Confere lendo de novo. O M4A so guarda BPM inteiro (o "tmpo" do iTunes).

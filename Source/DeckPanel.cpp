@@ -1842,13 +1842,39 @@ juce::String DeckPanel::soltaQuemMeSegue (const juce::String& motivo)
     return "soltou o Deck " + outroPainel->letter + ", que o seguia";
 }
 
-bool DeckPanel::recarregar()
+bool DeckPanel::soltarParaGravar (const juce::File& f)
 {
-    if (engine.isPlaying() || ! engine.isLoaded())
+    if (engine.isPlaying() || ! engine.isLoaded() || engine.getFile() != f)
         return false;
 
-    const auto f = engine.getFile();
-    const double posicao = engine.getPosition(), cuePoint = engine.getCuePoint();
+    recargaArquivo = f;
+    recargaPosicao = engine.getPosition();
+    recargaCue = engine.getCuePoint();
+    engine.unload();        // calado: o recarregar vem logo em seguida
+    return true;
+}
+
+bool DeckPanel::recarregar()
+{
+    juce::File f;
+    double posicao = 0.0, cuePoint = 0.0;
+
+    if (recargaArquivo != juce::File())
+    {
+        f = recargaArquivo;
+        posicao = recargaPosicao;
+        cuePoint = recargaCue;
+        recargaArquivo = juce::File();
+    }
+    else
+    {
+        if (engine.isPlaying() || ! engine.isLoaded())
+            return false;
+
+        f = engine.getFile();
+        posicao = engine.getPosition();
+        cuePoint = engine.getCuePoint();
+    }
 
     if (! loadFile (f))
         return false;

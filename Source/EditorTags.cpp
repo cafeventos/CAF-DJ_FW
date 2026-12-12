@@ -245,8 +245,14 @@ juce::String Janela::salvar (bool& fechar)
         if (const auto motivo = ocupada (faixa); motivo.isNotEmpty())
             return fala (motivo);
 
+    if (auto& soltar = ligacao().soltar)
+        soltar (faixa);
+
     if (const auto problema = TagsArquivo::gravar (faixa, depois); problema.isNotEmpty())
     {
+        if (auto& recarregar = ligacao().recarregar)
+            recarregar (faixa);
+
         SlowLog::noteEvent ("Editor de tags: nao gravou " + faixa.getFileName() + " (" + problema + ")");
         return fala (tr (Txt::TagsFalhou));
     }

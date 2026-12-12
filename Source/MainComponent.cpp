@@ -356,6 +356,7 @@ MainComponent::MainComponent()
     AnaliseLigacao::ligacao().faixa = [this] (const juce::File& f) { return analiseBiblioteca.analisarFaixa (f); };
     AnaliseLigacao::ligacao().pasta = [this] (const juce::File& d) { return analiseBiblioteca.analisarPasta (d); };
     ConfigPanel::abrirManual = [this] { showHelp(); };
+    escFecha.anotaTecla = [] (const juce::String& t) { SlowLog::noteKey (t); };
 
     // Editor de tags (0.80): faixa tocando, na fila dos stems ou em analise fica de fora; deck parado recarrega.
     EditorTags::ligacao().ocupada = [this] (const juce::File& f) -> juce::String
@@ -376,10 +377,20 @@ MainComponent::MainComponent()
     {
         juce::String s;
 
-        if (engineA.getFile() == f && deckA.recarregar())  s << ", " << tr (Txt::TagsDeckAtualizado, "A");
-        if (engineB.getFile() == f && deckB.recarregar())  s << ", " << tr (Txt::TagsDeckAtualizado, "B");
+        if (deckA.temRecarga (f) && deckA.recarregar())  s << ", " << tr (Txt::TagsDeckAtualizado, "A");
+        if (deckB.temRecarga (f) && deckB.recarregar())  s << ", " << tr (Txt::TagsDeckAtualizado, "B");
 
         return s;
+    };
+    EditorTags::ligacao().soltar = [this] (const juce::File& f)
+    {
+        deckA.soltarParaGravar (f);
+        deckB.soltarParaGravar (f);
+    };
+    EditorTags::ligacao().recarregar = [this] (const juce::File& f)
+    {
+        if (deckA.temRecarga (f))  deckA.recarregar();
+        if (deckB.temRecarga (f))  deckB.recarregar();
     };
     EditorTags::ligacao().gridPronto = [this] (const juce::File& f, const TrackBeats& b)
     {

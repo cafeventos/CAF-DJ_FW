@@ -840,8 +840,13 @@ Versão 0.80 Beta 3:
   outro loop de 4 batidas). Quando o IN não consegue mais cortar, o NVDA fala
   "Loop no mínimo" e lembra que o OUT desliga.
 - Caixas de marcar: o NVDA não fala mais "somente leitura" nelas.
-- Esc fecha as janelas também com o foco num campo de texto (antes, no editor
-  de tags, no Config e em outras janelas, o Esc não fazia nada ali).
+- Esc fecha as janelas de onde o foco estiver: Config, editor de tags e as
+  outras (antes, em várias delas, o Esc não fazia nada). Nos Mapeamentos,
+  enquanto o programa espera um botão da controladora, o Esc continua
+  cancelando essa espera.
+- Editor de tags com a faixa M4A carregada num deck parado: o deck solta o
+  arquivo antes de gravar e carrega de novo depois. Antes, o leitor do Windows
+  segurava o arquivo e as tags não eram gravadas.
 - Editor de tags: "Tags salvas" e "Nada mudou, nada gravado" passam a ser
   falados depois de a janela fechar (antes, o NVDA cortava a fala ao ler a
   lista da Biblioteca). Com a faixa tocando, o aviso ficou mais curto: "Deck

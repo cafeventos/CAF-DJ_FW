@@ -11970,36 +11970,52 @@ public:
 
     void runTest() override
     {
-        beginTest ("Campo numa janela passa o Esc para ela; fora de janela e com Esc proprio, nao mexe");
+        beginTest ("Esc com o foco em qualquer controle da janela fecha; Esc proprio e fora de janela, nao");
         {
+            struct Aprendendo : juce::Component, EscProprio
+            {
+                bool aprendendo = true;
+                bool querEsc() const override   { return aprendendo; }
+            };
+
             Janela j;
-            juce::TextEditor campo, proprio;
             juce::Component conteudo;
+            juce::TextEditor campo, proprio;
+            CafCheckBox caixa ("Caixa Inventada");
+            Aprendendo pagina;
+            CafButton dentro ("Botao Inventado");
             conteudo.addAndMakeVisible (campo);
             conteudo.addAndMakeVisible (proprio);
+            conteudo.addAndMakeVisible (caixa);
+            conteudo.addAndMakeVisible (pagina);
+            pagina.addAndMakeVisible (dentro);
             j.setContentNonOwned (&conteudo, false);
-            int doProprio = 0;
-            proprio.onEscapeKey = [&doProprio] { ++doProprio; };
+            proprio.onEscapeKey = [] {};
 
-            EscFechaJanelas::ligar (&campo);
-            EscFechaJanelas::ligar (&proprio);
-            expect (campo.onEscapeKey != nullptr);
-
-            campo.onEscapeKey();
-            proprio.onEscapeKey();
-
-            for (int i = 0; i < 50 && j.escs == 0; ++i)
+            auto espera = [&j] (int quantos)
             {
-                juce::detail::dispatchNextMessageOnSystemQueue (true);
-                juce::Thread::sleep (10);
-            }
+                for (int i = 0; i < 50 && j.escs < quantos; ++i)
+                {
+                    juce::detail::dispatchNextMessageOnSystemQueue (true);
+                    juce::Thread::sleep (10);
+                }
+            };
 
-            expectEquals (j.escs, 1);
-            expectEquals (doProprio, 1);
+            expect (EscFechaJanelas::esc (&campo), "campo de texto");
+            espera (1);
+            expect (EscFechaJanelas::esc (&caixa), "caixa de marcar");
+            espera (2);
+            expectEquals (j.escs, 2);
+
+            expect (! EscFechaJanelas::esc (&proprio), "campo com Esc proprio (renomear do Config)");
+            expect (! EscFechaJanelas::esc (&dentro), "Mapeamentos esperando um botao da mesa");
+            pagina.aprendendo = false;
+            expect (EscFechaJanelas::esc (&dentro), "Mapeamentos parados: fecha");
+            espera (3);
+            expectEquals (j.escs, 3);
 
             juce::TextEditor solto;
-            EscFechaJanelas::ligar (&solto);
-            expect (solto.onEscapeKey == nullptr, "fora de janela (busca da Biblioteca) fica como esta");
+            expect (! EscFechaJanelas::esc (&solto), "fora de janela (busca da Biblioteca) fica como esta");
             j.clearContentComponent();
         }
     }
