@@ -242,6 +242,9 @@ LoopSize = "Loop @1, @2"
 ; cannot double or halve any further; @1 = A or B, @2 = size
 ; original: Limite do loop, @1, @2
 LoopLimit = "Loop limit, @1, @2"
+; Mixtrack Pro in Autoloop mode: IN cannot halve any more, and OUT exits the loop; @1 = A or B, @2 = size
+; original: Loop no mínimo, @1, @2. O OUT desliga
+LoopMinAutoloop = "Loop at minimum, @1, @2. OUT exits"
 ; original: Não consegui criar o loop
 LoopFailed = "Could not create the loop"
 ; @1 = A or B

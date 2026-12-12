@@ -1,4 +1,5 @@
 #include "Controller.h"
+#include "EscritaFundo.h"
 #include "SlowLog.h"
 #include "Settings.h"
 #include "Speech.h"
@@ -818,11 +819,12 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
                 if (codes[i] == data1)
                     button = names[i];
 
-            auto f = Settings::dataFolder().getChildFile ("loops.txt");
-            f.appendText (juce::Time::getCurrentTime().formatted ("%d/%m %H:%M:%S") + "  Deck " + deckLetter (deck)
-                          + "  MIDI da FLX4: " + button + (pressed ? " apertado" : " solto")
-                          + (quietTime ? " (ignorado: logo depois de conectar)" : "")
-                          + (shift[deck] ? " com Shift" : "") + "\r\n", false, false, nullptr);
+            // Fora da janela (0.80-beta3): abrir o arquivo chegou a levar 11 s no notebook do DJ.
+            EscritaFundo::acrescentar (Settings::dataFolder().getChildFile ("loops.txt"),
+                                       juce::Time::getCurrentTime().formatted ("%d/%m %H:%M:%S") + "  Deck " + deckLetter (deck)
+                                       + "  MIDI da FLX4: " + button + (pressed ? " apertado" : " solto")
+                                       + (quietTime ? " (ignorado: logo depois de conectar)" : "")
+                                       + (shift[deck] ? " com Shift" : "") + "\r\n", 300 * 1024);
         }
 
         if (data1 == 0x3F)                           // SHIFT
@@ -2192,10 +2194,27 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
 
         if (st.autoloopMode[e.deck])
         {
+            // OUT com um loop ligado sai dele, de qualquer tamanho (0.80-beta3, teste do DJ de 12/12: depois
+            // de cortar com o IN ou dobrar com o RELOOP, o OUT fazia outro loop de 4 batidas em vez de sair).
+            // IN no minimo avisa que o OUT desliga. So no aperto, como os outros botoes.
+            if (value > 0 && nowMs() >= quietUntil && e.param == 1 && act.isLoopActive && act.isLoopActive (e.deck) && act.exitLoop)
+            {
+                SlowLog::noteControl ("Sair do loop " + deckLetter (e.deck));
+                act.exitLoop (e.deck);
+                return;
+            }
+
+            if (value > 0 && nowMs() >= quietUntil && e.param == 0 && act.autoloopHalf)
+            {
+                SlowLog::noteControl ("Loop pela metade " + deckLetter (e.deck));
+                act.autoloopHalf (e.deck);
+                return;
+            }
+
             switch (e.param)
             {
                 case 0:  r.act = Act::loopHalf; break;
-                case 1:  r.act = Act::autoLoop; r.amount = 4.0; break;     // 1 compasso; de novo, sai
+                case 1:  r.act = Act::autoLoop; r.amount = 4.0; break;     // 1 compasso
                 default: r.act = Act::loopDouble; break;
             }
         }
@@ -2389,11 +2408,13 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             const char* name = e.act == Act::loopIn ? "LOOP IN" : e.act == Act::loopOut ? "LOOP OUT"
                              : e.act == Act::reloop ? "RELOOP" : e.act == Act::autoLoop ? "PAD DE LOOP"
                              : e.act == Act::loopHalf ? "LOOP PELA METADE" : "LOOP EM DOBRO";
-            auto f = Settings::dataFolder().getChildFile ("loops.txt");
-            f.appendText (juce::Time::getCurrentTime().formatted ("%d/%m %H:%M:%S") + "  Deck " + L
-                          + "  MIDI da controladora: " + name + " (" + ControllerMap::describeMidi (status, data1) + ")"
-                          + (value > 0 ? " apertado" : " solto") + (quiet ? " (ignorado: logo depois de conectar)" : "")
-                          + (e.user ? ", mapeamento do usuario" : "") + "\r\n", false, false, nullptr);
+            // Fora da janela (0.80-beta3): esta linha travou a tela de 1,3 s a 11 s a cada Loop Out
+            // da Mixtrack Pro do DJ (logs de 12/12).
+            EscritaFundo::acrescentar (Settings::dataFolder().getChildFile ("loops.txt"),
+                                       juce::Time::getCurrentTime().formatted ("%d/%m %H:%M:%S") + "  Deck " + L
+                                       + "  MIDI da controladora: " + name + " (" + ControllerMap::describeMidi (status, data1) + ")"
+                                       + (value > 0 ? " apertado" : " solto") + (quiet ? " (ignorado: logo depois de conectar)" : "")
+                                       + (e.user ? ", mapeamento do usuario" : "") + "\r\n", 300 * 1024);
         }
 
         if (e.act == Act::load && ! quiet)

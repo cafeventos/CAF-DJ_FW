@@ -11,6 +11,7 @@
 #include "Abertura.h"
 #include "TagsArquivo.h"
 #include "EditorTags.h"
+#include "EscritaFundo.h"
 #include <fileref.h>
 #include <tpropertymap.h>
 #include "Settings.h"
@@ -180,6 +181,7 @@ namespace
         juce::StringArray calls;
         juce::String volumeText = "Volume A 100";
         bool playing = false;       // o que isPlaying responde (fader start)
+        bool loopLigado = false;    // o que isLoopActive responde (Autoloop da Mixtrack Pro)
 
         double jogTick = 0.0;
         void add (const juce::String& s)    { calls.add (s); }
@@ -213,6 +215,9 @@ namespace
             a.loopOut      = [r] (int d)                 { r->add ("loopout " + juce::String (d)); };
             a.reloopExit   = [r] (int d)                 { r->add ("reloop " + juce::String (d)); };
             a.autoLoop     = [r] (int d, double s)       { r->add ("autoloop " + juce::String (d) + " " + juce::String (s, 2)); };
+            a.isLoopActive = [r] (int)                   { return r->loopLigado; };
+            a.exitLoop     = [r] (int d)                 { r->add ("sairloop " + juce::String (d)); };
+            a.autoloopHalf = [r] (int d)                 { r->add ("metade " + juce::String (d)); };
             a.beatJump     = [r] (int d, double s)       { r->add ("jump " + juce::String (d) + " " + juce::String (s, 2)); };
             a.hotCue       = [r] (int d, int p, bool e)  { r->add ("hotcue " + juce::String (d) + " " + juce::String (p) + (e ? " apagar" : "")); };
             a.jog          = [r] (int d, int delta, double tick) { r->add ("jog " + juce::String (d) + " " + juce::String (delta)); r->jogTick = tick; };
@@ -5083,6 +5088,17 @@ public:
             expect (anySpokenContains ("Autoloop, A"), spokenText());
             mesa.simulateMessage (np, note (0x90, 0x54));
             expect (rec.calls == juce::StringArray ({ "autoloop 0 4.00" }), "Autoloop OUT: " + rec.text());
+
+            // 0.80-beta3 (teste do DJ de 12/12): com um loop ligado, de qualquer tamanho, o OUT sai dele;
+            // o IN corta pela metade pelo caminho que avisa o minimo.
+            rec.calls.clear();
+            rec.loopLigado = true;
+            mesa.simulateMessage (np, note (0x90, 0x53));
+            mesa.simulateMessage (np, note (0x90, 0x54));
+            mesa.simulateMessage (np, note (0x80, 0x54, 0));
+            expect (rec.calls == juce::StringArray ({ "metade 0", "sairloop 0" }),
+                    "Autoloop com loop ligado: " + rec.text());
+            rec.loopLigado = false;
 
             // O deck B continua no Manual; MODE de novo no A volta ao Manual.
             rec.calls.clear();
@@ -11868,6 +11884,75 @@ public:
 };
 
 static EditorTagsTests editorTagsTests;
+
+//==============================================================================
+/** 0.80-beta3 (logs do DJ de 12/12): registros gravados fora da janela, e a caixa de marcar sem o
+    "somente leitura" do NVDA. */
+class EscritaECaixaTests : public juce::UnitTest
+{
+public:
+    EscritaECaixaTests() : juce::UnitTest ("Registros fora da janela e caixa de marcar sem somente leitura", "CAF-DJ") {}
+
+    void runTest() override
+    {
+        beginTest ("Fila do disco: as linhas chegam na ordem, e o limite apaga o arquivo grande");
+        {
+            auto f = testRoot().getChildFile ("escrita-fundo.txt");
+            f.deleteFile();
+
+            for (int i = 0; i < 50; ++i)
+                EscritaFundo::acrescentar (f, "linha " + juce::String (i) + "\r\n");
+
+            expect (EscritaFundo::esperar (5000), "a fila terminou");
+            juce::StringArray l;
+            l.addLines (f.loadFileAsString());
+            l.removeEmptyStrings();
+            expectEquals (l.size(), 50);
+            expectEquals (l[0], juce::String ("linha 0"));
+            expectEquals (l[49], juce::String ("linha 49"));
+
+            EscritaFundo::acrescentar (f, "depois do limite\r\n", 10);
+            EscritaFundo::esperar (5000);
+            expectEquals (f.loadFileAsString(), juce::String ("depois do limite\r\n"));
+
+            SlowLog::noteEvent ("evento de teste inventado 1234");
+            expect (SlowLog::recentEvents (5).joinIntoString (" ").contains ("evento de teste inventado 1234"),
+                    "o Shift+F2 le o evento que ainda estava na fila");
+        }
+
+        beginTest ("Caixa de marcar: sem campo de valor (o somente leitura do NVDA), marcada ou nao");
+        {
+            CafCheckBox c ("Caixa Inventada");
+            // Fora de uma janela o JUCE nao cria o handler sozinho: cria aqui o mesmo que a janela criaria.
+            auto dono = c.createAccessibilityHandler();
+            auto* h = dono.get();
+            expect (h != nullptr);
+
+            if (h != nullptr)
+            {
+                expect (h->getValueInterface() == nullptr, "sem o valor On/Off que o Windows dizia somente leitura");
+                expect (h->getRole() == juce::AccessibilityRole::toggleButton);
+                expectEquals (h->getTitle(), juce::String ("Caixa Inventada"));
+                expect (h->getCurrentState().isCheckable());
+                expect (! h->getCurrentState().isChecked());
+                c.setToggleState (true, juce::dontSendNotification);
+                expect (h->getCurrentState().isChecked());
+                h->getActions().invoke (juce::AccessibilityActionType::toggle);
+
+                // O clique do JUCE chega por mensagem, como o Espaco.
+                for (int i = 0; i < 100 && c.getToggleState(); ++i)
+                {
+                    juce::detail::dispatchNextMessageOnSystemQueue (true);
+                    juce::Thread::sleep (10);
+                }
+
+                expect (! c.getToggleState(), "o NVDA tambem marca e desmarca");
+            }
+        }
+    }
+};
+
+static EscritaECaixaTests escritaECaixaTests;
 
 class FuncoesDaMesaTests : public juce::UnitTest
 {

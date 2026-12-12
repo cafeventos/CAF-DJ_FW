@@ -129,7 +129,8 @@ namespace cafdj
         void loopOut();
         void reloopExit();
         void reloopAndStop();
-        void loopResize (double factor);
+        /** dicaAutoloop: no limite cortando, fala "Loop no minimo, OUT desliga" (Mixtrack Pro, Autoloop). */
+        void loopResize (double factor, bool dicaAutoloop = false);
         /** Loop pelos pads. Com o Quantize dos loops ligado (e BPM conhecido), o valor e em batidas. */
         void autoLoop (double seconds);
         /** Loop pelo teclado (modo Loop): sempre em batidas; precisa do BPM. A mesma tecla de novo sai do loop. */

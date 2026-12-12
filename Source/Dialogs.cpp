@@ -1223,6 +1223,7 @@ juce::File ConfigPanel::AdvancedPage::geraLogs (const juce::File& pasta)
     // (indice da biblioteca, batidas, volume, tons, loops, hot cues), a fila e os atalhos.
     static const char* const registros[] = { "eventos.txt", "lentidao.txt", "diagnostico.txt", "config-mudancas.txt",
                                              "audio.xml", "placas.xml", "mapeamentos.xml" };
+    EscritaFundo::esperar (5000);       // as ultimas linhas ainda na fila do disco
     juce::ZipFile::Builder zip;
     int quantos = 0;
     const auto dados = Settings::dataFolder();

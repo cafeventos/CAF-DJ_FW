@@ -753,3 +753,4 @@ CTX ("fala: editor de tags com a faixa na fila dos stems", "spoken: tag editor w
 CTX ("fala: editor de tags com a faixa em análise", "spoken: tag editor with the track being analysed")
 CTX ("fala: editor de tags, ano errado", "spoken: tag editor, wrong year")
 CTX ("fala: editor de tags, BPM errado", "spoken: tag editor, wrong BPM")
+CTX ("Mixtrack Pro no modo Autoloop: o IN não corta mais, e o OUT sai do loop; @1 = A ou B, @2 = tamanho", "Mixtrack Pro in Autoloop mode: IN cannot halve any more, and OUT exits the loop; @1 = A or B, @2 = size")

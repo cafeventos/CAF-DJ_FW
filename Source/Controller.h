@@ -42,6 +42,9 @@ namespace cafdj
         std::function<void (int deck, double factor)> loopResize;
         std::function<void (int deck, double seconds)> autoLoop;
         std::function<bool (int deck)> isLoopActive;
+        /** Mixtrack Pro no modo Autoloop (0.80-beta3): sair do loop ligado, de qualquer tamanho, e cortar
+            pela metade avisando, no minimo, que o OUT desliga. */
+        std::function<void (int deck)> exitLoop, autoloopHalf;
 
         // Beat FX (efeito 0 = Filtro, 1 = Eco, 2 = Reverb)
         std::function<void (int deck, int effect, bool on)> setEffect;

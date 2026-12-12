@@ -1,6 +1,7 @@
 #include "SlowLog.h"
 #include "Watchdog.h"
 #include "DeckPanel.h"
+#include "EscritaFundo.h"
 #include "Speech.h"
 #include "Settings.h"
 #include "Beats.h"
@@ -572,12 +573,8 @@ DeckPanel::LoopLog::~LoopLog()
          << ", falar loop in/out " << (Settings::speakLoopInOut() ? "sim" : "NAO")
          << ", tocando " << (panel.engine.isPlaying() ? "sim" : "nao") << "\r\n";
 
-    auto f = Settings::dataFolder().getChildFile ("loops.txt");
-
-    if (f.getSize() > 300 * 1024)
-        f.deleteFile();     // nao deixa crescer sem fim
-
-    f.appendText (line, false, false, nullptr);
+    // Fora da janela (0.80-beta3); o limite de 300 KB continua.
+    EscritaFundo::acrescentar (Settings::dataFolder().getChildFile ("loops.txt"), line, 300 * 1024);
 }
 
 void DeckPanel::loopIn()
@@ -724,7 +721,7 @@ void DeckPanel::reloopAndStop()
     refresh();
 }
 
-void DeckPanel::loopResize (double factor)
+void DeckPanel::loopResize (double factor, bool dicaAutoloop)
 {
     LoopLog log (*this, factor < 1.0 ? "LOOP PELA METADE" : "LOOP EM DOBRO");
     if (! engine.isLoaded())
@@ -749,6 +746,8 @@ void DeckPanel::loopResize (double factor)
 
     if (loop.resize (factor))
         announce (tr (Txt::LoopSize, letter, sizeText()));
+    else if (dicaAutoloop && factor < 1.0)
+        announce (tr (Txt::LoopMinAutoloop, letter, sizeText()));    // pedido do DJ, 12/12
     else
         announce (tr (Txt::LoopLimit, letter, sizeText()));
 

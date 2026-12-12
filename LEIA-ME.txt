@@ -829,6 +829,18 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.80 Beta 3:
+- A tela não fica mais parada ao apertar os botões de loop da controladora:
+  cada aperto anotava uma linha num registro, e no notebook de teste abrir esse
+  arquivo chegou a levar 11 segundos. Os registros (loops, lentidão, eventos,
+  mudanças do Config e o diagnóstico do Shift+F2) agora são gravados em
+  segundo plano.
+- Numark Mixtrack Pro, modo Autoloop: o OUT desliga o loop ligado, de qualquer
+  tamanho (antes, depois de cortar com o IN ou dobrar com o RELOOP, ele fazia
+  outro loop de 4 batidas). Quando o IN não consegue mais cortar, o NVDA fala
+  "Loop no mínimo" e lembra que o OUT desliga.
+- Caixas de marcar: o NVDA não fala mais "somente leitura" nelas.
+
 Versão 0.80 Beta 2:
 - Editor de tags: na Biblioteca, no menu de contexto da faixa, a opção
   "Editar tags" abre uma janela com Título, Artista, Álbum, Gênero, Ano, BPM,

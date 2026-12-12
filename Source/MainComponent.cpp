@@ -574,6 +574,7 @@ MainComponent::~MainComponent()
     if (tocouDesdeRetrato && Settings::supportData())
         audioDiagnosis (false, true, false);
 
+    EscritaFundo::esperar (3000);       // os registros que ainda estao na fila do disco
     Stems::ligacao() = {};
     ConfigPanel::abrirManual = nullptr;
     if (libraryPanel != nullptr)
@@ -959,10 +960,12 @@ juce::String MainComponent::audioDiagnosis (bool reset, bool automatico, bool em
                            ? T ("  Mapeamentos seus: ") + controller->userMappingNames().joinIntoString (", ") + "." : juce::String())
                     + T ("  Últimas teclas recebidas: ") + SlowLog::recentKeys().joinIntoString (", ") + ".\r\n";
 
-    if (automatico && emSegundoPlano)
-        juce::Thread::launch ([linha] { Suporte::gravaDiagnostico (linha, true); });   // o disco fora da janela
-    else
-        Suporte::gravaDiagnostico (linha, automatico);
+    // O disco sempre fora da janela (0.80-beta3: o Shift+F2 do DJ travou 3,3 s gravando o diagnostico.txt).
+    // Ao fechar (sem segundo plano), espera a fila terminar.
+    EscritaFundo::depois ([linha, automatico] { Suporte::gravaDiagnostico (linha, automatico); });
+
+    if (! emSegundoPlano)
+        EscritaFundo::esperar (5000);
 
     if (reset)
     {
@@ -2640,6 +2643,8 @@ void MainComponent::setupController()
     a.loopResize    = [deck] (int d, double factor)     { deck (d).loopResize (factor); };
     a.autoLoop      = [deck] (int d, double seconds)    { deck (d).autoLoop (seconds); };
     a.isLoopActive  = [eng] (int d)                     { return eng (d).getLoop().isActive(); };
+    a.exitLoop      = [deck] (int d)                    { deck (d).exitLoop(); };
+    a.autoloopHalf  = [deck] (int d)                    { deck (d).loopResize (0.5, true); };
 
     a.cuePlay = [deck] (int d)                  { deck (d).cuePlay(); };
     a.seek    = [deck] (int d, double seconds)  { deck (d).seek (seconds); };

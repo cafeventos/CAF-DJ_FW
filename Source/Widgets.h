@@ -263,6 +263,50 @@ namespace cafdj
             juce::ToggleButton::clicked();
             announce (tr (getToggleState() ? Txt::Checked : Txt::Unchecked));
         }
+
+        /** Sem o "somente leitura" no NVDA (0.80-beta3, queixa do voluntario da DDJ-400): o JUCE da a toda
+            caixa de marcar um campo de valor "On"/"Off" que nao se edita, e o Windows anuncia isso como
+            somente leitura. Aqui a caixa fica so com o que importa: nome, marcada ou nao, Espaco marca. */
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<Acessivel> (*this);
+        }
+
+    private:
+        class Acessivel : public juce::AccessibilityHandler
+        {
+        public:
+            explicit Acessivel (CafCheckBox& c)
+                : juce::AccessibilityHandler (c, juce::AccessibilityRole::toggleButton,
+                                              juce::AccessibilityActions()
+                                                  .addAction (juce::AccessibilityActionType::press,
+                                                              [&c] { if (c.isEnabled()) c.triggerClick(); })
+                                                  .addAction (juce::AccessibilityActionType::toggle,
+                                                              [&c] { if (c.isEnabled()) c.triggerClick(); })),
+                  caixa (c)
+            {}
+
+            juce::AccessibleState getCurrentState() const override
+            {
+                auto estado = juce::AccessibilityHandler::getCurrentState().withCheckable();
+                return caixa.getToggleState() ? estado.withChecked() : estado;
+            }
+
+            juce::String getTitle() const override
+            {
+                const auto t = juce::AccessibilityHandler::getTitle();
+                return t.isNotEmpty() ? t : caixa.getButtonText();
+            }
+
+            juce::String getHelp() const override
+            {
+                const auto dica = caixa.getTooltip();
+                return dica.isNotEmpty() ? dica : juce::AccessibilityHandler::getHelp();
+            }
+
+        private:
+            CafCheckBox& caixa;
+        };
     };
 
     /** Campo numerico que fala pelo NVDA.

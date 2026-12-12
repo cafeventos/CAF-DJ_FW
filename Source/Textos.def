@@ -90,6 +90,7 @@ TXT (Loop, LoopTooLongAgain,        "Loop maior que 32 segundos, @1. Marque o Lo
 TXT (Loop, LoopTooLong,             "Loop maior que 32 segundos, @1", "@1 = A ou B")
 TXT (Loop, LoopSize,                "Loop @1, @2",           "@1 = A ou B, @2 = tamanho, como 4 batidas")
 TXT (Loop, LoopLimit,               "Limite do loop, @1, @2", "não dá para dobrar ou cortar mais; @1 = A ou B, @2 = tamanho")
+TXT (Loop, LoopMinAutoloop,         "Loop no mínimo, @1, @2. O OUT desliga", "Mixtrack Pro no modo Autoloop: o IN não corta mais, e o OUT sai do loop; @1 = A ou B, @2 = tamanho")
 TXT (Loop, LoopFailed,              "Não consegui criar o loop", "")
 TXT (Loop, LoopOff,                 "Loop @1 Off",           "@1 = A ou B")
 TXT (Loop, Reloop,                  "Reloop @1",             "@1 = A ou B")

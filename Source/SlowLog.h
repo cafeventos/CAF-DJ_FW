@@ -1,6 +1,7 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include "EscritaFundo.h"
 #include "Settings.h"
 
 namespace cafdj
@@ -260,18 +261,14 @@ namespace cafdj
             if (lastAction().isNotEmpty())
                 line << " (antes: " << lastAction() << ")";
 
-            auto f = configChangesFile();
-
-            if (f.getSize() > 64 * 1024)
-                f.deleteFile();     // nao deixa crescer sem fim
-
-            f.appendText (line + "\r\n", false, false, nullptr);
+            EscritaFundo::acrescentar (configChangesFile(), line + "\r\n", 64 * 1024);   // fora da janela
         }
 
         /** As ultimas mudancas do Config, da mais antiga para a mais nova. */
         inline juce::StringArray recentConfigChanges (int quantas = 12)
         {
             juce::StringArray linhas;
+            EscritaFundo::esperar (1000);
             linhas.addLines (configChangesFile().loadFileAsString());
             linhas.removeEmptyStrings();
 
@@ -289,18 +286,14 @@ namespace cafdj
 
         inline void noteEvent (const juce::String& what)
         {
-            auto f = eventsFile();
-
-            if (f.getSize() > 64 * 1024)
-                f.deleteFile();     // nao deixa crescer sem fim
-
-            f.appendText (juce::Time::getCurrentTime().formatted ("%d/%m %H:%M:%S") + " " + what + "\r\n",
-                          false, false, nullptr);
+            EscritaFundo::acrescentar (eventsFile(), juce::Time::getCurrentTime().formatted ("%d/%m %H:%M:%S")
+                                                     + " " + what + "\r\n", 64 * 1024);   // fora da janela
         }
 
         inline juce::StringArray recentEvents (int quantos = 15)
         {
             juce::StringArray linhas;
+            EscritaFundo::esperar (1000);
             linhas.addLines (eventsFile().loadFileAsString());
             linhas.removeEmptyStrings();
 
@@ -357,12 +350,8 @@ namespace cafdj
             const auto line = juce::Time::getCurrentTime().formatted ("%d/%m %H:%M:%S") + "  " + what
                               + ": " + juce::String (juce::roundToInt (ms)) + " ms"
                               + (lastAction().isNotEmpty() ? "  (antes: " + lastAction() + ")" : juce::String()) + "\r\n";
-            auto f = Settings::dataFolder().getChildFile ("lentidao.txt");
-
-            if (f.getSize() > 200 * 1024)
-                f.deleteFile();     // nao deixa crescer sem fim
-
-            f.appendText (line, false, false, nullptr);
+            // Fora da janela: anotar uma tela parada nao pode parar a tela de novo.
+            EscritaFundo::acrescentar (Settings::dataFolder().getChildFile ("lentidao.txt"), line, 200 * 1024);
         }
 
         /** Trabalhos em segundo plano (analise de BPM, tom, volume, preparar a proxima faixa), para o
