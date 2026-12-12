@@ -3584,9 +3584,9 @@ TagsFalhou = "Non sono riuscito a salvare i tag. Il file potrebbe essere di sola
 ; spoken: the tag editor cannot open the file
 ; original: Não consegui abrir as tags desta faixa
 TagsNaoAbre = "Non sono riuscito ad aprire i tag di questa traccia"
-; spoken: tag editor with the track playing; @1 = A or B
-; original: A faixa está tocando no deck @1. Pare o deck para editar as tags
-TagsTocando = "La traccia è in riproduzione sul deck @1. Ferma il deck per modificare i tag"
+; spoken: tag editor with the track playing (text chosen by the DJ, 12/12)
+; original: Deck tocando, pare a reprodução para editar
+TagsTocando = "Deck in riproduzione, ferma la riproduzione per modificare"
 ; spoken: tag editor with the track in the stems queue
 ; original: A faixa está na fila dos stems. Edite as tags depois que os stems ficarem prontos
 TagsNaFilaStems = "La traccia è nella coda degli stem. Modifica i tag quando gli stem sono pronti"

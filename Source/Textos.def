@@ -1234,7 +1234,7 @@ TXT (Biblioteca, TagsDeckAtualizado, "deck @1 atualizado", "fala, depois de Tags
 TXT (Biblioteca, TagsNadaMudou, "Nada mudou, nada gravado", "fala: Salvar no editor de tags sem nenhuma mudança")
 TXT (Biblioteca, TagsFalhou, "Não consegui salvar as tags. O arquivo pode estar só para leitura ou aberto em outro programa", "fala: o editor de tags não conseguiu gravar")
 TXT (Biblioteca, TagsNaoAbre, "Não consegui abrir as tags desta faixa", "fala: o editor de tags não abre o arquivo")
-TXT (Biblioteca, TagsTocando, "A faixa está tocando no deck @1. Pare o deck para editar as tags", "fala: editor de tags com a faixa tocando; @1 = A ou B")
+TXT (Biblioteca, TagsTocando, "Deck tocando, pare a reprodução para editar", "fala: editor de tags com a faixa tocando (texto do DJ, 12/12)")
 TXT (Biblioteca, TagsNaFilaStems, "A faixa está na fila dos stems. Edite as tags depois que os stems ficarem prontos", "fala: editor de tags com a faixa na fila dos stems")
 TXT (Biblioteca, TagsEmAnalise, "A faixa está sendo analisada. Tente de novo daqui a pouco", "fala: editor de tags com a faixa em análise")
 TXT (Biblioteca, TagsAnoInvalido, "Ano inválido: use 4 algarismos, como 1998, ou deixe vazio", "fala: editor de tags, ano errado")

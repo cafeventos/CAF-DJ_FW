@@ -33,8 +33,9 @@ namespace cafdj
         };
         Ligacao& ligacao();
 
-        /** Abre a janela. aoFechar: chamado quando ela fecha (devolver o foco para a Biblioteca). */
-        void abrir (const juce::File& faixa, juce::Component* perto, std::function<void()> aoFechar);
+        /** Abre a janela. aoFechar: chamado quando ela fecha (ou quando nem abre), com o que falar depois de
+            devolver o foco para a Biblioteca ("Tags salvas", o motivo de nao abrir; vazio no Esc/Cancelar). */
+        void abrir (const juce::File& faixa, juce::Component* perto, std::function<void (const juce::String&)> aoFechar);
 
         //==============================================================================
         // Separado para os testes.
@@ -68,7 +69,7 @@ namespace cafdj
             enum Campo { titulo, artista, album, genero, ano, bpm, tom, comentario, numCampos };
             juce::TextEditor& campo (Campo c)       { return *campos[(size_t) c]; }
 
-            std::function<void()> aoFechar;
+            std::function<void (const juce::String&)> aoFechar;
 
         private:
             class Caixa : public juce::TextEditor
@@ -84,6 +85,7 @@ namespace cafdj
 
             juce::File faixa;
             TagsArquivo::Campos antes;
+            juce::String falaAoFechar;
             std::array<std::unique_ptr<Caixa>, numCampos> campos;
             std::array<juce::Label, numCampos> rotulos;
             CafButton salvarBotao, cancelarBotao;

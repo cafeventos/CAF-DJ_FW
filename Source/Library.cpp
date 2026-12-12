@@ -1802,12 +1802,16 @@ void LibraryPanel::PaneList::abrirMenu()
             {
                 // A janela fecha (Salvar, Cancelar ou Esc) e o foco volta para a lista.
                 juce::Component::SafePointer<PaneList> lista (eu.getComponent());
-                EditorTags::abrir (f, &dono, [lista]
+                EditorTags::abrir (f, &dono, [lista] (const juce::String& fala)
                 {
-                    juce::MessageManager::callAsync ([lista]
+                    juce::MessageManager::callAsync ([lista, fala]
                     {
                         if (lista != nullptr)
                             lista->grabKeyboardFocus();
+
+                        // Depois de o NVDA ler a lista, sem cortar a leitura dela.
+                        if (fala.isNotEmpty())
+                            juce::Timer::callAfterDelay (400, [fala] { announce (fala, false); });
                     });
                 });
             }

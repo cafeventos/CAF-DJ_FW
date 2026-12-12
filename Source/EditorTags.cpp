@@ -176,8 +176,10 @@ Janela::Janela (const juce::File& f, const TagsArquivo::Campos& lidos)
 
 Janela::~Janela()
 {
+    // A fala vai depois de o foco voltar para a Biblioteca: falada antes, o NVDA a cortava ao ler a lista
+    // (teste do DJ de 12/12: "Tags salvas" e "Nada mudou" nao eram ouvidos).
     if (aoFechar)
-        aoFechar();
+        aoFechar (falaAoFechar);
 }
 
 void Janela::fecha()
@@ -235,7 +237,7 @@ juce::String Janela::salvar (bool& fechar)
     if (depois == antes)
     {
         fechar = true;
-        return fala (tr (Txt::TagsNadaMudou));
+        return falaAoFechar = tr (Txt::TagsNadaMudou);
     }
 
     // Confere de novo: o deck pode ter comecado a tocar com a janela aberta.
@@ -271,7 +273,7 @@ juce::String Janela::salvar (bool& fechar)
         s << gravou (faixa);
 
     fechar = true;
-    return fala (s);
+    return falaAoFechar = s;
 }
 
 void Janela::paint (juce::Graphics& g)
@@ -298,14 +300,14 @@ void Janela::resized()
 }
 
 //==============================================================================
-void abrir (const juce::File& faixa, juce::Component* perto, std::function<void()> aoFechar)
+void abrir (const juce::File& faixa, juce::Component* perto, std::function<void (const juce::String&)> aoFechar)
 {
     auto volta = [aoFechar] (const juce::String& s)
     {
-        announce (s);
-
         if (aoFechar)
-            aoFechar();
+            aoFechar (s);
+        else
+            announce (s);
     };
 
     if (auto& ocupada = ligacao().ocupada)

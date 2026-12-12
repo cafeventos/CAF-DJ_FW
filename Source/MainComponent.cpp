@@ -360,8 +360,8 @@ MainComponent::MainComponent()
     // Editor de tags (0.80): faixa tocando, na fila dos stems ou em analise fica de fora; deck parado recarrega.
     EditorTags::ligacao().ocupada = [this] (const juce::File& f) -> juce::String
     {
-        if (engineA.getFile() == f && engineA.isPlaying())  return tr (Txt::TagsTocando, "A");
-        if (engineB.getFile() == f && engineB.isPlaying())  return tr (Txt::TagsTocando, "B");
+        if ((engineA.getFile() == f && engineA.isPlaying()) || (engineB.getFile() == f && engineB.isPlaying()))
+            return tr (Txt::TagsTocando);
 
         if (auto& estado = Stems::ligacao().estado)
             if (estado (f).isNotEmpty())

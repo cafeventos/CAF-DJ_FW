@@ -1,5 +1,6 @@
 #pragma once
 
+#include "EscFecha.h"
 #include "SmartFader.h"
 #include "AnaliseBiblioteca.h"
 #include "AvisoSemSom.h"
@@ -202,6 +203,7 @@ namespace cafdj
         void atualizaBarraDeCima();
         std::unique_ptr<LibraryPanel> libraryPanel;     // Biblioteca na janela, entre a Ajuda e o Config
         std::unique_ptr<ControllerHub> controller;
+        EscFechaJanelas escFecha;                       // Esc fecha a janela mesmo num campo de texto
         void setupController();
         juce::String headMixText (double value) const;
         bool hasPhonesOutput() const;

@@ -12,6 +12,7 @@
 #include "TagsArquivo.h"
 #include "EditorTags.h"
 #include "EscritaFundo.h"
+#include "EscFecha.h"
 #include <fileref.h>
 #include <tpropertymap.h>
 #include "Settings.h"
@@ -11858,7 +11859,7 @@ public:
             TagsArquivo::ler (mp3, lidos);
             Janela j (mp3, lidos);
             j.campo (Janela::titulo).setText ("Outro Titulo");
-            motivo = tr (Txt::TagsTocando, "B");
+            motivo = tr (Txt::TagsTocando);
             bool fechar = true;
             expectEquals (j.salvar (fechar), motivo);
             expect (! fechar);
@@ -11953,6 +11954,59 @@ public:
 };
 
 static EscritaECaixaTests escritaECaixaTests;
+
+/** Esc fecha a janela tambem com o foco num campo de texto (0.80-beta3). */
+class EscFechaTests : public juce::UnitTest
+{
+public:
+    EscFechaTests() : juce::UnitTest ("Esc fecha a janela com o foco num campo de texto", "CAF-DJ") {}
+
+    struct Janela : juce::DialogWindow
+    {
+        Janela() : juce::DialogWindow ("Janela Inventada", juce::Colours::black, true, false) {}   // fora da tela
+        int escs = 0;
+        bool escapeKeyPressed() override   { ++escs; return true; }
+    };
+
+    void runTest() override
+    {
+        beginTest ("Campo numa janela passa o Esc para ela; fora de janela e com Esc proprio, nao mexe");
+        {
+            Janela j;
+            juce::TextEditor campo, proprio;
+            juce::Component conteudo;
+            conteudo.addAndMakeVisible (campo);
+            conteudo.addAndMakeVisible (proprio);
+            j.setContentNonOwned (&conteudo, false);
+            int doProprio = 0;
+            proprio.onEscapeKey = [&doProprio] { ++doProprio; };
+
+            EscFechaJanelas::ligar (&campo);
+            EscFechaJanelas::ligar (&proprio);
+            expect (campo.onEscapeKey != nullptr);
+
+            campo.onEscapeKey();
+            proprio.onEscapeKey();
+
+            for (int i = 0; i < 50 && j.escs == 0; ++i)
+            {
+                juce::detail::dispatchNextMessageOnSystemQueue (true);
+                juce::Thread::sleep (10);
+            }
+
+            expectEquals (j.escs, 1);
+            expectEquals (doProprio, 1);
+
+            juce::TextEditor solto;
+            EscFechaJanelas::ligar (&solto);
+            expect (solto.onEscapeKey == nullptr, "fora de janela (busca da Biblioteca) fica como esta");
+            j.clearContentComponent();
+        }
+    }
+};
+
+static EscFechaTests escFechaTests;
+
 
 class FuncoesDaMesaTests : public juce::UnitTest
 {

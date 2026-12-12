@@ -840,6 +840,12 @@ Versão 0.80 Beta 3:
   outro loop de 4 batidas). Quando o IN não consegue mais cortar, o NVDA fala
   "Loop no mínimo" e lembra que o OUT desliga.
 - Caixas de marcar: o NVDA não fala mais "somente leitura" nelas.
+- Esc fecha as janelas também com o foco num campo de texto (antes, no editor
+  de tags, no Config e em outras janelas, o Esc não fazia nada ali).
+- Editor de tags: "Tags salvas" e "Nada mudou, nada gravado" passam a ser
+  falados depois de a janela fechar (antes, o NVDA cortava a fala ao ler a
+  lista da Biblioteca). Com a faixa tocando, o aviso ficou mais curto: "Deck
+  tocando, pare a reprodução para editar".
 
 Versão 0.80 Beta 2:
 - Editor de tags: na Biblioteca, no menu de contexto da faixa, a opção

@@ -748,7 +748,7 @@ CTX ("fala, depois de Tags salvas: a faixa estava no deck parado e foi recarrega
 CTX ("fala: Salvar no editor de tags sem nenhuma mudança", "spoken: Save in the tag editor with no change")
 CTX ("fala: o editor de tags não conseguiu gravar", "spoken: the tag editor could not save")
 CTX ("fala: o editor de tags não abre o arquivo", "spoken: the tag editor cannot open the file")
-CTX ("fala: editor de tags com a faixa tocando; @1 = A ou B", "spoken: tag editor with the track playing; @1 = A or B")
+CTX ("fala: editor de tags com a faixa tocando (texto do DJ, 12/12)", "spoken: tag editor with the track playing (text chosen by the DJ, 12/12)")
 CTX ("fala: editor de tags com a faixa na fila dos stems", "spoken: tag editor with the track in the stems queue")
 CTX ("fala: editor de tags com a faixa em análise", "spoken: tag editor with the track being analysed")
 CTX ("fala: editor de tags, ano errado", "spoken: tag editor, wrong year")
