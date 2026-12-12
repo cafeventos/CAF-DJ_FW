@@ -388,7 +388,10 @@ namespace
     std::vector<MapEntry> numarkMixtrackProFx (bool platinumFx = false)
     {
         std::vector<MapEntry> m;
-        const bool proFx = ! platinumFx;     // 0.80: a Pro FX segue o manual dela; a Platinum FX fica como testada
+        // 0.80: a Pro FX passou a seguir o manual dela; 0.81 (decisao do DJ, 12/12): a Platinum FX tambem. Os
+        // dois manuais sao iguais nos pads e no SHIFT, e o log do voluntario da Platinum FX mostra o botao
+        // Fader Cuts no mesmo codigo da Pro FX (0x95 0x07). So os knobs do fone ficam em outro lugar.
+        const bool proFx = true;
 
         for (int d = 0; d < 2; ++d)
         {
@@ -399,7 +402,7 @@ namespace
             m.push_back (e (N, 0x01, Act::cue, d));
             m.push_back (e (N, 0x05, Act::toStart, d));              // SHIFT + Cue: volta ao inicio
             m.push_back (e (N, 0x02, Act::sync, d));
-            // SHIFT + Sync: Key Lock na Platinum FX (testada assim); na Pro FX, desliga o Sync (manual, 0.80).
+            // SHIFT + Sync: desliga o Sync (manual). Antes da 0.81 era o Key Lock na Platinum FX.
             m.push_back (e (N, 0x03, proFx ? Act::sync : Act::keyLock, d));
             m.push_back (e (N, 0x1B, Act::pfl, d));
             m.push_back (e (N, 0x07, Act::vinylMode, d));            // SCRATCH
@@ -436,8 +439,8 @@ namespace
             m.push_back (e (C, 0x16, Act::trim, d, 0, Style::absolute));
             m.push_back (e (C, 0x1A, Act::filter, d, 0, Style::absolute));
 
-            // Loop: liga um loop de 4 batidas; SHIFT, reloop. Metade e dobro. Com SHIFT: na Pro FX, Loop In e
-            // Loop Out (manual); na Platinum FX, metade e dobro de novo (como foi testada).
+            // Loop: liga um loop de 4 batidas; SHIFT, reloop. Metade e dobro. Com SHIFT: Loop In e Loop Out
+            // (manual; antes da 0.81 a Platinum FX fazia metade e dobro de novo).
             m.push_back (e (P, 0x40, Act::autoLoop, d, 0, Style::button, 4.0));
             m.push_back (e (P, 0x41, Act::reloop, d));
             m.push_back (e (P, 0x34, Act::loopHalf, d));

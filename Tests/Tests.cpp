@@ -4671,12 +4671,18 @@ public:
             mesa.simulateMessage (fx, note (0x90, 0x03));
             expect (rec.calls == juce::StringArray ({ "loopin 0", "loopout 0", "keylock 0", "sync 0" }), "SHIFT: " + rec.text());
 
-            // A Platinum FX fica como foi testada: pads sempre hot cues, SHIFT + Sync = Key Lock.
+            // 0.81 (decisao do DJ, 12/12): a Platinum FX tambem segue o manual (igual ao da Pro FX).
             rec.calls.clear();
-            mesa.simulateMessage ("Mixtrack Platinum FX", note (0x94, 0x0D));
-            mesa.simulateMessage ("Mixtrack Platinum FX", note (0x94, 0x14));
-            mesa.simulateMessage ("Mixtrack Platinum FX", note (0x90, 0x03));
-            expect (rec.calls == juce::StringArray ({ "hotcue 0 0", "keylock 0" }), "Platinum FX mudou: " + rec.text());
+            const juce::String platFx = "Mixtrack Platinum FX";
+            mesa.simulateMessage (platFx, note (0x94, 0x14));     // modo Cue: hot cue 1
+            mesa.simulateMessage (platFx, note (0x94, 0x0D));     // Auto Loop
+            mesa.simulateMessage (platFx, note (0x94, 0x14));
+            mesa.simulateMessage (platFx, note (0x94, 0x18));     // fileira de baixo: Stutter
+            mesa.simulateMessage (platFx, note (0x90, 0x03));     // SHIFT + Sync
+            mesa.simulateMessage (platFx, note (0x90, 0x2B));     // SHIFT + Pitch Bend +
+            mesa.simulateMessage (platFx, note (0x94, 0x36));     // SHIFT + Loop 1/2
+            expect (rec.calls == juce::StringArray ({ "hotcue 0 0", "autoloop 0 1.00", "cueplay 0", "sync 0", "keylock 0", "loopin 0" }),
+                    "Platinum FX pelo manual: " + rec.text());
         }
 
         beginTest ("Pioneer CDJ-350 (manual oficial, 0.80): canal 1 = deck A, canal 2 = deck B");
@@ -4773,7 +4779,7 @@ public:
 
         rec.calls.clear();
         hub.simulateMessage (platFx, note (0x91, 0x00));                  // Play B
-        hub.simulateMessage (platFx, note (0x94, 0x15));                  // pad 2 do deck A: hot cue 2
+        hub.simulateMessage (platFx, note (0x94, 0x15));                  // pad 2 do deck A, modo Cue: hot cue 2
         expect (rec.calls == juce::StringArray ({ "play 1", "hotcue 0 1" }), "Platinum FX fez: " + rec.text());
         expect (! ControllerMap::isExperimental ("Numark Mixtrack Platinum FX"), "testada por voluntario (10/12)");
         expect (ControllerMap::isExperimental ("Numark Mixtrack Platinum"), "a Platinum sem FX ainda nao foi testada");

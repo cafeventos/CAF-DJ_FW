@@ -1,5 +1,5 @@
 CAF-DJ for Windows
-Versão 0.80 - protótipo
+Versão 0.81 - protótipo
 Software de DJ feito para ser usado com leitor de tela desde o início.
 
 Suporte: www.cafeventos.com.br/cafdjfw
@@ -829,7 +829,15 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
-Versão 0.80 Beta 4:
+Versão 0.81 Beta 1:
+- Numark Mixtrack Platinum FX pelo manual, como a Mixtrack Pro FX: os botões
+  de modo escolhem o que a fileira de cima dos pads faz (Cue, Auto Loop de 1,
+  2, 4 e 8 batidas, Fader Cuts e Sampler); a fileira de baixo faz Stutter,
+  Faixa anterior, procurar para trás e para a frente. SHIFT + Sync desliga o
+  Sync; SHIFT + Pitch Bend + liga o Key Lock; SHIFT + Pitch Bend - muda a
+  faixa do pitch; SHIFT + Loop 1/2 e Loop x2 marcam o Loop In e o Loop Out;
+  SHIFT + Scratch faz a censura. Antes, os 8 pads eram sempre hot cues e o
+  SHIFT + Sync ligava o Key Lock.
 - Editor de tags: M4A com BPM de casas decimais (122,8) não gravava; agora
   grava o inteiro mais perto (123), que é o que o M4A guarda. O CAF-DJ
   continua usando o número exato que você digitou.
