@@ -11710,6 +11710,19 @@ public:
             const auto m4a = d.getChildFile ("faixa-inventada.m4a");
             fontes.getChildFile ("tom_440_880.m4a").copyFileTo (m4a);
             confere (m4a, false, false);
+
+            // 0.80-beta4 (teste do DJ de 12/12): 122,8 nao gravava ("a leitura de volta nao bate"): a TagLib
+            // cortava para 122 e a conferencia esperava 123.
+            for (const double bpm : { 122.8, 73.3, 99.5 })
+            {
+                TagsArquivo::Campos c;
+                TagsArquivo::ler (m4a, c);
+                c.bpm = bpm;
+                expectEquals (TagsArquivo::gravar (m4a, c), juce::String(), "M4A com BPM " + juce::String (bpm));
+                TagsArquivo::Campos lido;
+                TagsArquivo::ler (m4a, lido);
+                expectEquals (lido.bpm, std::round (bpm));
+            }
         }
 
         beginTest ("WAV, AIFF e FLAC");

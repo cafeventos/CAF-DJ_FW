@@ -132,7 +132,10 @@ juce::String gravar (const juce::File& faixa, const Campos& c)
         poe (p, "COMMENT", c.comentario);
         poe (p, "INITIALKEY", c.tom);
         poe (p, "DATE", c.ano > 0 ? juce::String (c.ano) : juce::String());
-        poe (p, "BPM", textoDoBpm (c.bpm));
+        // M4A so guarda inteiro, e a TagLib corta as casas ("122.8" virava 122): arredonda aqui (123),
+        // como a conferencia espera (0.80-beta4, teste do DJ de 12/12).
+        const bool soInteiro = faixa.hasFileExtension ("m4a;mp4;aac");
+        poe (p, "BPM", soInteiro && c.bpm > 0.0 ? juce::String ((int) std::round (c.bpm)) : textoDoBpm (c.bpm));
         ref.setProperties (p);
 
         bool ok = false;

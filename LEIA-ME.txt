@@ -829,6 +829,12 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.80 Beta 4:
+- Editor de tags: M4A com BPM de casas decimais (122,8) não gravava; agora
+  grava o inteiro mais perto (123), que é o que o M4A guarda. O CAF-DJ
+  continua usando o número exato que você digitou.
+- Editor de tags: salvar sem mudar nada fala "Sem alterações".
+
 Versão 0.80 Beta 3:
 - A tela não fica mais parada ao apertar os botões de loop da controladora:
   cada aperto anotava uma linha num registro, e no notebook de teste abrir esse
