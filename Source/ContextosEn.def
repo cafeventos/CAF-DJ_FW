@@ -754,3 +754,5 @@ CTX ("fala: editor de tags com a faixa em análise", "spoken: tag editor with th
 CTX ("fala: editor de tags, ano errado", "spoken: tag editor, wrong year")
 CTX ("fala: editor de tags, BPM errado", "spoken: tag editor, wrong BPM")
 CTX ("Mixtrack Pro no modo Autoloop: o IN não corta mais, e o OUT sai do loop; @1 = A ou B, @2 = tamanho", "Mixtrack Pro in Autoloop mode: IN cannot halve any more, and OUT exits the loop; @1 = A or B, @2 = size")
+CTX ("dica da caixa do backspin, lida pelo NVDA depois do estado (marcada ou não)", "hint of the backspin checkbox, read by NVDA after the state (checked or not)")
+CTX ("fala: Esc ou Alt+F4 no Config desfez as opções mudadas desde que ele abriu", "spoken: Esc or Alt+F4 in Settings undid the options changed since it opened")

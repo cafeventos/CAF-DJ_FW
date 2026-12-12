@@ -87,6 +87,46 @@ void initialise()
     phonesLive.store (phonesPair());
 }
 
+juce::StringPairArray retrato()
+{
+    return file()->getAllProperties();
+}
+
+juce::StringArray restaura (const juce::StringPairArray& antes)
+{
+    auto* f = file();
+    const auto agora = f->getAllProperties();
+    juce::StringArray mudaram;
+
+    for (auto& chave : agora.getAllKeys())
+        if (! gravadaSozinha (chave) && ! antes.containsKey (chave))
+        {
+            f->removeValue (chave);
+            SlowLog::noteConfig (chave, agora[chave], "(desfeito)");
+            mudaram.add (chave);
+        }
+
+    for (auto& chave : antes.getAllKeys())
+        if (! gravadaSozinha (chave) && agora[chave] != antes[chave])
+        {
+            grava (chave, antes[chave]);
+            mudaram.add (chave);
+        }
+
+    if (! mudaram.isEmpty())
+    {
+        f->saveIfNeeded();
+        masterLive.store (masterPair());
+        monoLive.store (masterMono());
+        phonesLive.store (phonesPair());
+
+        if (mudaram.contains ("vinylMode"))
+            vinylDeck[0] = vinylDeck[1] = vinylMode() ? 1 : 0;
+    }
+
+    return mudaram;
+}
+
 void shutdown()
 {
     if (props != nullptr)

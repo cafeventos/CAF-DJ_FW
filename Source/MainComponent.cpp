@@ -5,6 +5,7 @@
 #include "AudioFormats.h"
 #include "MainComponent.h"
 #include "EditorTags.h"
+#include "Interface.h"
 #include "KeyModes.h"
 #include "Lang.h"
 #include "SlowLog.h"
@@ -115,20 +116,43 @@ namespace
         bool answered = false;
     };
 
-    /** Abre uma janela, avisa pelo NVDA e coloca o foco dentro dela. */
+    /** Janela de dialogo que sabe quando o DJ desistiu: Esc e Alt+F4 passam pelo closeButtonPressed;
+        o Aplicar e os fechamentos do proprio programa saem pelo exitModalState e nao passam aqui. */
+    class JanelaDialogo : public juce::DialogWindow
+    {
+    public:
+        JanelaDialogo (const juce::String& title, std::function<void()> aoDesistirIn)
+            : juce::DialogWindow (title, juce::LookAndFeel::getDefaultLookAndFeel()
+                                             .findColour (juce::ResizableWindow::backgroundColourId), true, true),
+              aoDesistir (std::move (aoDesistirIn))
+        {}
+
+        void closeButtonPressed() override
+        {
+            if (aoDesistir)
+                aoDesistir();
+
+            setVisible (false);
+        }
+
+    private:
+        std::function<void()> aoDesistir;
+    };
+
+    /** Abre uma janela, avisa pelo NVDA e coloca o foco dentro dela. aoDesistir: Esc ou Alt+F4. */
     template <typename ContentType>
-    void openDialog (ContentType* content, const juce::String& title, juce::Component* parent)
+    void openDialog (ContentType* content, const juce::String& title, juce::Component* parent,
+                     std::function<void()> aoDesistir = {})
     {
         juce::Component::SafePointer<ContentType> safe (content);
 
-        juce::DialogWindow::LaunchOptions options;
-        options.content.setOwned (content);
-        options.dialogTitle = title;
-        options.componentToCentreAround = parent;
-        options.escapeKeyTriggersCloseButton = true;
-        options.useNativeTitleBar = true;
-        options.resizable = true;
-        options.launchAsync();
+        auto* janela = new JanelaDialogo (title, std::move (aoDesistir));
+        janela->setUsingNativeTitleBar (true);
+        janela->setContentOwned (content, true);
+        janela->centreAroundComponent (parent, janela->getWidth(), janela->getHeight());
+        janela->setResizable (true, false);
+        janela->setVisible (true);
+        janela->enterModalState (true, nullptr, true);
 
         juce::Timer::callAfterDelay (300, [safe, title]
         {
@@ -356,6 +380,48 @@ MainComponent::MainComponent()
     AnaliseLigacao::ligacao().faixa = [this] (const juce::File& f) { return analiseBiblioteca.analisarFaixa (f); };
     AnaliseLigacao::ligacao().pasta = [this] (const juce::File& d) { return analiseBiblioteca.analisarPasta (d); };
     ConfigPanel::abrirManual = [this] { showHelp(); };
+
+    // Esc no Config desfez opcoes (0.80-beta4): religa o que depende delas, como as caixas fazem.
+    ConfigPanel::aoDesfazer = [this] (const juce::StringArray& chaves)
+    {
+        auto mudou = [&chaves] (const juce::String& inicio)
+        {
+            for (auto& c : chaves)
+                if (c.startsWith (inicio))
+                    return true;
+
+            return false;
+        };
+
+        Loudness::setMasterLevelDb (Settings::masterLevelDb());
+        Loudness::setEnabled (Settings::autoGain());
+        NvdaVoice::setKnobDropPercent (Settings::nvdaVoiceKnobDrop());
+        Stems::lerDoConfig();
+        mixerPanel.reapplyCrossfaderCurve();
+
+        if (mudou ("interfaceSize"))
+            Interface::apply (Settings::interfaceSize());
+
+        if (mudou ("stemsKeepQueue"))
+            if (auto& guardar = Stems::ligacao().guardarFila)
+                guardar();
+
+        if (mudou ("micEnabled"))
+            AudioMemory::applyMic (deviceManager);
+
+        if (mudou ("sampler"))
+        {
+            sampler.releaseFiles();
+            sampler.reload();
+            sampler.refreshOptions();
+        }
+
+        if (mudou ("modeloControladora") && controller != nullptr)
+        {
+            controller->reloadUserMaps();
+            controller->reconnectOthers();
+        }
+    };
     escFecha.anotaTecla = [] (const juce::String& t) { SlowLog::noteKey (t); };
 
     // Editor de tags (0.80): faixa tocando, na fila dos stems ou em analise fica de fora; deck parado recarrega.
@@ -588,6 +654,7 @@ MainComponent::~MainComponent()
     EscritaFundo::esperar (3000);       // os registros que ainda estao na fila do disco
     Stems::ligacao() = {};
     ConfigPanel::abrirManual = nullptr;
+    ConfigPanel::aoDesfazer = nullptr;
     if (libraryPanel != nullptr)
         libraryPanel->onLayout = nullptr;
     samplerNaTela.reset();
@@ -2954,7 +3021,16 @@ void MainComponent::showConfig (int section, const juce::String& extra)
     else
         title = tr (Txt::ConfigTitleSection, panel->describeSection (section), extra);
 
-    openDialog (panel, title, this);
+    // Esc ou Alt+F4: desfaz o que mudou desde que abriu (decisao do DJ, 12/12); o Aplicar guarda.
+    juce::Component::SafePointer<ConfigPanel> seguro (panel);
+    openDialog (panel, title, this, [seguro]
+    {
+        if (seguro == nullptr)
+            return;
+
+        if (! seguro->desistir().isEmpty())
+            juce::Timer::callAfterDelay (500, [] { announce (tr (Txt::ConfigDesfeito), false); });
+    });
 }
 
 void MainComponent::showAudioSettings()

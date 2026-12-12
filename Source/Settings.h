@@ -10,6 +10,12 @@ namespace cafdj
         void initialise();
         void shutdown();
 
+        /** Esc no Config (0.80-beta4, decisao do DJ de 12/12): retrato das opcoes ao abrir e volta a ele ao
+            desistir. As opcoes que o programa grava sozinho (pasta da Biblioteca, pedidos...) nao voltam.
+            restaura devolve as chaves que mudaram (vazio = nada mudou). */
+        juce::StringPairArray retrato();
+        juce::StringArray restaura (const juce::StringPairArray& antes);
+
         /** Pasta dos arquivos do CAF-DJ: %APPDATA%\\CAF-DJ (batidas, hot cues, mapeamentos, placas...). */
         juce::File dataFolder();
         /** So para os testes automaticos: tudo vai para esta pasta, nunca para a do usuario.

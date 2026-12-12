@@ -17,6 +17,8 @@ namespace cafdj
     {
     public:
         AudioSettingsPanel (juce::AudioDeviceManager& manager, juce::File settingsFile);
+        /** Esc no Config: a placa escolhida e ainda nao aplicada fica de fora. */
+        void cancelarPendente()         { stopTimer(); pendingApply = nullptr; }
         ~AudioSettingsPanel() override;
 
         void focusFirst()       { typeBox.grabKeyboardFocus(); }
@@ -142,8 +144,13 @@ namespace cafdj
         void paint (juce::Graphics&) override;
         bool keyPressed (const juce::KeyPress&) override;
 
-    private:
-        /** Guia Biblioteca: pasta padrao das musicas. */
+        /** Esc ou Alt+F4 (0.80-beta4, decisao do DJ de 12/12): desfaz as opcoes mudadas desde que o Config
+            abriu (placa de som e controladora inclusive). O Aplicar guarda. Acoes em arquivos (sons do
+            Sampler renomeados, botoes ensinados nos Mapeamentos, Gerar Logs) nao voltam. Devolve o que mudou. */
+        juce::StringArray desistir();
+        /** A janela principal religa o que depende das opcoes desfeitas (volume, curva, sampler...). */
+        inline static std::function<void (const juce::StringArray& chaves)> aoDesfazer;
+
         class LibraryPage : public juce::Component
         {
         public:
@@ -345,6 +352,7 @@ namespace cafdj
         class ControllerPage : public juce::Component, private juce::Timer
         {
         public:
+            void cancelarPendente()     { modeloPendente = false; }   // Esc no Config
             explicit ControllerPage (juce::AudioDeviceManager& deviceManager);
             ~ControllerPage() override;
             void focusFirst()   { deviceBox.grabKeyboardFocus(); }
@@ -501,6 +509,9 @@ namespace cafdj
         bool quiet = false;
         SectionMenu menu { *this };
         CafButton closeButton;
+        juce::AudioDeviceManager& placas;
+        juce::StringPairArray retratoAntes;     // as opcoes quando o Config abriu (Esc volta a elas)
+        juce::String audioAntes;                // a placa de som quando o Config abriu
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ConfigPanel)
     };

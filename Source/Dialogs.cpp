@@ -1836,6 +1836,7 @@ ConfigPanel::ControllerPage::ControllerPage (juce::AudioDeviceManager& deviceMan
     option (keyLockBox,  tr (Txt::KeyLockOnStartBox), Settings::keyLockOnStart(), [] (bool v) { Settings::setKeyLockOnStart (v); });
     option (vinylBox,    tr (Txt::VinylModeFaixaParadaJog), Settings::vinylMode(), [] (bool v) { Settings::setVinylMode (v); });
     option (backspinBox, tr (Txt::BackspinAoSoltarJog), Settings::jogBackspin(), [] (bool v) { Settings::setJogBackspin (v); });
+    backspinBox.setHelpText (tr (Txt::BackspinAoSoltarJogDica));   // 0.80-beta4: a explicacao depois do estado
     option (loadCueBox,  tr (Txt::CarregouLigaCueFone), Settings::loadSetsPhonesCue(), [] (bool v) { Settings::setLoadSetsPhonesCue (v); });
 
     curveLabel.setText (tr (Txt::CurvaCrossfader), juce::dontSendNotification);
@@ -2068,9 +2069,52 @@ void ConfigPanel::ControllerPage::resized()
 }
 
 //==============================================================================
+juce::StringArray ConfigPanel::desistir()
+{
+    // O que ainda nao foi aplicado (placa escolhida, modelo da controladora) fica de fora.
+    for (auto& p : pages)
+    {
+        if (auto* a = dynamic_cast<AudioSettingsPanel*> (p.get()))
+            a->cancelarPendente();
+        else if (auto* c = dynamic_cast<ControllerPage*> (p.get()))
+            c->cancelarPendente();
+    }
+
+    auto chaves = Settings::restaura (retratoAntes);
+
+    // A placa de som: se mudou com o Config aberto, volta a de antes.
+    juce::String audioAgora;
+
+    if (auto xml = placas.createStateXml())
+        audioAgora = xml->toString();
+
+    if (audioAgora != audioAntes)
+    {
+        auto antes = juce::XmlDocument::parse (audioAntes);
+        placas.initialise (0, 8, antes.get(), true);
+        AudioMemory::applyRouting (placas);
+        AudioMemory::applyMic (placas);
+        chaves.add ("placa de som");
+    }
+
+    if (! chaves.isEmpty())
+    {
+        SlowLog::noteEvent ("Config: Esc desfez " + chaves.joinIntoString (", "));
+
+        if (aoDesfazer)
+            aoDesfazer (chaves);
+    }
+
+    return chaves;
+}
+
 ConfigPanel::ConfigPanel (juce::AudioDeviceManager& deviceManager, const juce::File& audioSettingsFile,
                           AutoCaf& autoCafEngine, bool openAutoCafExplorer, Section startSection)
+    : placas (deviceManager), retratoAntes (Settings::retrato())
 {
+    if (auto xml = deviceManager.createStateXml())
+        audioAntes = xml->toString();
+
     setTitle (tr (Txt::ConfigButton));
     setFocusContainerType (FocusContainerType::keyboardFocusContainer);
 

@@ -2128,6 +2128,40 @@ public:
             dir.deleteRecursively();
         }
 
+        beginTest ("Esc no Config desfaz as opcoes mudadas; o que o programa grava sozinho fica (0.80-beta4)");
+        {
+            const bool backspinAntes = Settings::jogBackspin();
+            const int curvaAntes = Settings::crossfaderCurve();
+            const auto pastaAntes = Settings::libraryFolder();
+            juce::StringArray religou;
+            ConfigPanel::aoDesfazer = [&religou] (const juce::StringArray& c) { religou = c; };
+
+            {
+                ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, ConfigPanel::controller);
+                Settings::setJogBackspin (! backspinAntes);
+                Settings::setCrossfaderCurve ((curvaAntes + 1) % 3);
+                Settings::setLibraryFolder ("C:\\Pasta Inventada");
+                const auto desfeitas = config.desistir();
+                expect (desfeitas.contains ("jogBackspin") && desfeitas.contains ("crossfaderCurve"), desfeitas.joinIntoString (", "));
+                expect (! desfeitas.contains ("libraryFolder"), "a pasta da Biblioteca nao e escolha do Config");
+                expect (religou == desfeitas);
+            }
+
+            expect (Settings::jogBackspin() == backspinAntes);
+            expectEquals (Settings::crossfaderCurve(), curvaAntes);
+            expectEquals (Settings::libraryFolder(), juce::String ("C:\\Pasta Inventada"));
+            Settings::setLibraryFolder (pastaAntes);
+
+            {
+                ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, ConfigPanel::controller);
+                religou.clear();
+                expect (config.desistir().isEmpty(), "sem mudancas, nada a desfazer");
+                expect (religou.isEmpty());
+            }
+
+            ConfigPanel::aoDesfazer = nullptr;
+        }
+
         beginTest ("Auto-CAF: Tab na ordem Adicionar, Remover, Abrir lista, Aleatorio, Salvar lista, Criar, Limpar lista, Aplicar");
         {
             ConfigPanel config (dm, testRoot().getChildFile ("audio.xml"), autoCaf, false, ConfigPanel::autoCaf);
@@ -11882,6 +11916,15 @@ public:
             TagsArquivo::ler (mp3, c);
             expectEquals (c.titulo, juce::String ("Cancao Inventada"));
             motivo = {};
+        }
+
+        beginTest ("Campo BPM mostra o exato guardado quando o arquivo so tem o inteiro (M4A)");
+        {
+            Beats::save (mp3, { 73.3, 0.2, true });
+            expectEquals (bpmParaMostrar (mp3, 73.0), 73.3);
+            expectEquals (bpmParaMostrar (mp3, 75.0), 75.0, "o arquivo foi mudado por outro programa: vale o dele");
+            Beats::save (mp3, { 73.3, 0.2, false });
+            expectEquals (bpmParaMostrar (mp3, 73.0), 73.0, "analise automatica: vale o do arquivo");
         }
 
         beginTest ("BPM novo numa faixa com grid: a ancora fica");

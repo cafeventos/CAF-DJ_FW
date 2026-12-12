@@ -1254,6 +1254,9 @@ FolderUp = "Carpeta superior"
 ; button that closes the window (everything is already saved)
 ; original: Aplicar
 Apply = "Aplicar"
+; spoken: Esc or Alt+F4 in Settings undid the options changed since it opened
+; original: Alterações desfeitas
+ConfigDesfeito = "Cambios deshechos"
 ; button tip; @1 = the key
 ; original: Atalho: @1
 ShortcutOnly = "Atajo: @1"
@@ -2170,8 +2173,11 @@ KeyLockOnStartBox = "Key Lock activado al abrir CAF-DJ: cambiar el tempo no camb
 ; original: Informar a posição ao girar o jog com a faixa parada
 FalarPosicaoAoGirarJog = "Informar la posición al girar el jog con la pista detenida"
 ; Config, Audio and Help windows; on-screen or spoken text
-; original: Backspin ao soltar o jog girando para trás (desmarcado: a música segue na hora)
-BackspinAoSoltarJog = "Backspin al soltar el jog girando hacia atrás (desmarcado: la música sigue enseguida)"
+; original: Backspin ao soltar o jog girando para trás
+BackspinAoSoltarJog = "Backspin al soltar el jog girando hacia atrás"
+; hint of the backspin checkbox, read by NVDA after the state (checked or not)
+; original: Marcada: ao soltar o jog girando para trás, o disco continua voltando sozinho e para, como um vinil. Desmarcada: a música segue tocando na hora
+BackspinAoSoltarJogDica = "Marcada: al soltar el jog girando hacia atrás, el disco sigue volviendo solo y se detiene, como un vinilo. Desmarcada: la música sigue sonando enseguida"
 ; Config, Audio and Help windows; on-screen or spoken text
 ; original: Eco no backspin e no break
 EcoBackspinBreak = "Eco en el backspin y el freno"

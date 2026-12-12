@@ -92,6 +92,19 @@ void guardarBpm (const juce::File& faixa, double bpm)
     });
 }
 
+double bpmParaMostrar (const juce::File& faixa, double bpmDoArquivo)
+{
+    // O M4A so guarda o BPM inteiro; o numero exato que o DJ digitou fica guardado no CAF-DJ (ajustado).
+    // Decisao do DJ (12/12): o campo mostra o exato, se ele arredonda para o do arquivo.
+    TrackBeats b;
+
+    if (bpmDoArquivo > 0.0 && Beats::load (faixa, b) && b.fromTap && b.bpm > 0.0
+         && std::round (b.bpm) == std::round (bpmDoArquivo))
+        return std::round (b.bpm * 100.0) / 100.0;
+
+    return bpmDoArquivo;
+}
+
 juce::String textoDoBpm (double bpm)
 {
     if (bpm <= 0.0)
@@ -324,6 +337,8 @@ void abrir (const juce::File& faixa, juce::Component* perto, std::function<void 
 
     if (! TagsArquivo::ler (faixa, lidos))
         return volta (tr (Txt::TagsNaoAbre));
+
+    lidos.bpm = bpmParaMostrar (faixa, lidos.bpm);
 
     auto* janela = new Janela (faixa, lidos);
     janela->aoFechar = aoFechar;

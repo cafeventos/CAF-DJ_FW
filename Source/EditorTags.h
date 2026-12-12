@@ -45,6 +45,9 @@ namespace cafdj
         // Separado para os testes.
         /** "128", "123,5", "123.35"; vazio = 0. false = nao e numero ou fora de 40 a 300. */
         bool lerBpm (const juce::String& texto, double& bpm);
+        /** O BPM que o campo mostra: o exato guardado pelo CAF-DJ (ajustado pelo DJ) quando o arquivo so tem
+            o inteiro dele (M4A: 73 no arquivo, 73,3 guardado); senao, o do arquivo. */
+        double bpmParaMostrar (const juce::File& faixa, double bpmDoArquivo);
         /** O BPM no campo: "128", "124,5" (em ingles com ponto); 0 = vazio. */
         juce::String textoDoBpm (double bpm);
         /** "1998"; vazio = 0. false = nao sao 4 algarismos entre 1900 e 2100. */

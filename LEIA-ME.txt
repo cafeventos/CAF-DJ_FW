@@ -834,6 +834,15 @@ Versão 0.80 Beta 4:
   grava o inteiro mais perto (123), que é o que o M4A guarda. O CAF-DJ
   continua usando o número exato que você digitou.
 - Editor de tags: salvar sem mudar nada fala "Sem alterações".
+- Editor de tags, campo BPM: num M4A, mostra o número exato que você digitou
+  (73,3), que o CAF-DJ guarda, e não só o inteiro gravado no arquivo (73).
+- Config: Esc ou Alt+F4 desfazem tudo o que você mudou desde que o Config
+  abriu, inclusive a placa de som e o modelo da controladora, e o NVDA fala
+  "Alterações desfeitas". O botão Aplicar guarda as mudanças e fecha. Ações
+  em arquivos (renomear ou remover sons do Sampler, botões ensinados nos
+  Mapeamentos, Gerar Logs) não voltam.
+- Config, Controladora: a caixa do Backspin ficou com o nome curto; a
+  explicação é lida depois de "marcado" ou "desmarcado".
 
 Versão 0.80 Beta 3:
 - A tela não fica mais parada ao apertar os botões de loop da controladora:
