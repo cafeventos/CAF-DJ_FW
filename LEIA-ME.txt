@@ -838,9 +838,6 @@ Versão 0.81 Beta 2:
 - Tocar no jog com a faixa parada não trava mais a tela: o trecho da faixa
   que o jog usa é lido em segundo plano (o jog fica mudo por um instante, em
   vez de a tela parar).
-- Hercules DJControl Inpulse 500 pelo manual (veja abaixo, na Beta 1).
-
-Versão 0.81 Beta 1:
 - Hercules DJControl Inpulse 500 pelo manual, na coluna do DJUCED (o programa
   da Hercules) e, onde o CAF-DJ ainda não tem a função, na do Serato:
   modo 6 dos pads = FX (antes estava no 7); modo 7 = Auto Loop (o Slicer Loop
@@ -850,6 +847,8 @@ Versão 0.81 Beta 1:
   do crossfader troca a curva (Mix = Suave, Scratch = Corte) e, na posição
   Off, desliga o crossfader (mixe pelos faders de volume). SHIFT + Play, que o
   manual não cita, deixou de fazer o Stutter.
+
+Versão 0.81 Beta 1:
 - Numark Mixtrack Platinum FX pelo manual, como a Mixtrack Pro FX: os botões
   de modo escolhem o que a fileira de cima dos pads faz (Cue, Auto Loop de 1,
   2, 4 e 8 batidas, Fader Cuts e Sampler); a fileira de baixo faz Stutter,
