@@ -1,6 +1,7 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include <mutex>
 
 namespace cafdj
 {
@@ -14,7 +15,10 @@ namespace cafdj
     class ScrubSource : public juce::AudioSource
     {
     public:
-        explicit ScrubSource (juce::AudioSource& input) : source (input) {}
+        explicit ScrubSource (juce::AudioSource& input) : source (input)   { leitor.startThread (juce::Thread::Priority::normal); }
+        ~ScrubSource() override                                             { leitor.stopThread (2000); }
+        /** Testes: espera o trecho pedido ficar na memoria. */
+        bool esperaJanela (int maxMs = 5000);
 
         void setFile (const juce::File&, juce::AudioFormatManager&);
 
@@ -60,7 +64,24 @@ namespace cafdj
         static constexpr double followSeconds = 0.06;
 
     private:
+        /** Pede o trecho em volta de 'frame'. A leitura do disco vai para a thread do leitor (0.81-beta2):
+            pela janela, ler 16 s de MP3 parou a tela de 1,2 s a 2 s no notebook do DJ ao tocar no jog
+            (pilha de 13/12, ScrubSource::begin). Enquanto o trecho nao chega, o jog fica mudo. */
         void ensureWindow (double frame);
+        bool precisaLer (double frame) const;
+        void leJanela (double frame);
+
+        struct Leitor : juce::Thread
+        {
+            explicit Leitor (ScrubSource& s) : juce::Thread ("CAF-DJ jog: trecho"), dono (s) {}
+            void run() override;
+            ScrubSource& dono;
+        };
+
+        Leitor leitor { *this };
+        std::mutex leitura;                         // o leitor lendo x setFile trocando o arquivo
+        std::atomic<double> pedido { -1.0 };        // o quadro pedido ainda nao lido (-1 = nenhum)
+        std::atomic<bool> lendo { false };
 
         juce::AudioSource& source;
         std::unique_ptr<juce::AudioFormatReader> reader;

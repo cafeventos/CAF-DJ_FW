@@ -5,8 +5,10 @@ namespace cafdj
 void ScrubSource::setFile (const juce::File& file, juce::AudioFormatManager& formats)
 {
     active.store (false);
+    pedido.store (-1.0);
     std::unique_ptr<juce::AudioFormatReader> r (file == juce::File() ? nullptr : formats.createReaderFor (file));
 
+    const std::lock_guard<std::mutex> lendoAgora (leitura);      // espera o leitor largar o arquivo velho
     const juce::SpinLock::ScopedLockType sl (lock);
     reader = std::move (r);
     window.setSize (2, 0);
@@ -15,22 +17,87 @@ void ScrubSource::setFile (const juce::File& file, juce::AudioFormatManager& for
     lengthFrames = reader != nullptr ? reader->lengthInSamples : 0;
 }
 
+bool ScrubSource::precisaLer (double frame) const
+{
+    if (reader == nullptr)
+        return false;
+
+    const auto margin = (juce::int64) fileRate;     // recarrega quando chega a 1 segundo da borda
+    const auto f = (juce::int64) frame;
+    const int len = window.getNumSamples();
+
+    if (len > 0 && f >= windowStart + margin && f < windowStart + len - margin)
+        return false;
+
+    if (len > 0 && ((windowStart == 0 && f < margin)
+                    || (windowStart + len >= lengthFrames && f >= lengthFrames - margin)))
+        return false;     // ja esta na ponta da faixa
+
+    return true;
+}
+
 void ScrubSource::ensureWindow (double frame)
+{
+    {
+        const juce::SpinLock::ScopedLockType sl (lock);
+
+        if (! precisaLer (frame))
+            return;
+    }
+
+    pedido.store (frame);
+    lendo.store (true);
+    leitor.notify();
+}
+
+void ScrubSource::Leitor::run()
+{
+    while (! threadShouldExit())
+    {
+        wait (-1);
+
+        for (;;)
+        {
+            if (threadShouldExit())
+                return;
+
+            const double f = dono.pedido.exchange (-1.0);
+
+            if (f < 0.0)
+                break;
+
+            const std::lock_guard<std::mutex> g (dono.leitura);
+
+            if (dono.precisaLer (f))
+                dono.leJanela (f);
+        }
+
+        dono.lendo.store (false);
+    }
+}
+
+bool ScrubSource::esperaJanela (int maxMs)
+{
+    const auto fim = juce::Time::getMillisecondCounterHiRes() + maxMs;
+
+    while (juce::Time::getMillisecondCounterHiRes() < fim)
+    {
+        if (! lendo.load() && pedido.load() < 0.0)
+            return true;
+
+        juce::Thread::sleep (5);
+    }
+
+    return false;
+}
+
+void ScrubSource::leJanela (double frame)
 {
     if (reader == nullptr)
         return;
 
     const auto half = (juce::int64) (fileRate * windowSeconds * 0.5);
-    const auto margin = (juce::int64) fileRate;     // recarrega quando chega a 1 segundo da borda
     const auto f = (juce::int64) frame;
-
-    if (window.getNumSamples() > 0 && f >= windowStart + margin && f < windowStart + window.getNumSamples() - margin)
-        return;
-
-    if (window.getNumSamples() > 0 && ((windowStart == 0 && f < margin)
-                                       || (windowStart + window.getNumSamples() >= lengthFrames && f >= lengthFrames - margin)))
-        return;     // ja esta na ponta da faixa
-
     // Le fora da trava (o som segue; no maximo um bloco sai mudo durante a troca).
     const auto start = juce::jlimit ((juce::int64) 0, juce::jmax ((juce::int64) 0, lengthFrames - 1), f - half);
     const auto count = (int) juce::jmin (half * 2, lengthFrames - start);

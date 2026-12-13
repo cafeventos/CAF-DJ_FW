@@ -61,6 +61,23 @@ namespace cafdj
             return true;
         }
 
+        /** Alt+F4 com o foco em 'c' dentro de uma janela de dialogo: fecha pelo X (closeButtonPressed). */
+        static bool altF4 (juce::Component* c)
+        {
+            auto* janela = c != nullptr ? c->findParentComponentOfClass<juce::DialogWindow>() : nullptr;
+
+            if (janela == nullptr)
+                return false;
+
+            juce::Component::SafePointer<juce::DialogWindow> seguro (janela);
+            juce::MessageManager::callAsync ([seguro]
+            {
+                if (auto* janela = static_cast<juce::Component*> (seguro.getComponent()))
+                    janela->userTriedToCloseWindow();      // o mesmo que o X (e o Alt+F4 do Windows)
+            });
+            return true;
+        }
+
         std::function<void (const juce::String&)> anotaTecla;
 
     private:
@@ -88,6 +105,11 @@ namespace cafdj
 
             if (key.isKeyCode (juce::KeyPress::escapeKey) && ! key.getModifiers().isAnyModifierKeyDown())
                 return esc (origem);
+
+            // Alt+F4 (0.81-beta2): antes de qualquer controle ficar com a tecla (o seletor ficava), fecha como o
+            // X da janela, que no Config desiste das mudancas.
+            if (key.isKeyCode (juce::KeyPress::F4Key) && key.getModifiers().isAltDown())
+                return altF4 (origem);
 
             return false;
         }

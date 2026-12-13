@@ -829,6 +829,17 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.81 Beta 2:
+- Config: Esc e Alt+F4 agora desfazem de verdade as mudanças (na Beta 1, o
+  Esc só fechava a janela e o Alt+F4 não fazia nada com o foco numa caixa de
+  escolha). Alt+F4 também fecha as outras janelas.
+- A tela não fica mais parada por 1 a 3 segundos ao carregar uma faixa: a onda
+  do alto lia o arquivo de novo, pela janela, para desenhar os detalhes.
+- Tocar no jog com a faixa parada não trava mais a tela: o trecho da faixa
+  que o jog usa é lido em segundo plano (o jog fica mudo por um instante, em
+  vez de a tela parar).
+- Hercules DJControl Inpulse 500 pelo manual (veja abaixo, na Beta 1).
+
 Versão 0.81 Beta 1:
 - Hercules DJControl Inpulse 500 pelo manual, na coluna do DJUCED (o programa
   da Hercules) e, onde o CAF-DJ ainda não tem a função, na do Serato:

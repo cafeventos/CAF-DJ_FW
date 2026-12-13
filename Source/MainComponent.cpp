@@ -135,6 +135,14 @@ namespace
             setVisible (false);
         }
 
+        /** O Esc do JUCE so escondia a janela, sem passar pelo closeButtonPressed: o Config fechava sem
+            desfazer (teste do DJ de 13/12, 0.81-beta1). */
+        bool escapeKeyPressed() override
+        {
+            closeButtonPressed();
+            return true;
+        }
+
     private:
         std::function<void()> aoDesistir;
     };

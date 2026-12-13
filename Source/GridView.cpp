@@ -64,7 +64,11 @@ void GridView::paint (juce::Graphics& g)
             const int x = area.getX() + juce::roundToInt ((ondaDe - t0) * porSegundo);
             juce::Graphics::ScopedSaveState salva (g);
             g.reduceClipRegion (area);
-            g.drawImageAt (onda, x, area.getY());
+            if (ondaEscala > 1.0)
+                g.drawImage (onda, juce::Rectangle<float> ((float) x, (float) area.getY(),
+                                                           (float) (onda.getWidth() * ondaEscala), (float) onda.getHeight()));
+            else
+                g.drawImageAt (onda, x, area.getY());
         }
     }
 
@@ -132,7 +136,15 @@ void GridView::refazOnda (juce::Rectangle<int> area, double centro)
     ondaFeitaEm = juce::Time::getMillisecondCounterHiRes();
     ++vezesRefeita;
 
-    const int largura = juce::jmax (1, area.getWidth() * 3);
+    // Mais pontos por segundo que a onda guardada (uma media a cada 512 amostras) fazem o JUCE ler o proprio
+    // arquivo na hora, pela janela: 1,3 s parada no notebook do DJ a cada faixa carregada (pilha de 13/12,
+    // AudioThumbnail::drawChannels lendo o MP3). Desenha no maximo nessa densidade e estica a imagem.
+    const double taxa = engine.getFileRate() > 0.0 ? engine.getFileRate() : 44100.0;
+    const double limite = taxa / 512.0 * 0.9;
+    ondaEscala = ondaPorSegundo > limite ? ondaPorSegundo / limite : 1.0;
+    const double densidade = ondaPorSegundo / ondaEscala;
+
+    const int largura = juce::jmax (1, juce::roundToInt (area.getWidth() * 3 / ondaEscala));
     onda = juce::Image (juce::Image::ARGB, largura, juce::jmax (1, area.getHeight()), true);
     juce::Graphics g (onda);
 
@@ -140,8 +152,8 @@ void GridView::refazOnda (juce::Rectangle<int> area, double centro)
 
     if (to > from)
     {
-        const int x0 = juce::roundToInt ((from - ondaDe) * ondaPorSegundo);
-        const int x1 = juce::roundToInt ((to - ondaDe) * ondaPorSegundo);
+        const int x0 = juce::roundToInt ((from - ondaDe) * densidade);
+        const int x1 = juce::roundToInt ((to - ondaDe) * densidade);
         g.setColour (colours.wave.withAlpha (0.55f));
         thumbnail.drawChannels (g, juce::Rectangle<int> (x0, 0, juce::jmax (1, x1 - x0), onda.getHeight()), from, to, 1.0f);
     }

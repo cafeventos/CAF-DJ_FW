@@ -92,6 +92,10 @@ namespace cafdj
             const bool up   = code == juce::KeyPress::upKey   || code == juce::KeyPress::leftKey;
             const bool down = code == juce::KeyPress::downKey || code == juce::KeyPress::rightKey;
 
+            // Alt+F4 fecha a janela (o seletor ficava com ele: teste do DJ de 13/12).
+            if (code == juce::KeyPress::F4Key && mods.isAltDown())
+                return false;
+
             if ((mods.isAltDown() && (up || down)) || code == juce::KeyPress::F4Key || code == juce::KeyPress::returnKey)
             {
                 announce (describe() + tr (Txt::UseArrows));

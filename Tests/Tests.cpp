@@ -7402,6 +7402,7 @@ public:
                     a.scrubBy (0.01);
 
                 expect (a.isScrubbing() && ! a.isPlaying(), "deveria estar arrastando, sem contar como tocando");
+                expect (a.esperaTrechoDoJog(), "o trecho do jog e lido fora da janela");
 
                 // (a) sai som durante o giro
                 float peak = 0.0f;
@@ -12056,8 +12057,9 @@ public:
     struct Janela : juce::DialogWindow
     {
         Janela() : juce::DialogWindow ("Janela Inventada", juce::Colours::black, true, false) {}   // fora da tela
-        int escs = 0;
+        int escs = 0, xs = 0;
         bool escapeKeyPressed() override   { ++escs; return true; }
+        void closeButtonPressed() override { ++xs; }
     };
 
     void runTest() override
@@ -12108,6 +12110,24 @@ public:
 
             juce::TextEditor solto;
             expect (! EscFechaJanelas::esc (&solto), "fora de janela (busca da Biblioteca) fica como esta");
+
+            // Alt+F4 (0.81-beta2): fecha pelo X, como o Windows faria, mesmo com o foco num seletor que
+            // antes ficava com a tecla.
+            CafSelector seletor;
+            conteudo.addAndMakeVisible (seletor);
+            seletor.setOptions ({ "Um", "Dois" }, 0);
+            expect (! seletor.keyPressed (juce::KeyPress (juce::KeyPress::F4Key, juce::ModifierKeys::altModifier, 0)),
+                    "o seletor deixa o Alt+F4 passar");
+            expect (EscFechaJanelas::altF4 (&seletor));
+
+            for (int i = 0; i < 50 && j.xs == 0; ++i)
+            {
+                juce::detail::dispatchNextMessageOnSystemQueue (true);
+                juce::Thread::sleep (10);
+            }
+
+            expectEquals (j.xs, 1);
+            expect (! EscFechaJanelas::altF4 (&solto), "fora de janela, o Alt+F4 segue para o Windows");
             j.clearContentComponent();
         }
     }

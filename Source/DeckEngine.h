@@ -49,6 +49,17 @@ namespace cafdj
         /** Tira o disco: esvazia o deck. */
         void unload();
         bool isLoaded() const                       { return readerSource != nullptr; }
+        /** Testes: espera o trecho do jog ser lido (a leitura e feita fora da janela, 0.81-beta2). */
+        bool esperaTrechoDoJog (int maxMs = 5000)   { return scrubber.esperaJanela (maxMs); }
+        /** Taxa do arquivo (44100, 48000...), 0 sem faixa. */
+        double getFileRate() const
+        {
+            if (readerSource != nullptr)
+                if (auto* r = readerSource->getAudioFormatReader())
+                    return r->sampleRate;
+
+            return 0.0;
+        }
         juce::String getTrackName() const           { return trackName; }
 
         void play();

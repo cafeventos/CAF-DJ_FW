@@ -39,6 +39,7 @@ namespace cafdj
         juce::Image onda;
         double ondaDe = 0.0, ondaAte = 0.0;     // segundos da faixa que a imagem cobre
         double ondaPorSegundo = 0.0;            // pixels por segundo da imagem
+        double ondaEscala = 1.0;                // a imagem esticada (densidade limitada a da onda guardada)
         juce::int64 ondaAmostras = -1;          // o quanto da onda ja estava lida quando foi desenhada
         double ondaDuracao = -1.0;              // a duracao da faixa (faixa nova = desenha na hora)
         double ondaFeitaEm = 0.0;
