@@ -830,6 +830,15 @@ Visual novo (16/11/2026)
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
 Versão 0.81 Beta 1:
+- Hercules DJControl Inpulse 500 pelo manual, na coluna do DJUCED (o programa
+  da Hercules) e, onde o CAF-DJ ainda não tem a função, na do Serato:
+  modo 6 dos pads = FX (antes estava no 7); modo 7 = Auto Loop (o Slicer Loop
+  do DJUCED ainda não existe no CAF-DJ); modo 2 continua Auto Loop até o Loop
+  Roll chegar. Quant liga e desliga o Quantize; SHIFT + Quant muda a faixa do
+  pitch (antes era o Key Lock); SHIFT + jog anda rápido pela música; a chave
+  do crossfader troca a curva (Mix = Suave, Scratch = Corte) e, na posição
+  Off, desliga o crossfader (mixe pelos faders de volume). SHIFT + Play, que o
+  manual não cita, deixou de fazer o Stutter.
 - Numark Mixtrack Platinum FX pelo manual, como a Mixtrack Pro FX: os botões
   de modo escolhem o que a fileira de cima dos pads faz (Cue, Auto Loop de 1,
   2, 4 e 8 batidas, Fader Cuts e Sampler); a fileira de baixo faz Stutter,

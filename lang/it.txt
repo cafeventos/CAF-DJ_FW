@@ -622,6 +622,21 @@ CrossfaderValue = "Crossfader @1"
 ; C key
 ; original: Crossfader no centro
 CrossfaderCentred = "Crossfader al centro"
+; curve switch on the controller (Inpulse 500); @1 = curve name
+; original: Curva do crossfader: @1
+CrossfaderCurvaMesa = "Curva del crossfader: @1"
+; controller crossfader switch in the Off position (Inpulse 500)
+; original: Crossfader desligado: mixe pelos faders de volume
+CrossfaderDesligadoMesa = "Crossfader disattivato: mixa con i fader del volume"
+; controller crossfader switch left the Off position (Inpulse 500)
+; original: Crossfader ligado
+CrossfaderLigadoMesa = "Crossfader attivato"
+; Quant button on the controller (Inpulse 500)
+; original: Quantize ligado
+QuantizeLigadoMesa = "Quantize attivato"
+; Quant button on the controller (Inpulse 500)
+; original: Quantize desligado
+QuantizeDesligadoMesa = "Quantize disattivato"
 
 [Modos]
 ; mode name, spoken when changing mode

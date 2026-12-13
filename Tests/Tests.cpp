@@ -4908,10 +4908,38 @@ public:
                 hub.simulateMessage (inp, note (0x91, 0x0F));                 // modo 1
                 hub.simulateMessage (inp, note (0x92, 0x12));                 // modo 4 no B
                 hub.simulateMessage (inp, note (0x91, 0x11));                 // modo 3: Slicer
-                hub.simulateMessage (inp, note (0x92, 0x14));                 // modo 6: Loop Roll
+                hub.simulateMessage (inp, note (0x92, 0x14));                 // modo 6: FX (DJUCED, 0.81)
+                hub.simulateMessage (inp, note (0x91, 0x15));                 // modo 7: Auto Loop (Serato DJ Pro)
                 expect (spoken().contains ("Hot Cue, A") && spoken().contains ("Sampler, B")
                         && spoken().contains ("Slicer, A: modo ainda não disponível no CAF-DJ")
-                        && spoken().contains ("Loop Roll, B: modo ainda não disponível no CAF-DJ"), "modos: " + spokenText());
+                        && spoken().contains ("Pad FX, B") && spoken().contains ("Auto Loop, A"), "modos: " + spokenText());
+
+                // 0.81 (manual, coluna do DJUCED): pads do modo 6 = efeitos, do 7 = auto loop; Quant = Quantize;
+                // SHIFT + Quant = escala do pitch; SHIFT + Play nao faz nada; SHIFT + jog anda rapido;
+                // chave do crossfader: Scratch e Off.
+                rec2.calls.clear();
+                spoken().clear();
+                int quant = 0, curva = -1, ligado = -1;
+                auto a2 = rec2.actions();
+                a2.setEffect = [r = &rec2] (int d, int f, bool on) { r->add ("efeito " + juce::String (d) + " " + juce::String (f) + (on ? " on" : " off")); };
+                a2.isEffectOn = [] (int, int) { return false; };
+                a2.toggleQuantize = [&quant] { ++quant; return juce::String ("Quantize inventado"); };
+                a2.crossfaderCurva = [&curva] (bool scratch) { curva = scratch ? 1 : 0; return juce::String ("curva"); };
+                a2.crossfaderLigado = [&ligado] (bool l) { ligado = l ? 1 : 0; return juce::String ("xf"); };
+                ControllerHub hub3 (a2, true);
+                hub3.simulateMessage (inp, note (0x96, 0x51));                 // modo 6, pad 2: efeito 2
+                hub3.simulateMessage (inp, note (0x96, 0x63));                 // modo 7, pad 4: loop de 1 batida
+                hub3.simulateMessage (inp, note (0x91, 0x02));                 // Quant
+                hub3.simulateMessage (inp, note (0x94, 0x02));                 // SHIFT + Quant
+                hub3.simulateMessage (inp, note (0x94, 0x07));                 // SHIFT + Play: nada
+                hub3.simulateMessage (inp, note (0xB4, 0x0A, 3));              // SHIFT + jog: 3 passos
+                hub3.simulateMessage (inp, note (0xB0, 0x0B, 127));            // chave em Scratch
+                hub3.simulateMessage (inp, note (0x90, 0x18, 0));              // chave em Off
+                expect (rec2.text().contains ("efeito 0 1"), "modo 6: " + rec2.text());
+                expect (rec2.has ("autoloop 0 1.00"), "modo 7: " + rec2.text());
+                expect (rec2.has ("faixa do pitch 0") && ! rec2.has ("cueplay 0") && ! rec2.has ("keylock 0"), "SHIFT: " + rec2.text());
+                expect (rec2.text().contains ("procurar 0"), "SHIFT + jog: " + rec2.text());
+                expect (quant == 1 && curva == 1 && ligado == 0, "Quant e chave do crossfader: " + juce::String (quant) + " " + juce::String (curva) + " " + juce::String (ligado));
 
                 // TonePlay (modo 5 = SHIFT + modo 1): o primeiro pad escolhe o hot cue; depois, os tons.
                 spoken().clear();

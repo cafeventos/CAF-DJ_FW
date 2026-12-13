@@ -54,6 +54,10 @@ namespace cafdj
         /** O mixer em uso (a secao Controladora aplica a curva do crossfader na hora). */
         static MixerPanel* current();
         void reapplyCrossfaderCurve()       { applyCrossfader(); }
+        /** Chave da mesa na posicao Off (Inpulse 500, manual): crossfader desligado, os dois decks no volume
+            cheio; mixa so pelos faders de volume. Nao fica salvo: e a chave da mesa que manda. */
+        void setCrossfaderDesligado (bool d)    { crossfaderDesligado = d; applyCrossfader(); }
+        bool isCrossfaderDesligado() const      { return crossfaderDesligado; }
         /** Avisado sempre que o crossfader muda: 0 = todo no A, 1 = todo no B (usado pelo Smart Fader). */
         std::function<void (double)> onCrossfaderMoved;
 
@@ -110,6 +114,7 @@ namespace cafdj
 
     private:
         void applyCrossfader();
+        bool crossfaderDesligado = false;
         static double knobDoEq (float db);
         juce::Slider& volume (int deck)    { return deck == 0 ? volumeA : volumeB; }
 

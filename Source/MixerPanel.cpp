@@ -228,6 +228,9 @@ void MixerPanel::applyCrossfader()
             break;
     }
 
+    if (crossfaderDesligado)
+        ga = gb = 1.0;
+
     a.setCrossfadeGain ((float) ga);
     b.setCrossfadeGain ((float) gb);
 

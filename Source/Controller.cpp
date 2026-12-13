@@ -2454,6 +2454,21 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             return;
         }
 
+        // Chave do crossfader da Inpulse 500 (manual): Mix / Scratch (CC 0x0B) e a posicao Off (nota 0x18,
+        // "crossfaderEnable" no Mixxx: 127 = ligado, 0 = desligado). Vale o aperto e o solto.
+        if (e.act == Act::crossfaderCurve || e.act == Act::crossfaderOnOff)
+        {
+            if (quiet)
+                return;
+
+            if (e.act == Act::crossfaderCurve && act.crossfaderCurva)
+                announce (act.crossfaderCurva (value > 63));
+            else if (e.act == Act::crossfaderOnOff && act.crossfaderLigado)
+                announce (act.crossfaderLigado (value > 0));
+
+            return;
+        }
+
         // Alavanca de efeito (DJM-S7): ligada, toca o efeito escolhido no canal; de volta ao meio, desliga.
         if (e.act == Act::effectLever)
         {
@@ -2520,6 +2535,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             case Act::brake:        if (act.brake) act.brake (d); break;
             case Act::filterFade:   if (act.filterFade) act.filterFade (d); break;
             case Act::keyLock:      if (act.keyLock) act.keyLock (d); break;
+            case Act::quantize:     if (act.toggleQuantize) announce (act.toggleQuantize()); break;
             case Act::vinylMode:
                 // Botao Scratch da Numark: liga e desliga o vinyl mode SO do deck dele (beta4; antes valia
                 // para os dois e o Config gravava). O que foi ensinado no Mappers (param -1) muda os dois.
@@ -2626,20 +2642,25 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
 
             // Botoes de modo dos pads da Inpulse 500 (0.77, pedido do DJ em 09/12): a mesa troca sozinha o
             // que os pads mandam; o CAF-DJ so fala o modo (quem nao enxerga nao ve a luz do botao).
-            // Os nomes seguem o DJUCED, o programa da Hercules; o 2 e o 6 sao o que o CAF-DJ faz neles.
+            // Os nomes seguem o DJUCED, o programa da Hercules (decisao do DJ, 13/12); onde o CAF-DJ ainda nao
+            // tem a funcao do DJUCED, o Serato.
             case Act::padMode:
                 switch (e.param)
                 {
                     case 1: announce (tr (Txt::PadModeHotCue, L)); break;
-                    case 2: announce (tr (Txt::PadModeBeatLoop, L)); break;
+                    // 2: Loop Roll no DJUCED; ate o CAF-DJ ter o Loop Roll, Auto Loop (o Manual Loop do Serato
+                    // fica nos botoes In e Out da mesa).
+                    case 2: announce (tr (Txt::PadModeAutoLoop, L)); break;
                     case 3: announce (tr (Txt::PadModeNamedNotAvailable, "Slicer", L)); break;
                     case 4: announce (tr (Txt::PadModeSampler, L)); break;
                     case 5:
                         keyboardCue[d] = -1;        // como o Keyboard da FLX4: o proximo pad escolhe o hot cue
                         announce (tr (Txt::PadModeTonePlay, L));
                         break;
-                    case 6: announce (tr (Txt::PadModeNamedNotAvailable, "Loop Roll", L)); break;
-                    case 7: announce (tr (Txt::PadModeFx, L)); break;
+                    // 0.81 (DJUCED): 6 = FX; 7 = Slicer Loop, que o CAF-DJ ainda nao tem: Auto Loop, como no
+                    // Serato DJ Pro.
+                    case 6: announce (tr (Txt::PadModeFx, L)); break;
+                    case 7: announce (tr (Txt::PadModeAutoLoop, L)); break;
                     case 8: announce (tr (Txt::PadModeBeatJump, L)); break;
                     default: break;
                 }
@@ -2771,6 +2792,12 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                     sayAlways ("jog" + L, act.positionText (d));
                 break;
             case Act::browse:   if (act.browse) announce (act.browse (delta)); break;
+
+            // SHIFT + jog da Inpulse 500 (manual: "beatjump = very fast movement"): cada passo anda 0,1 s,
+            // dez vezes o jog sozinho parado. Calibrar com o voluntario.
+            case Act::jogBeatJump:
+                if (act.seek) act.seek (d, delta * 0.1);
+                break;
 
             // Knob sem fim do loop (Inpulse 500): para a direita dobra, para a esquerda corta pela metade.
             case Act::loopHalf:

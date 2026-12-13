@@ -299,9 +299,11 @@ namespace
             m.push_back (e (N, 0x0D, Act::load, d));
             m.push_back (e (NS, 0x0D, Act::load, d));
             m.push_back (e (N, 0x03, Act::vinylMode, d));            // VINYL: scratch com o jog
-            m.push_back (e (NS, 0x07, Act::cuePlay, d));             // SHIFT + Play: stutter
+            // 0.81 (decisao do DJ, 13/12): o manual, na coluna do DJUCED; onde ele nao diz, o Serato.
+            // SHIFT + Play: o manual nao fala (o Stutter vinha do Mixxx e saiu).
             m.push_back (e (NS, 0x06, Act::toStart, d));             // SHIFT + Cue: volta ao inicio
-            m.push_back (e (NS, 0x02, Act::keyLock, d));             // SHIFT + Quant: trava de tom
+            m.push_back (e (N, 0x02, Act::quantize, d));             // Quant: Quantize
+            m.push_back (e (NS, 0x02, Act::tempoRange, d));          // SHIFT + Quant: escala do pitch (Serato)
             m.push_back (e (N, 0x09, Act::loopIn, d));
             m.push_back (e (N, 0x0A, Act::loopOut, d));
             m.push_back (e (N, 0x2C, Act::reloop, d));               // aperta o knob do loop
@@ -311,11 +313,11 @@ namespace
             // Jog: com a mao em cima (sensor de toque), scratch; sem a mao, empurra. Com SHIFT, o mesmo.
             m.push_back (e (N, 0x08, Act::jogTouch, d));
             m.push_back (e (NS, 0x08, Act::jogTouch, d));
-            for (int c : { C, CS })
-            {
-                m.push_back (e (c, 0x0A, Act::jog, d, 0, Style::relative));
-                m.push_back (e (c, 0x09, Act::jog, d, 0, Style::relative));
-            }
+            m.push_back (e (C, 0x0A, Act::jog, d, 0, Style::relative));
+            m.push_back (e (C, 0x09, Act::jog, d, 0, Style::relative));
+            // SHIFT + jog (topo ou borda): beatjump, andar bem rapido (manual).
+            m.push_back (e (CS, 0x0A, Act::jogBeatJump, d, 0, Style::relative));
+            m.push_back (e (CS, 0x09, Act::jogBeatJump, d, 0, Style::relative));
 
             // Faders e knobs de 14 bits (no SHIFT tambem, como no Mixxx).
             for (int c : { C, CS })
@@ -352,12 +354,15 @@ namespace
                 m.push_back (e (P, 0x40 + i, Act::tonePlayPad, d, i));               // TONEPLAY (modo 5)
                 m.push_back (e (P, 0x48 + i, Act::tonePlayShift, d, i));             // SHIFT + pad no TonePlay
                 m.push_back (e (P, 0x70 + i, (i % 2) == 0 ? Act::seekBack : Act::seekForward, d));  // BEATJUMP
+                // Modo 7, Auto Loop (Serato DJ Pro; o Slicer Loop do DJUCED o CAF-DJ ainda nao tem).
+                m.push_back (e (P, 0x60 + i, Act::autoLoop, d, 0, Style::button, loopSizes[i]));
             }
 
-            // FX: filtro, eco, reverb, passa-altas, flanger, phaser e Loop Out; o oitavo desliga tudo.
+            // Modo 6, FX (DJUCED; antes da 0.81 ficava no modo 7): filtro, eco, reverb, passa-altas, flanger,
+            // phaser e Loop Out; o oitavo desliga tudo.
             for (int i = 0; i < 7; ++i)
-                m.push_back (e (P, 0x60 + i, Act::effect, d, i));
-            m.push_back (e (P, 0x67, Act::effectsOff, d));
+                m.push_back (e (P, 0x50 + i, Act::effect, d, i));
+            m.push_back (e (P, 0x57, Act::effectsOff, d));
 
             // Botoes de modo dos pads (lista MIDI da Hercules): 0x0F a 0x12 = modos 1 a 4; com SHIFT,
             // 0x13 a 0x16 = modos 5 a 8. O NVDA fala o modo escolhido (0.77, pedido do DJ em 09/12).
@@ -366,6 +371,9 @@ namespace
         }
 
         m.push_back (e (0xB0, 0x00, Act::crossfader, 0, 0, Style::absolute));
+        // Chave da curva do crossfader (manual: Mix, Scratch e Off; Mixxx: crossfaderSetCurve e crossfaderEnable).
+        m.push_back (e (0xB0, 0x0B, Act::crossfaderCurve, 0, 0, Style::button));    // o valor vem inteiro (0 ou 127)
+        m.push_back (e (0x90, 0x18, Act::crossfaderOnOff, 0, 0, Style::button));
         m.push_back (e (0xB0, 0x01, Act::browse, 0, 0, Style::relative));
         m.push_back (e (0x90, 0x00, Act::browseEnter));
         m.push_back (e (0x93, 0x00, Act::browseUp));                 // SHIFT + botao do Browser

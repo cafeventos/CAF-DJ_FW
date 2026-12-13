@@ -220,6 +220,11 @@ TXT (Mixer, CrossfaderSideA,        "Lado A @1%",            "valor do crossfade
 TXT (Mixer, CrossfaderSideB,        "Lado B @1%",            "valor do crossfader; @1 = porcentagem")
 TXT (Mixer, CrossfaderValue,        "Crossfader @1",         "falado ao mexer no crossfader; @1 = Centro ou Lado A 40%")
 TXT (Mixer, CrossfaderCentred,      "Crossfader no centro",  "tecla C")
+TXT (Mixer, CrossfaderCurvaMesa, "Curva do crossfader: @1", "chave da curva na controladora (Inpulse 500); @1 = nome da curva")
+TXT (Mixer, CrossfaderDesligadoMesa, "Crossfader desligado: mixe pelos faders de volume", "chave da controladora na posição Off (Inpulse 500)")
+TXT (Mixer, CrossfaderLigadoMesa, "Crossfader ligado", "chave da controladora saiu da posição Off (Inpulse 500)")
+TXT (Mixer, QuantizeLigadoMesa, "Quantize ligado", "botão Quant da controladora (Inpulse 500)")
+TXT (Mixer, QuantizeDesligadoMesa, "Quantize desligado", "botão Quant da controladora (Inpulse 500)")
 
 // ---- Modos do teclado (F11) ----
 TXT (Modos, ModeLoop,               "Loop",                  "nome do modo, falado ao trocar de modo")

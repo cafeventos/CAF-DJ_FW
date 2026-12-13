@@ -45,6 +45,11 @@ namespace cafdj
         /** Mixtrack Pro no modo Autoloop (0.80-beta3): sair do loop ligado, de qualquer tamanho, e cortar
             pela metade avisando, no minimo, que o OUT desliga. */
         std::function<void (int deck)> exitLoop, autoloopHalf;
+        /** Inpulse 500 pelo manual (0.81): botao Quant, chave da curva (Mix/Scratch) e posicao Off do crossfader.
+            Devolvem o que falar. */
+        std::function<juce::String()> toggleQuantize;
+        std::function<juce::String (bool scratch)> crossfaderCurva;
+        std::function<juce::String (bool ligado)> crossfaderLigado;
 
         // Beat FX (efeito 0 = Filtro, 1 = Eco, 2 = Reverb)
         std::function<void (int deck, int effect, bool on)> setEffect;

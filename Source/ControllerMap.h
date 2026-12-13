@@ -55,6 +55,10 @@ namespace cafdj
         loadNext,       // faixa de baixo na lista da Biblioteca, no deck parado (TRACK SEARCH >>| do CDJ-350)
         browseOrLoad,   // SELECT apertado do CDJ-350: na pasta, entra; na faixa, carrega no deck deste CDJ
         speakTime,      // TIME MODE do CDJ-350: o NVDA fala o tempo da faixa      // botao MAGIC da Hercules AIR+: liga e desliga o sensor de proximidade (effectDepth param -3)
+        quantize,           // botao Quant da Inpulse 500 (manual): liga e desliga o Quantize dos loops
+        crossfaderCurve,    // chave da curva da Inpulse 500 (manual): valor 0 = Mix (Suave), 127 = Scratch (Corte)
+        crossfaderOnOff,    // chave da Inpulse 500 na posicao Off (manual, lista MIDI 0x90 0x18): crossfader desligado
+        jogBeatJump,        // SHIFT + jog da Inpulse 500 (manual): beatjump, andar bem rapido pela musica
         notAvailable
     };
 

@@ -2722,6 +2722,22 @@ void MainComponent::setupController()
     a.autoLoop      = [deck] (int d, double seconds)    { deck (d).autoLoop (seconds); };
     a.isLoopActive  = [eng] (int d)                     { return eng (d).getLoop().isActive(); };
     a.exitLoop      = [deck] (int d)                    { deck (d).exitLoop(); };
+    a.toggleQuantize = []
+    {
+        Settings::setLoopQuantize (! Settings::loopQuantize());
+        return tr (Settings::loopQuantize() ? Txt::QuantizeLigadoMesa : Txt::QuantizeDesligadoMesa);
+    };
+    a.crossfaderCurva = [this] (bool scratch)
+    {
+        Settings::setCrossfaderCurve (scratch ? 2 : 0);     // Mix = Suave, Scratch = Corte
+        mixerPanel.reapplyCrossfaderCurve();
+        return tr (Txt::CrossfaderCurvaMesa, tr (scratch ? Txt::CorteFaixaEntraHoraScratch : Txt::SuaveFaixasMisturamAosPoucos));
+    };
+    a.crossfaderLigado = [this] (bool ligado)
+    {
+        mixerPanel.setCrossfaderDesligado (! ligado);
+        return tr (ligado ? Txt::CrossfaderLigadoMesa : Txt::CrossfaderDesligadoMesa);
+    };
     a.autoloopHalf  = [deck] (int d)                    { deck (d).loopResize (0.5, true); };
 
     a.cuePlay = [deck] (int d)                  { deck (d).cuePlay(); };
