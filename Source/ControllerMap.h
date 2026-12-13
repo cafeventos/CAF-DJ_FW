@@ -59,6 +59,18 @@ namespace cafdj
         crossfaderCurve,    // chave da curva da Inpulse 500 (manual): valor 0 = Mix (Suave), 127 = Scratch (Corte)
         crossfaderOnOff,    // chave da Inpulse 500 na posicao Off (manual, lista MIDI 0x90 0x18): crossfader desligado
         jogBeatJump,        // SHIFT + jog da Inpulse 500 (manual): beatjump, andar bem rapido pela musica
+        // Hercules RMX 2 pelo manual do VirtualDJ 8 (0.81-beta2):
+        shift,          // botao SHIFT do deck: segurado, Play, Cue, Sync, Load e as setas fazem a outra funcao
+        seekBeats,      // Rewind e Forward: anda amount batidas (4; com SHIFT, a mesa manda outro codigo: 16)
+        stopAtCue,      // SHIFT + Cue: para no ponto de cue; parado num ponto, vai ao proximo hot cue marcado
+        autoCafAdd,     // SHIFT + Load: a faixa escolhida na Biblioteca entra na lista do Auto-CAF
+        browsePane,     // LEFT (param 0): painel de pastas, e nele abre e fecha; RIGHT (param 1): painel de faixas
+        fxSlot,         // pad no modo Effects (param = 0 a 3): liga e desliga o efeito daquele pad
+        fxSlotNext,     // SHIFT + pad no modo Effects (param = 0 a 3): troca o efeito daquele pad pelo seguinte
+        loopOutExit,    // pad 2 no modo Loops: Loop Out; com o loop ligado, sai dele
+        sizedLoop,      // pad 3 no modo Loops: Auto Loop do tamanho escolhido no knob PARAM
+        loopSize,       // knob PARAM no modo Loops: tamanho do Auto Loop (com o loop ligado, muda o loop tambem)
+        hotCueStep,     // knob PARAM no modo Hot Cue: hot cue marcado anterior ou seguinte
         notAvailable
     };
 
@@ -88,6 +100,10 @@ namespace cafdj
         double amount = 0.0;    // tamanho do loop automatico, por exemplo; no lsb14, a distancia ate a parte
                                 // alta (1 na RMX 2; 32 na Inpulse 500 e na Mixtrack Pro FX, o padrao MIDI)
         bool user = false;      // ensinado pelo usuario (Mappers)
+        // Mesas que mandam o SHIFT como um botao comum (RMX 2): o que o controle faz com o SHIFT segurado.
+        Act shiftAct = Act::notAvailable;
+        int shiftParam = 0;
+        bool repeat = false;    // segurado, repete (setas e Rewind e Forward da RMX 2, como no VirtualDJ)
     };
 
     /** Uma acao que o usuario pode ensinar no Mappers. */

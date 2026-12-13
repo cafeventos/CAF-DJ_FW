@@ -184,35 +184,49 @@ namespace
         return m;
     }
 
+    // Hercules DJ Console RMX 2. Codigos: lista MIDI oficial da Hercules e definicao do pacote de mapeamentos da
+    // Hercules para o VirtualDJ (07/12). Funcoes: manual da RMX 2 no VirtualDJ 8 (0.81-beta2, decisao do DJ de
+    // 13/12: seguir o manual fielmente). Os pads mudam de nota conforme o modo escolhido no botao MODE da mesa
+    // (Effects, Samples, HotCues, Loops); o knob PARAM tambem manda um codigo por modo, e outro com o SHIFT.
+    // O SHIFT (0x30 e 0x41) e um botao comum: o CAF-DJ lembra se esta segurado (shiftAct).
     std::vector<MapEntry> herculesRmx2()
     {
         constexpr int N = 0x90, C = 0xB0;
         std::vector<MapEntry> m;
 
-        struct DeckCodes { int play, cue, sync, pfl, load, back, fwd, start, end, bendDown, bendUp, wheelA, wheelB,
-                           rate, vol, trim, hi, mid, lo, killHi, killMid, killLo, hc, loops, fx, fxDepth, fxMix; };
-        const DeckCodes codes[2] = {
-            { 0x21, 0x22, 0x23, 0x2e, 0x24, 0x26, 0x27, 0x52, 0x53, 0x2c, 0x2d, 0x30, 0x32,
-              0x36, 0x3a, 0x42, 0x3c, 0x3e, 0x40, 0x28, 0x29, 0x2a, 0x09, 0x0d, 0x01, 0x54, 0x5c },
-            { 0x32, 0x33, 0x34, 0x3f, 0x35, 0x37, 0x38, 0x56, 0x57, 0x3d, 0x3e, 0x31, 0x33,
-              0x38, 0x4a, 0x52, 0x4c, 0x4e, 0x50, 0x39, 0x3a, 0x3b, 0x19, 0x1d, 0x11, 0x55, 0x5d } };
+        auto comShift = [&m] (MapEntry x, Act a, int p = 0) { x.shiftAct = a; x.shiftParam = p; m.push_back (x); };
+        auto repete   = [&m] (MapEntry x) { x.repeat = true; m.push_back (x); };
 
-        constexpr double loopSizes[4] = { 4.0, 2.0, 1.0, 0.5 };
+        struct DeckCodes { int play, cue, sync, pfl, load, back, fwd, backShift, fwdShift, bendDown, bendUp,
+                           bendDownShift, bendUpShift, shift, wheelA, wheelB, rate, vol, trim, hi, mid, lo,
+                           killHi, killMid, killLo, fx, sample, hc, loops,
+                           loopPrm, fxPrm, samplePrm, cuePrm, loopPrmShift, fxPrmShift, samplePrmShift, cuePrmShift; };
+        const DeckCodes codes[2] = {
+            { 0x21, 0x22, 0x23, 0x2e, 0x24, 0x26, 0x27, 0x52, 0x53, 0x2c, 0x2d, 0x54, 0x55, 0x30, 0x30, 0x32,
+              0x36, 0x3a, 0x42, 0x3c, 0x3e, 0x40, 0x28, 0x29, 0x2a, 0x01, 0x05, 0x09, 0x0d,
+              0x34, 0x54, 0x56, 0x58, 0x5a, 0x5c, 0x5e, 0x60 },
+            { 0x32, 0x33, 0x34, 0x3f, 0x35, 0x37, 0x38, 0x56, 0x57, 0x3d, 0x3e, 0x58, 0x59, 0x41, 0x31, 0x33,
+              0x38, 0x4a, 0x52, 0x4c, 0x4e, 0x50, 0x39, 0x3a, 0x3b, 0x11, 0x15, 0x19, 0x1d,
+              0x35, 0x55, 0x57, 0x59, 0x5b, 0x5d, 0x5f, 0x61 } };
 
         for (int d = 0; d < 2; ++d)
         {
             const auto& c = codes[d];
-            m.push_back (e (N, c.play, Act::play, d));
-            m.push_back (e (N, c.cue, Act::cue, d));
-            m.push_back (e (N, c.sync, Act::sync, d));
+            m.push_back (e (N, c.shift, Act::shift, d));
+            comShift (e (N, c.play, Act::play, d), Act::cuePlay);       // SHIFT: stutter do ultimo cue
+            comShift (e (N, c.cue, Act::cue, d), Act::stopAtCue);       // SHIFT: para no cue e percorre os cues
+            comShift (e (N, c.sync, Act::sync, d), Act::tap);           // SHIFT: tap
+            comShift (e (N, c.load, Act::load, d), Act::autoCafAdd);    // segurar tira a faixa; SHIFT: Auto-CAF
             m.push_back (e (N, c.pfl, Act::pfl, d));
-            m.push_back (e (N, c.load, Act::load, d));
-            m.push_back (e (N, c.back, Act::seekBack, d));
-            m.push_back (e (N, c.fwd, Act::seekForward, d));
-            m.push_back (e (N, c.start, Act::toStart, d));
-            m.push_back (e (N, c.end, Act::toEnd, d));     // 30 s antes do fim (0.80)
+            // Rewind e Forward: 4 batidas; com SHIFT, 16. Segurados, continuam andando.
+            repete (e (N, c.back, Act::seekBeats, d, 0, Style::button, -4.0));
+            repete (e (N, c.fwd, Act::seekBeats, d, 0, Style::button, 4.0));
+            repete (e (N, c.backShift, Act::seekBeats, d, 0, Style::button, -16.0));
+            repete (e (N, c.fwdShift, Act::seekBeats, d, 0, Style::button, 16.0));
             m.push_back (e (N, c.bendDown, Act::bendDown, d));
             m.push_back (e (N, c.bendUp, Act::bendUp, d));
+            m.push_back (e (N, c.bendDownShift, Act::tempoRange, d, -1));     // SHIFT: faixa do pitch anterior
+            m.push_back (e (N, c.bendUpShift, Act::tempoRange, d, 1));        // SHIFT: faixa do pitch seguinte
             // Jog sensivel ao toque (como no Mixxx): mao em cima = scratch (vinyl mode); sem a mao, empurra.
             m.push_back (e (N, d == 0 ? 0x2f : 0x40, Act::jogTouch, d));
             m.push_back (e (C, c.wheelA, Act::jog, d, 0, Style::relative));
@@ -221,7 +235,6 @@ namespace
             m.push_back (e (C, c.rate + 1, Act::tempo, d, 0, Style::lsb14));
             m.push_back (e (C, c.vol, Act::volume, d, 0, Style::msb14));
             m.push_back (e (C, c.vol + 1, Act::volume, d, 0, Style::lsb14));
-            // Gain de 14 bits (lista MIDI oficial da Hercules que o DJ mandou em 07/12: parte baixa logo depois).
             m.push_back (e (C, c.trim, Act::trim, d, 0, Style::msb14));
             m.push_back (e (C, c.trim + 1, Act::trim, d, 0, Style::lsb14));
             m.push_back (e (C, c.hi, Act::eq, d, 0, Style::msb14));
@@ -236,24 +249,39 @@ namespace
 
             for (int i = 0; i < 4; ++i)
             {
+                // Effects: cada pad liga e desliga o efeito dele; SHIFT + pad troca o efeito do pad.
+                m.push_back (e (N, c.fx + i, Act::fxSlot, d, i));
+                m.push_back (e (C, c.fx + i, Act::fxSlotNext, d, i));
+                // Samples: os 4 sons do deck (A: 1 a 4, B: 5 a 8). SHIFT + pad (volume pela forca) fica livre.
+                m.push_back (e (N, c.sample + i, Act::sample, 0, d * 4 + i));
+                // HotCues: marca ou toca; SHIFT + pad apaga.
                 m.push_back (e (N, c.hc + i, Act::hotCue, d, i));
                 m.push_back (e (C, c.hc + i, Act::hotCueClear, d, i));
-                m.push_back (e (N, c.loops + i, Act::autoLoop, d, 0, Style::button, loopSizes[i]));
+                // SHIFT + pad de Loops (Loop Roll) fica para a versao do Loop Roll.
             }
 
-            for (int i = 0; i < 3; ++i)
-                m.push_back (e (N, c.fx + i, Act::effect, d, i));
+            // Loops: 1 Loop In, 2 Loop Out (ou sai do loop), 3 Auto Loop do tamanho do PARAM, 4 Reloop.
+            m.push_back (e (N, c.loops, Act::loopIn, d));
+            m.push_back (e (N, c.loops + 1, Act::loopOutExit, d));
+            m.push_back (e (N, c.loops + 2, Act::sizedLoop, d));
+            m.push_back (e (N, c.loops + 3, Act::reloop, d));
 
-            m.push_back (e (N, c.fx + 3, Act::effectsOff, d));
-            m.push_back (e (C, c.fxDepth, Act::effectDepth, d, 1, Style::relative));
-            m.push_back (e (C, c.fxMix, Act::echoTime, d, 0, Style::relative));
+            // Knob PARAM, um codigo por modo dos pads (e outro com o SHIFT).
+            m.push_back (e (C, c.loopPrm, Act::loopSize, d, 0, Style::relative));           // tamanho do Auto Loop
+            m.push_back (e (C, c.loopPrmShift, Act::loopMove, d, 0, Style::relative));      // move o loop
+            m.push_back (e (C, c.fxPrm, Act::effectDepth, d, -2, Style::relative));         // efeito do ultimo pad
+            m.push_back (e (C, c.fxPrmShift, Act::echoTime, d, 0, Style::relative));        // 2o parametro (Eco)
+            m.push_back (e (C, c.samplePrm, Act::samplerVolume, d, 0, Style::relative));    // volume do sampler
+            m.push_back (e (C, c.cuePrm, Act::hotCueStep, d, 0, Style::relative));          // hot cue anterior/seguinte
+            m.push_back (e (C, c.cuePrmShift, Act::gridNudge, d, 0, Style::relative));      // ajuste do grid
+            // SHIFT + PARAM no Samples (dobrar o loop do som) fica livre: o sampler do CAF-DJ nao tem.
+            (void) c.samplePrmShift;
         }
 
-        // SCRATCH (lista MIDI oficial, 0x47): liga e desliga o vinyl mode dos dois decks, como o da Numark.
+        // SCRATCH (0x47): liga e desliga o vinyl mode dos dois decks.
         m.push_back (e (N, 0x47, Act::vinylMode, 0, -1));
-        // SOURCE de cada deck: tap (como o parceiro de testes ensinou no Mappers).
-        m.push_back (e (N, 0x2b, Act::tap, 0));
-        m.push_back (e (N, 0x3c, Act::tap, 1));
+        // SOURCE (0x2b e 0x3c): no VirtualDJ, entrada de linha, que o CAF-DJ nao tem. Fica livre (o tap foi para
+        // SHIFT + Sync, como no manual; antes estava aqui, ensinado pelo parceiro de testes).
 
         m.push_back (e (C, 0x44, Act::masterVolume, 0, 0, Style::msb14));
         m.push_back (e (C, 0x45, Act::masterVolume, 0, 0, Style::lsb14));
@@ -262,18 +290,18 @@ namespace
         m.push_back (e (C, 0x48, Act::crossfader, 0, 0, Style::msb14));
         m.push_back (e (C, 0x49, Act::crossfader, 0, 0, Style::lsb14));
 
-        // Biblioteca: setas de faixa e de pasta.
-        m.push_back (e (N, 0x45, Act::browse, 0, -1));
-        m.push_back (e (N, 0x46, Act::browse, 0, 1));
-        m.push_back (e (N, 0x44, Act::browseUp));
-        m.push_back (e (N, 0x43, Act::browseEnter));
-
-        // Sampler: 4 botoes, e mais 4 na outra camada.
-        for (int i = 0; i < 4; ++i)
+        // Biblioteca: Up e Down andam (segurados, repetem; com SHIFT, 10 de cada vez). LEFT (Folders) vai para
+        // as pastas e, nelas, abre e fecha; RIGHT (Files) vai para as faixas.
         {
-            m.push_back (e (N, 0x05 + i, Act::sample, 0, i));
-            m.push_back (e (N, 0x15 + i, Act::sample, 0, 4 + i));
+            auto up = e (N, 0x45, Act::browse, 0, -1);
+            up.shiftAct = Act::browse; up.shiftParam = -10; up.repeat = true;
+            m.push_back (up);
+            auto down = e (N, 0x46, Act::browse, 0, 1);
+            down.shiftAct = Act::browse; down.shiftParam = 10; down.repeat = true;
+            m.push_back (down);
         }
+        m.push_back (e (N, 0x44, Act::browsePane, 0, 0));
+        m.push_back (e (N, 0x43, Act::browsePane, 0, 1));
 
         return m;
     }

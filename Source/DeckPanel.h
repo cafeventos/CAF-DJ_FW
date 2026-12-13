@@ -115,6 +115,17 @@ namespace cafdj
         /** Faixa do pitch (SHIFT + Pitch Bend - da Mixtrack Pro FX, 0.80): +-8%, +-16% e +-50%, nessa ordem.
             Devolve o que falar. */
         juce::String cycleTempoRange();
+        /** SHIFT + Pitch Bend da RMX 2 (manual do VirtualDJ 8): faixa anterior (-1) ou seguinte (+1). */
+        juce::String stepTempoRange (int direction);
+        /** Rewind e Forward da RMX 2 (manual do VirtualDJ 8): anda em batidas (4; com SHIFT, 16). Sem BPM,
+            meio segundo por batida (120 BPM). */
+        void seekBeats (double beats);
+        /** Knob PARAM da RMX 2 no modo Hot Cue: o hot cue marcado anterior (-1) ou seguinte (+1), pela
+            posicao na faixa. Tocando, continua tocando de la; parado, so vai (e fala onde). */
+        void hotCueStep (int direction);
+        /** SHIFT + Cue da RMX 2 (manual do VirtualDJ 8): para no ponto de cue; parado no cue ou num hot cue,
+            vai para o proximo hot cue marcado (pelo numero) e, depois do ultimo, volta ao cue. */
+        void stopAtCueCycle();
         double tempoRange() const               { return tempoRangePercent; }
         /** Censura (SHIFT + Scratch da Mixtrack Pro FX, 0.80): enquanto segura, a musica toca de tras para
             frente; ao soltar, volta tocando onde estaria se nada tivesse acontecido. */

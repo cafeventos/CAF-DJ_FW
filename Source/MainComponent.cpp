@@ -2583,6 +2583,28 @@ void MainComponent::setupController()
     a.toStart    = [deck] (int d) { deck (d).jumpToStart(); };
     a.toEnd      = [deck] (int d) { deck (d).jumpToEnd(); };
     a.cycleTempoRange = [deck] (int d) { return deck (d).cycleTempoRange(); };
+    // Hercules RMX 2 pelo manual do VirtualDJ 8 (0.81-beta2).
+    a.stepTempoRange = [deck] (int d, int dir)      { return deck (d).stepTempoRange (dir); };
+    a.seekBeats      = [deck] (int d, double beats) { deck (d).seekBeats (beats); };
+    a.stopAtCueCycle = [deck] (int d)               { deck (d).stopAtCueCycle(); };
+    a.beatLoop       = [deck] (int d, double beats) { deck (d).beatLoop (beats); };
+    a.hotCueStep     = [deck] (int d, int dir)      { deck (d).hotCueStep (dir); };
+    // SHIFT + Load: a faixa escolhida na Biblioteca vai para o fim da lista do Auto-CAF (no VirtualDJ, a do
+    // Automix).
+    a.autoCafAdd = [this]() -> juce::String
+    {
+        const auto track = library.selectedTrack();
+
+        if (track == juce::File())
+            return tr (Txt::RmxAutoCafChooseTrack);
+
+        if (autoCaf.playlist.contains (track))
+            return tr (Txt::RmxAutoCafAlready);
+
+        autoCaf.playlist.add (track);
+        autoCaf.listChanged();
+        return tr (Txt::OneAdded, autoCaf.playlist.size()) + (autoCaf.isRunning() ? tr (Txt::AddedToQueue) : juce::String());
+    };
     a.tempoRange = [deck] (int d) { return deck (d).tempoRange(); };
     a.censor     = [deck] (int d, bool down) { deck (d).censor (down); };
     // Faixa anterior (pad da Mixtrack Pro FX, 0.80): a faixa de cima na lista da Biblioteca, so com o deck
@@ -2822,6 +2844,15 @@ void MainComponent::setupController()
         return browsing (library.enter());
     };
     a.browseUp    = [this, browsing]             { return browsing (library.switchPane()); };     // Shift + BROWSE: pastas <-> faixas
+    // LEFT e RIGHT da RMX 2 (manual do VirtualDJ 8): LEFT vai para as pastas e, nelas, abre e fecha a pasta;
+    // RIGHT vai para as faixas.
+    a.browsePane  = [this, browsing] (int which)
+    {
+        if (which == 0)
+            return browsing (library.pane() == LibraryBrowser::folders ? library.enter() : library.goToPane (LibraryBrowser::folders));
+
+        return browsing (library.goToPane (LibraryBrowser::tracks));
+    };
     a.keyLock     = [this] (int d)     { (d == 0 ? deckA : deckB).toggleKeyLock(); };
     a.isKeyLocked = [this] (int d)     { return (d == 0 ? engineA : engineB).keyLock(); };
 

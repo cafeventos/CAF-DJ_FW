@@ -74,6 +74,18 @@ namespace
     constexpr int knobEfeito[7] = { DeckEffects::filter, DeckEffects::highPass, DeckEffects::echo, DeckEffects::reverb,
                                     DeckEffects::flanger, DeckEffects::phaser, DeckEffects::loopOut };
 
+    // "4 batidas", "1 batida", "1/2 batida" (knob PARAM da RMX 2, tamanho do Auto Loop).
+    juce::String textoDeBatidas (double beats)
+    {
+        if (beats >= 1.0)
+        {
+            const int n = juce::roundToInt (beats);
+            return tr (n == 1 ? Txt::BeatOne : Txt::BeatsMany, n);
+        }
+
+        return tr (Txt::BeatFraction, "1/" + juce::String (juce::roundToInt (1.0 / beats)));
+    }
+
     int efeitoDoKnob (int posicao)      { return posicao >= 0 && posicao < 7 ? knobEfeito[posicao] : -1; }
 
     juce::String nomeDoKnob (int posicao, const juce::String& deck)
@@ -371,6 +383,11 @@ void ControllerHub::timerCallback()
     }
 
     runPendingLoads();
+    runHeld (flx4State);
+
+    for (auto& o : others)
+        runHeld (o->state);
+
     ++ticks;
 
     if (input != nullptr && ticks % (200 / timerMs) == 0)
@@ -1837,6 +1854,17 @@ void ControllerHub::loadButton (int deck, bool pressed, DeviceState& st)
     st.pendingLoadAt[deck] = now;
 }
 
+void ControllerHub::runHeld (DeviceState& st)
+{
+    if (st.held.key < 0 || nowMs() < st.held.nextAt)
+        return;
+
+    st.held.nextAt = nowMs() + st.held.every;
+    repeating = true;
+    runEntry (st.held.entry, 127, st, st.held.status, st.held.data1);
+    repeating = false;
+}
+
 void ControllerHub::runPendingLoads()
 {
     auto run = [this] (DeviceState& st)
@@ -2149,6 +2177,66 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
         return;
     }
 
+    // Hercules RMX 2 (manual do VirtualDJ 8, 0.81-beta2): o SHIFT e um botao comum. Segurado, Play, Cue, Sync,
+    // Load e as setas da Biblioteca fazem a outra funcao (shiftAct). Os pads, o Rewind e Forward, o Pitch Bend e
+    // o knob PARAM com SHIFT a propria mesa manda com outro codigo.
+    if (e.act == Act::shift)
+    {
+        if (juce::isPositiveAndBelow (e.deck, 2))
+            st.shiftDown[e.deck] = value > 0;
+        return;
+    }
+
+    if (e.shiftAct != Act::notAvailable && e.style == Style::button)
+    {
+        const int key = (status << 8) | data1;
+        const bool global = e.act == Act::browse || e.act == Act::browseEnter || e.act == Act::browseUp
+                            || e.act == Act::browsePane;
+        bool shifted;
+
+        if (value > 0)
+        {
+            shifted = global ? (st.shiftDown[0] || st.shiftDown[1])
+                             : (juce::isPositiveAndBelow (e.deck, 2) && st.shiftDown[e.deck]);
+
+            if (shifted) st.shiftedPress.insert (key);
+            else         st.shiftedPress.erase (key);
+        }
+        else
+        {
+            shifted = st.shiftedPress.count (key) > 0;
+            st.shiftedPress.erase (key);
+        }
+
+        if (shifted)
+        {
+            auto r = e;
+            r.act = e.shiftAct;
+            r.param = e.shiftParam;
+            r.shiftAct = Act::notAvailable;
+            runEntry (r, value, st, status, data1);
+            return;
+        }
+    }
+
+    // Segurado, repete (manual do VirtualDJ 8 da RMX 2: setas e Rewind/Forward), depois de meio segundo.
+    if (e.repeat && e.style == Style::button && ! repeating)
+    {
+        const int key = (status << 8) | data1;
+
+        if (value > 0)
+        {
+            st.held.key = key;
+            st.held.entry = e;
+            st.held.status = status;
+            st.held.data1 = data1;
+            st.held.every = e.act == Act::seekBeats ? 250.0 : 100.0;
+            st.held.nextAt = nowMs() + 500.0;
+        }
+        else if (st.held.key == key)
+            st.held.key = -1;
+    }
+
     // Mixtrack Pro FX (0.80, manual que o DJ mandou em 11/12): a mesa manda as mesmas notas nos pads em
     // qualquer modo; quem lembra o modo e o CAF-DJ. Fileira de cima: o que o modo manda. Fileira de baixo,
     // em todos os modos (manual): Stutter, Faixa anterior, Procurar para tras e Procurar para a frente.
@@ -2415,6 +2503,18 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                                        + "  MIDI da controladora: " + name + " (" + ControllerMap::describeMidi (status, data1) + ")"
                                        + (value > 0 ? " apertado" : " solto") + (quiet ? " (ignorado: logo depois de conectar)" : "")
                                        + (e.user ? ", mapeamento do usuario" : "") + "\r\n", 300 * 1024);
+        }
+
+        // SHIFT + pad de efeito da RMX 2 (lista MIDI oficial: "Analog"): enquanto o dedo aperta, a mesa manda a
+        // forca sem parar. So vale o comeco do toque.
+        if (e.act == Act::fxSlotNext)
+        {
+            auto& antes = st.padPressure[(status << 8) | data1];
+            const bool jaApertado = antes > 0;
+            antes = value;
+
+            if (jaApertado && value > 0)
+                return;
         }
 
         if (e.act == Act::load && ! quiet)
@@ -2732,7 +2832,78 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                 }
                 break;
 
-            case Act::tempoRange:   if (act.cycleTempoRange) announce (act.cycleTempoRange (d)); break;
+            case Act::tempoRange:
+                // param -1 e +1 (SHIFT + Pitch Bend da RMX 2, manual do VirtualDJ 8): faixa anterior ou seguinte.
+                if (e.param != 0 && act.stepTempoRange) announce (act.stepTempoRange (d, e.param));
+                else if (act.cycleTempoRange)           announce (act.cycleTempoRange (d));
+                break;
+
+            // ----- Hercules RMX 2 pelo manual do VirtualDJ 8 (0.81-beta2) -----
+            case Act::seekBeats:    if (act.seekBeats) act.seekBeats (d, e.amount); break;
+            case Act::stopAtCue:    if (act.stopAtCueCycle) act.stopAtCueCycle (d); break;
+            case Act::autoCafAdd:   if (act.autoCafAdd) announce (act.autoCafAdd()); break;
+            case Act::browsePane:   if (act.browsePane) announce (act.browsePane (e.param)); break;
+
+            case Act::fxSlot:
+            {
+                // Cada pad liga e desliga o efeito dele; da para somar varios (manual: "chain effect").
+                const int slot = juce::jlimit (0, 3, e.param);
+                const int fx = st.fxSlot[d][slot];
+
+                if (act.setEffect && act.isEffectOn)
+                {
+                    const bool on = ! act.isEffectOn (d, fx);
+                    act.setEffect (d, fx, on);
+                    if (on) st.lastFxSlot[d] = slot;
+                    announce (tr (on ? Txt::EffectOn : Txt::EffectOff, fxName (fx), L));
+                }
+                break;
+            }
+
+            case Act::fxSlotNext:
+            {
+                // SHIFT + pad: o efeito seguinte para aquele pad (sem repetir o de outro pad e sem o Loop Out,
+                // que para o deck). Ligado, a troca vale na hora, como no VirtualDJ.
+                const int slot = juce::jlimit (0, 3, e.param);
+                const int antes = st.fxSlot[d][slot];
+                int agora = antes;
+
+                for (int passo = 0; passo < numFx; ++passo)
+                {
+                    agora = (agora + 1) % numFx;
+
+                    if (agora == (int) DeckEffects::loopOut)
+                        continue;
+
+                    bool usado = false;
+
+                    for (int outro = 0; outro < 4; ++outro)
+                        if (outro != slot && st.fxSlot[d][outro] == agora)
+                            usado = true;
+
+                    if (! usado)
+                        break;
+                }
+
+                st.fxSlot[d][slot] = agora;
+
+                if (act.isEffectOn && act.setEffect && act.isEffectOn (d, antes))
+                {
+                    act.setEffect (d, antes, false);
+                    act.setEffect (d, agora, true);
+                }
+
+                announce (tr (Txt::RmxFxPad, slot + 1, fxName (agora), L));
+                break;
+            }
+
+            case Act::loopOutExit:
+                if (act.isLoopActive && act.isLoopActive (d) && act.exitLoop) act.exitLoop (d);
+                else if (act.loopOut) act.loopOut (d);
+                break;
+
+            case Act::sizedLoop:    if (act.beatLoop) act.beatLoop (d, st.loopBeats[d]); break;
+
             case Act::toEnd:        if (act.toEnd) act.toEnd (d); break;
             case Act::loadPrevious: if (act.loadPrevious) act.loadPrevious (d); break;
             case Act::loadNext:     if (act.loadNext) act.loadNext (d); break;
@@ -2818,6 +2989,22 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
 
                 if (e.param >= 0)
                     alvos.add (e.param);
+                else if (e.param == -2)
+                {
+                    // RMX 2 (manual do VirtualDJ 8): o efeito do ultimo pad ligado que ainda esta ligado; nenhum
+                    // ligado, o do pad 1.
+                    int slot = st.lastFxSlot[d];
+
+                    if (slot < 0 || ! (act.isEffectOn && act.isEffectOn (d, st.fxSlot[d][slot])))
+                    {
+                        slot = 0;
+
+                        for (int s2 = 3; s2 >= 0; --s2)
+                            if (act.isEffectOn && act.isEffectOn (d, st.fxSlot[d][s2])) { slot = s2; break; }
+                    }
+
+                    alvos.add (st.fxSlot[d][slot]);
+                }
                 else
                 {
                     for (int fx = 0; fx < numFx; ++fx)
@@ -2889,6 +3076,27 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                 if (act.setFilter) say ("filtro" + L, act.setFilter (d, agora));
                 break;
             }
+
+            // ----- Knob PARAM da Hercules RMX 2 (manual do VirtualDJ 8, 0.81-beta2) -----
+            case Act::loopSize:
+            {
+                // Tamanho do Auto Loop do pad 3, de 1/8 a 32 batidas. Com o loop ligado, o loop muda junto.
+                const double antes = st.loopBeats[d];
+                st.loopBeats[d] = juce::jlimit (0.125, 32.0, antes * (delta > 0 ? 2.0 : 0.5));
+
+                if (act.isLoopActive && act.isLoopActive (d) && act.loopResize)
+                {
+                    if (st.loopBeats[d] != antes)
+                        act.loopResize (d, delta > 0 ? 2.0 : 0.5);
+                }
+                else
+                    announce (tr (Txt::RmxAutoLoopSize, textoDeBatidas (st.loopBeats[d]), L));
+                break;
+            }
+
+            case Act::hotCueStep:   if (act.hotCueStep) act.hotCueStep (d, delta > 0 ? 1 : -1); break;
+            case Act::samplerVolume: if (act.samplerControl) announce (act.samplerControl (2, delta > 0 ? 1 : -1)); break;
+            case Act::gridNudge:    if (act.nudgeGrid) act.nudgeGrid (d, (delta > 0 ? 1 : -1) * 5.0); break;
 
             // Mover o loop (CMD DV-1): um tamanho do loop por clique.
             case Act::loopMove:

@@ -103,6 +103,14 @@ namespace cafdj
         std::function<void (int deck)> cuePlay;
         std::function<void (int deck, double seconds)> seek;
         std::function<juce::String (int deck)> cycleTempoRange;     // devolve o que falar
+        // Hercules RMX 2 pelo manual do VirtualDJ 8 (0.81-beta2)
+        std::function<juce::String (int deck, int direction)> stepTempoRange;  // SHIFT + Pitch Bend: faixa anterior ou seguinte
+        std::function<void (int deck, double beats)> seekBeats;             // Rewind e Forward: em batidas
+        std::function<void (int deck)> stopAtCueCycle;                      // SHIFT + Cue
+        std::function<juce::String()> autoCafAdd;                           // SHIFT + Load: devolve o que falar
+        std::function<juce::String (int which)> browsePane;                 // LEFT (0) e RIGHT (1)
+        std::function<void (int deck, double beats)> beatLoop;              // Auto Loop em batidas
+        std::function<void (int deck, int direction)> hotCueStep;           // hot cue anterior ou seguinte
         std::function<double (int deck)> tempoRange;                // faixa do fader de tempo, em % (8 sem o deck)
         std::function<void (int deck)> toEnd, loadPrevious, loadNext;
         std::function<juce::String (int deck)> browseOrLoad;     // devolve o que falar (vazio = carregou)
@@ -165,6 +173,7 @@ namespace cafdj
         /** Carrega a faixa dos toques simples no Load que ja esperaram o segundo toque (o timer chama;
             os testes tambem). */
         void runPendingLoads();
+
         static constexpr double doubleTapMs = 450.0;
         /** Quantos controles das controladoras conectadas estao com mapeamento do usuario. */
         int userMappingCount() const;
@@ -210,6 +219,16 @@ namespace cafdj
             double avisoQuatroDecks = -1.0e12;          // ultimo aviso "4 decks ainda nao" (um a cada 5 s)
             std::map<int, double> lastLogged;          // acao -> ultima vez anotada (faders nao enchem o registro)
 
+            // Hercules RMX 2 (manual do VirtualDJ 8, 0.81-beta2)
+            bool shiftDown[2] = { false, false };       // SHIFT de cada deck segurado
+            std::set<int> shiftedPress;                 // controles apertados com o SHIFT (o soltar vai para o mesmo lado)
+            int fxSlot[2][4] = { { 0, 1, 2, 4 }, { 0, 1, 2, 4 } };  // efeito de cada pad no modo Effects (Filtro, Eco, Reverb, Flanger)
+            int lastFxSlot[2] = { -1, -1 };             // ultimo pad de efeito ligado (o knob PARAM mexe nele)
+            double loopBeats[2] = { 4.0, 4.0 };         // tamanho do Auto Loop escolhido no knob PARAM
+            struct Held { int key = -1; MapEntry entry; int status = 0, data1 = 0; double nextAt = 0.0, every = 0.0; };
+            Held held;                                  // botao que repete enquanto segurado
+            std::map<int, int> padPressure;             // SHIFT + pad de efeito da RMX 2: manda a forca sem parar
+
             // Knobs sem fim (Eco, nivel do efeito, Gain): um "tremido" de um passo para frente e outro para tras,
             // sem ninguem mexer, nao conta. So vale o giro de verdade (2 passos no mesmo sentido).
             struct Wiggle { int sum = 0; double at = 0.0; };
@@ -246,6 +265,9 @@ namespace cafdj
 
         /** Load apertado e solto: rapido carrega, segurado por meio segundo tira a faixa do deck. */
         void loadButton (int deck, bool pressed, DeviceState&);
+        /** Botoes que repetem enquanto segurados (setas e Rewind/Forward da RMX 2). */
+        void runHeld (DeviceState&);
+        bool repeating = false;
         /** Fader start (opcao da Controladora): subir o fader do zero da Play; descer ate o zero volta ao cue. */
         void volumeMoved (int deck, double value01, bool quiet, DeviceState&);
 

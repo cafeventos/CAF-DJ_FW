@@ -1068,6 +1068,27 @@ EndOfTrackJump = "Fin de pista, @1"
 ; the tempo fader range changed; @1 = 8, 16 or 50, @2 = A or B
 ; original: Faixa do pitch @1%, @2
 PitchRangeNow = "Rango del pitch @1%, @2"
+; SHIFT + effect pad of the Hercules RMX 2 changed the pad's effect; @1 = pad number, @2 = effect name, @3 = A or B
+; original: Pad @1: @2, @3
+RmxFxPad = "Pad @1: @2, @3"
+; PARAM knob of the Hercules RMX 2 in Loops mode chose the size; @1 = size, such as 4 beats, @2 = A or B
+; original: Auto Loop de @1, @2
+RmxAutoLoopSize = "Auto Loop de @1, @2"
+; SHIFT + Cue of the Hercules RMX 2 stopped the track at the cue point; @1 = position, such as 1:23
+; original: Parado no cue, @1
+RmxStoppedAtCue = "Detenido en el cue, @1"
+; PARAM knob of the Hercules RMX 2 in Hot Cue mode; @1 = A or B
+; original: Nenhum hot cue depois daqui, @1
+RmxNoHotCueAfter = "Ningún hot cue después de aquí, @1"
+; PARAM knob of the Hercules RMX 2 in Hot Cue mode; @1 = A or B
+; original: Nenhum hot cue antes daqui, @1
+RmxNoHotCueBefore = "Ningún hot cue antes de aquí, @1"
+; SHIFT + Load of the Hercules RMX 2 with a track that is already in the Auto-CAF list
+; original: Essa faixa já está no Auto-CAF
+RmxAutoCafAlready = "Esta pista ya está en el Auto-CAF"
+; SHIFT + Load of the Hercules RMX 2 with the cursor on a folder
+; original: Escolha uma faixa no painel de faixas para pôr no Auto-CAF
+RmxAutoCafChooseTrack = "Elige una pista en el panel de pistas para ponerla en el Auto-CAF"
 ; Previous track pad with the deck playing; @1 = A or B
 ; original: Deck @1 tocando: pare antes de carregar a faixa anterior
 PrevTrackStopFirst = "Deck @1 sonando: deténgalo antes de cargar la pista anterior"

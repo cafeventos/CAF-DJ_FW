@@ -2660,7 +2660,17 @@ void DeckPanel::jumpToEnd()
 
 juce::String DeckPanel::cycleTempoRange()
 {
-    tempoRangePercent = tempoRangePercent < 12.0 ? 16.0 : tempoRangePercent < 30.0 ? 50.0 : 8.0;
+    return stepTempoRange (1);
+}
+
+juce::String DeckPanel::stepTempoRange (int direction)
+{
+    // Ordem 8, 16, 50 (e de volta ao comeco).
+    if (direction < 0)
+        tempoRangePercent = tempoRangePercent < 12.0 ? 50.0 : tempoRangePercent < 30.0 ? 8.0 : 16.0;
+    else
+        tempoRangePercent = tempoRangePercent < 12.0 ? 16.0 : tempoRangePercent < 30.0 ? 50.0 : 8.0;
+
     const double agora = tempoSlider.getValue();
     tempoSlider.setRange (-tempoRangePercent, tempoRangePercent, 0.01);
 
@@ -2670,6 +2680,117 @@ juce::String DeckPanel::cycleTempoRange()
 
     refresh();
     return tr (Txt::PitchRangeNow, juce::String ((int) tempoRangePercent), letter);
+}
+
+void DeckPanel::seekBeats (double beats)
+{
+    if (! engine.isLoaded())
+    {
+        announce (tr (Txt::Empty, name));
+        return;
+    }
+
+    const double period = engine.getBeats().known() ? engine.getBeats().period() : 0.5;
+    seek (beats * period);
+}
+
+void DeckPanel::hotCueStep (int direction)
+{
+    if (! engine.isLoaded())
+    {
+        announce (tr (Txt::Empty, name));
+        return;
+    }
+
+    const double now = engine.getPosition();
+    int best = -1;
+
+    for (int i = 0; i < HotCues::count; ++i)
+    {
+        if (! engine.hasHotCue (i))
+            continue;
+
+        const double t = engine.getHotCue (i);
+
+        if (direction > 0 ? t <= now + 0.05 : t >= now - 0.05)
+            continue;
+
+        if (best < 0 || (direction > 0 ? t < engine.getHotCue (best) : t > engine.getHotCue (best)))
+            best = i;
+    }
+
+    if (best < 0)
+    {
+        announce (tr (direction > 0 ? Txt::RmxNoHotCueAfter : Txt::RmxNoHotCueBefore, letter));
+        return;
+    }
+
+    const double t = engine.getHotCue (best);
+
+    if (engine.isPlaying())
+        setPositionInTime (t, "PARAM do hot cue");
+    else
+        engine.setPosition (t);
+
+    warnedThirtySeconds = engine.getRemaining() <= 30.0;
+    refresh();
+    announce (tr (Txt::HotCueAt, best + 1, timeShort (t)));
+}
+
+void DeckPanel::stopAtCueCycle()
+{
+    if (! engine.isLoaded())
+    {
+        announce (tr (Txt::Empty, name));
+        return;
+    }
+
+    if (engine.isPlaying() && automixing && ! Settings::autoCafCueStops())
+    {
+        announce (tr (Txt::CueBlocked, letter));
+        return;
+    }
+
+    if (engine.isPlaying())
+    {
+        userStopped = true;
+        engine.stop();
+        engine.setPosition (engine.getCuePoint());
+
+        if (onUserStop)
+            onUserStop();
+
+        updatePlayButton();
+        refresh();
+        announce (tr (Txt::RmxStoppedAtCue, timeShort (engine.getCuePoint())));
+        return;
+    }
+
+    // Parado: onde esta a agulha? No cue (-1), num hot cue (o numero) ou fora de todos (-2).
+    const double now = engine.getPosition();
+    int here = std::abs (now - engine.getCuePoint()) < 0.05 ? -1 : -2;
+
+    for (int i = 0; i < HotCues::count && here == -2; ++i)
+        if (engine.hasHotCue (i) && std::abs (now - engine.getHotCue (i)) < 0.05)
+            here = i;
+
+    int next = -1;
+
+    if (here != -2)
+        for (int i = here + 1; i < HotCues::count; ++i)
+            if (engine.hasHotCue (i)) { next = i; break; }
+
+    if (next >= 0)
+    {
+        engine.setPosition (engine.getHotCue (next));
+        refresh();
+        announce (tr (Txt::HotCueAt, next + 1, timeShort (engine.getHotCue (next))));
+        return;
+    }
+
+    engine.setPosition (engine.getCuePoint());
+    refresh();
+    announce (tr (Txt::RmxStoppedAtCue, timeShort (engine.getCuePoint())));
 }
 
 void DeckPanel::censor (bool down)

@@ -458,13 +458,35 @@ Numark Mixtrack Pro:
   Eco, tempo do Eco e Gain (Trim).
 - Jog: igual ao da FLX4; no vinyl mode, com a faixa parada, arrasta o som na
   velocidade de um vinil (600 dentes por volta, como no Mixxx).
-Hercules DJ Console RMX 2:
-- Play, Cue, fone, Load, setas de voltar e avançar, início da faixa.
+Hercules DJ Console RMX 2 (pelo manual dela no VirtualDJ 8):
+- Play, Cue, Sync, fone e Load. Segurando o SHIFT do deck: Play faz o
+  Stutter (volta ao cue e toca); Cue para no ponto de cue e, apertando de
+  novo, passa pelos hot cues marcados; Sync é o tap; Load põe a faixa
+  escolhida na Biblioteca no fim da lista do Auto-CAF. Load segurado tira a
+  faixa do deck.
+- Rewind e Forward: 4 batidas para trás e para a frente (com SHIFT, 16);
+  segurados, continuam andando. Sem BPM, meio segundo por batida.
+- Pitch Bend: empurra o andamento enquanto segurado; com SHIFT, faixa do
+  pitch anterior ou seguinte (8, 16 e 50%).
 - Faders de volume, crossfader, tempo, master e mix do fone; Gain (Trim),
-  EQ e botões de corte (kill) de cada banda.
-- 4 hot cues por deck (com Shift, apagam), 4 loops (4, 2, 1 e 1/2 segundo),
-  Filtro, Eco e Reverb nos botões de efeito, sampler de 8 sons.
-- Setas da biblioteca: faixa anterior e próxima; pasta: entrar e voltar.
+  EQ e botões de corte (kill) de cada banda. SCRATCH: vinyl mode.
+- O botão MODE escolhe o que os 4 pads e o knob PARAM do deck fazem:
+  Effects: cada pad liga e desliga o seu efeito (de fábrica Filtro, Eco,
+    Reverb e Flanger; dá para somar); SHIFT + pad troca o efeito do pad.
+    PARAM: intensidade do efeito do último pad ligado; com SHIFT, tempo do
+    Eco.
+  Samples: os 4 sons do deck (A: 1 a 4; B: 5 a 8). PARAM: volume do
+    sampler.
+  HotCues: marca ou toca o hot cue; SHIFT + pad apaga. PARAM: hot cue
+    anterior ou seguinte; com SHIFT, ajuste fino do grid.
+  Loops: pad 1 Loop In, pad 2 Loop Out (com o loop ligado, sai dele), pad 3
+    Auto Loop do tamanho escolhido no PARAM (de fábrica 4 batidas), pad 4
+    Reloop. PARAM: tamanho do Auto Loop; com SHIFT, move o loop.
+- Biblioteca: Up e Down andam (segurados, repetem; com SHIFT, 10 de cada
+  vez); Folders vai para as pastas e, nelas, abre e fecha a pasta; Files vai
+  para as faixas.
+- SOURCE e os SHIFT + pads de Samples e de Loops ainda não fazem nada (o
+  Loop Roll, do SHIFT + pad de Loops, vem numa próxima versão).
 Sync: o botão Sync de cada deck. A trava de tom avisa que ainda não está
 disponível.
 Se o tempo acelerar para o lado errado, marque "Inverter o fader de tempo"
@@ -847,6 +869,15 @@ Versão 0.81 Beta 2:
   do crossfader troca a curva (Mix = Suave, Scratch = Corte) e, na posição
   Off, desliga o crossfader (mixe pelos faders de volume). SHIFT + Play, que o
   manual não cita, deixou de fazer o Stutter.
+- Hercules DJ Console RMX 2 pelo manual dela no VirtualDJ 8 (veja a seção
+  NUMARK MIXTRACK PRO E HERCULES DJ CONSOLE RMX 2): o SHIFT de cada deck
+  passou a valer (Stutter, parar no cue, tap e Auto-CAF); Rewind e Forward
+  andam 4 batidas (16 com SHIFT) em vez de 5 segundos, e não vão mais para o
+  início e o fim da faixa; pads de loop: Loop In, Loop Out, Auto Loop e
+  Reloop (antes eram loops de 4, 2, 1 e 1/2); pads de efeito com 4 efeitos
+  trocáveis (antes o 4º desligava tudo); o knob PARAM agora funciona nos 4
+  modos; Folders e Files vão para as pastas e para as faixas. O tap saiu do
+  SOURCE e foi para SHIFT + Sync.
 
 Versão 0.81 Beta 1:
 - Numark Mixtrack Platinum FX pelo manual, como a Mixtrack Pro FX: os botões

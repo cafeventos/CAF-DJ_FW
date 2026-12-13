@@ -586,11 +586,121 @@ public:
         hub.simulateMessage (rmx, note (0x90, 0x32));
         expect (rec.calls == juce::StringArray ({ "play 0", "play 1" }), "RMX 2 fez: " + rec.text());
 
-        beginTest ("Hercules RMX 2: SOURCE e o tap de cada deck");
-        rec.calls.clear();
-        hub.simulateMessage (rmx, note (0x90, 0x2b));
-        hub.simulateMessage (rmx, note (0x90, 0x3c));
-        expect (rec.calls == juce::StringArray ({ "tap 0", "tap 1" }), "RMX 2 SOURCE fez: " + rec.text());
+        beginTest ("Hercules RMX 2 pelo manual do VirtualDJ 8 (0.81-beta2): SHIFT, pads, PARAM e Biblioteca");
+        {
+            juce::StringArray feito;
+            bool ligado[2][8] = {};
+            bool loopLigado = false;
+            auto acoes = rec.actions();
+            auto r = &feito;
+            acoes.tap = [r] (int d) { r->add ("tap " + juce::String (d)); };
+            acoes.sync = [r] (int d) { r->add ("sync " + juce::String (d)); };
+            acoes.togglePlay = [r] (int d) { r->add ("play " + juce::String (d)); };
+            acoes.cuePlay = [r] (int d) { r->add ("stutter " + juce::String (d)); };
+            acoes.cue = [r] (int d) { r->add ("cue " + juce::String (d)); };
+            acoes.cueRelease = [r] (int d) { r->add ("cuesolto " + juce::String (d)); };
+            acoes.stopAtCueCycle = [r] (int d) { r->add ("paranocue " + juce::String (d)); };
+            acoes.autoCafAdd = [r] { r->add ("autocaf"); return juce::String ("1 faixa adicionada"); };
+            acoes.load = [r] (int d) { r->add ("carregar " + juce::String (d)); };
+            acoes.seekBeats = [r] (int d, double b) { r->add ("batidas " + juce::String (d) + " " + juce::String (b, 0)); };
+            acoes.stepTempoRange = [r] (int d, int dir) { r->add ("faixa " + juce::String (d) + " " + juce::String (dir)); return juce::String(); };
+            acoes.setEffect = [r, &ligado] (int d, int f, bool on) { ligado[d][f] = on; r->add ("efeito " + juce::String (d) + " " + juce::String (f) + (on ? " on" : " off")); };
+            acoes.isEffectOn = [&ligado] (int d, int f) { return ligado[d][f]; };
+            acoes.setEffectDepth = [r] (int d, int f, float) { r->add ("nivel " + juce::String (d) + " " + juce::String (f)); };
+            acoes.getEffectDepth = [] (int, int) { return 0.5f; };
+            acoes.loopIn = [r] (int d) { r->add ("loopin " + juce::String (d)); };
+            acoes.loopOut = [r] (int d) { r->add ("loopout " + juce::String (d)); };
+            acoes.exitLoop = [r] (int d) { r->add ("sairloop " + juce::String (d)); };
+            acoes.isLoopActive = [&loopLigado] (int) { return loopLigado; };
+            acoes.reloopExit = [r] (int d) { r->add ("reloop " + juce::String (d)); };
+            acoes.beatLoop = [r] (int d, double b) { r->add ("loop " + juce::String (d) + " " + juce::String (b, 3)); };
+            acoes.loopResize = [r] (int d, double f) { r->add ("tamanho " + juce::String (d) + " " + juce::String (f, 1)); };
+            acoes.loopMove = [r] (int d, int dir) { r->add ("mover " + juce::String (d) + " " + juce::String (dir)); };
+            acoes.hotCueStep = [r] (int d, int dir) { r->add ("proximocue " + juce::String (d) + " " + juce::String (dir)); };
+            acoes.nudgeGrid = [r] (int d, double ms) { r->add ("grid " + juce::String (d) + " " + juce::String (ms, 0)); };
+            acoes.samplerControl = [r] (int what, int dir) { r->add ("sampler " + juce::String (what) + " " + juce::String (dir)); return juce::String(); };
+            acoes.sampler = [r] (int slot, bool) { r->add ("som " + juce::String (slot)); };
+            acoes.browse = [r] (int delta) { r->add ("browse " + juce::String (delta)); return juce::String(); };
+            acoes.browsePane = [r] (int w) { r->add ("painel " + juce::String (w)); return juce::String(); };
+            ControllerHub mesa (acoes, true);
+
+            auto confere = [&] (std::function<void()> faz, juce::StringArray esperado, const juce::String& oQue)
+            {
+                feito.clear();
+                faz();
+                expect (feito == esperado, oQue + ": " + feito.joinIntoString (" | "));
+            };
+
+            // SOURCE fica livre; o tap e SHIFT + Sync. Sem SHIFT, Sync.
+            confere ([&] { mesa.simulateMessage (rmx, note (0x90, 0x2b)); mesa.simulateMessage (rmx, note (0x90, 0x3c)); }, {}, "SOURCE livre");
+            confere ([&] { mesa.simulateMessage (rmx, note (0x90, 0x23)); }, { "sync 0" }, "Sync A");
+            confere ([&] {
+                mesa.simulateMessage (rmx, note (0x90, 0x41));              // SHIFT do B
+                mesa.simulateMessage (rmx, note (0x90, 0x34));              // Sync B
+                mesa.simulateMessage (rmx, note (0x90, 0x23));              // Sync A: o SHIFT e do B, nao do A
+                mesa.simulateMessage (rmx, note (0x90, 0x32));              // Play B: stutter
+                mesa.simulateMessage (rmx, note (0x90, 0x33));              // Cue B: para no cue
+                mesa.simulateMessage (rmx, note (0x90, 0x41, 0));           // solta o SHIFT antes do Cue
+                mesa.simulateMessage (rmx, note (0x90, 0x33, 0));           // soltar o Cue nao vira cuesolto
+                mesa.simulateMessage (rmx, note (0x90, 0x34));              // sem SHIFT: Sync de novo
+            }, { "tap 1", "sync 0", "stutter 1", "paranocue 1", "sync 1" }, "SHIFT do deck");
+            confere ([&] {
+                mesa.simulateMessage (rmx, note (0x90, 0x30));              // SHIFT do A
+                mesa.simulateMessage (rmx, note (0x90, 0x24));              // Load A: Auto-CAF
+                mesa.simulateMessage (rmx, note (0x90, 0x24, 0));
+                mesa.simulateMessage (rmx, note (0x90, 0x45));              // Up com SHIFT: 10 para cima
+                mesa.simulateMessage (rmx, note (0x90, 0x45, 0));
+                mesa.simulateMessage (rmx, note (0x90, 0x30, 0));
+                mesa.simulateMessage (rmx, note (0x90, 0x46));              // Down sem SHIFT
+                mesa.simulateMessage (rmx, note (0x90, 0x46, 0));
+                mesa.simulateMessage (rmx, note (0x90, 0x44));              // LEFT: pastas
+                mesa.simulateMessage (rmx, note (0x90, 0x43));              // RIGHT: faixas
+            }, { "autocaf", "browse -10", "browse 1", "painel 0", "painel 1" }, "SHIFT + Load e Biblioteca");
+
+            // Rewind e Forward: 4 batidas; com SHIFT (outro codigo da mesa), 16. SHIFT + Pitch Bend: faixa do pitch.
+            confere ([&] {
+                for (auto n : { 0x26, 0x27, 0x52, 0x57, 0x54, 0x59 })
+                {
+                    mesa.simulateMessage (rmx, note (0x90, n));
+                    mesa.simulateMessage (rmx, note (0x90, n, 0));
+                }
+            }, { "batidas 0 -4", "batidas 0 4", "batidas 0 -16", "batidas 1 16", "faixa 0 -1", "faixa 1 1" }, "Rewind, Forward e faixa do pitch");
+
+            // Pads de efeito: cada um liga o seu (Filtro, Eco, Reverb, Flanger); SHIFT + pad troca. O SHIFT + pad
+            // manda a forca sem parar: so o comeco do toque vale.
+            confere ([&] {
+                mesa.simulateMessage (rmx, note (0x90, 0x04));              // pad 4 do A: Flanger
+                mesa.simulateMessage (rmx, note (0xB0, 0x04, 40));          // SHIFT + pad 4: troca (ligado: na hora)
+                mesa.simulateMessage (rmx, note (0xB0, 0x04, 90));          // o mesmo toque, mais forte
+                mesa.simulateMessage (rmx, note (0xB0, 0x04, 0));
+                mesa.simulateMessage (rmx, note (0xB0, 0x54, 2));           // PARAM no Effects: o efeito do pad 4
+            }, { "efeito 0 4 on", "efeito 0 4 off", "efeito 0 5 on", "nivel 0 5" }, "pads de efeito");
+
+            // Loops: 1 In, 2 Out (ou sai), 3 Auto Loop do tamanho do PARAM, 4 Reloop; SHIFT + PARAM move.
+            confere ([&] {
+                mesa.simulateMessage (rmx, note (0x90, 0x0d));
+                mesa.simulateMessage (rmx, note (0x90, 0x0e));
+                mesa.simulateMessage (rmx, note (0xB0, 0x34, 0x7f));        // PARAM para a esquerda: 2 batidas
+                mesa.simulateMessage (rmx, note (0x90, 0x0f));
+                mesa.simulateMessage (rmx, note (0x90, 0x10));
+                mesa.simulateMessage (rmx, note (0xB0, 0x5a, 1));           // SHIFT + PARAM: move o loop
+            }, { "loopin 0", "loopout 0", "loop 0 2.000", "reloop 0", "mover 0 1" }, "pads de loop");
+            loopLigado = true;
+            confere ([&] {
+                mesa.simulateMessage (rmx, note (0x90, 0x1e));              // pad 2 do B com loop ligado: sai
+                mesa.simulateMessage (rmx, note (0xB0, 0x35, 1));           // PARAM com loop ligado: o loop dobra
+            }, { "sairloop 1", "tamanho 1 2.0" }, "loop ligado");
+            loopLigado = false;
+
+            // Samples (A: sons 1 a 4, B: 5 a 8), PARAM: volume; Hot Cue: PARAM anda pelos hot cues, SHIFT + PARAM grid.
+            confere ([&] {
+                mesa.simulateMessage (rmx, note (0x90, 0x15));
+                mesa.simulateMessage (rmx, note (0x90, 0x15, 0));
+                mesa.simulateMessage (rmx, note (0xB0, 0x56, 1));
+                mesa.simulateMessage (rmx, note (0xB0, 0x58, 0x7f));
+                mesa.simulateMessage (rmx, note (0xB0, 0x61, 1));
+            }, { "som 4", "sampler 2 1", "proximocue 0 -1", "grid 1 5" }, "Samples e Hot Cue");
+        }
 
         beginTest ("Hercules RMX 2 (lista MIDI oficial): SCRATCH liga o vinyl mode dos dois decks; Gain de 14 bits");
         {
@@ -12193,6 +12303,50 @@ public:
             expect (engine.getPosition() > antes + 0.2 && engine.getPosition() < antes + 0.6,
                     "volta onde estaria: " + juce::String (engine.getPosition() - antes, 3) + " s depois");
             engine.stop();
+
+            beginTest ("RMX 2 (manual do VirtualDJ 8): faixa do pitch para tras, Rewind em batidas, hot cue pelo PARAM e SHIFT + Cue");
+            expectEquals (deck.tempoRange(), 8.0);
+            expectEquals (deck.stepTempoRange (-1), juce::String ("Faixa do pitch 50%, A"));
+            deck.setTempoDirect (30.0);
+            expectWithinAbsoluteError (deck.tempoPercent(), 30.0, 0.01);
+            expectEquals (deck.stepTempoRange (-1), juce::String ("Faixa do pitch 16%, A"));
+            expectWithinAbsoluteError (deck.tempoPercent(), 16.0, 0.01, "50 para 16: o tempo encosta no limite");
+            expectEquals (deck.stepTempoRange (-1), juce::String ("Faixa do pitch 8%, A"));
+            deck.setTempoDirect (0.0);
+
+            // Faixa em silencio: sem BPM, meio segundo por batida.
+            engine.setPosition (20.0);
+            deck.seekBeats (-4.0);
+            expectWithinAbsoluteError (engine.getPosition(), 18.0, 0.05, "4 batidas sem BPM = 2 s");
+            deck.seekBeats (16.0);
+            expectWithinAbsoluteError (engine.getPosition(), 26.0, 0.05, "16 batidas sem BPM = 8 s");
+
+            for (int i = 0; i < HotCues::count; ++i)
+                engine.clearHotCue (i);
+
+            engine.setHotCue (2, 40.0);
+            engine.setHotCue (0, 12.0);
+            engine.setPosition (20.0);
+            deck.hotCueStep (1);
+            expectWithinAbsoluteError (engine.getPosition(), 40.0, 0.01, "seguinte pela posicao: o hot cue 3");
+            deck.hotCueStep (1);
+            expectWithinAbsoluteError (engine.getPosition(), 40.0, 0.01, "depois do ultimo, fica");
+            deck.hotCueStep (-1);
+            expectWithinAbsoluteError (engine.getPosition(), 12.0, 0.01, "anterior: o hot cue 1");
+
+            engine.setCuePoint (5.0);
+            engine.setPosition (30.0);
+            engine.play();
+            deck.stopAtCueCycle();
+            expect (! engine.isPlaying(), "SHIFT + Cue para");
+            expectWithinAbsoluteError (engine.getPosition(), 5.0, 0.01, "no cue");
+            deck.stopAtCueCycle();
+            expectWithinAbsoluteError (engine.getPosition(), 12.0, 0.01, "parado no cue: hot cue 1");
+            deck.stopAtCueCycle();
+            expectWithinAbsoluteError (engine.getPosition(), 40.0, 0.01, "depois: hot cue 3 (o 2 nao esta marcado)");
+            deck.stopAtCueCycle();
+            expectWithinAbsoluteError (engine.getPosition(), 5.0, 0.01, "depois do ultimo: de volta ao cue");
+            expect (! engine.isPlaying(), "continua parado");
         }
         thread.stopThread (2000);
         wav.deleteFile();
