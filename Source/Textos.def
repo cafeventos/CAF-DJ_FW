@@ -764,7 +764,7 @@ TXT (Janelas, FalarValorFadersKnobsVolume, "Informar o valor dos faders e knobs 
 TXT (Janelas, FalarBpmAoMexerFader, "Informar BPM ao Mover Slider do Pitch", "janelas do Config, Áudio e Ajuda; texto da tela ou falado")
 TXT (Janelas, InformarDuracaoFaixaAoCarrega, "Informar a duração da faixa ao carregá-la", "janelas do Config, Áudio e Ajuda; texto da tela ou falado")
 TXT (Janelas, AvisarQuandoFaixaTermina, "Informar quando a faixa termina", "janelas do Config, Áudio e Ajuda; texto da tela ou falado")
-TXT (Janelas, FalarBpmDoTap, "Falar o BPM do tap", "caixa de marcar da guia Avisos do Config")
+TXT (Janelas, FalarBpmDoTap, "Informar o BPM do tap", "caixa de marcar da guia Avisos do Config")
 TXT (Janelas, AvisarQuandoFaltam30Segundos, "Informar 30 segundos antes do fim", "janelas do Config, Áudio e Ajuda; texto da tela ou falado")
 TXT (Janelas, InformarBpmFaixaAoCarrega, "Informar o BPM da faixa ao carregá-la (e quando a detecção terminar)", "janelas do Config, Áudio e Ajuda; texto da tela ou falado")
 TXT (Janelas, InformarTomFaixaAoCarrega, "Informar o tom da faixa ao carregá-la", "janelas do Config, Áudio e Ajuda; texto da tela ou falado")

@@ -2191,8 +2191,8 @@ InformarDuracaoFaixaAoCarrega = "Annuncia la durata della traccia quando la cari
 ; original: Informar quando a faixa termina
 AvisarQuandoFaixaTermina = "Annuncia quando la traccia finisce"
 ; checkbox in the Config Notices tab
-; original: Falar o BPM do tap
-FalarBpmDoTap = "Pronunciare il BPM del tap"
+; original: Informar o BPM do tap
+FalarBpmDoTap = "Annuncia il BPM del tap"
 ; Config, Audio and Help windows; on-screen or spoken text
 ; original: Informar 30 segundos antes do fim
 AvisarQuandoFaltam30Segundos = "Annuncia 30 secondi prima della fine"

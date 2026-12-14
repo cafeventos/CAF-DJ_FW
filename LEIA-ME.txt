@@ -604,7 +604,7 @@ F3: tela Config. À esquerda há um menu de seções: Biblioteca, Auto-CAF,
     - Vinyl mode: com a faixa parada, o jog toca o som enquanto gira, como
       empurrar o vinil num CDJ, para achar o ponto do cue de ouvido.
     - Falar a posição ao girar o jog com a faixa parada ("1:23,4").
-    - Falar o BPM do tap (guia Avisos; desmarcada de início): 1 segundo
+    - Informar o BPM do tap (guia Avisos; desmarcada de início): 1 segundo
       depois da última batida, "Tap: 128 BPM, A".
     - Falar o BPM ao mexer no fader de tempo ("126 BPM").
     - Avisos de fim de faixa, de 30 segundos, de BPM e de Loop In / Loop Out.
@@ -885,7 +885,7 @@ Versão 0.81 Beta 3 (em preparação):
   Start de fábrica: na FLX4 e na DDJ-400, use Shift + fader.
 - DDJ-FLX4 e DDJ-400: Shift + MASTER CUE liga e desliga o metrônomo (antes,
   depois do tap, só dava para desligar pelo teclado).
-- Avisos: nova caixa "Falar o BPM do tap" (desmarcada de início). Marcada, o
+- Avisos: nova caixa "Informar o BPM do tap" (desmarcada de início). Marcada, o
   NVDA fala o BPM 1 segundo depois da última batida do tap ("Tap: 128 BPM,
   A"), no teclado e em qualquer controladora.
 
