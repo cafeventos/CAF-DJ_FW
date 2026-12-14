@@ -1831,7 +1831,8 @@ ConfigPanel::ControllerPage::ControllerPage (juce::AudioDeviceManager& deviceMan
         addAndMakeVisible (box);
     };
 
-    option (faderStartBox, tr (Txt::FaderStartSubirVolumePartir), Settings::faderStart(), [] (bool v) { Settings::setFaderStart (v); });
+    option (faderStartBox, tr (Txt::FaderStartCurto), Settings::faderStart(), [] (bool v) { Settings::setFaderStart (v); });
+    faderStartBox.setHelpText (tr (Txt::FaderStartDica));   // 0.81-beta3: a explicacao depois do estado
     option (quantizeLoopBox, tr (Txt::QuantizeNosLoopsBeatJump), Settings::loopQuantize(), [] (bool v) { Settings::setLoopQuantize (v); });
     option (keyLockBox,  tr (Txt::KeyLockOnStartBox), Settings::keyLockOnStart(), [] (bool v) { Settings::setKeyLockOnStart (v); });
     option (vinylBox,    tr (Txt::VinylModeFaixaParadaJog), Settings::vinylMode(), [] (bool v) { Settings::setVinylMode (v); });
@@ -1845,7 +1846,8 @@ ConfigPanel::ControllerPage::ControllerPage (juce::AudioDeviceManager& deviceMan
     curveBox.setTitle (tr (Txt::CurvaCrossfader));
     curveBox.setOptions ({ tr (Txt::SuaveFaixasMisturamAosPoucos),
                            tr (Txt::CompletaCentroDuasVolumeCheio),
-                           tr (Txt::CorteFaixaEntraHoraScratch) }, Settings::crossfaderCurve());
+                           tr (Txt::CorteFaixaEntraHoraScratch),
+                           tr (Txt::CurvaDesligado) }, Settings::crossfaderCurve());
     curveBox.onChange = [this]
     {
         Settings::setCrossfaderCurve (curveBox.getSelectedIndex());

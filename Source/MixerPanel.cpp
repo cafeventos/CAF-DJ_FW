@@ -215,6 +215,10 @@ void MixerPanel::applyCrossfader()
             gb = std::sin (t * juce::MathConstants<double>::halfPi);
             break;
 
+        case 3:
+            // Desligado (0.81-beta3, pedido do DJ): o crossfader nao faz nada; mixa-se pelos faders de volume.
+            break;
+
         case 2:
             // Corte (scratch): a faixa entra no volume cheio assim que o crossfader sai da ponta.
             ga = juce::jlimit (0.0, 1.0, (1.0 - t) / 0.04);

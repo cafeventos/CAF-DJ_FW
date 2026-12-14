@@ -591,6 +591,11 @@ F3: tela Config. À esquerda há um menu de seções: Biblioteca, Auto-CAF,
       as duas a 70%), Completa (padrão; no centro, as duas no volume cheio) ou
       Corte (a faixa entra no volume cheio logo que o crossfader sai da ponta,
       para scratch). Vale também para o crossfader do teclado e do Auto-CAF.
+      Desligado: o crossfader não faz nada; mixe pelos faders de volume.
+    - Fader Start: subir o volume a partir do zero dá Play, e descer até o
+      zero volta ao cue. Para as controladoras sem Fader Start de fábrica,
+      como a Mixtrack Pro; na FLX4 e na DDJ-400, que têm o delas (Shift +
+      fader), a caixa não vale.
     - Falar o valor dos faders e knobs (volume, tempo, EQ, filtro,
       crossfader...): os botões continuam falando; isto cala só os valores.
     - Inverter o sentido do fader de tempo (vale para todas as controladoras).
@@ -867,6 +872,13 @@ Visual novo (16/11/2026)
 - A mesinha do avatar ficou com as cores da interface, para o avatar parecer
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
+
+Versão 0.81 Beta 3 (em preparação):
+- Curva do crossfader: nova opção "Desligado" (o crossfader não faz nada;
+  mixe pelos faders de volume).
+- Caixa do Fader Start: nome curto, com a explicação lida depois de
+  "marcada" ou "desmarcada". Ela passa a valer só nas controladoras sem Fader
+  Start de fábrica: na FLX4 e na DDJ-400, use Shift + fader.
 
 Versão 0.81 Beta 2:
 - Config: Esc e Alt+F4 agora desfazem de verdade as mudanças (na Beta 1, o

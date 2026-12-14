@@ -1004,6 +1004,24 @@ public:
             expect (actions == expected, juce::String (on ? "marcada: " : "desmarcada: ") + actions.joinIntoString (" | "));
         }
 
+        // FLX4 (e DDJ-400): tem o Fader Start de fabrica (SHIFT + fader); a caixa nao vale nela (decisao do DJ, 14/12).
+        {
+            Settings::setFaderStart (true);
+            rec.playing = false;
+            rec.calls.clear();
+            hub.simulateMessage (flx, note (0xB0, 0x13, 0));          // fader A da FLX4 no zero
+            hub.simulateMessage (flx, note (0xB0, 0x13, 60));
+            rec.playing = true;
+            hub.simulateMessage (flx, note (0xB0, 0x13, 0));
+
+            juce::StringArray actions;
+            for (auto& c : rec.calls)
+                if (! c.startsWith ("volume"))
+                    actions.add (c);
+
+            expect (actions.isEmpty(), "FLX4 com a caixa marcada: " + actions.joinIntoString (" | "));
+        }
+
         Settings::setFaderStart (false);
         rec.playing = false;
 
@@ -2034,6 +2052,12 @@ public:
         Settings::setCrossfaderCurve (2);     // Corte
         mixer.reapplyCrossfaderCurve();
         expect (std::abs (gains (-0.96).second - 0.5f) < 0.05f && std::abs (gains (-0.5).second - 1.0f) < 0.01f, "Corte");
+
+        Settings::setCrossfaderCurve (3);     // Desligado (0.81-beta3): os dois decks cheios em qualquer posicao
+        mixer.reapplyCrossfaderCurve();
+        expectEquals (Settings::crossfaderCurve(), 3);
+        expect (std::abs (gains (-1.0).second - 1.0f) < 0.01f && std::abs (gains (1.0).first - 1.0f) < 0.01f, "Desligado");
+        gains (0.0);                          // devolve o crossfader ao centro (o teste do Smart Fader move para a ponta)
         Settings::setCrossfaderCurve (1);
 
         beginTest ("Shift+F2: o que estava ligado na hora do maior pico");

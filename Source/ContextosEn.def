@@ -770,3 +770,6 @@ CTX ("primeiro pad ou knob PARAM usado depois do botão MODE da Hercules RMX 2; 
 CTX ("SHIFT + CUE/LOOP CALL direita da DDJ-FLX4 sem hot cue livre para guardar o ponto; @1 = A ou B", "SHIFT + right CUE/LOOP CALL of the DDJ-FLX4 with no free hot cue to store the point; @1 = A or B")
 CTX ("SHIFT + CUE/LOOP CALL esquerda da DDJ-FLX4 antes de chamar um ponto com o CUE/LOOP CALL; @1 = A ou B", "SHIFT + left CUE/LOOP CALL of the DDJ-FLX4 before calling a point with CUE/LOOP CALL; @1 = A or B")
 CTX ("SHIFT + pad 7 ou 8 no modo Beat Jump da DDJ-FLX4 mudou as batidas dos pads; @1 = menor, como 1 batida, @2 = maior, como 8 batidas, @3 = A ou B", "SHIFT + pad 7 or 8 in Beat Jump mode of the DDJ-FLX4 changed the pads' beats; @1 = smallest, such as 1 beat, @2 = largest, such as 8 beats, @3 = A or B")
+CTX ("caixa de marcar do Config, seção Controladora", "checkbox in Config, Controller section")
+CTX ("dica da caixa do Fader Start, lida pelo NVDA depois do estado (marcada ou não)", "hint of the Fader Start checkbox, read by NVDA after its state (checked or not)")
+CTX ("quarta opção da caixa Curva do crossfader: o crossfader não faz nada", "fourth option of the Crossfader curve box: the crossfader does nothing")

@@ -2199,9 +2199,12 @@ InformarTomFaixaAoCarrega = "Informar el tono de la pista al cargarla"
 ; Config, Audio and Help windows; on-screen or spoken text
 ; original: Informar o número de itens ao entrar numa pasta
 InformarNumeroItensAoEntrar = "Informar el número de elementos al entrar en una carpeta"
-; Config, Audio and Help windows; on-screen or spoken text
-; original: Fader start: subir o volume a partir do zero dá Play; descer até o zero volta ao cue
-FaderStartSubirVolumePartir = "Fader start: subir el volumen desde cero da Play; bajarlo a cero vuelve al cue"
+; checkbox in Config, Controller section
+; original: Fader Start
+FaderStartCurto = "Fader Start"
+; hint of the Fader Start checkbox, read by NVDA after its state (checked or not)
+; original: Marcada: subir o volume a partir do zero dá Play, e descer até o zero volta ao cue. Útil nas controladoras que não têm Fader Start de fábrica
+FaderStartDica = "Marcada: subir el volumen desde cero da Play, y bajarlo hasta cero vuelve al cue. Útil en las controladoras que no traen Fader Start de fábrica"
 ; Config, Audio and Help windows; on-screen or spoken text
 ; original: Quantize nos loops e no Beat Jump: tudo cai nas batidas da faixa
 QuantizeNosLoopsBeatJump = "Quantize en los loops y en el Beat Jump: todo cae en los tiempos de la pista"
@@ -2247,6 +2250,9 @@ SuaveFaixasMisturamAosPoucos = "Suave: las pistas se mezclan poco a poco"
 ; Config, Audio and Help windows; on-screen or spoken text
 ; original: Completa: no centro, as duas no volume cheio
 CompletaCentroDuasVolumeCheio = "Completa: en el centro, las dos a volumen completo"
+; fourth option of the Crossfader curve box: the crossfader does nothing
+; original: Desligado
+CurvaDesligado = "Desactivado"
 ; Config, Audio and Help windows; on-screen or spoken text
 ; original: Corte: a faixa entra na hora, para scratch
 CorteFaixaEntraHoraScratch = "Corte: la pista entra de inmediato, para scratch"

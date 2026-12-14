@@ -1966,6 +1966,11 @@ void ControllerHub::volumeMoved (int deck, double v, bool quiet, DeviceState& st
     if (quiet || before < 0.0 || ! Settings::faderStart())
         return;
 
+    // A caixa do Config e para as mesas sem Fader Start de fabrica (decisao do DJ, 14/12). A FLX4 e a DDJ-400 tem
+    // o deles (SHIFT + fader, notas 0x66 e 0x52): a caixa nao vale nelas.
+    if (&st == &flx4State)
+        return;
+
     constexpr double zero = 0.02;
     const bool wasZero = before <= zero, isZero = v <= zero;
     const bool playing = act.isPlaying && act.isPlaying (deck);
