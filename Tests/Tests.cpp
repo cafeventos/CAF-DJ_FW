@@ -896,6 +896,19 @@ public:
             }, { "pula 0 -1.0", "pula 0 2.0", "pula 0 4.0" }, "Beat Jump");
 
             confere ([&] { mesa.simulateMessage (flx, note (0x96, 0x41)); }, { "painel 0" }, "BROWSE apertado");
+
+            // SHIFT + MASTER CUE (decisao do DJ, 14/12): desliga o metronomo ligado; nenhum ligado, liga o do deck
+            // que esta tocando.
+            bool metronomo[2] = { false, true };
+            acoes.isMetronomeOn = [&metronomo] (int d) { return metronomo[d]; };
+            acoes.metronome = [r, &metronomo] (int d) { metronomo[d] = ! metronomo[d]; r->add ("metronomo " + juce::String (d)); };
+            ControllerHub mesa2 (acoes, true);
+            feito.clear();
+            mesa2.simulateMessage (flx, note (0x96, 0x78));     // o B estava ligado: desliga
+            tocando = true;
+            mesa2.simulateMessage (flx, note (0x96, 0x78));     // nenhum ligado: liga o que toca (o A, no teste)
+            tocando = false;
+            expect (feito == juce::StringArray ({ "metronomo 1", "metronomo 0" }), "SHIFT + MASTER CUE: " + feito.joinIntoString (" | "));
         }
 
         beginTest ("Load: toque rapido carrega; segurado por meio segundo, tira a faixa");

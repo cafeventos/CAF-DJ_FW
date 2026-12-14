@@ -343,6 +343,8 @@ controle para (por exemplo "Volume A 70%", "Grave B corte",
 - Play, Cue, Shift+Play (Stutter: volta ao cue e toca) e Shift+Cue (início
   da faixa)
 - Shift + CUE do fone: tap. Shift + OUT: liga e desliga o vinyl mode do deck.
+- Shift + MASTER CUE: desliga o metrônomo ligado (o tap liga o metrônomo
+  sozinho); com nenhum ligado, liga o do deck que está tocando.
 - Fader Start: com Shift, subir o fader do canal (ou levar o crossfader para
   o lado do deck) toca do cue; descer, com a faixa tocando, volta ao cue e
   para.
@@ -879,6 +881,8 @@ Versão 0.81 Beta 3 (em preparação):
 - Caixa do Fader Start: nome curto, com a explicação lida depois de
   "marcada" ou "desmarcada". Ela passa a valer só nas controladoras sem Fader
   Start de fábrica: na FLX4 e na DDJ-400, use Shift + fader.
+- DDJ-FLX4 e DDJ-400: Shift + MASTER CUE liga e desliga o metrônomo (antes,
+  depois do tap, só dava para desligar pelo teclado).
 
 Versão 0.81 Beta 2:
 - Config: Esc e Alt+F4 agora desfazem de verdade as mudanças (na Beta 1, o

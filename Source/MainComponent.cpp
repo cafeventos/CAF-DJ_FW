@@ -2591,6 +2591,7 @@ void MainComponent::setupController()
     a.hotCueStep     = [deck] (int d, int dir)      { deck (d).hotCueStep (dir); };
     a.storeCallPoint    = [deck] (int d) { deck (d).storeCallPoint(); };
     a.deleteCalledPoint = [deck] (int d) { deck (d).deleteCalledPoint(); };
+    a.isMetronomeOn     = [deck] (int d) { return deck (d).isMetronomeOn(); };
     // SHIFT + Load: a faixa escolhida na Biblioteca vai para o fim da lista do Auto-CAF (no VirtualDJ, a do
     // Automix).
     a.autoCafAdd = [this]() -> juce::String

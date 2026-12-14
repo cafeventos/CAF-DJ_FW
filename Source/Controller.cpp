@@ -1007,6 +1007,36 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
             return;
         }
 
+        // SHIFT + MASTER CUE (0x78; o manual nao da funcao): metronomo (decisao do DJ, 14/12). Desliga o que
+        // estiver ligado; nenhum ligado, liga o do deck que esta tocando (o tap liga o metronomo sozinho).
+        if (data1 == 0x78)
+        {
+            SlowLog::noteControl ("SHIFT+MASTER CUE (metronomo)");
+
+            if (! act.metronome)
+                return;
+
+            bool desligou = false;
+
+            for (int d = 0; d < 2; ++d)
+                if (act.isMetronomeOn && act.isMetronomeOn (d))
+                {
+                    act.metronome (d);
+                    desligou = true;
+                }
+
+            if (! desligou)
+            {
+                for (int d = 0; d < 2; ++d)
+                    if (act.isPlaying && act.isPlaying (d))
+                    {
+                        act.metronome (d);
+                        break;
+                    }
+            }
+            return;
+        }
+
         if (data1 == 0x63)
         {
             // Como o MASTER CUE da SB3: alterna o Mix do fone entre Pre (so o CUE) e Master.

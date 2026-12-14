@@ -174,6 +174,7 @@ namespace cafdj
         /** Dobro (2) ou metade (0,5) do BPM. */
         void scaleBpm (double factor);
         void toggleMetronome (bool hasHeadphoneOutput);
+        bool isMetronomeOn() const      { return engine.isMetronomeOn(); }
         /** A janela diz se ha saida de fone (o metronomo pelo botao da tela precisa saber). */
         std::function<bool()> temSaidaDeFone;
         /** Modo Grid: o 1 do compasso passa para a batida anterior (-1) ou para a seguinte (+1). */

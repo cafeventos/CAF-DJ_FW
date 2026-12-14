@@ -113,6 +113,7 @@ namespace cafdj
         std::function<void (int deck, int direction)> hotCueStep;           // hot cue anterior ou seguinte
         std::function<void (int deck)> storeCallPoint;                      // SHIFT + CUE/LOOP CALL direita (FLX4)
         std::function<void (int deck)> deleteCalledPoint;                   // SHIFT + CUE/LOOP CALL esquerda (FLX4)
+        std::function<bool (int deck)> isMetronomeOn;                       // SHIFT + MASTER CUE da FLX4
         std::function<double (int deck)> tempoRange;                // faixa do fader de tempo, em % (8 sem o deck)
         std::function<void (int deck)> toEnd, loadPrevious, loadNext;
         std::function<juce::String (int deck)> browseOrLoad;     // devolve o que falar (vazio = carregou)
