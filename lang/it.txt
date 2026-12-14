@@ -1068,6 +1068,15 @@ EndOfTrackJump = "Fine traccia, @1"
 ; the tempo fader range changed; @1 = 8, 16 or 50, @2 = A or B
 ; original: Faixa do pitch @1%, @2
 PitchRangeNow = "Gamma del pitch @1%, @2"
+; SHIFT + right CUE/LOOP CALL of the DDJ-FLX4 with no free hot cue to store the point; @1 = A or B
+; original: Os 8 hot cues já estão marcados, @1
+FlxCallFull = "Gli 8 hot cue sono già impostati, @1"
+; SHIFT + left CUE/LOOP CALL of the DDJ-FLX4 before calling a point with CUE/LOOP CALL; @1 = A or B
+; original: Nenhum ponto chamado para apagar, @1
+FlxCallNothing = "Nessun punto richiamato da cancellare, @1"
+; SHIFT + pad 7 or 8 in Beat Jump mode of the DDJ-FLX4 changed the pads' beats; @1 = smallest, such as 1 beat, @2 = largest, such as 8 beats, @3 = A or B
+; original: Beat Jump de @1 a @2, @3
+FlxJumpTable = "Beat Jump da @1 a @2, @3"
 ; first pad or PARAM knob used after the MODE button of the Hercules RMX 2; @1 = mode name as printed on the controller (Effects, Samples, HotCues or Loops), @2 = A or B
 ; original: Modo @1, @2
 RmxPadMode = "Modalità @1, @2"

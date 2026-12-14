@@ -111,6 +111,8 @@ namespace cafdj
         std::function<juce::String (int which)> browsePane;                 // LEFT (0) e RIGHT (1)
         std::function<void (int deck, double beats)> beatLoop;              // Auto Loop em batidas
         std::function<void (int deck, int direction)> hotCueStep;           // hot cue anterior ou seguinte
+        std::function<void (int deck)> storeCallPoint;                      // SHIFT + CUE/LOOP CALL direita (FLX4)
+        std::function<void (int deck)> deleteCalledPoint;                   // SHIFT + CUE/LOOP CALL esquerda (FLX4)
         std::function<double (int deck)> tempoRange;                // faixa do fader de tempo, em % (8 sem o deck)
         std::function<void (int deck)> toEnd, loadPrevious, loadNext;
         std::function<juce::String (int deck)> browseOrLoad;     // devolve o que falar (vazio = carregou)
@@ -353,6 +355,7 @@ namespace cafdj
         bool fxCh1 = false, fxCh2 = false;          // nenhum dos dois = Master (os dois decks)
         bool samplerLoaded = false;
         int padMode[2] = { -1, -1 };                // ultimo botao de modo apertado em cada deck
+        double flx4JumpScale[2] = { 1.0, 1.0 };     // Beat Jump da FLX4: SHIFT + pad 7 e 8 dividem e dobram as batidas
         int keyboardCue[2] = { -1, -1 };            // Keyboard: hot cue escolhido (-1 = escolher no proximo pad)
         int keyboardBase[2] = { 0, 0 };             // Keyboard: semitons do pad 5 (o "zero" da tabela)
         int keyShiftBase[2] = { 0, 0 };             // Key Shift: o mesmo, separado

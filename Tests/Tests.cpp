@@ -818,11 +818,85 @@ public:
         expect (rec.calls == juce::StringArray ({ "sampler 10" }), "8 pads: " + rec.text());
         Settings::setSamplerSixteenPads (true);
 
-        beginTest ("DDJ-FLX4: Shift + BEAT SYNC volta o tempo ao original; Shift + CUE vai ao inicio");
-        rec.calls.clear();
-        hub.simulateMessage (flx, note (0x90, 0x60));
-        hub.simulateMessage (flx, note (0x91, 0x48));
-        expect (rec.calls == juce::StringArray ({ "tempo original 0", "inicio 1" }), "FLX4 fez: " + rec.text());
+        beginTest ("DDJ-FLX4 pelo manual (0.81-beta2): SHIFT + PLAY, 4 BEAT/EXIT, CUE/LOOP CALL, SYNC, OUT, tap, Fader Start e BROWSE");
+        {
+            juce::StringArray feito;
+            bool loopLigado = false, tocando = false;
+            auto acoes = rec.actions();
+            auto r = &feito;
+            acoes.cuePlay = [r] (int d) { r->add ("stutter " + juce::String (d)); };
+            acoes.backspin = [r] (int d) { r->add ("backspin " + juce::String (d)); };
+            acoes.cue = [r] (int d) { r->add ("cue " + juce::String (d)); };
+            acoes.toStart = [r] (int d) { r->add ("inicio " + juce::String (d)); };
+            acoes.isLoopActive = [&loopLigado] (int) { return loopLigado; };
+            acoes.isPlaying = [&tocando] (int) { return tocando; };
+            acoes.reloopExit = [r] (int d) { r->add ("reloop " + juce::String (d)); };
+            acoes.autoLoop = [r] (int d, double b) { r->add ("autoloop " + juce::String (d) + " " + juce::String (b, 0)); };
+            acoes.loopResize = [r] (int d, double f) { r->add ("tamanho " + juce::String (d) + " " + juce::String (f, 1)); };
+            acoes.hotCueStep = [r] (int d, int dir) { r->add ("chama " + juce::String (d) + " " + juce::String (dir)); };
+            acoes.storeCallPoint = [r] (int d) { r->add ("guarda " + juce::String (d)); };
+            acoes.deleteCalledPoint = [r] (int d) { r->add ("apaga " + juce::String (d)); };
+            acoes.cycleTempoRange = [r] (int d) { r->add ("faixa " + juce::String (d)); return juce::String(); };
+            acoes.resetTempo = [r] (int d) { r->add ("tempo original " + juce::String (d)); };
+            acoes.tap = [r] (int d) { r->add ("tap " + juce::String (d)); };
+            acoes.beatJump = [r] (int d, double b) { r->add ("pula " + juce::String (d) + " " + juce::String (b, 1)); };
+            acoes.browsePane = [r] (int w) { r->add ("painel " + juce::String (w)); return juce::String(); };
+            ControllerHub mesa (acoes, true);
+
+            auto confere = [&] (std::function<void()> faz, juce::StringArray esperado, const juce::String& oQue)
+            {
+                feito.clear();
+                faz();
+                expect (feito == esperado, oQue + ": " + feito.joinIntoString (" | "));
+            };
+
+            confere ([&] {
+                mesa.simulateMessage (flx, note (0x90, 0x0E));      // SHIFT + PLAY: Stutter (Serato)
+                mesa.simulateMessage (flx, note (0x91, 0x48));      // SHIFT + CUE: inicio
+                mesa.simulateMessage (flx, note (0x90, 0x60));      // SHIFT + SYNC: faixa do pitch
+                mesa.simulateMessage (flx, note (0x91, 0x68));      // SHIFT + CUE do fone: tap
+            }, { "stutter 0", "inicio 1", "faixa 0", "tap 1" }, "SHIFT do deck");
+
+            confere ([&] {
+                mesa.simulateMessage (flx, note (0x90, 0x4D));      // 4 BEAT sem loop: 4 batidas
+                mesa.simulateMessage (flx, note (0x90, 0x51));      // CALL sem loop: hot cue anterior
+                mesa.simulateMessage (flx, note (0x90, 0x53));      // e seguinte
+                mesa.simulateMessage (flx, note (0x90, 0x3D));      // SHIFT + CALL direita: guarda
+                mesa.simulateMessage (flx, note (0x90, 0x3E));      // SHIFT + CALL esquerda: apaga
+                mesa.simulateMessage (flx, note (0x90, 0x50));      // SHIFT + 4 BEAT: reloop
+            }, { "autoloop 0 4", "chama 0 -1", "chama 0 1", "guarda 0", "apaga 0", "reloop 0" }, "sem loop");
+
+            loopLigado = true;
+            confere ([&] {
+                mesa.simulateMessage (flx, note (0x91, 0x51));
+                mesa.simulateMessage (flx, note (0x91, 0x53));
+                mesa.simulateMessage (flx, note (0x91, 0x4D));      // 4 BEAT com loop: sai
+            }, { "tamanho 1 0.5", "tamanho 1 2.0", "reloop 1" }, "com loop");
+            loopLigado = false;
+
+            // Fader Start: subir com SHIFT toca do cue (parado); descer com SHIFT volta ao cue (tocando).
+            confere ([&] {
+                mesa.simulateMessage (flx, note (0x90, 0x66));
+                mesa.simulateMessage (flx, note (0x90, 0x52));      // parado: nada
+                tocando = true;
+                mesa.simulateMessage (flx, note (0x90, 0x66));      // tocando: nada
+                mesa.simulateMessage (flx, note (0x90, 0x52));
+                tocando = false;
+            }, { "stutter 0", "cue 0" }, "Fader Start");
+
+            // Beat Jump: SHIFT + pad 7 e 8 dividem e dobram as batidas; os outros SHIFT + pad nao fazem nada.
+            confere ([&] {
+                mesa.simulateMessage (flx, note (0x97, 0x20, 0x7F)); mesa.simulateMessage (flx, note (0x97, 0x20, 0));
+                mesa.simulateMessage (flx, note (0x98, 0x27, 0x7F)); mesa.simulateMessage (flx, note (0x98, 0x27, 0));
+                mesa.simulateMessage (flx, note (0x97, 0x21, 0x7F)); mesa.simulateMessage (flx, note (0x97, 0x21, 0));
+                mesa.simulateMessage (flx, note (0x98, 0x26, 0x7F)); mesa.simulateMessage (flx, note (0x98, 0x26, 0));
+                mesa.simulateMessage (flx, note (0x98, 0x26, 0x7F)); mesa.simulateMessage (flx, note (0x98, 0x26, 0));
+                mesa.simulateMessage (flx, note (0x98, 0x20, 0x7F)); mesa.simulateMessage (flx, note (0x98, 0x20, 0));
+                mesa.simulateMessage (flx, note (0x97, 0x27, 0x7F)); mesa.simulateMessage (flx, note (0x97, 0x27, 0));
+            }, { "pula 0 -1.0", "pula 0 2.0", "pula 0 4.0" }, "Beat Jump");
+
+            confere ([&] { mesa.simulateMessage (flx, note (0x96, 0x41)); }, { "painel 0" }, "BROWSE apertado");
+        }
 
         beginTest ("Load: toque rapido carrega; segurado por meio segundo, tira a faixa");
         for (auto device : { flx, numark })
@@ -12370,6 +12444,22 @@ public:
             deck.stopAtCueCycle();
             expectWithinAbsoluteError (engine.getPosition(), 5.0, 0.01, "depois do ultimo: de volta ao cue");
             expect (! engine.isPlaying(), "continua parado");
+
+            beginTest ("FLX4 (manual): SHIFT + CUE/LOOP CALL guarda no primeiro hot cue livre e apaga o chamado");
+            engine.setPosition (25.0);
+            deck.storeCallPoint();
+            expect (engine.hasHotCue (1), "o 1 esta ocupado: guardou no 2");
+            expectWithinAbsoluteError (engine.getHotCue (1), 25.0, 0.01);
+            deck.storeCallPoint();
+            expect (! engine.hasHotCue (3), "no mesmo lugar nao guarda de novo");
+            engine.setPosition (0.0);
+            deck.hotCueStep (1);
+            expectWithinAbsoluteError (engine.getPosition(), 12.0, 0.01, "chamou o hot cue 1");
+            deck.deleteCalledPoint();
+            expect (! engine.hasHotCue (0), "apagou o chamado");
+            expect (engine.hasHotCue (1) && engine.hasHotCue (2), "os outros ficam");
+            deck.deleteCalledPoint();
+            expect (engine.hasHotCue (1) && engine.hasHotCue (2), "sem chamar de novo, nao apaga mais nada");
         }
         thread.stopThread (2000);
         wav.deleteFile();

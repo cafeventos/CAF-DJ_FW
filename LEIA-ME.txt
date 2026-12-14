@@ -302,8 +302,8 @@ AJUSTE FINO DO GRID (para cegos, de ouvido): ligue o metrônomo e ouça o "tic"
 Sync: no modo Sync, Ctrl+S (Deck A acompanha o B) e Alt+S (B acompanha o A).
     Se a diferença for grande (64 com 128, por exemplo), ele usa o dobro ou a
     metade. O fader de tempo tem passos de 0,01%, para o Sync acertar o BPM.
-Na FLX4: BEAT SYNC faz o Sync; Shift+BEAT SYNC volta o tempo ao original
-    (0%). Na Numark e na Hercules: o botão Sync. No Mappers há também Tap, Sync,
+Na FLX4: BEAT SYNC faz o Sync; Shift+BEAT SYNC muda a faixa do pitch (8, 16
+    e 50%). Na Numark e na Hercules: o botão Sync. No Mappers há também Tap, Sync,
     Tempo no original, Tirar a faixa do deck, Metrônomo, BPM
     pela metade, em dobro e Grid mais cedo e mais tarde, para qualquer
     controladora.
@@ -340,7 +340,12 @@ Os knobs de volume do master e do fone agem direto na placa de som da FLX4. Ao c
 knobs da mesa, em silêncio. Depois disso, fala o que você mexe assim que o
 controle para (por exemplo "Volume A 70%", "Grave B corte",
 "Filtro A, esquerda 40%").
-- Play, Cue, Shift+Play (backspin) e Shift+Cue (início da faixa)
+- Play, Cue, Shift+Play (Stutter: volta ao cue e toca) e Shift+Cue (início
+  da faixa)
+- Shift + CUE do fone: tap. Shift + OUT: liga e desliga o vinyl mode do deck.
+- Fader Start: com Shift, subir o fader do canal (ou levar o crossfader para
+  o lado do deck) toca do cue; descer, com a faixa tocando, volta ao cue e
+  para.
 - Load A e Load B: carregam a faixa escolhida com o knob BROWSE, no painel
   de faixas da Biblioteca
 - Faders de volume, crossfader e tempo (para baixo acelera, padrão Pioneer)
@@ -378,8 +383,9 @@ direita as faixas da pasta escolhida. Começa na pasta padrão das músicas
 - Ctrl+L carrega no Deck A e Alt+L no Deck B a faixa escolhida no painel de
   faixas (nunca no deck que está tocando).
 - Girar o BROWSE: anda no painel em que você está e fala cada item. Shift +
-  girar anda de 10 em 10. Apertar o BROWSE: abre e fecha a pasta. Shift +
-  apertar: troca entre pastas e faixas. A janela F5 fica aberta e acompanha
+  girar anda de 10 em 10. Apertar o BROWSE: nas faixas, volta para as pastas;
+  nas pastas, abre e fecha a pasta (a pasta sem subpastas leva às faixas
+  dela). Shift + apertar: troca entre pastas e faixas. A janela F5 fica aberta e acompanha
   o BROWSE.
 - Load A e Load B carregam a faixa escolhida no painel de faixas. Segurando
   o Load por meio segundo, a faixa sai do deck (só com ele parado).
@@ -409,7 +415,9 @@ o modo ("Hot Cue, A", "Sampler, B, 5 sons").
   no padrão, o pad toca do começo e, apertando o mesmo pad de novo, para.
   Pads com som ficam acesos.
 - BEAT JUMP: pula para trás e para frente: 1, 2, 4 e 8 segundos (pads da
-  esquerda voltam, da direita avançam). Com Shift, 4 vezes mais.
+  esquerda voltam, da direita avançam; com o Quantize do loop ligado, em
+  batidas). Shift + pad 7 divide e Shift + pad 8 dobra os pulos de todos os
+  pads ("Beat Jump de 2 batidas a 16 batidas, A").
 - BEAT LOOP: loop que começa onde a faixa está: 1/4, 1/2, 1, 2, 4, 8, 16 e
   32 segundos (pads 1 a 8). O mesmo pad de novo sai do loop. Com o Quantize
   do loop ligado, os valores são em batidas. Para loops no ritmo pelo
@@ -422,11 +430,15 @@ azul (mais forte quando está ligado). As luzes de LOOP IN, LOOP OUT e RELOOP
 ficam acesas enquanto o loop está ligado.
 - LOOP IN marca o começo ("Loop In A").
 - LOOP OUT marca o fim e já volta para o começo ("Loop A, 2,5 segundos").
-- RELOOP/EXIT: com o loop ligado, sai dele ("Loop A Off"); com o loop
-  desligado, volta para o último loop ("Reloop A").
-- Shift + RELOOP/EXIT: volta para o último loop e deixa o deck parado no
-  começo dele ("Reloop A, parado").
-- CUE/LOOP CALL esquerda e direita: metade e dobro do tamanho do loop.
+- 4 BEAT/EXIT: loop de 4 batidas (4 segundos sem o Quantize); com o loop
+  ligado, sai dele ("Loop A Off").
+- Shift + 4 BEAT/EXIT: volta para o último loop ("Reloop A") ou, ligado,
+  sai dele.
+- CUE/LOOP CALL esquerda e direita: com o loop ligado, metade e dobro do
+  tamanho do loop; sem loop, vão ao hot cue anterior ou seguinte.
+- Shift + CUE/LOOP CALL direita guarda o ponto onde a faixa está (com o loop
+  ligado, o começo do loop) no primeiro hot cue livre; Shift + CUE/LOOP CALL
+  esquerda apaga o último ponto chamado pelo CUE/LOOP CALL.
 - Mudar a posição da faixa (Cue, hot cue, Beat Jump, setas, jog parado)
   desliga o loop, mas ele fica guardado para o RELOOP.
 - Carregar outra faixa apaga o loop guardado.
@@ -440,6 +452,8 @@ Phaser e Loop Out.
   Shift + ON/OFF desliga todos os efeitos dos dois decks.
 - LEVEL/DEPTH: intensidade do efeito escolhido ("Nível do Reverb 60%").
 - BEAT esquerda e direita: tempo do Eco (125 a 1000 milissegundos).
+  Shift + BEAT esquerda analisa o BPM de novo; Shift + BEAT direita é o tap
+  do deck do Beat FX.
 O modo Efeitos do teclado (F11) liga e desliga os mesmos efeitos.
 
 NUMARK MIXTRACK PRO E HERCULES DJ CONSOLE RMX 2
@@ -872,6 +886,16 @@ Versão 0.81 Beta 2:
   do crossfader troca a curva (Mix = Suave, Scratch = Corte) e, na posição
   Off, desliga o crossfader (mixe pelos faders de volume). SHIFT + Play, que o
   manual não cita, deixou de fazer o Stutter.
+- Pioneer DDJ-FLX4 pelo manual (coluna do rekordbox e, onde o CAF-DJ não tem
+  a função, do Serato): Shift + Play faz o Stutter (antes, o backspin, que
+  continua no pad 8 do Pad FX e no jog); 4 BEAT/EXIT faz o loop de 4 batidas
+  (antes refazia o último loop, que foi para Shift + 4 BEAT/EXIT); CUE/LOOP
+  CALL sem loop vai aos hot cues, e com Shift guarda e apaga pontos;
+  Shift + BEAT SYNC muda a faixa do pitch (antes voltava o tempo ao
+  original; o fader de tempo passa a seguir a faixa); Shift + OUT liga o
+  vinyl mode; Shift + CUE do fone e Shift + BEAT direita fazem o tap;
+  Fader Start com Shift; Shift + pads 7 e 8 do Beat Jump mudam os pulos;
+  apertar o BROWSE nas faixas volta para as pastas.
 - Hercules DJ Console RMX 2 pelo manual dela no VirtualDJ 8 (veja a seção
   NUMARK MIXTRACK PRO E HERCULES DJ CONSOLE RMX 2): o SHIFT de cada deck
   passou a valer (Stutter, parar no cue, tap e Auto-CAF); Rewind e Forward

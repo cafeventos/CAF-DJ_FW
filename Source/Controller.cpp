@@ -879,18 +879,24 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
             switch (data1)
             {
                 case 0x0B: nome = "PLAY"; break;
-                case 0x0E: nome = "SHIFT+PLAY (backspin)"; break;
+                case 0x0E: nome = "SHIFT+PLAY (stutter)"; break;
                 case 0x0C: nome = "CUE apertado"; break;
                 case 0x48: nome = "SHIFT+CUE (inicio da faixa)"; break;
                 case 0x54: nome = "CUE do fone"; break;
                 case 0x10: nome = "LOOP IN"; break;
                 case 0x11: nome = "LOOP OUT"; break;
-                case 0x4D: nome = "RELOOP/EXIT"; break;
-                case 0x50: nome = "SHIFT+RELOOP"; break;
+                case 0x4D: nome = "4 BEAT/EXIT"; break;
+                case 0x50: nome = "SHIFT+4 BEAT/EXIT (reloop)"; break;
+                case 0x3D: nome = "SHIFT+CUE/LOOP CALL direita (guardar)"; break;
+                case 0x3E: nome = "SHIFT+CUE/LOOP CALL esquerda (apagar)"; break;
+                case 0x4E: nome = "SHIFT+OUT (vinyl mode)"; break;
+                case 0x66: nome = "SHIFT+fader subiu (fader start)"; break;
+                case 0x52: nome = "SHIFT+fader desceu (back cue)"; break;
+                case 0x68: nome = "SHIFT+CUE do fone (tap)"; break;
                 case 0x51: nome = "CUE/LOOP CALL esquerda"; break;
                 case 0x53: nome = "CUE/LOOP CALL direita"; break;
                 case 0x58: nome = "BEAT SYNC"; break;
-                case 0x60: nome = "SHIFT+BEAT SYNC (tempo original)"; break;
+                case 0x60: nome = "SHIFT+BEAT SYNC (faixa do pitch)"; break;
                 default: break;
             }
 
@@ -899,10 +905,12 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
                                       + (act.isPlaying && act.isPlaying (deck) ? " (estava tocando)" : " (estava parado)"));
         }
 
+        // DDJ-FLX4 pelo manual (0.81-beta2, decisao do DJ de 13/12): a coluna do rekordbox e, onde o CAF-DJ nao
+        // tem a funcao do rekordbox, a do Serato DJ Lite.
         switch (data1)
         {
             case 0x0B: if (act.togglePlay) act.togglePlay (deck); break;     // PLAY/PAUSE
-            case 0x0E: if (act.backspin) act.backspin (deck); break;         // SHIFT + PLAY: backspin
+            case 0x0E: if (act.cuePlay) act.cuePlay (deck); break;           // SHIFT + PLAY: Stutter (Serato)
             case 0x0C: if (act.cue) act.cue (deck); break;                   // CUE
             case 0x48: if (act.toStart) act.toStart (deck); break;           // SHIFT + CUE: inicio da faixa
             case 0x54:                                                       // CUE do fone
@@ -919,12 +927,51 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
             // Loops
             case 0x10: if (act.loopIn) act.loopIn (deck); break;                        // LOOP IN
             case 0x11: if (act.loopOut) act.loopOut (deck); break;                      // LOOP OUT
-            case 0x4D: if (act.reloopExit) act.reloopExit (deck); break;                // RELOOP/EXIT
-            case 0x50: if (act.reloopAndStop) act.reloopAndStop (deck); break;          // SHIFT + RELOOP: volta ao loop parado
-            case 0x51: if (act.loopResize) act.loopResize (deck, 0.5); break;           // CUE/LOOP CALL esquerda: metade
-            case 0x53: if (act.loopResize) act.loopResize (deck, 2.0); break;           // CUE/LOOP CALL direita: dobro
+            // 4 BEAT/EXIT: Auto Loop de 4 batidas; com o loop ligado, sai dele.
+            case 0x4D:
+                if (act.isLoopActive && act.isLoopActive (deck) && act.reloopExit) act.reloopExit (deck);
+                else if (act.autoLoop) act.autoLoop (deck, 4.0);
+                break;
+
+            // SHIFT + 4 BEAT/EXIT: o Active Loop do rekordbox o CAF-DJ nao tem; no Serato, liga e desliga o
+            // loop (o ultimo loop de novo, ou sai).
+            case 0x50: if (act.reloopExit) act.reloopExit (deck); break;
+
+            // CUE/LOOP CALL: com o loop ligado, metade e dobro; sem loop, chama o hot cue anterior ou seguinte
+            // (o CAF-DJ guarda os pontos como hot cues).
+            case 0x51:
+            case 0x53:
+                if (act.isLoopActive && act.isLoopActive (deck))
+                {
+                    if (act.loopResize) act.loopResize (deck, data1 == 0x51 ? 0.5 : 2.0);
+                }
+                else if (act.hotCueStep)
+                    act.hotCueStep (deck, data1 == 0x51 ? -1 : 1);
+                break;
+
+            case 0x3E: if (act.deleteCalledPoint) act.deleteCalledPoint (deck); break;   // SHIFT + CALL esquerda: apaga
+            case 0x3D: if (act.storeCallPoint) act.storeCallPoint (deck); break;         // SHIFT + CALL direita: guarda
+
+            case 0x4E:                                                                  // SHIFT + OUT: vinyl mode (Serato)
+            {
+                const bool on = ! Settings::vinylModeDeck (deck);
+                Settings::setVinylModeDeck (deck, on);
+                announce (tr (on ? Txt::VinylModeDeckOn : Txt::VinylModeDeckOff, deckLetter (deck)));
+                break;
+            }
+
             case 0x58: if (act.sync) act.sync (deck); break;                            // BEAT SYNC: acompanha o outro deck
-            case 0x60: if (act.resetTempo) act.resetTempo (deck); break;                // SHIFT + BEAT SYNC: tempo no original
+            case 0x60: if (act.cycleTempoRange) announce (act.cycleTempoRange (deck)); break;   // SHIFT + SYNC: faixa do pitch
+            case 0x68: if (act.tap) act.tap (deck); break;                              // SHIFT + CUE do fone: tap
+
+            // SHIFT + fader do canal ou crossfader (Fader Start): subir toca do cue; descer, com a faixa
+            // tocando, volta ao cue e para (Back Cue).
+            case 0x66:
+                if (! (act.isPlaying && act.isPlaying (deck)) && act.cuePlay) act.cuePlay (deck);
+                break;
+            case 0x52:
+                if (act.isPlaying && act.isPlaying (deck) && act.cue) act.cue (deck);
+                break;
 
             default: break;
         }
@@ -971,6 +1018,9 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
 
         if (data1 == 0x41) SlowLog::noteControl ("BROWSE apertado (entra na pasta)");
         if (data1 == 0x42) SlowLog::noteControl ("SHIFT+BROWSE (volta uma pasta)");
+        // BROWSE apertado (manual, rekordbox): passa das faixas para as pastas; nas pastas, abre a pasta (a
+        // pasta sem subpastas ja leva as faixas dela).
+        if (data1 == 0x41 && act.browsePane) { announce (act.browsePane (0)); return; }
         if (data1 == 0x41 && act.browseEnter) announce (act.browseEnter());   // entra na pasta
         if (data1 == 0x42 && act.browseUp) announce (act.browseUp());         // SHIFT: volta uma pasta
         return;
@@ -1098,7 +1148,9 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
             case 0x00:                                   // tempo: para baixo acelera (padrao Pioneer)
             {
                 const double sign = Settings::controllerTempoInverted() ? -1.0 : 1.0;
-                if (act.setTempo) say ("tempo" + L, act.setTempo (deck, sign * (v * 2.0 - 1.0) * 8.0));
+                // A faixa do fader e a do deck (8%, ou 16% e 50% pelo SHIFT + BEAT SYNC, 0.81-beta2).
+                const double faixa = act.tempoRange ? act.tempoRange (deck) : 8.0;
+                if (act.setTempo) say ("tempo" + L, act.setTempo (deck, sign * (v * 2.0 - 1.0) * faixa));
                 break;
             }
 
@@ -1266,7 +1318,21 @@ void ControllerHub::handlePad (int deck, int note, bool shifted)
     }
     else if (note >= beatJumpFirst && note < beatJumpFirst + 8)
     {
-        if (act.beatJump) act.beatJump (deck, jumpSeconds[note - beatJumpFirst] * (shifted ? 4.0 : 1.0));
+        // SHIFT + pad 7 e 8 (manual, rekordbox): menos e mais batidas em todos os pads; os outros SHIFT +
+        // pad nao fazem nada.
+        const int pad = note - beatJumpFirst;
+
+        if (shifted)
+        {
+            if (pad == 6 || pad == 7)
+            {
+                flx4JumpScale[deck] = juce::jlimit (0.125, 64.0, flx4JumpScale[deck] * (pad == 7 ? 2.0 : 0.5));
+                announce (tr (Txt::FlxJumpTable, textoDeBatidas (flx4JumpScale[deck]),
+                              textoDeBatidas (flx4JumpScale[deck] * 8.0), deckLetter (deck)));
+            }
+        }
+        else if (act.beatJump)
+            act.beatJump (deck, jumpSeconds[pad] * flx4JumpScale[deck]);
     }
     else if (note >= samplerFirst && note < samplerFirst + 8)
     {
@@ -1603,6 +1669,12 @@ void ControllerHub::handleBeatFx (int status, int note, int value)
 
         case 0x66:      // SHIFT + BEAT esquerda (codigo provavel; tambem vale o Shift segurado com o 0x4A)
             if (act.reanalyseAll) act.reanalyseAll();
+            break;
+
+        case 0x6B:      // SHIFT + BEAT direita (manual: BPM Tap): o tap do deck do Beat FX
+            if (act.tap)
+                for (int d : beatFxDecks())
+                    act.tap (d);
             break;
 
         case 0x4A:      // BEAT esquerda / direita: tempo do Eco

@@ -2726,6 +2726,7 @@ void DeckPanel::hotCueStep (int direction)
     }
 
     const double t = engine.getHotCue (best);
+    lastCalledCue = best;
 
     if (engine.isPlaying())
         setPositionInTime (t, "PARAM do hot cue");
@@ -2791,6 +2792,59 @@ void DeckPanel::stopAtCueCycle()
     engine.setPosition (engine.getCuePoint());
     refresh();
     announce (tr (Txt::RmxStoppedAtCue, timeShort (engine.getCuePoint())));
+}
+
+void DeckPanel::storeCallPoint()
+{
+    if (! engine.isLoaded())
+    {
+        announce (tr (Txt::Empty, name));
+        return;
+    }
+
+    auto& loop = engine.getLoop();
+    const double t = loop.isActive() ? loop.loopStart() : engine.getPosition();
+
+    for (int i = 0; i < HotCues::count; ++i)
+        if (engine.hasHotCue (i) && std::abs (engine.getHotCue (i) - t) < 0.05)
+        {
+            announce (tr (Txt::HotCueAt, i + 1, timeShort (t)));     // ja guardado ali
+            return;
+        }
+
+    for (int i = 0; i < HotCues::count; ++i)
+        if (! engine.hasHotCue (i))
+        {
+            engine.setHotCue (i, t);
+            lastCalledCue = i;
+            announce (tr (Txt::HotCueSet, i + 1));
+            SlowLog::noteHotCue ("Deck " + letter + ", hot cue " + juce::String (i + 1) + " guardado pelo CUE/LOOP CALL em "
+                                 + SlowLog::decimal (t, 3) + " s");
+            refresh();
+            return;
+        }
+
+    announce (tr (Txt::FlxCallFull, letter));
+}
+
+void DeckPanel::deleteCalledPoint()
+{
+    if (! engine.isLoaded())
+    {
+        announce (tr (Txt::Empty, name));
+        return;
+    }
+
+    if (lastCalledCue < 0 || ! engine.hasHotCue (lastCalledCue))
+    {
+        announce (tr (Txt::FlxCallNothing, letter));
+        return;
+    }
+
+    engine.clearHotCue (lastCalledCue);
+    announce (tr (Txt::HotCueErased, lastCalledCue + 1));
+    lastCalledCue = -1;
+    refresh();
 }
 
 void DeckPanel::censor (bool down)

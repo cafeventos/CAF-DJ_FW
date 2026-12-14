@@ -117,6 +117,7 @@ namespace cafdj
         juce::String cycleTempoRange();
         /** SHIFT + Pitch Bend da RMX 2 (manual do VirtualDJ 8): faixa anterior (-1) ou seguinte (+1). */
         juce::String stepTempoRange (int direction);
+        int lastCalledCue = -1;     // ultimo hot cue chamado pelo CUE/LOOP CALL ou pelo PARAM (hotCueStep)
         /** Rewind e Forward da RMX 2 (manual do VirtualDJ 8): anda em batidas (4; com SHIFT, 16). Sem BPM,
             meio segundo por batida (120 BPM). */
         void seekBeats (double beats);
@@ -126,6 +127,12 @@ namespace cafdj
         /** SHIFT + Cue da RMX 2 (manual do VirtualDJ 8): para no ponto de cue; parado no cue ou num hot cue,
             vai para o proximo hot cue marcado (pelo numero) e, depois do ultimo, volta ao cue. */
         void stopAtCueCycle();
+        /** SHIFT + CUE/LOOP CALL direita da FLX4 (manual, rekordbox): guarda o ponto no primeiro hot cue livre
+            (parado, onde a agulha esta; com o loop ligado, no comeco do loop). */
+        void storeCallPoint();
+        /** SHIFT + CUE/LOOP CALL esquerda da FLX4 (manual, rekordbox): apaga o hot cue chamado por ultimo
+            pelo CUE/LOOP CALL (hotCueStep). */
+        void deleteCalledPoint();
         double tempoRange() const               { return tempoRangePercent; }
         /** Censura (SHIFT + Scratch da Mixtrack Pro FX, 0.80): enquanto segura, a musica toca de tras para
             frente; ao soltar, volta tocando onde estaria se nada tivesse acontecido. */
