@@ -1068,6 +1068,9 @@ EndOfTrackJump = "Fine traccia, @1"
 ; the tempo fader range changed; @1 = 8, 16 or 50, @2 = A or B
 ; original: Faixa do pitch @1%, @2
 PitchRangeNow = "Gamma del pitch @1%, @2"
+; first pad or PARAM knob used after the MODE button of the Hercules RMX 2; @1 = mode name as printed on the controller (Effects, Samples, HotCues or Loops), @2 = A or B
+; original: Modo @1, @2
+RmxPadMode = "Modalità @1, @2"
 ; SHIFT + effect pad of the Hercules RMX 2 changed the pad's effect; @1 = pad number, @2 = effect name, @3 = A or B
 ; original: Pad @1: @2, @3
 RmxFxPad = "Pad @1: @2, @3"

@@ -71,6 +71,8 @@ namespace cafdj
         sizedLoop,      // pad 3 no modo Loops: Auto Loop do tamanho escolhido no knob PARAM
         loopSize,       // knob PARAM no modo Loops: tamanho do Auto Loop (com o loop ligado, muda o loop tambem)
         hotCueStep,     // knob PARAM no modo Hot Cue: hot cue marcado anterior ou seguinte
+        modeButton,     // botao MODE: a mesa troca o modo dos pads sozinha e nao conta qual; o CAF-DJ fala o modo
+                        // no primeiro pad ou PARAM usado depois (escolha do DJ, 13/12)
         notAvailable
     };
 
@@ -104,6 +106,7 @@ namespace cafdj
         Act shiftAct = Act::notAvailable;
         int shiftParam = 0;
         bool repeat = false;    // segurado, repete (setas e Rewind e Forward da RMX 2, como no VirtualDJ)
+        int padMode = -1;       // RMX 2: de que modo dos pads e este pad ou PARAM (0 Effects, 1 Samples, 2 HotCues, 3 Loops)
     };
 
     /** Uma acao que o usuario pode ensinar no Mappers. */

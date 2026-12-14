@@ -209,10 +209,14 @@ namespace
               0x38, 0x4a, 0x52, 0x4c, 0x4e, 0x50, 0x39, 0x3a, 0x3b, 0x11, 0x15, 0x19, 0x1d,
               0x35, 0x55, 0x57, 0x59, 0x5b, 0x5d, 0x5f, 0x61 } };
 
+        // Pads e PARAM de cada modo: marcados com o modo, para o CAF-DJ falar o modo depois do MODE.
+        auto modo = [&m] (int padMode, MapEntry x) { x.padMode = padMode; m.push_back (x); };
+
         for (int d = 0; d < 2; ++d)
         {
             const auto& c = codes[d];
             m.push_back (e (N, c.shift, Act::shift, d));
+            m.push_back (e (N, d == 0 ? 0x31 : 0x42, Act::modeButton, d));
             comShift (e (N, c.play, Act::play, d), Act::cuePlay);       // SHIFT: stutter do ultimo cue
             comShift (e (N, c.cue, Act::cue, d), Act::stopAtCue);       // SHIFT: para no cue e percorre os cues
             comShift (e (N, c.sync, Act::sync, d), Act::tap);           // SHIFT: tap
@@ -250,30 +254,30 @@ namespace
             for (int i = 0; i < 4; ++i)
             {
                 // Effects: cada pad liga e desliga o efeito dele; SHIFT + pad troca o efeito do pad.
-                m.push_back (e (N, c.fx + i, Act::fxSlot, d, i));
-                m.push_back (e (C, c.fx + i, Act::fxSlotNext, d, i));
+                modo (0, e (N, c.fx + i, Act::fxSlot, d, i));
+                modo (0, e (C, c.fx + i, Act::fxSlotNext, d, i));
                 // Samples: os 4 sons do deck (A: 1 a 4, B: 5 a 8). SHIFT + pad (volume pela forca) fica livre.
-                m.push_back (e (N, c.sample + i, Act::sample, 0, d * 4 + i));
+                modo (1, e (N, c.sample + i, Act::sample, d, d * 4 + i));   // o som nao depende do deck; o deck e o do MODE
                 // HotCues: marca ou toca; SHIFT + pad apaga.
-                m.push_back (e (N, c.hc + i, Act::hotCue, d, i));
-                m.push_back (e (C, c.hc + i, Act::hotCueClear, d, i));
+                modo (2, e (N, c.hc + i, Act::hotCue, d, i));
+                modo (2, e (C, c.hc + i, Act::hotCueClear, d, i));
                 // SHIFT + pad de Loops (Loop Roll) fica para a versao do Loop Roll.
             }
 
             // Loops: 1 Loop In, 2 Loop Out (ou sai do loop), 3 Auto Loop do tamanho do PARAM, 4 Reloop.
-            m.push_back (e (N, c.loops, Act::loopIn, d));
-            m.push_back (e (N, c.loops + 1, Act::loopOutExit, d));
-            m.push_back (e (N, c.loops + 2, Act::sizedLoop, d));
-            m.push_back (e (N, c.loops + 3, Act::reloop, d));
+            modo (3, e (N, c.loops, Act::loopIn, d));
+            modo (3, e (N, c.loops + 1, Act::loopOutExit, d));
+            modo (3, e (N, c.loops + 2, Act::sizedLoop, d));
+            modo (3, e (N, c.loops + 3, Act::reloop, d));
 
             // Knob PARAM, um codigo por modo dos pads (e outro com o SHIFT).
-            m.push_back (e (C, c.loopPrm, Act::loopSize, d, 0, Style::relative));           // tamanho do Auto Loop
-            m.push_back (e (C, c.loopPrmShift, Act::loopMove, d, 0, Style::relative));      // move o loop
-            m.push_back (e (C, c.fxPrm, Act::effectDepth, d, -2, Style::relative));         // efeito do ultimo pad
-            m.push_back (e (C, c.fxPrmShift, Act::echoTime, d, 0, Style::relative));        // 2o parametro (Eco)
-            m.push_back (e (C, c.samplePrm, Act::samplerVolume, d, 0, Style::relative));    // volume do sampler
-            m.push_back (e (C, c.cuePrm, Act::hotCueStep, d, 0, Style::relative));          // hot cue anterior/seguinte
-            m.push_back (e (C, c.cuePrmShift, Act::gridNudge, d, 0, Style::relative));      // ajuste do grid
+            modo (3, e (C, c.loopPrm, Act::loopSize, d, 0, Style::relative));           // tamanho do Auto Loop
+            modo (3, e (C, c.loopPrmShift, Act::loopMove, d, 0, Style::relative));      // move o loop
+            modo (0, e (C, c.fxPrm, Act::effectDepth, d, -2, Style::relative));         // efeito do ultimo pad
+            modo (0, e (C, c.fxPrmShift, Act::echoTime, d, 0, Style::relative));        // 2o parametro (Eco)
+            modo (1, e (C, c.samplePrm, Act::samplerVolume, d, 0, Style::relative));    // volume do sampler
+            modo (2, e (C, c.cuePrm, Act::hotCueStep, d, 0, Style::relative));          // hot cue anterior/seguinte
+            modo (2, e (C, c.cuePrmShift, Act::gridNudge, d, 0, Style::relative));      // ajuste do grid
             // SHIFT + PARAM no Samples (dobrar o loop do som) fica livre: o sampler do CAF-DJ nao tem.
             (void) c.samplePrmShift;
         }

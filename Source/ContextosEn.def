@@ -766,3 +766,4 @@ CTX ("SHIFT + Cue da Hercules RMX 2 parou a faixa no ponto de cue; @1 = posiçã
 CTX ("knob PARAM da Hercules RMX 2 no modo Hot Cue; @1 = A ou B", "PARAM knob of the Hercules RMX 2 in Hot Cue mode; @1 = A or B")
 CTX ("SHIFT + Load da Hercules RMX 2 com uma faixa que já está na lista do Auto-CAF", "SHIFT + Load of the Hercules RMX 2 with a track that is already in the Auto-CAF list")
 CTX ("SHIFT + Load da Hercules RMX 2 com o cursor numa pasta", "SHIFT + Load of the Hercules RMX 2 with the cursor on a folder")
+CTX ("primeiro pad ou knob PARAM usado depois do botão MODE da Hercules RMX 2; @1 = nome do modo como está escrito na mesa (Effects, Samples, HotCues ou Loops), @2 = A ou B", "first pad or PARAM knob used after the MODE button of the Hercules RMX 2; @1 = mode name as printed on the controller (Effects, Samples, HotCues or Loops), @2 = A or B")

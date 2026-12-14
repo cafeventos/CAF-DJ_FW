@@ -375,6 +375,7 @@ TXT (Controladora, NotAvailableKeyLock, "Key Lock: ainda não disponível no CAF
 TXT (Controladora, NotAvailableEnd, "Fim da faixa: ainda não disponível no CAF-DJ", "botão sem função ainda")
 TXT (Controladora, EndOfTrackJump, "Fim da faixa, @1", "foi para 30 segundos antes do fim da faixa (botão End); @1 = A ou B")
 TXT (Controladora, PitchRangeNow, "Faixa do pitch @1%, @2", "faixa do fader de tempo mudou; @1 = 8, 16 ou 50, @2 = A ou B")
+TXT (Controladora, RmxPadMode, "Modo @1, @2", "primeiro pad ou knob PARAM usado depois do botão MODE da Hercules RMX 2; @1 = nome do modo como está escrito na mesa (Effects, Samples, HotCues ou Loops), @2 = A ou B")
 TXT (Controladora, RmxFxPad, "Pad @1: @2, @3", "SHIFT + pad de efeito da Hercules RMX 2 trocou o efeito do pad; @1 = número do pad, @2 = nome do efeito, @3 = A ou B")
 TXT (Controladora, RmxAutoLoopSize, "Auto Loop de @1, @2", "knob PARAM da Hercules RMX 2 no modo Loops escolheu o tamanho; @1 = tamanho, como 4 batidas, @2 = A ou B")
 TXT (Controladora, RmxStoppedAtCue, "Parado no cue, @1", "SHIFT + Cue da Hercules RMX 2 parou a faixa no ponto de cue; @1 = posição, como 1:23")

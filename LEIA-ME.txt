@@ -470,7 +470,10 @@ Hercules DJ Console RMX 2 (pelo manual dela no VirtualDJ 8):
   pitch anterior ou seguinte (8, 16 e 50%).
 - Faders de volume, crossfader, tempo, master e mix do fone; Gain (Trim),
   EQ e botões de corte (kill) de cada banda. SCRATCH: vinyl mode.
-- O botão MODE escolhe o que os 4 pads e o knob PARAM do deck fazem:
+- O botão MODE escolhe o que os 4 pads e o knob PARAM do deck fazem. A mesa
+  não conta ao computador qual modo ficou: depois do MODE, o primeiro pad ou
+  giro do PARAM daquele deck faz a sua função e, em seguida, o NVDA fala o
+  modo ("Modo Effects, A").
   Effects: cada pad liga e desliga o seu efeito (de fábrica Filtro, Eco,
     Reverb e Flanger; dá para somar); SHIFT + pad troca o efeito do pad.
     PARAM: intensidade do efeito do último pad ligado; com SHIFT, tempo do
@@ -877,7 +880,8 @@ Versão 0.81 Beta 2:
   Reloop (antes eram loops de 4, 2, 1 e 1/2); pads de efeito com 4 efeitos
   trocáveis (antes o 4º desligava tudo); o knob PARAM agora funciona nos 4
   modos; Folders e Files vão para as pastas e para as faixas. O tap saiu do
-  SOURCE e foi para SHIFT + Sync.
+  SOURCE e foi para SHIFT + Sync. Depois do botão MODE, o primeiro pad ou
+  PARAM usado fala o modo novo.
 
 Versão 0.81 Beta 1:
 - Numark Mixtrack Platinum FX pelo manual, como a Mixtrack Pro FX: os botões

@@ -700,6 +700,29 @@ public:
                 mesa.simulateMessage (rmx, note (0xB0, 0x58, 0x7f));
                 mesa.simulateMessage (rmx, note (0xB0, 0x61, 1));
             }, { "som 4", "sampler 2 1", "proximocue 0 -1", "grid 1 5" }, "Samples e Hot Cue");
+
+            // MODE: a mesa nao conta o modo; o primeiro pad ou PARAM do deck depois dele faz a funcao e fala o modo.
+            spoken().clear();
+            confere ([&] {
+                mesa.simulateMessage (rmx, note (0x90, 0x42));              // MODE do B
+                mesa.simulateMessage (rmx, note (0x90, 0x42, 0));
+                mesa.simulateMessage (rmx, note (0x90, 0x05));              // pad de Samples do A: sem fala do modo
+                mesa.simulateMessage (rmx, note (0x90, 0x05, 0));
+                mesa.simulateMessage (rmx, note (0x90, 0x15));              // pad de Samples do B: fala
+                mesa.simulateMessage (rmx, note (0x90, 0x15, 0));
+                mesa.simulateMessage (rmx, note (0x90, 0x16));              // o segundo nao fala de novo
+                mesa.simulateMessage (rmx, note (0x90, 0x16, 0));
+            }, { "som 0", "som 4", "som 5" }, "MODE");
+            expectEquals (spoken().joinIntoString ("|").indexOf ("Modo Samples, B"), spoken().joinIntoString ("|").lastIndexOf ("Modo Samples, B"),
+                          "fala uma vez so: " + spokenText());
+            expect (anySpokenContains ("Modo Samples, B"), spokenText());
+            expect (! anySpokenContains ("Modo Samples, A"), spokenText());
+            spoken().clear();
+            confere ([&] {
+                mesa.simulateMessage (rmx, note (0x90, 0x31));              // MODE do A
+                mesa.simulateMessage (rmx, note (0xB0, 0x34, 1));           // PARAM no Loops
+            }, {}, "MODE e PARAM");
+            expect (anySpokenContains ("Modo Loops, A"), spokenText());
         }
 
         beginTest ("Hercules RMX 2 (lista MIDI oficial): SCRATCH liga o vinyl mode dos dois decks; Gain de 14 bits");

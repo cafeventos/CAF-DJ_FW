@@ -2187,6 +2187,27 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
         return;
     }
 
+    // MODE da RMX 2: a mesa nao conta o modo escolhido. O primeiro pad ou PARAM do deck depois do MODE faz a
+    // funcao e, em seguida, o NVDA fala o modo (na fila, sem cortar a fala da funcao).
+    if (e.act == Act::modeButton)
+    {
+        if (value > 0 && juce::isPositiveAndBelow (e.deck, 2))
+            st.modePressed[e.deck] = true;
+        return;
+    }
+
+    if (e.padMode >= 0 && juce::isPositiveAndBelow (e.deck, 2) && st.modePressed[e.deck]
+        && (value > 0 || e.style == Style::relative))
+    {
+        st.modePressed[e.deck] = false;
+        auto r = e;
+        r.padMode = -1;
+        runEntry (r, value, st, status, data1);
+        static const char* const nomes[] = { "Effects", "Samples", "HotCues", "Loops" };
+        announce (tr (Txt::RmxPadMode, nomes[juce::jlimit (0, 3, e.padMode)], e.deck == 0 ? "A" : "B"), false);
+        return;
+    }
+
     if (e.shiftAct != Act::notAvailable && e.style == Style::button)
     {
         const int key = (status << 8) | data1;

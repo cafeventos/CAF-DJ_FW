@@ -221,6 +221,7 @@ namespace cafdj
 
             // Hercules RMX 2 (manual do VirtualDJ 8, 0.81-beta2)
             bool shiftDown[2] = { false, false };       // SHIFT de cada deck segurado
+            bool modePressed[2] = { false, false };     // MODE apertado: falar o modo no proximo pad ou PARAM
             std::set<int> shiftedPress;                 // controles apertados com o SHIFT (o soltar vai para o mesmo lado)
             int fxSlot[2][4] = { { 0, 1, 2, 4 }, { 0, 1, 2, 4 } };  // efeito de cada pad no modo Effects (Filtro, Eco, Reverb, Flanger)
             int lastFxSlot[2] = { -1, -1 };             // ultimo pad de efeito ligado (o knob PARAM mexe nele)
