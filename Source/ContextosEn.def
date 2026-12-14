@@ -773,3 +773,5 @@ CTX ("SHIFT + pad 7 ou 8 no modo Beat Jump da DDJ-FLX4 mudou as batidas dos pads
 CTX ("caixa de marcar do Config, seção Controladora", "checkbox in Config, Controller section")
 CTX ("dica da caixa do Fader Start, lida pelo NVDA depois do estado (marcada ou não)", "hint of the Fader Start checkbox, read by NVDA after its state (checked or not)")
 CTX ("quarta opção da caixa Curva do crossfader: o crossfader não faz nada", "fourth option of the Crossfader curve box: the crossfader does nothing")
+CTX ("BPM medido pelo tap, falado 1 segundo depois da última batida; @1 = BPM, como 128 BPM, @2 = A ou B", "BPM measured by tap, spoken 1 second after the last beat; @1 = BPM, such as 128 BPM, @2 = A or B")
+CTX ("caixa de marcar da guia Avisos do Config", "checkbox in the Config Notices tab")

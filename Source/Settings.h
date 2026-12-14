@@ -143,6 +143,7 @@ namespace cafdj
         // Avisos falados opcionais (secao Controladora). Padrao: todos ligados.
         bool speakTrackEnd();          void setSpeakTrackEnd (bool);         // "a faixa terminou"
         bool speakThirtySeconds();     void setSpeakThirtySeconds (bool);    // "faltam 30 segundos"
+        bool speakTapBpm();            void setSpeakTapBpm (bool);           // "Tap: 128 BPM, A" (0.81-beta3; comeca desligado)
         bool speakBpmNotices();        void setSpeakBpmNotices (bool);       // BPM detectado depois de carregar, ou nao detectado
         bool faderStart();             void setFaderStart (bool);            // subir o fader do zero da Play; descer ao zero volta ao cue
         bool loopQuantize();           void setLoopQuantize (bool);          // loops e Beat Jump nas batidas da faixa

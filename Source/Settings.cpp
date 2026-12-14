@@ -307,6 +307,8 @@ void setControllerSpeech (bool on)          { grava ("controllerSpeech", on); fi
 bool speakTrackEnd()                        { return file()->getBoolValue ("speakTrackEnd", false); }
 void setSpeakTrackEnd (bool on)             { grava ("speakTrackEnd", on); file()->saveIfNeeded(); }
 bool speakThirtySeconds()                   { return file()->getBoolValue ("speakThirtySeconds", true); }
+bool speakTapBpm()                          { return file()->getBoolValue ("speakTapBpm", false); }
+void setSpeakTapBpm (bool on)               { grava ("speakTapBpm", on); file()->saveIfNeeded(); }
 void setSpeakThirtySeconds (bool on)        { grava ("speakThirtySeconds", on); file()->saveIfNeeded(); }
 bool speakBpmNotices()                      { return file()->getBoolValue ("speakBpmNotices", true); }
 void setSpeakBpmNotices (bool on)           { grava ("speakBpmNotices", on); file()->saveIfNeeded(); }

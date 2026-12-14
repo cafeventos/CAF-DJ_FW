@@ -335,6 +335,7 @@ namespace cafdj
         };
         juce::String loopState() const;
         juce::Array<double> tapTimes, tapPositions;
+        int tapFalaVez = 0;     // cada batida adia a fala do BPM do tap (so a ultima fala)
         double gridShiftMs = 0.0;
         double glideFrom = 0.0, glideStartMs = -1.0;
         // Sync com o deck parado: no Play, as batidas sao encaixadas de novo (o outro deck andou nesse meio tempo).

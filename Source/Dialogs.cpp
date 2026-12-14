@@ -1679,11 +1679,12 @@ ConfigPanel::AvisosPage::AvisosPage()
     option (thirtyBox,   tr (Txt::AvisarQuandoFaltam30Segundos), Settings::speakThirtySeconds(), [] (bool v) { Settings::setSpeakThirtySeconds (v); });
     option (loopBox,     tr (Txt::FalarLoopInLoopOut), Settings::speakLoopInOut(), [] (bool v) { Settings::setSpeakLoopInOut (v); });
     option (jogPosBox,   tr (Txt::FalarPosicaoAoGirarJog), Settings::speakJogPosition(), [] (bool v) { Settings::setSpeakJogPosition (v); });
+    option (tapBpmBox,   tr (Txt::FalarBpmDoTap), Settings::speakTapBpm(), [] (bool v) { Settings::setSpeakTapBpm (v); });
 
     int order = 1;
 
     for (auto* c : std::initializer_list<juce::Component*> { &speechBox, &tempoBpmBox, &durationBox, &bpmBox, &keyFormatBox, &yearBox,
-                                                             &folderBox, &trackEndBox, &thirtyBox, &loopBox, &jogPosBox })
+                                                             &folderBox, &trackEndBox, &thirtyBox, &loopBox, &jogPosBox, &tapBpmBox })
         c->setExplicitFocusOrder (order++);
 }
 
@@ -1708,7 +1709,7 @@ void ConfigPanel::AvisosPage::resized()
         r.removeFromTop (4);
     }
 
-    for (auto* box : { &yearBox, &folderBox, &trackEndBox, &thirtyBox, &loopBox, &jogPosBox })
+    for (auto* box : { &yearBox, &folderBox, &trackEndBox, &thirtyBox, &loopBox, &jogPosBox, &tapBpmBox })
         linha (*box);
 }
 

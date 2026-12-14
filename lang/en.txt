@@ -359,6 +359,9 @@ BpmHalf = "BPM @1, half: @2"
 ; Ctrl+Shift+B; @1 = A or B
 ; original: Analisando @1
 Analysing = "Analyzing @1"
+; BPM measured by tap, spoken 1 second after the last beat; @1 = BPM, such as 128 BPM, @2 = A or B
+; original: Tap: @1, @2
+TapBpmFalado = "Tap: @1, @2"
 ; @1 = A or B
 ; original: Metrônomo @1, On
 MetronomeOn = "Metronome @1, On"
@@ -2187,6 +2190,9 @@ InformarDuracaoFaixaAoCarrega = "Announce the track length when loading it"
 ; Config, Audio and Help windows; on-screen or spoken text
 ; original: Informar quando a faixa termina
 AvisarQuandoFaixaTermina = "Announce when the track ends"
+; checkbox in the Config Notices tab
+; original: Falar o BPM do tap
+FalarBpmDoTap = "Speak the tap BPM"
 ; Config, Audio and Help windows; on-screen or spoken text
 ; original: Informar 30 segundos antes do fim
 AvisarQuandoFaltam30Segundos = "Announce 30 seconds before the end"

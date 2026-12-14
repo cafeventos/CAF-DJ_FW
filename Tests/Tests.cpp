@@ -1137,6 +1137,8 @@ public:
 
 static SpeechThreadTests speechThreadTests;
 
+namespace juce::detail { bool dispatchNextMessageOnSystemQueue (bool returnIfNoPendingMessages); }
+
 class DeckSpeechTests : public juce::UnitTest
 {
 public:
@@ -1502,6 +1504,34 @@ public:
                 expect (engine.isMetronomeOn(), "o tap de verdade liga o metronomo");
                 expectWithinAbsoluteError (engine.getBeats().bpm * engine.getPlayRatio(), 120.0, 6.0, "tap de 120 BPM");
                 engine.setMetronome (false);
+
+                // Caixa "Falar o BPM do tap" (guia Avisos, 0.81-beta3): desmarcada de fabrica, calado; marcada, fala
+                // uma vez, 1 segundo depois da ultima batida.
+                expect (! Settings::speakTapBpm(), "a caixa comeca desmarcada");
+
+                for (bool falar : { false, true })
+                {
+                    Settings::setSpeakTapBpm (falar);
+                    juce::Thread::sleep (2100);
+                    spoken().clear();
+
+                    for (int i = 0; i < 5; ++i)
+                    {
+                        deck.tap();
+                        for (int k = 0; k < 50; ++k) { juce::detail::dispatchNextMessageOnSystemQueue (true); juce::Thread::sleep (10); }
+                    }
+
+                    expect (! anySpokenContains ("Tap:"), "nao fala entre as batidas: " + spokenText());
+
+                    for (int k = 0; k < 150; ++k) { juce::detail::dispatchNextMessageOnSystemQueue (true); juce::Thread::sleep (10); }
+
+                    int vezes = 0;
+                    for (auto& f : spoken()) if (f.startsWith ("Tap:")) ++vezes;
+                    expectEquals (vezes, falar ? 1 : 0, spokenText());
+                    engine.setMetronome (false);
+                }
+
+                Settings::setSpeakTapBpm (false);
                 deck.togglePlay();
             }
 

@@ -1031,7 +1031,19 @@ void DeckPanel::tap()
     engine.setMetronome (true);
     gridShiftMs = 0.0;
 
-    // Sem aviso falado (como no MallMuzik): o metronomo no fone ja mostra o resultado.
+    // Sem aviso falado de fabrica (como no MallMuzik): o metronomo no fone ja mostra o resultado. Com a caixa da guia
+    // Avisos (0.81-beta3, pedido do DJ), o NVDA fala o BPM 1 segundo depois da ultima batida.
+    if (Settings::speakTapBpm())
+    {
+        const int vez = ++tapFalaVez;
+        juce::Component::SafePointer<DeckPanel> eu (this);
+
+        juce::Timer::callAfterDelay (1000, [eu, vez]
+        {
+            if (eu != nullptr && eu->tapFalaVez == vez)
+                announce (tr (Txt::TapBpmFalado, Beats::bpmText (eu->engine.currentBpm()), eu->letter));
+        });
+    }
 }
 
 void DeckPanel::scaleBpm (double factor)
