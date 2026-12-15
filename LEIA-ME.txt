@@ -894,6 +894,11 @@ Versão 0.81 Beta 3 (em preparação):
 - Avisos: nova caixa "Informar o BPM do tap" (desmarcada de início). Marcada, o
   NVDA fala o BPM 1 segundo depois da última batida do tap ("Tap: 128 BPM,
   A"), no teclado e em qualquer controladora.
+- Stems: com algum deck tocando, a preparação usa só um núcleo do
+  processador (fica mais lenta), para não disputar com o som; com os decks
+  parados, volta a usar todos. Mesmo assim, preparar stems durante a
+  apresentação pode atrasar o som em computadores mais fracos: o melhor é
+  preparar antes.
 - Hercules DJControl Inpulse 300, mapa novo pelo manual (coluna do DJUCED),
   ainda experimental: LOOP IN segurado meio segundo faz um loop de 4 batidas;
   Shift + LOOP IN e Shift + LOOP OUT cortam e dobram o loop; modos ROLL (1/16

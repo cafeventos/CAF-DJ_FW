@@ -10602,6 +10602,35 @@ public:
                                                 + juce::String (onde / 44100.0, 2) + " s");
                 expect (piorIns < 1.0e-6f, "instrumental mudo");
             }
+
+            // 0.81-beta3: com deck tocando, so uma separacao trabalha; a faixa sai inteira do mesmo jeito.
+            beginTest ("Stems com deck tocando: so uma separacao trabalha e termina igual");
+            {
+                Stems::Separador::algumDeckTocando (true);
+                Stems::Separador s2;
+                s2.separacaoFalsaParaTestes (true);
+                const auto pasta2 = testRoot().getChildFile ("Stems-tocando");
+                expect (s2.comecar (wav, pasta2, modeloVazio(), 3));
+                expect (espera (s2, 120.0));
+                Stems::Separador::algumDeckTocando (false);
+                const auto r2 = s2.ultimo();
+                expect (r2.ok, r2.erro);
+                expect (r2.segundosSoUma >= 0.0);   // a separacao falsa e rapida: pode nem ter esperado
+
+                std::unique_ptr<juce::AudioFormatReader> rv2 (formats.createReaderFor (r2.voz));
+                expect (rv2 != nullptr && rv2->lengthInSamples == n);
+
+                if (rv2 != nullptr)
+                {
+                    juce::AudioBuffer<float> v2 (2, n);
+                    rv2->read (&v2, 0, n, 0, true, true);
+                    float pior2 = 0.0f;
+                    for (int ch = 0; ch < 2; ++ch)
+                        for (int i = 0; i < n; ++i)
+                            pior2 = juce::jmax (pior2, std::abs (v2.getSample (ch, i) - b.getSample (ch, i)));
+                    expect (pior2 < 2.0f / 32768.0f, "a voz difere em " + juce::String (pior2, 6));
+                }
+            }
         }
 
         beginTest ("Nomes dos arquivos: <faixa> (voz).wav e <faixa> (instrumental).wav");

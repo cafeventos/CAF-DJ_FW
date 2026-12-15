@@ -34,6 +34,7 @@ namespace cafdj::Stems
         double segundosLevou = 0.0; // do comeco ao fim, contando ler a faixa e o modelo
         double segundosModelo = 0.0;// so para carregar o modelo
         int processos = 0;          // quantas separacoes rodaram ao mesmo tempo
+        double segundosSoUma = 0.0; // quanto tempo so uma trabalhou porque um deck tocava (0.81-beta3)
         juce::File voz, instrumental;
     };
 
@@ -80,6 +81,13 @@ namespace cafdj::Stems
         /** Quantos processos ao mesmo tempo, para este computador: um por nucleo, ate 4, e so o que
             couber na memoria (cada um gasta uns 600 MB). */
         static int processosPadrao();
+
+        /** 0.81-beta3 (decisao do DJ, 15/12, alternativa A): com algum deck tocando, so 1 separacao
+            trabalha e as outras esperam no meio do bloco; com os decks parados, todas voltam. O
+            voluntario da Inpulse 500 teve o disco atrasando o som e o sampler demorando ate 0,7 s com
+            4 separacoes ao mesmo tempo durante a apresentacao. A janela avisa pelo timer. */
+        static void algumDeckTocando (bool tocando);
+        static bool soUmaAoVivo();
         static int processosPara (int nucleosFisicos, int memoriaMB);
 
         /** Os nomes dos arquivos gravados: "<faixa> (voz).wav" e "<faixa> (instrumental).wav". */

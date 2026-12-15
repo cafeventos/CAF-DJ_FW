@@ -10,6 +10,7 @@
 #include "Settings.h"
 #include "Lang.h"
 
+#include <functional>
 #include <mutex>
 #include <thread>
 #include <vector>
@@ -61,6 +62,14 @@ int Separador::blocosPara (int amostras)
     // ~30 s cada; a sobra no fim e dividida entre os blocos (nenhum fica curtinho).
     return juce::jmax (1, (int) std::lround (amostras / (30.0 * taxa)));
 }
+
+namespace
+{
+    std::atomic<bool> deckTocando { false };
+}
+
+void Separador::algumDeckTocando (bool tocando)  { deckTocando = tocando; }
+bool Separador::soUmaAoVivo()                    { return deckTocando.load(); }
 
 int Separador::processosPara (int nucleos, int memoriaMB)
 {
@@ -217,8 +226,54 @@ Resultado Separador::separar()
         progressoTotal = soma / (float) nBlocos;
     };
 
-    auto trabalhador = [&]
+    // Com deck tocando, so o trabalhador 0 continua; os outros esperam aqui (no comeco de um bloco ou
+    // no meio dele, pelo aviso de andamento do motor), sem perder o que ja fizeram.
+    const int nThreads = juce::jlimit (1, nBlocos, processos);
+    std::atomic<int> msSoUma { 0 };    // contado por quem espera a vez (o tempo, nao a soma)
+    std::atomic<int> daVez { 0 };      // com deck tocando, so este trabalha
+    std::vector<std::atomic<bool>> terminou ((size_t) nThreads);
+    for (auto& t : terminou) t = false;
+    std::mutex passandoAVez;
+
+    // Quem sai passa a vez ao seguinte que ainda trabalha (um bloco pela metade nao fica parado para sempre).
+    auto sai = [&] (int quem)
     {
+        const std::lock_guard<std::mutex> trava (passandoAVez);
+        terminou[(size_t) quem] = true;
+
+        if (daVez.load() == quem)
+            for (int k = 1; k <= nThreads; ++k)
+            {
+                const int outro = (quem + k) % nThreads;
+                if (! terminou[(size_t) outro].load())
+                {
+                    daVez = outro;
+                    break;
+                }
+            }
+    };
+
+    // Com deck tocando, so o da vez continua; os outros esperam aqui (no comeco de um bloco ou no meio
+    // dele, pelo aviso de andamento do motor), sem perder o que ja fizeram. No comeco, sem bloco
+    // sobrando, nao ha o que esperar.
+    auto esperaSeTocando = [&] (int quem, bool comecoDeBloco)
+    {
+        while (quem != daVez.load() && deckTocando.load() && ! pararPedido.load() && ! falhou.load())
+        {
+            if (comecoDeBloco && proximo.load() >= nBlocos)
+                return;
+
+            std::this_thread::sleep_for (std::chrono::milliseconds (200));
+
+            // So um dos que esperam conta (o seguinte ao da vez), para somar o tempo e nao as esperas.
+            if (quem == (daVez.load() + 1) % nThreads)
+                msSoUma += 200;
+        }
+    };
+
+    auto trabalhador = [&] (int quem)
+    {
+        struct AoSair { std::function<void()> f; ~AoSair() { f(); } } aoSair { [&sai, quem] { sai (quem); } };
         platform::lowerThisThreadPriority();
         // Numeros minusculos ("denormais") deixam o processador dezenas de vezes mais lento; o som
         // nao muda zerando-os (o motor de som do CAF-DJ faz o mesmo).
@@ -226,6 +281,7 @@ Resultado Separador::separar()
 
         for (;;)
         {
+            esperaSeTocando (quem, true);
             const int b = proximo.fetch_add (1);
 
             if (b >= nBlocos || falhou.load() || pararPedido.load())
@@ -237,6 +293,11 @@ Resultado Separador::separar()
 
             demucscpp::ProgressCallback cb = [&, b] (float p, const std::string&)
             {
+                if (pararPedido.load())
+                    throw Parado {};
+
+                esperaSeTocando (quem, false);
+
                 if (pararPedido.load())
                     throw Parado {};
 
@@ -305,15 +366,16 @@ Resultado Separador::separar()
         }
     };
 
-    const int nThreads = juce::jlimit (1, nBlocos, processos);
     r.processos = nThreads;
     std::vector<std::thread> threads;
 
     for (int i = 0; i < nThreads; ++i)
-        threads.emplace_back (trabalhador);
+        threads.emplace_back (trabalhador, i);
 
     for (auto& t : threads)
         t.join();
+
+    r.segundosSoUma = msSoUma.load() / 1000.0;
 
     modeloIA.reset();
 
@@ -705,7 +767,9 @@ void Fila::terminou (const Resultado& r)
         if (avisar)
             avisar (tr (Txt::StemsProntosDe, nome),
                     "stems prontos: " + r.faixa.getFileName() + " (" + duracao (r.segundosMusica) + ") em "
-                        + duracao (r.segundosLevou) + ", " + juce::String (r.processos) + " ao mesmo tempo, "
+                        + duracao (r.segundosLevou) + ", " + juce::String (r.processos) + " ao mesmo tempo"
+                        + (r.processos > 1 && r.segundosSoUma > 0.0 ? " (so 1 por " + duracao (r.segundosSoUma) + ", com deck tocando)" : juce::String())
+                        + ", "
                         + juce::String (r.segundosLevou / juce::jmax (1.0, r.segundosMusica), 2) + " vezes a duracao da faixa");
     }
     else if (! r.parado && avisar)

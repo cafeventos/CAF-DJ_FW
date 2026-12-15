@@ -2150,6 +2150,9 @@ void MainComponent::timerCallback()
 
     // A cada 3 s: leitor de tela (tela leve) e o desenho pelo processador (beta3).
     // Stems (etapa 2): a cada meio segundo, os decks conferem se a faixa tem stems para carregar.
+    // Stems com deck tocando: so uma separacao trabalha (decisao do DJ, 15/12).
+    Stems::Separador::algumDeckTocando (engineA.isPlaying() || engineB.isPlaying());
+
     if (++stemsTicks >= 8)
     {
         stemsTicks = 0;
