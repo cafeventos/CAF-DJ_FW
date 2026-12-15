@@ -2634,11 +2634,35 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                     case Act::tonePlayPad:  label = "TonePlay " + L + ", pad " + juce::String (e.param + 1); break;
                     case Act::tonePlayShift: label = "TonePlay " + L + ", SHIFT + pad " + juce::String (e.param + 1); break;
                     case Act::sampleStop:   label = "Sampler, SHIFT + pad " + juce::String (e.param + 1); break;
+                    // Acoes novas da 0.81 (diagnostico do voluntario da Inpulse 500, 15/12: o Quant e o
+                    // SHIFT + Quant saiam como "controle 88" e "controle 81").
+                    case Act::quantize:     label = "Quantize (Quant)"; break;
+                    case Act::tempoRange:   label = "Faixa do pitch " + L; break;
+                    case Act::shift:        label = "SHIFT " + L; break;
+                    case Act::seekBeats:    label = "Pular batidas " + L; break;
+                    case Act::stopAtCue:    label = "Parar no cue " + L; break;
+                    case Act::autoCafAdd:   label = "Faixa para o Auto-CAF"; break;
+                    case Act::browsePane:   label = "Biblioteca, painel " + juce::String (e.param); break;
+                    case Act::fxSlot:       label = "Efeito do botao " + juce::String (e.param + 1) + " " + L; break;
+                    case Act::fxSlotNext:   label = "Troca o efeito do botao " + juce::String (e.param + 1) + " " + L; break;
+                    case Act::loopOutExit:  label = "Loop Out ou sair " + L; break;
+                    case Act::sizedLoop:    label = "Loop do tamanho escolhido " + L; break;
+                    case Act::loopSize:     label = "Tamanho do loop " + L; break;
+                    case Act::hotCueStep:   label = "Hot cue anterior ou seguinte " + L; break;
+                    case Act::modeHold:     label = "MODE " + L; break;
+                    case Act::modeButton:   label = "MODE " + L; break;
+                    case Act::jogBeatJump:  label = "SHIFT + jog " + L; break;
+                    case Act::crossfaderCurve: label = "Curva do crossfader"; break;
+                    case Act::crossfaderOnOff: label = "Crossfader liga e desliga"; break;
                     default:                label = "controle " + juce::String ((int) e.act); break;
                 }
             }
 
-            SlowLog::noteControl (e.style == Style::button ? label
+            // Knob sem fim do loop (Inpulse 500): "Loop pela metade B 1%" confundia; o valor e a direcao.
+            if (e.act == Act::loopHalf && e.style == Style::relative)
+                label = "Knob do loop " + L + (delta > 0 ? ": dobro" : ": metade");
+
+            SlowLog::noteControl (e.style == Style::button || (e.act == Act::loopHalf && e.style == Style::relative) ? label
                                                            : label + " " + juce::String (juce::roundToInt (v * 100.0)) + "%");
         }
     }
