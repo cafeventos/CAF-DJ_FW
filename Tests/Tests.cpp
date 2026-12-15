@@ -801,6 +801,12 @@ public:
             }, { "autoloop 0 0.0625", "batidas 0 8", "batidas 1 -2", "efeito 0 4 on" }, "Inpulse 300, pads");
             ligado[0][4] = false;
 
+            // Inpulse 500, modo BEATJUMP (15/12): igual a 300, em batidas.
+            confere ([&] {
+                mesa.simulateMessage ("DJControl Inpulse 500", note (0x96, 0x70));
+                mesa.simulateMessage ("DJControl Inpulse 500", note (0x97, 0x75));
+            }, { "batidas 0 -1", "batidas 1 4" }, "Inpulse 500, BEATJUMP");
+
             // Painel de efeitos: ON liga o escolhido (o Eco, no comeco); SHIFT + ON passa para o seguinte.
             confere ([&] { mesa.simulateMessage (i300, note (0x91, 0x00)); }, { "efeito 0 1 on" }, "Inpulse 300, ON");
             ligado[0][1] = false;

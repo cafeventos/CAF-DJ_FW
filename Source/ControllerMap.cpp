@@ -385,7 +385,9 @@ namespace
                 m.push_back (e (P, 0x38 + i, Act::sampleStop, d, i));                // SHIFT + pad: para o som
                 m.push_back (e (P, 0x40 + i, Act::tonePlayPad, d, i));               // TONEPLAY (modo 5)
                 m.push_back (e (P, 0x48 + i, Act::tonePlayShift, d, i));             // SHIFT + pad no TonePlay
-                m.push_back (e (P, 0x70 + i, (i % 2) == 0 ? Act::seekBack : Act::seekForward, d));  // BEATJUMP
+                // BEATJUMP (0.81-beta3, decisao do DJ em 15/12): 1, 2, 4 e 8 batidas, como na Inpulse 300
+                // (pads impares voltam, pares avancam). Antes pulava em segundos.
+                m.push_back (e (P, 0x70 + i, Act::seekBeats, d, 0, Style::button, (i % 2 == 0 ? -1.0 : 1.0) * (double) (1 << (i / 2))));
                 // Modo 7, Auto Loop (Serato DJ Pro; o Slicer Loop do DJUCED o CAF-DJ ainda nao tem).
                 m.push_back (e (P, 0x60 + i, Act::autoLoop, d, 0, Style::button, loopSizes[i]));
             }
