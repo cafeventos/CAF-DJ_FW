@@ -780,7 +780,16 @@ ConfigPanel::MappersPage::MappersPage()
     clearAllButton.setHelpText (tr (Txt::ApagaTodosMapeamentosDestaControladora));
     clearAllButton.onClick = [this] { clearAll(); };
 
-    for (auto* b : { &learnButton, &clearButton, &clearAllButton })
+    // Exportar e Importar Mapper (0.81-beta3, pedido do DJ de 15/12): antes do Aplicar.
+    exportButton.setButtonText (tr (Txt::ExportarMapper));
+    exportButton.setHelpText (tr (Txt::ExportarMapperDica));
+    exportButton.onClick = [this] { exportMapper(); };
+
+    importButton.setButtonText (tr (Txt::ImportarMapper));
+    importButton.setHelpText (tr (Txt::ImportarMapperDica));
+    importButton.onClick = [this] { importMapper(); };
+
+    for (auto* b : { &learnButton, &clearButton, &clearAllButton, &exportButton, &importButton })
     {
         styleButton (*b);
         addAndMakeVisible (b);
@@ -795,6 +804,8 @@ ConfigPanel::MappersPage::MappersPage()
     learnButton.setExplicitFocusOrder (3);
     clearButton.setExplicitFocusOrder (4);
     clearAllButton.setExplicitFocusOrder (5);
+    exportButton.setExplicitFocusOrder (6);
+    importButton.setExplicitFocusOrder (7);
 
     refreshDevices();
     startTimer (100);
@@ -1032,6 +1043,123 @@ void ConfigPanel::MappersPage::clearAll()
     announce (tr (Txt::TodosMapeamentosDestaControladoraForam));
 }
 
+namespace
+{
+    juce::String quantosBotoes (int n)
+    {
+        return n == 1 ? tr (Txt::MapperUmBotao) : tr (Txt::MapperBotoes, n);
+    }
+}
+
+void ConfigPanel::MappersPage::exportMapper()
+{
+    const auto dev = device();
+
+    if (dev.isEmpty())
+    {
+        announce (tr (Txt::NenhumaControladoraMidiConectada));
+        return;
+    }
+
+    if (! ControllerMap::hasUserMap (dev))
+    {
+        announce (tr (Txt::MapperNadaParaExportar));
+        return;
+    }
+
+    const auto nome = juce::File::createLegalFileName ("Mapper " + ControllerMap::mapperModel (dev) + ".xml");
+    mapperChooser = std::make_unique<juce::FileChooser> (tr (Txt::ExportarMapper),
+                        juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile (nome), "*.xml");
+
+    auto pausa = std::make_shared<Watchdog::Pausa>();   // a caixa do Windows nao conta como travamento
+
+    mapperChooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
+                                    | juce::FileBrowserComponent::warnAboutOverwriting,
+                                [pausa, dev, safe = juce::Component::SafePointer<MappersPage> (this)] (const juce::FileChooser& fc)
+    {
+        if (safe == nullptr)
+            return;
+
+        auto file = fc.getResult();
+
+        if (file == juce::File())
+            return;
+
+        if (! file.hasFileExtension ("xml"))
+            file = file.withFileExtension ("xml");
+
+        const int n = ControllerMap::exportUserMap (dev, file);
+        announce (n > 0 ? tr (Txt::MapperExportado, quantosBotoes (n)) : tr (Txt::MapperErroGravar));
+    });
+}
+
+void ConfigPanel::MappersPage::importMapper()
+{
+    const auto dev = device();
+
+    if (dev.isEmpty())
+    {
+        announce (tr (Txt::NenhumaControladoraMidiConectada));
+        return;
+    }
+
+    // Ja tem botoes ensinados: o Importar substitui todos (decisao do DJ). Avisa e espera o segundo aperto.
+    const auto agora = juce::Time::getMillisecondCounterHiRes();
+    const int ensinados = (int) ControllerMap::userMap (dev).size();
+
+    if (ensinados > 0 && agora - importArmedAt > 10000.0)
+    {
+        importArmedAt = agora;
+        announce (tr (Txt::MapperImportarAviso, quantosBotoes (ensinados)));
+        return;
+    }
+
+    importArmedAt = 0.0;
+    mapperChooser = std::make_unique<juce::FileChooser> (tr (Txt::ImportarMapper),
+                        juce::File::getSpecialLocation (juce::File::userDocumentsDirectory), "*.xml");
+
+    auto pausa = std::make_shared<Watchdog::Pausa>();
+
+    mapperChooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+                                [pausa, dev, safe = juce::Component::SafePointer<MappersPage> (this)] (const juce::FileChooser& fc)
+    {
+        if (safe == nullptr)
+            return;
+
+        const auto file = fc.getResult();
+
+        if (file == juce::File())
+            return;
+
+        int n = 0;
+        juce::String modelo;
+
+        switch (ControllerMap::importUserMap (dev, file, n, modelo))
+        {
+            case ControllerMap::ImportResult::ok:
+                if (auto* hub = ControllerHub::current())
+                    hub->reloadUserMaps();
+
+                safe->list.refreshRows();
+                announce (tr (Txt::MapperImportado, quantosBotoes (n)));
+                break;
+
+            case ControllerMap::ImportResult::otherController:
+                announce (tr (Txt::MapperOutraControladora, modelo.isNotEmpty() ? modelo : tr (Txt::MapperOutraMesa)));
+                break;
+
+            case ControllerMap::ImportResult::empty:
+                announce (tr (Txt::MapperSemBotoes));
+                break;
+
+            case ControllerMap::ImportResult::unreadable:
+            default:
+                announce (tr (Txt::MapperArquivoInvalido));
+                break;
+        }
+    });
+}
+
 bool ConfigPanel::MappersPage::keyPressed (const juce::KeyPress& key)
 {
     if (learningRow >= 0 && key.isKeyCode (juce::KeyPress::escapeKey))
@@ -1075,11 +1203,16 @@ void ConfigPanel::MappersPage::resized()
     infoLabel.setBounds (r.removeFromBottom (60));
     r.removeFromBottom (6);
 
+    // Duas fileiras: Aprender, Apagar e Apagar tudo; embaixo, Exportar e Importar Mapper.
+    auto fileira2 = r.removeFromBottom (40);
+    r.removeFromBottom (6);
     auto buttons = r.removeFromBottom (40);
     const int w = buttons.getWidth() / 3;
     learnButton.setBounds (buttons.removeFromLeft (w).reduced (4, 0));
     clearButton.setBounds (buttons.removeFromLeft (w).reduced (4, 0));
     clearAllButton.setBounds (buttons.reduced (4, 0));
+    exportButton.setBounds (fileira2.removeFromLeft (fileira2.getWidth() / 2).reduced (4, 0));
+    importButton.setBounds (fileira2.reduced (4, 0));
     r.removeFromBottom (8);
     list.setBounds (r);
 }

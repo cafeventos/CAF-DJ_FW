@@ -2256,6 +2256,51 @@ SuaveFaixasMisturamAosPoucos = "Suave: las pistas se mezclan poco a poco"
 ; Config, Audio and Help windows; on-screen or spoken text
 ; original: Completa: no centro, as duas no volume cheio
 CompletaCentroDuasVolumeCheio = "Completa: en el centro, las dos a volumen completo"
+; button in the Config Mapper tab; also the title of the save window
+; original: Exportar Mapper
+ExportarMapper = "Exportar Mapper"
+; hint of the Export Mapper button
+; original: Grava num arquivo os botões ensinados desta controladora
+ExportarMapperDica = "Guarda en un archivo los botones enseñados de esta controladora"
+; button in the Config Mapper tab; also the title of the open window
+; original: Importar Mapper
+ImportarMapper = "Importar Mapper"
+; hint of the Import Mapper button
+; original: Traz de um arquivo os botões ensinados desta controladora, no lugar dos atuais
+ImportarMapperDica = "Trae de un archivo los botones enseñados de esta controladora, en lugar de los actuales"
+; number of buttons taught in the Mapper, just one
+; original: 1 botão
+MapperUmBotao = "1 botón"
+; number of buttons taught in the Mapper; @1 = number
+; original: @1 botões
+MapperBotoes = "@1 botones"
+; Export Mapper with nothing taught
+; original: Nenhum botão ensinado nesta controladora para exportar
+MapperNadaParaExportar = "Ningún botón enseñado en esta controladora para exportar"
+; Export Mapper wrote the file; @1 = amount, such as 12 buttons
+; original: Mapper exportado: @1
+MapperExportado = "Mapper exportado: @1"
+; Export Mapper could not write
+; original: Não foi possível gravar o arquivo
+MapperErroGravar = "No se pudo guardar el archivo"
+; first press of Import Mapper when buttons are already taught; @1 = amount, such as 5 buttons
+; original: Esta controladora já tem @1 ensinados. Importar vai substituir todos. Aperte Importar Mapper de novo para escolher o arquivo
+MapperImportarAviso = "Esta controladora ya tiene @1 enseñados. Importar los reemplazará todos. Pulsa Importar Mapper de nuevo para elegir el archivo"
+; Import Mapper brought the buttons; @1 = amount, such as 12 buttons
+; original: Mapper importado: @1
+MapperImportado = "Mapper importado: @1"
+; Import Mapper with a file from another controller; @1 = the file's controller name
+; original: Este arquivo é da @1, não desta controladora. Nada foi importado
+MapperOutraControladora = "Este archivo es de la @1, no de esta controladora. No se importó nada"
+; used instead of the name when the file does not say which controller it is from
+; original: outra controladora
+MapperOutraMesa = "otra controladora"
+; Import Mapper with a file without valid buttons
+; original: O arquivo não tem botões que esta versão conheça. Nada foi importado
+MapperSemBotoes = "El archivo no tiene botones que esta versión conozca. No se importó nada"
+; Import Mapper with a file that is not a Mapper
+; original: Este arquivo não é um Mapper do CAF-DJ. Nada foi importado
+MapperArquivoInvalido = "Este archivo no es un Mapper del CAF-DJ. No se importó nada"
 ; fourth option of the Crossfader curve box: the crossfader does nothing
 ; original: Desligado
 CurvaDesligado = "Desactivado"

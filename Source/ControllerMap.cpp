@@ -1729,6 +1729,72 @@ bool hasUserMap (const juce::String& deviceName)
     return ! userMap (deviceName).empty();
 }
 
+juce::String mapperModel (const juce::String& deviceName)
+{
+    const auto model = knownModel (deviceName);
+    return model.isNotEmpty() ? model : baseDeviceName (deviceName);
+}
+
+int exportUserMap (const juce::String& deviceName, const juce::File& file)
+{
+    const auto entries = userMap (deviceName);
+
+    if (entries.empty())
+        return 0;
+
+    juce::XmlElement xml ("mapper");
+    xml.setAttribute ("programa", "CAF-DJ");
+    xml.setAttribute ("controladora", mapperModel (deviceName));
+
+    for (auto& u : entries)
+    {
+        auto* m = xml.createNewChildElement ("map");
+        m->setAttribute ("status", u.status);
+        m->setAttribute ("data1", u.data1);
+        m->setAttribute ("action", u.actionId);
+    }
+
+    file.getParentDirectory().createDirectory();
+    return xml.writeTo (file) ? (int) entries.size() : -1;
+}
+
+ImportResult importUserMap (const juce::String& deviceName, const juce::File& file, int& imported, juce::String& fileModel)
+{
+    imported = 0;
+    fileModel = {};
+    auto xml = juce::XmlDocument::parse (file);
+
+    if (xml == nullptr || ! xml->hasTagName ("mapper"))
+        return ImportResult::unreadable;
+
+    fileModel = xml->getStringAttribute ("controladora");
+
+    if (fileModel.trim().compareIgnoreCase (mapperModel (deviceName).trim()) != 0)
+        return ImportResult::otherController;
+
+    std::vector<UserEntry> entries;
+
+    for (auto* m : xml->getChildWithTagNameIterator ("map"))
+    {
+        const UserEntry u { m->getIntAttribute ("status", -1), m->getIntAttribute ("data1", -1), m->getStringAttribute ("action") };
+
+        if (! juce::isPositiveAndBelow (u.status, 256) || ! juce::isPositiveAndBelow (u.data1, 128))
+            continue;
+
+        const bool known = std::any_of (actions().begin(), actions().end(), [&] (const ActionInfo& a) { return a.id == u.actionId; });
+
+        if (known)
+            entries.push_back (u);
+    }
+
+    if (entries.empty())
+        return ImportResult::empty;
+
+    setUserMap (deviceName, entries);
+    imported = (int) entries.size();
+    return ImportResult::ok;
+}
+
 bool toEntry (const UserEntry& u, MapEntry& out)
 {
     const auto* info = findAction (u.actionId);

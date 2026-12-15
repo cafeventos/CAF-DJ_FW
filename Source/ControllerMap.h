@@ -154,6 +154,18 @@ namespace cafdj
         void setUserMap (const juce::String& deviceName, const std::vector<UserEntry>&);
         bool hasUserMap (const juce::String& deviceName);
 
+        // Exportar e Importar Mapper (0.81-beta3, pedido do DJ de 15/12): os botoes ensinados de uma
+        // controladora num arquivo .xml, para guardar e trazer de volta, ou passar a quem tem a mesma mesa.
+        /** Nome da mesa gravado no arquivo e conferido ao importar (o modelo conhecido, ou o nome sem numero). */
+        juce::String mapperModel (const juce::String& deviceName);
+        /** Grava os botoes ensinados. Devolve quantos gravou (0 = nada ensinado, nada gravado; -1 = erro). */
+        int exportUserMap (const juce::String& deviceName, const juce::File& file);
+        enum class ImportResult { ok, unreadable, otherController, empty };
+        /** Le o arquivo e SUBSTITUI os botoes ensinados desta controladora (decisao do DJ). Arquivo de outra
+            mesa e recusado. Funcoes que esta versao nao conhece sao puladas. */
+        ImportResult importUserMap (const juce::String& deviceName, const juce::File& file, int& imported,
+                                    juce::String& fileModel);
+
         /** Transforma um mapeamento do usuario em entrada pronta para usar. */
         bool toEntry (const UserEntry&, MapEntry& out);
 

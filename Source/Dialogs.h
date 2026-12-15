@@ -464,13 +464,17 @@ namespace cafdj
             double learnStartedAt = 0.0;
             void clearSelected (int row);
             void clearAll();
+            void exportMapper();
+            void importMapper();
+            double importArmedAt = 0.0;     // Importar com botoes ensinados: avisa e espera o segundo aperto
+            std::unique_ptr<juce::FileChooser> mapperChooser;
             juce::String rowText (int row) const;
             juce::String device() const;
 
             juce::Label deviceLabel, infoLabel;
             CafSelector deviceBox;
             SpeakingList list;
-            CafButton learnButton, clearButton, clearAllButton;
+            CafButton learnButton, clearButton, clearAllButton, exportButton, importButton;
             juce::StringArray devices;
             int learningRow = -1;
             int learnTicks = 0;

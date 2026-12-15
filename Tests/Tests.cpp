@@ -1060,6 +1060,49 @@ public:
         expect (rec.calls == juce::StringArray ({ "smartfader", "volume 1 0.00" }), "mesa desconhecida fez: " + rec.text());
         ControllerMap::setUserMap (other, {});
 
+        beginTest ("Exportar e Importar Mapper (0.81-beta3): guarda, substitui tudo e recusa arquivo de outra mesa");
+        {
+            const auto pasta = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("cafdj-mapper-teste");
+            pasta.deleteRecursively();
+            const auto arquivo = pasta.getChildFile ("Mapper teste.xml");
+
+            ControllerMap::setUserMap (numark, {});
+            expectEquals (ControllerMap::exportUserMap (numark, arquivo), 0, "nada ensinado: nada exportado");
+            expect (! arquivo.existsAsFile());
+
+            ControllerMap::setUserMap (numark, { { 0x90, 0x3b, "cue_A" }, { 0x90, 0x42, "play_B" } });
+            expectEquals (ControllerMap::exportUserMap (numark, arquivo), 2);
+
+            // Importar substitui tudo o que estava ensinado.
+            ControllerMap::setUserMap (numark, { { 0x90, 0x10, "sync_A" } });
+            int n = 0;
+            juce::String modelo;
+            expect (ControllerMap::importUserMap (numark, arquivo, n, modelo) == ControllerMap::ImportResult::ok);
+            expectEquals (n, 2);
+            const auto depois = ControllerMap::userMap (numark);
+            expect (depois.size() == 2 && depois[0].actionId == "cue_A" && depois[1].actionId == "play_B", "substituiu");
+
+            // Arquivo de outra controladora: recusa e nao mexe.
+            ControllerMap::setUserMap (other, { { 0x90, 0x01, "smartfader" } });
+            expect (ControllerMap::importUserMap (other, arquivo, n, modelo) == ControllerMap::ImportResult::otherController);
+            expectEquals (modelo, ControllerMap::mapperModel (numark));
+            expect (ControllerMap::userMap (other).size() == 1, "a outra mesa ficou como estava");
+
+            // Arquivo que nao e Mapper, e Mapper so com funcoes desconhecidas.
+            const auto lixo = pasta.getChildFile ("lixo.xml");
+            lixo.replaceWithText ("<playlist/>");
+            expect (ControllerMap::importUserMap (numark, lixo, n, modelo) == ControllerMap::ImportResult::unreadable);
+            lixo.replaceWithText ("<mapper programa=\"CAF-DJ\" controladora=\"" + ControllerMap::mapperModel (numark)
+                                  + "\"><map status=\"144\" data1=\"1\" action=\"funcao_do_futuro\"/></mapper>");
+            expect (ControllerMap::importUserMap (numark, lixo, n, modelo) == ControllerMap::ImportResult::empty);
+            expect (ControllerMap::userMap (numark).size() == 2, "arquivo sem nada valido nao apaga o que estava");
+
+            ControllerMap::setUserMap (numark, {});
+            ControllerMap::setUserMap (other, {});
+            hub.reloadUserMaps();
+            pasta.deleteRecursively();
+        }
+
         beginTest ("Mappers aprendendo: o controle vai para o Mappers e nao age");
         juce::String learned;
         hub.startLearning (numark, [&learned] (int st, int d1, int) { learned = ControllerMap::describeMidi (st, d1); });

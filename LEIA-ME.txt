@@ -885,6 +885,12 @@ Versão 0.81 Beta 3 (em preparação):
   Start de fábrica: na FLX4 e na DDJ-400, use Shift + fader.
 - DDJ-FLX4 e DDJ-400: Shift + MASTER CUE liga e desliga o metrônomo (antes,
   depois do tap, só dava para desligar pelo teclado).
+- Mapper: botões "Exportar Mapper" e "Importar Mapper". Exportar grava num
+  arquivo os botões que você ensinou na controladora escolhida (para guardar,
+  testar o mapa pronto e depois trazer de volta, ou mandar a quem tem a mesma
+  mesa). Importar substitui todos os botões ensinados daquela controladora
+  (se já houver algum, o primeiro aperto avisa e o segundo abre o arquivo);
+  arquivo de outra controladora é recusado.
 - Avisos: nova caixa "Informar o BPM do tap" (desmarcada de início). Marcada, o
   NVDA fala o BPM 1 segundo depois da última batida do tap ("Tap: 128 BPM,
   A"), no teclado e em qualquer controladora.
