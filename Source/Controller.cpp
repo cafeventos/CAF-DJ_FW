@@ -18,6 +18,8 @@ namespace cafdj
     {
         if (model == "Numark Mixtrack Pro")             return numarkSecondsPerTick;
         if (model == "Hercules DJControl Inpulse 500")  return 1.8 / 720.0;    // 720 dentes por volta (Mixxx)
+        if (model == "Hercules DJControl Inpulse 300")  return 1.8 / 248.0;    // 248 dentes por volta (Mixxx)
+        if (model == "Hercules DJControl Jogvision")    return 1.8 / 400.0;    // 400 dentes por volta (Mixxx)
         if (model == "Numark Mixtrack Pro FX")          return 1.8 / 1024.0;   // 1024 dentes por volta (Mixxx)
         if (model == "Pioneer DDJ-SB3")                 return 1.8 / 720.0;    // 720 dentes por volta (Mixxx)
         if (model == "Numark Mixtrack Platinum FX")     return 1.8 / 1024.0;   // como a Pro FX
@@ -2303,6 +2305,25 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
         return;
     }
 
+    // MODE da Jogvision (guia rapido): segurado, o pad 1 a 4 escolhe o modo dos pads na propria mesa. O CAF-DJ
+    // so fala o modo escolhido e o pad nao faz a funcao dele.
+    if (e.act == Act::modeHold)
+    {
+        if (juce::isPositiveAndBelow (e.deck, 2))
+            st.modeHeld[e.deck] = value > 0;
+        return;
+    }
+
+    if (e.padMode >= 0 && juce::isPositiveAndBelow (e.deck, 2) && st.modeHeld[e.deck])
+    {
+        if (value > 0 && e.style == Style::button)
+        {
+            static const char* const modos[] = { "Hot Cue 1-4", "Samples 1-4", "Hot Cue 5-8", "Samples 5-8" };
+            announce (tr (Txt::RmxPadMode, modos[data1 & 3], e.deck == 0 ? "A" : "B"));
+        }
+        return;
+    }
+
     if (e.padMode >= 0 && juce::isPositiveAndBelow (e.deck, 2) && st.modePressed[e.deck]
         && (value > 0 || e.style == Style::relative))
     {
@@ -2345,6 +2366,28 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             runEntry (r, value, st, status, data1);
             return;
         }
+    }
+
+    // Segurado meio segundo, faz outra coisa, uma vez (Loop In da Inpulse 300: loop de 4 batidas, manual).
+    if (e.holdAct != Act::notAvailable && e.style == Style::button && ! repeating)
+    {
+        const int key = (status << 8) | data1;
+
+        if (value > 0)
+        {
+            st.held.key = key;
+            st.held.entry = e;
+            st.held.entry.act = e.holdAct;
+            st.held.entry.amount = e.holdAmount;
+            st.held.entry.holdAct = Act::notAvailable;
+            st.held.entry.shiftAct = Act::notAvailable;
+            st.held.status = status;
+            st.held.data1 = data1;
+            st.held.every = 1.0e12;          // uma vez so
+            st.held.nextAt = nowMs() + 500.0;
+        }
+        else if (st.held.key == key)
+            st.held.key = -1;
     }
 
     // Segurado, repete (manual do VirtualDJ 8 da RMX 2: setas e Rewind/Forward), depois de meio segundo.
@@ -3030,7 +3073,15 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                 else if (act.loopOut) act.loopOut (d);
                 break;
 
-            case Act::sizedLoop:    if (act.beatLoop) act.beatLoop (d, st.loopBeats[d]); break;
+            case Act::sizedLoop:
+                // param 1 (LOOP ON da Jogvision): com um loop ligado, de qualquer tamanho, sai dele.
+                if (e.param == 1 && act.isLoopActive && act.isLoopActive (d))
+                {
+                    if (act.reloopExit) act.reloopExit (d);
+                }
+                else if (act.beatLoop)
+                    act.beatLoop (d, st.loopBeats[d]);
+                break;
 
             case Act::toEnd:        if (act.toEnd) act.toEnd (d); break;
             case Act::loadPrevious: if (act.loadPrevious) act.loadPrevious (d); break;

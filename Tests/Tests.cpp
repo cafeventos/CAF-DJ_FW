@@ -744,6 +744,124 @@ public:
             expect (entry != nullptr && entry->act == Act::trim && entry->style == Style::lsb14, "Gain A: parte baixa em 0x43");
         }
 
+        beginTest ("Hercules Inpulse 300 e Jogvision pelos manuais (0.81-beta3)");
+        {
+            juce::StringArray feito;
+            bool ligado[2][8] = {};
+            bool loopLigado = false;
+            auto acoes = rec.actions();
+            auto r = &feito;
+            acoes.togglePlay = [r] (int d) { r->add ("play " + juce::String (d)); };
+            acoes.cuePlay = [r] (int d) { r->add ("stutter " + juce::String (d)); };
+            acoes.loopIn = [r] (int d) { r->add ("loopin " + juce::String (d)); };
+            acoes.autoLoop = [r] (int d, double b) { r->add ("autoloop " + juce::String (d) + " " + juce::String (b, 4)); };
+            acoes.seekBeats = [r] (int d, double b) { r->add ("batidas " + juce::String (d) + " " + juce::String (b, 0)); };
+            acoes.setEffect = [r, &ligado] (int d, int f, bool on) { ligado[d][f] = on; r->add ("efeito " + juce::String (d) + " " + juce::String (f) + (on ? " on" : " off")); };
+            acoes.isEffectOn = [&ligado] (int d, int f) { return ligado[d][f]; };
+            acoes.setEffectDepth = [r] (int d, int f, float) { r->add ("nivel " + juce::String (d) + " " + juce::String (f)); };
+            acoes.getEffectDepth = [] (int, int) { return 0.5f; };
+            acoes.isLoopActive = [&loopLigado] (int) { return loopLigado; };
+            acoes.reloopExit = [r] (int d) { r->add ("reloop " + juce::String (d)); };
+            acoes.beatLoop = [r] (int d, double b) { r->add ("loop " + juce::String (d) + " " + juce::String (b, 3)); };
+            acoes.loopResize = [r] (int d, double f) { r->add ("tamanho " + juce::String (d) + " " + juce::String (f, 1)); };
+            acoes.hotCue = [r] (int d, int i, bool) { r->add ("hotcue " + juce::String (d) + " " + juce::String (i)); };
+            acoes.sampler = [r] (int slot, bool) { r->add ("som " + juce::String (slot)); };
+            acoes.load = [r] (int d) { r->add ("carregar " + juce::String (d)); };
+            acoes.browsePane = [r] (int w) { r->add ("painel " + juce::String (w)); return juce::String(); };
+            acoes.autoCafAdd = [r] { r->add ("autocaf"); return juce::String ("1 faixa adicionada"); };
+            acoes.setHeadMix = [r] (double v) { r->add ("headmix " + juce::String (v, 0)); return juce::String(); };
+            ControllerHub mesa (acoes, true);
+            const juce::String i300 = "DJControl Inpulse 300", jv = "DJControl Jogvision";
+
+            auto confere = [&] (std::function<void()> faz, juce::StringArray esperado, const juce::String& oQue)
+            {
+                feito.clear();
+                faz();
+                expect (feito == esperado, oQue + ": " + feito.joinIntoString (" | "));
+            };
+
+            // Inpulse 300: LOOP IN marca o inicio; segurado meio segundo, loop de 4 batidas (uma vez so).
+            confere ([&] {
+                mesa.simulateMessage (i300, note (0x91, 0x09));
+                mesa.simulateMessage (i300, note (0x91, 0x09, 0));
+                mesa.tickForTests();
+                mesa.simulateMessage (i300, note (0x92, 0x09));
+                juce::Thread::sleep (550);
+                mesa.tickForTests();
+                mesa.tickForTests();
+                mesa.simulateMessage (i300, note (0x92, 0x09, 0));
+            }, { "loopin 0", "loopin 1", "autoloop 1 4.0000" }, "Inpulse 300, LOOP IN");
+
+            // Modos ROLL e BEATJUMP, e o pad 5 do modo FX (Flanger).
+            confere ([&] {
+                mesa.simulateMessage (i300, note (0x96, 0x10));     // ROLL, pad 1: 1/16
+                mesa.simulateMessage (i300, note (0x96, 0x77));     // BEATJUMP, pad 8: 8 para a frente
+                mesa.simulateMessage (i300, note (0x97, 0x72));     // BEATJUMP do B, pad 3: 2 para tras
+                mesa.simulateMessage (i300, note (0x96, 0x54));     // FX, pad 5: Flanger
+            }, { "autoloop 0 0.0625", "batidas 0 8", "batidas 1 -2", "efeito 0 4 on" }, "Inpulse 300, pads");
+            ligado[0][4] = false;
+
+            // Painel de efeitos: ON liga o escolhido (o Eco, no comeco); SHIFT + ON passa para o seguinte.
+            confere ([&] { mesa.simulateMessage (i300, note (0x91, 0x00)); }, { "efeito 0 1 on" }, "Inpulse 300, ON");
+            ligado[0][1] = false;
+
+            // Jogvision: SHIFT + LOAD abre a pasta; o BROWSER apertado vai para as faixas, com SHIFT para as pastas.
+            confere ([&] {
+                mesa.simulateMessage (jv, note (0x90, 0x51));
+                mesa.simulateMessage (jv, note (0x90, 0x51, 0));
+                mesa.tickForTests();
+                juce::Thread::sleep ((int) ControllerHub::doubleTapMs + 50);
+                mesa.tickForTests();
+                mesa.simulateMessage (jv, note (0x91, 0x56));       // SHIFT do B
+                mesa.simulateMessage (jv, note (0x90, 0x51));       // LOAD A: o SHIFT e do B, carrega
+                mesa.simulateMessage (jv, note (0x90, 0x51, 0));
+                mesa.simulateMessage (jv, note (0x90, 0x4F));       // BROWSER com SHIFT: pastas
+                mesa.simulateMessage (jv, note (0x90, 0x4F, 0));
+                mesa.simulateMessage (jv, note (0x91, 0x56, 0));
+                mesa.simulateMessage (jv, note (0x90, 0x56));       // SHIFT do A
+                mesa.simulateMessage (jv, note (0x90, 0x51));       // SHIFT + LOAD A: abre a pasta
+                mesa.simulateMessage (jv, note (0x90, 0x51, 0));
+                mesa.simulateMessage (jv, note (0x90, 0x56, 0));
+                mesa.simulateMessage (jv, note (0x90, 0x4F));       // sem SHIFT: faixas
+                mesa.simulateMessage (jv, note (0x90, 0x48));       // LOAD PREPARE: Auto-CAF
+                mesa.simulateMessage (jv, note (0x90, 0x4D));       // fone: CUE
+                mesa.simulateMessage (jv, note (0x90, 0x4C));       // fone: MIX
+                juce::Thread::sleep ((int) ControllerHub::doubleTapMs + 50);
+                mesa.tickForTests();
+            }, { "carregar 0", "painel 0", "painel 0", "painel 1", "autocaf", "headmix -1", "headmix 1", "carregar 0" },
+               "Jogvision, Load e Browser");
+
+            // LOOP ON: loop do tamanho do LOOP SIZE (4; girar para a esquerda, 2); com loop ligado, sai.
+            confere ([&] {
+                mesa.simulateMessage (jv, note (0x90, 0x01));
+                mesa.simulateMessage (jv, note (0xB0, 0x44, 0x7F));
+                mesa.simulateMessage (jv, note (0x90, 0x01));
+            }, { "loop 0 4.000", "loop 0 2.000" }, "Jogvision, LOOP ON");
+            loopLigado = true;
+            confere ([&] { mesa.simulateMessage (jv, note (0x91, 0x01)); }, { "reloop 1" }, "Jogvision, LOOP ON com loop");
+            loopLigado = false;
+
+            // FX1 liga o efeito do botao 1 (Filtro); DRY > WET mexe nele.
+            confere ([&] {
+                mesa.simulateMessage (jv, note (0x90, 0x04));
+                mesa.simulateMessage (jv, note (0xB0, 0x46, 1));
+                mesa.simulateMessage (jv, note (0xB0, 0x46, 1));
+            }, { "efeito 0 0 on", "nivel 0 0" }, "Jogvision, FX1 e DRY > WET");
+
+            // MODE segurado + pad 2: fala o modo e o pad nao toca; sem MODE, o pad toca.
+            spoken().clear();
+            confere ([&] {
+                mesa.simulateMessage (jv, note (0x91, 0x57));
+                mesa.simulateMessage (jv, note (0x91, 0x21));
+                mesa.simulateMessage (jv, note (0x91, 0x21, 0));
+                mesa.simulateMessage (jv, note (0x91, 0x57, 0));
+                mesa.simulateMessage (jv, note (0x91, 0x21));
+                mesa.simulateMessage (jv, note (0x91, 0x11));
+                mesa.simulateMessage (jv, note (0x91, 0x37));       // SHIFT + Play: STUTTER
+            }, { "som 1", "hotcue 1 1", "stutter 1" }, "Jogvision, MODE e pads");
+            expect (anySpokenContains ("Samples 1-4, B"), spokenText());
+        }
+
         beginTest ("DDJ-FLX4: Play, crossfader de 14 bits e pads de Beat Loop");
         rec.calls.clear();
         hub.simulateMessage (flx, note (0x90, 0x0B));
@@ -6133,7 +6251,20 @@ public:
         for (size_t i = 1; i < all.size(); ++i)
             expect (all[i - 1].label.compareNatural (all[i].label) <= 0, "ordem alfabetica: " + all[i].label);
 
-        beginTest ("Mapa do Mixxx: o basico funciona (Inpulse 300)");
+        beginTest ("Inpulse 300 e Jogvision: mapa feito a mao (0.81-beta3), aparecem uma vez so e experimentais");
+        {
+            int i300 = 0, jv = 0;
+            for (auto& m : all)
+            {
+                if (m.label.contains ("Inpulse 300")) ++i300;
+                if (m.label.contains ("Jogvision")) ++jv;
+            }
+            expect (i300 == 1 && jv == 1, juce::String (i300) + " " + juce::String (jv));
+            expect (has ("Hercules DJControl Inpulse 300", true) && has ("Hercules DJControl Jogvision", true));
+            expect (builtIn ("DJControl Jogvision").size() > 100, "Jogvision com o mapa feito a mao");
+        }
+
+        beginTest ("Inpulse 300 (mapa feito a mao): o basico funciona");
         {
             ActionRecorder rec;
             ControllerHub hub (rec.actions(), true);

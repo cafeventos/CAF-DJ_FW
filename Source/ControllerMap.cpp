@@ -421,6 +421,173 @@ namespace
         return m;
     }
 
+    // ----- 0.81-beta3: Hercules DJControl Inpulse 300 pelo manual (coluna do DJUCED; onde o CAF-DJ nao tem a
+    // funcao, o Serato). Codigos do mapa do Mixxx (Hercules_DJControl_Inpulse_300.midi.xml): o mesmo desenho da
+    // Inpulse 500 (deck A no canal 2, B no 3; SHIFT nos canais 5 e 6; pads nos 7 e 8), mas os faders e knobs
+    // sao de 7 bits, menos o tempo. EXPERIMENTAL ate um voluntario testar.
+    std::vector<MapEntry> herculesInpulse300()
+    {
+        std::vector<MapEntry> m;
+        constexpr double rollSizes[8] = { 0.0625, 0.125, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0 };   // manual, modo ROLL
+        constexpr double loopSizes[8] = { 0.125, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0 };
+        constexpr double jumps[8] = { -1.0, 1.0, -2.0, 2.0, -4.0, 4.0, -8.0, 8.0 };         // modo BEATJUMP
+
+        for (int d = 0; d < 2; ++d)
+        {
+            const int N = 0x91 + d, C = 0xB1 + d, NS = 0x94 + d, CS = 0xB4 + d, P = 0x96 + d;
+
+            m.push_back (e (N, 0x07, Act::play, d));
+            m.push_back (e (N, 0x06, Act::cue, d));
+            m.push_back (e (NS, 0x06, Act::toStart, d));             // SHIFT + Cue: volta ao inicio (manual)
+            m.push_back (e (N, 0x05, Act::sync, d));                 // SHIFT + Sync (Master Tempo): o CAF-DJ nao tem
+            m.push_back (e (N, 0x0C, Act::pfl, d));
+            m.push_back (e (N, 0x0D, Act::load, d));
+            m.push_back (e (NS, 0x0D, Act::load, d));
+            m.push_back (e (N, 0x03, Act::vinylMode, d));            // VINYL: scratch com o jog
+            m.push_back (e (N, 0x02, Act::quantize, d));             // Q: Quantize
+            m.push_back (e (NS, 0x02, Act::tempoRange, d));          // SHIFT + Q: escala do pitch (como na 500)
+
+            // LOOP IN: ponto de inicio; segurado meio segundo, loop automatico de 4 batidas (manual).
+            auto in = e (N, 0x09, Act::loopIn, d);
+            in.holdAct = Act::autoLoop;
+            in.holdAmount = 4.0;
+            m.push_back (in);
+            m.push_back (e (N, 0x0A, Act::loopOut, d));
+            m.push_back (e (NS, 0x09, Act::loopHalf, d));            // SHIFT + IN: metade
+            m.push_back (e (NS, 0x0A, Act::loopDouble, d));          // SHIFT + OUT: dobro
+
+            // Jog: com a mao em cima, scratch; sem a mao, empurra. SHIFT + jog: SEARCH, andar rapido (manual).
+            m.push_back (e (N, 0x08, Act::jogTouch, d));
+            m.push_back (e (NS, 0x08, Act::jogTouch, d));
+            m.push_back (e (C, 0x0A, Act::jog, d, 0, Style::relative));
+            m.push_back (e (C, 0x09, Act::jog, d, 0, Style::relative));
+            m.push_back (e (CS, 0x0A, Act::jogBeatJump, d, 0, Style::relative));
+            m.push_back (e (CS, 0x09, Act::jogBeatJump, d, 0, Style::relative));
+
+            m.push_back (e (C, 0x00, Act::volume, d, 0, Style::absolute));
+            m.push_back (e (C, 0x08, Act::tempo, d, 0, Style::msb14));
+            m.push_back (e (C, 0x28, Act::tempo, d, 0, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x04, Act::eq, d, 0, Style::absolute));   // agudo
+            m.push_back (e (C, 0x03, Act::eq, d, 1, Style::absolute));   // medio
+            m.push_back (e (C, 0x02, Act::eq, d, 2, Style::absolute));   // grave
+            m.push_back (e (C, 0x05, Act::trim, d, 0, Style::absolute)); // gain
+            m.push_back (e (C, 0x01, Act::filter, d, 0, Style::absolute));
+
+            // Painel de efeitos (manual): ON liga e desliga o efeito; SHIFT + ON escolhe o efeito; Dry/Wet, a
+            // quantidade. Comeca no Eco, como na Mixtrack Pro. O knob FX (0x06) fica livre por enquanto.
+            m.push_back (e (N, 0x00, Act::effect, d, -1));
+            m.push_back (e (NS, 0x00, Act::effectSelect, d, 1));
+            m.push_back (e (C, 0x07, Act::effectDepth, d, -1, Style::absolute));
+
+            for (int i = 0; i < 8; ++i)
+            {
+                m.push_back (e (P, 0x00 + i, Act::hotCue, d, i));                    // HOTCUE
+                m.push_back (e (P, 0x08 + i, Act::hotCueClear, d, i));               // SHIFT + pad: apaga
+                m.push_back (e (P, 0x10 + i, Act::autoLoop, d, 0, Style::button, rollSizes[i]));   // ROLL
+                m.push_back (e (P, 0x30 + i, Act::sample, d, i));                    // SAMPLER
+                m.push_back (e (P, 0x38 + i, Act::sampleStop, d, i));                // SHIFT + pad: para o som
+                m.push_back (e (P, 0x40 + i, Act::tonePlayPad, d, i));               // TONEPLAY
+                m.push_back (e (P, 0x48 + i, Act::tonePlayShift, d, i));
+                m.push_back (e (P, 0x60 + i, Act::autoLoop, d, 0, Style::button, loopSizes[i]));   // SLICER LOOP
+                m.push_back (e (P, 0x70 + i, Act::seekBeats, d, 0, Style::button, jumps[i]));      // BEATJUMP
+            }
+
+            // Modo FX: o pad 5 e o Flanger (manual). As transicoes automaticas (pads 1 a 4), o Phonevox e o
+            // Baby Scratch (6 a 8) o CAF-DJ nao tem: ficam livres.
+            m.push_back (e (P, 0x54, Act::effect, d, DeckEffects::flanger));
+
+            // Botoes de modo (0x0F a 0x12; segurados, 0x13 a 0x16): o NVDA fala o modo, como na Inpulse 500.
+            for (int i = 0; i < 8; ++i)
+                m.push_back (e (N, 0x0F + i, Act::padMode, d, i + 1));
+        }
+
+        m.push_back (e (0xB0, 0x00, Act::crossfader, 0, 0, Style::absolute));
+        m.push_back (e (0xB0, 0x01, Act::browse, 0, 0, Style::relative));
+        m.push_back (e (0xB3, 0x01, Act::browse, 0, 0, Style::relative));
+        m.push_back (e (0x90, 0x00, Act::browseEnter));
+        m.push_back (e (0x93, 0x00, Act::browseUp));                 // SHIFT + botao do Browser
+        m.push_back (e (0x90, 0x03, Act::autoCaf));                  // Assistant: Auto-CAF, como na Inpulse 500
+        return m;
+    }
+
+    // ----- 0.81-beta3: Hercules DJControl Jogvision pelo guia rapido (Serato DJ Intro). Codigos do mapa do
+    // Mixxx (Hercules_DJControl_Jogvision.midi.xml): deck A no canal 1, B no 2. O SHIFT (0x56) e o MODE (0x57)
+    // so avisam que estao segurados; quase tudo com SHIFT a mesa ja manda com outro codigo. Com MODE segurado,
+    // o pad 1 a 4 escolhe o modo dos pads na propria mesa (o CAF-DJ fala o modo). EXPERIMENTAL.
+    std::vector<MapEntry> herculesJogvision()
+    {
+        std::vector<MapEntry> m;
+        auto comShift = [&m] (MapEntry x, Act a, int p = 0) { x.shiftAct = a; x.shiftParam = p; m.push_back (x); };
+        auto modo     = [&m] (MapEntry x) { x.padMode = 0; m.push_back (x); };
+
+        for (int d = 0; d < 2; ++d)
+        {
+            const int N = 0x90 + d, C = 0xB0 + d;
+
+            m.push_back (e (N, 0x56, Act::shift, d));
+            m.push_back (e (N, 0x57, Act::modeHold, d));
+            m.push_back (e (N, 0x32, Act::play, d));
+            m.push_back (e (N, 0x37, Act::cuePlay, d));              // SHIFT + Play: STUTTER
+            m.push_back (e (N, 0x31, Act::cue, d));
+            m.push_back (e (N, 0x36, Act::toStart, d));              // SHIFT + Cue: volta ao inicio
+            m.push_back (e (N, 0x30, Act::sync, d));
+            m.push_back (e (N, 0x35, Act::sync, d));                 // SHIFT + Sync: SYNC OFF
+            m.push_back (e (N, 0x33, Act::pfl, d));                  // CUE-SELECT: fone
+            m.push_back (e (N, 0x34, Act::keyLock, d));              // KEY-LOCK (o SLIP o CAF-DJ nao tem)
+            comShift (e (N, 0x51, Act::load, d), Act::browsePane, 0);   // SHIFT + LOAD: FOLDER EXPAND
+            m.push_back (e (N, 0x53, Act::unload, d));               // EJECT (mapa do Mixxx)
+
+            // Loop (modo LOOP): LOOP ON liga e desliga o loop do tamanho escolhido no LOOP SIZE (1 a 8 batidas);
+            // x 1/2 e x 2 cortam e dobram. SHIFT + LOOP SIZE move o loop (mapa do Mixxx).
+            m.push_back (e (N, 0x01, Act::sizedLoop, d, 1));
+            m.push_back (e (N, 0x00, Act::loopHalf, d));
+            m.push_back (e (N, 0x02, Act::loopDouble, d));
+            m.push_back (e (C, 0x44, Act::loopSize, d, 0, Style::relative));
+            m.push_back (e (C, 0x4A, Act::loopMove, d, 0, Style::relative));
+
+            // Efeitos (modo FX): FX1 a FX3 ligam e desligam o efeito de cada botao; SHIFT + FX troca o efeito
+            // do botao; o knob DRY > WET muda a quantidade do ultimo efeito ligado.
+            for (int i = 0; i < 3; ++i)
+            {
+                m.push_back (e (N, 0x04 + i, Act::fxSlot, d, i));
+                m.push_back (e (N, 0x0C + i, Act::fxSlotNext, d, i));
+            }
+            m.push_back (e (C, 0x46, Act::effectDepth, d, -2, Style::relative));
+
+            // Pads: modo 1 hot cues 1 a 4, modo 3 hot cues 5 a 8 (SHIFT + pad apaga); modos 2 e 4, samples.
+            for (int i = 0; i < 8; ++i)
+            {
+                modo (e (N, 0x10 + i, Act::hotCue, d, i));
+                m.push_back (e (N, 0x18 + i, Act::hotCueClear, d, i));
+                modo (e (N, 0x20 + i, Act::sample, d, i));
+                m.push_back (e (N, 0x28 + i, Act::sampleStop, d, i));   // SHIFT + pad: para o som (a conferir)
+            }
+
+            // Jog: com a mao em cima (sensor de toque), scratch; a borda empurra.
+            m.push_back (e (N, 0x55, Act::jogTouch, d));
+            m.push_back (e (C, 0x41, Act::jog, d, 0, Style::relative));
+            m.push_back (e (C, 0x40, Act::jog, d, 0, Style::relative));
+
+            m.push_back (e (C, 0x01, Act::volume, d, 0, Style::absolute));
+            m.push_back (e (C, 0x02, Act::tempo, d, 0, Style::msb14));
+            m.push_back (e (C, 0x22, Act::tempo, d, 0, Style::lsb14, 32.0));
+            m.push_back (e (C, 0x03, Act::eq, d, 0, Style::absolute));   // TREBLE
+            m.push_back (e (C, 0x04, Act::eq, d, 1, Style::absolute));   // MEDIUM
+            m.push_back (e (C, 0x05, Act::eq, d, 2, Style::absolute));   // BASS
+            m.push_back (e (C, 0x4F, Act::trim, d, 0, Style::relative)); // SHIFT + BROWSER: DECK GAIN
+        }
+
+        m.push_back (e (0xB0, 0x00, Act::crossfader, 0, 0, Style::absolute));
+        m.push_back (e (0xB0, 0x4E, Act::browse, 0, 0, Style::relative));
+        // Apertar o BROWSER: lista da direita (faixas); SHIFT + apertar: lista da esquerda (pastas).
+        comShift (e (0x90, 0x4F, Act::browsePane, 0, 1), Act::browsePane, 0);
+        m.push_back (e (0x90, 0x46, Act::vinylMode, 0, -1));         // VINYL: um botao para os dois decks
+        m.push_back (e (0x90, 0x4D, Act::headMix, 0, -1));           // fone: CUE
+        m.push_back (e (0x90, 0x4C, Act::headMix, 0, 1));            // fone: MIX
+        m.push_back (e (0x90, 0x48, Act::autoCafAdd));               // LOAD PREPARE: a faixa vai para o Auto-CAF
+        return m;
+    }
+
     // Numark Mixtrack Pro FX (Mixxx: Numark Mixtrack Pro FX.midi.xml). Deck A no canal 1, B no 2; os pads
     // nos canais 5 e 6 mandam sempre as mesmas notas (o modo dos pads e do programa). Na Platinum FX eles sao
     // os hot cues 1 a 8, e com SHIFT apagam; na Pro FX (0.80) seguem o modo escolhido (Act::proFxPad). O SHIFT
@@ -1552,6 +1719,9 @@ namespace
         { "Numark Mixtrack Pro",            "Numark Mixtrack Pro",              true },
         { "Pioneer DDJ-SB3",                "Pioneer DDJ-SB3",                  false },
         { "Hercules DJControl Inpulse 500", "Hercules DJControl Inpulse 500",   false },
+        // 0.81-beta3: feitas a mao pelos manuais (antes, so os mapas basicos do Mixxx).
+        { "Hercules DJControl Inpulse 300", "Hercules DJControl Inpulse 300",   false },
+        { "Hercules DJControl Jogvision",   "Hercules DJControl Jogvision",     false },
         { "Numark Mixtrack Pro FX",         "Numark Mixtrack Pro FX",           false },
         { "Numark Mixtrack Platinum",       "Numark Mixtrack Platinum",         false },
         { "Numark Mixtrack Platinum FX",    "Numark Mixtrack Platinum FX",      true },
@@ -1581,7 +1751,17 @@ std::vector<ModelInfo> allModels()
         v.push_back ({ r.id, r.label, ! r.tested });
 
     for (auto& m : mixxxModels)
-        v.push_back ({ m.name, m.name, true });
+    {
+        // A mesa que ja tem mapa feito a mao nao aparece de novo (Inpulse 300 e Jogvision, 0.81-beta3).
+        bool repetida = false;
+
+        for (auto& r : readyModels)
+            if (juce::String (m.name) == r.id)
+                repetida = true;
+
+        if (! repetida)
+            v.push_back ({ m.name, m.name, true });
+    }
 
     std::sort (v.begin(), v.end(), [] (const ModelInfo& a, const ModelInfo& b)
                { return a.label.compareNatural (b.label) < 0; });
@@ -1623,6 +1803,8 @@ std::vector<MapEntry> builtIn (const juce::String& name)
     if (model == "Numark Mixtrack Pro")         return numarkMixtrackPro();
     if (model == "Hercules DJ Console RMX 2")   return herculesRmx2();
     if (model == "Hercules DJControl Inpulse 500")  return herculesInpulse500();
+    if (model == "Hercules DJControl Inpulse 300")  return herculesInpulse300();
+    if (model == "Hercules DJControl Jogvision")    return herculesJogvision();
     if (model == "Numark Mixtrack Pro FX")      return numarkMixtrackProFx();
     if (model == "Pioneer DDJ-SB3")             return pioneerDdjSb3();
     if (model == "Numark Mixtrack Platinum FX") return numarkMixtrackProFx (true);
