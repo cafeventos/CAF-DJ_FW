@@ -535,7 +535,15 @@ namespace
             m.push_back (e (N, 0x30, Act::sync, d));
             m.push_back (e (N, 0x35, Act::sync, d));                 // SHIFT + Sync: SYNC OFF
             m.push_back (e (N, 0x33, Act::pfl, d));                  // CUE-SELECT: fone
-            m.push_back (e (N, 0x34, Act::keyLock, d));              // KEY-LOCK (o SLIP o CAF-DJ nao tem)
+            m.push_back (e (N, 0x34, Act::keyLock, d));              // KEY-LOCK (o SLIP, SHIFT 0x39, o CAF-DJ nao tem)
+
+            // AIR FX (lista MIDI da Hercules: 0x03; sensor CC 0x0F): liga a mao no filtro do deck. SHIFT + AIR FX
+            // (0x0B no modo LOOP, 0x0F no modo FX): marcar o ritmo na mao, o tap (guia rapido).
+            m.push_back (e (N, 0x03, Act::airSensor, d, 1));
+            m.push_back (e (C, 0x0F, Act::filter, d, -4, Style::absolute));
+            m.push_back (e (N, 0x0B, Act::tap, d));
+            m.push_back (e (N, 0x0F, Act::tap, d));
+            m.push_back (e (N, 0x50, Act::multiFx, d));              // MULTI FX
             comShift (e (N, 0x51, Act::load, d), Act::browsePane, 0);   // SHIFT + LOAD: FOLDER EXPAND
             m.push_back (e (N, 0x53, Act::unload, d));               // EJECT (mapa do Mixxx)
 
@@ -548,13 +556,13 @@ namespace
             m.push_back (e (C, 0x4A, Act::loopMove, d, 0, Style::relative));
 
             // Efeitos (modo FX): FX1 a FX3 ligam e desligam o efeito de cada botao; SHIFT + FX troca o efeito
-            // do botao; o knob DRY > WET muda a quantidade do ultimo efeito ligado.
+            // do botao; o knob DRY > WET muda a quantidade do FX1 (com MULTI FX, dos tres).
             for (int i = 0; i < 3; ++i)
             {
                 m.push_back (e (N, 0x04 + i, Act::fxSlot, d, i));
                 m.push_back (e (N, 0x0C + i, Act::fxSlotNext, d, i));
             }
-            m.push_back (e (C, 0x46, Act::effectDepth, d, -2, Style::relative));
+            m.push_back (e (C, 0x46, Act::effectDepth, d, -4, Style::relative));   // FX1, ou os 3 com MULTI FX
 
             // Pads: modo 1 hot cues 1 a 4, modo 3 hot cues 5 a 8 (SHIFT + pad apaga); modos 2 e 4, samples.
             for (int i = 0; i < 8; ++i)
@@ -562,7 +570,7 @@ namespace
                 modo (e (N, 0x10 + i, Act::hotCue, d, i));
                 m.push_back (e (N, 0x18 + i, Act::hotCueClear, d, i));
                 modo (e (N, 0x20 + i, Act::sample, d, i));
-                m.push_back (e (N, 0x28 + i, Act::sampleStop, d, i));   // SHIFT + pad: para o som (a conferir)
+                m.push_back (e (N, 0x28 + i, Act::sampleStop, d, i));   // SHIFT + pad: para o som (lista MIDI da Hercules)
             }
 
             // Jog: com a mao em cima (sensor de toque), scratch; a borda empurra.

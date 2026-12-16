@@ -854,6 +854,26 @@ public:
                 mesa.simulateMessage (jv, note (0xB0, 0x46, 1));
             }, { "efeito 0 0 on", "nivel 0 0" }, "Jogvision, FX1 e DRY > WET");
 
+            // AIR FX (lista MIDI oficial): sem AIR FX a mao nao faz nada; com ele, a mao abafa o filtro; desligar
+            // volta o filtro ao centro. SHIFT + AIR FX e o tap; MULTI FX faz o knob mexer nos 3 efeitos.
+            acoes.setFilter = [r] (int d, double v) { r->add ("filtro " + juce::String (d) + " " + juce::String (v, 2)); return juce::String(); };
+            acoes.tap = [r] (int d) { r->add ("tap " + juce::String (d)); };
+            ControllerHub mesa3 (acoes, true);
+            confere ([&] {
+                mesa3.simulateMessage (jv, note (0xB0, 0x0F, 64));
+                mesa3.simulateMessage (jv, note (0x90, 0x03));
+                mesa3.simulateMessage (jv, note (0x90, 0x03, 0));
+                mesa3.simulateMessage (jv, note (0xB0, 0x0F, 127));
+                mesa3.simulateMessage (jv, note (0x90, 0x03));
+                mesa3.simulateMessage (jv, note (0x91, 0x0B));
+                mesa3.simulateMessage (jv, note (0x91, 0x0F));
+            }, { "filtro 0 0.00", "filtro 0 0.50", "tap 1", "tap 1" }, "Jogvision, AIR FX e tap");
+            confere ([&] {
+                mesa3.simulateMessage (jv, note (0xB0, 0x46, 1));
+                mesa3.simulateMessage (jv, note (0x90, 0x50));
+                mesa3.simulateMessage (jv, note (0xB0, 0x46, 1));
+            }, { "nivel 0 0", "nivel 0 1", "nivel 0 2" }, "Jogvision, MULTI FX");   // o knob anda de 2 em 2 cliques
+
             // MODE segurado + pad 2: fala o modo e o pad nao toca; sem MODE, o pad toca.
             spoken().clear();
             confere ([&] {

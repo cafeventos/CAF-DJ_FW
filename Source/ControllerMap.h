@@ -44,6 +44,7 @@ namespace cafdj
         samplerPhones,  // sampler so no fone / no Master e no fone (CMD DV-1; o Alt+9 do modo Sampler)
         samplerGroupVolume, // volume do grupo do ultimo som tocado pela controladora; param = direcao (CMD DV-1)
         airSensor,
+        multiFx,        // Jogvision (0.81-beta3): MULTI FX, o knob de efeitos mexe nos 3 efeitos
         proFxPadMode,   // botoes Cue, Auto Loop, Fader Cuts e Sampler da Mixtrack Pro FX (param = modo 1 a 4)
         proFxPad,       // pad da Mixtrack Pro FX (param = 0 a 7; amount 1 = com SHIFT): faz o que o modo escolhido manda
         loopMode,       // botao MODE da Mixtrack Pro: alterna os botoes de loop entre Manual e Autoloop (manual)

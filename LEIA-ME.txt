@@ -915,7 +915,10 @@ Versão 0.81 Beta 3 (em preparação):
   NVDA fala o modo; hot cues e samples nos pads (Shift + pad apaga o hot cue
   ou para o som); LOOP ON liga e desliga um loop do tamanho do knob LOOP SIZE
   (1 a 8 batidas), x 1/2 e x 2 cortam e dobram; FX1 a FX3 ligam os efeitos e
-  Shift + FX troca o efeito do botão; DRY > WET muda a quantidade; Shift +
+  Shift + FX troca o efeito do botão; DRY > WET muda a quantidade do FX1 e,
+  com MULTI FX ligado, dos três; AIR FX liga o sensor de proximidade no
+  filtro do deck (a mão chegando perto abafa o som; desligar volta o filtro ao
+  centro); Shift + AIR FX marca o tap; Shift +
   LOAD A abre e fecha a pasta; apertar o BROWSER vai para as faixas, Shift +
   BROWSER para as pastas, e Shift + girar o BROWSER é o Gain do deck; LOAD
   PREPARE põe a faixa na lista do Auto-CAF; VINYL liga o scratch nos dois

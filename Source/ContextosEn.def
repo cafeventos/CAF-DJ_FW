@@ -790,3 +790,7 @@ CTX ("Importar Mapper com arquivo de outra controladora; @1 = nome da controlado
 CTX ("usado no lugar do nome quando o arquivo não diz de que controladora é", "used instead of the name when the file does not say which controller it is from")
 CTX ("Importar Mapper com arquivo sem botões válidos", "Import Mapper with a file without valid buttons")
 CTX ("Importar Mapper com arquivo que não é um Mapper", "Import Mapper with a file that is not a Mapper")
+CTX ("Hercules Jogvision: o botão AIR FX do deck liga o sensor de proximidade no filtro; @1 = A ou B", "Hercules Jogvision: the deck's AIR FX button turns on the proximity sensor for the filter; @1 = A or B")
+CTX ("Hercules Jogvision: o botão AIR FX do deck desliga o sensor de proximidade; @1 = A ou B", "Hercules Jogvision: the deck's AIR FX button turns off the proximity sensor; @1 = A or B")
+CTX ("Hercules Jogvision: o botão MULTI FX faz o knob de efeitos mudar os efeitos dos botões FX1, FX2 e FX3; @1 = A ou B", "Hercules Jogvision: the MULTI FX button makes the effects knob change the effects of the FX1, FX2 and FX3 buttons; @1 = A or B")
+CTX ("Hercules Jogvision: o botão MULTI FX desligado, o knob de efeitos muda só o efeito do botão FX1; @1 = A ou B", "Hercules Jogvision: with the MULTI FX button off, the effects knob changes only the FX1 button's effect; @1 = A or B")

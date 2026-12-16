@@ -2438,6 +2438,18 @@ AirSensorOn = "Sensore AIR attivato: la mano controlla il Level degli effetti at
 ; Hercules AIR+: the MAGIC button turns the proximity sensor off
 ; original: Sensor AIR desligado
 AirSensorOff = "Sensore AIR disattivato"
+; Hercules Jogvision: the deck's AIR FX button turns on the proximity sensor for the filter; @1 = A or B
+; original: AIR FX ligado, @1: a mão controla o filtro
+AirFxOn = "AIR FX attivo, @1: la mano controlla il filtro"
+; Hercules Jogvision: the deck's AIR FX button turns off the proximity sensor; @1 = A or B
+; original: AIR FX desligado, @1
+AirFxOff = "AIR FX disattivato, @1"
+; Hercules Jogvision: the MULTI FX button makes the effects knob change the effects of the FX1, FX2 and FX3 buttons; @1 = A or B
+; original: MULTI FX ligado, @1: o knob mexe nos três efeitos
+MultiFxOn = "MULTI FX attivo, @1: la manopola muove tutti e tre gli effetti"
+; Hercules Jogvision: with the MULTI FX button off, the effects knob changes only the FX1 button's effect; @1 = A or B
+; original: MULTI FX desligado, @1: o knob mexe só no FX1
+MultiFxOff = "MULTI FX disattivato, @1: la manopola muove solo FX1"
 
 [Janelas]
 ; Controller section: choice of the connected controller

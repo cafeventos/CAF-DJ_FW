@@ -2618,7 +2618,8 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                     case Act::effectPick:   label = "Escolha do efeito das alavancas"; break;
                     case Act::effectLever:  label = "Alavanca de efeito " + L; break;
                     case Act::filterFxPick: label = "FX do knob Filter"; break;
-                    case Act::airSensor:    label = "Sensor AIR"; break;
+                    case Act::airSensor:    label = e.param == 1 ? "AIR FX " + L : juce::String ("Sensor AIR"); break;
+                    case Act::multiFx:      label = "MULTI FX " + L; break;
                     case Act::deckFocus:    label = "Escolhe o deck"; break;
                     case Act::keyNudge:     label = "Tom"; break;
                     case Act::loopMove:     label = "Mover o loop"; break;
@@ -2925,9 +2926,30 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
 
             // MAGIC da Hercules AIR+ (pacote de mapeamentos do VirtualDJ que o DJ mandou): liga e desliga o
             // sensor AIR, que entao mexe no Level dos efeitos ligados (effectDepth param -3).
+            // Jogvision (guia rapido e lista MIDI oficial da Hercules): AIR FX de cada deck liga a mao no
+            // filtro; ao desligar, o filtro volta ao centro (a mao saindo nao pode deixar o som abafado).
             case Act::airSensor:
+                if (e.param == 1)
+                {
+                    st.airDeck[d] = ! st.airDeck[d];
+                    announce (tr (st.airDeck[d] ? Txt::AirFxOn : Txt::AirFxOff, L));
+
+                    if (! st.airDeck[d])
+                    {
+                        st.filterPos[d] = 0.5;
+                        if (act.setFilter) act.setFilter (d, 0.5);
+                    }
+                    break;
+                }
+
                 st.airOn = ! st.airOn;
                 announce (tr (st.airOn ? Txt::AirSensorOn : Txt::AirSensorOff));
+                break;
+
+            // MULTI FX da Jogvision: ligado, o knob DRY > WET mexe nos 3 efeitos; desligado, so no FX1.
+            case Act::multiFx:
+                st.multiFx[d] = ! st.multiFx[d];
+                announce (tr (st.multiFx[d] ? Txt::MultiFxOn : Txt::MultiFxOff, L));
                 break;
 
             case Act::smartFader:   if (act.smartFader) act.smartFader(); break;
@@ -3192,6 +3214,12 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
 
                 if (e.param >= 0)
                     alvos.add (e.param);
+                else if (e.param == -4)
+                {
+                    // Jogvision (guia rapido): com MULTI FX, os efeitos dos botoes FX1 a FX3; sem, so o do FX1.
+                    for (int s2 = 0; s2 < (st.multiFx[d] ? 3 : 1); ++s2)
+                        alvos.add (st.fxSlot[d][s2]);
+                }
                 else if (e.param == -2)
                 {
                     // RMX 2 (manual do VirtualDJ 8): o efeito do ultimo pad ligado que ainda esta ligado; nenhum
@@ -3366,6 +3394,19 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             break;
 
         case Act::filter:
+            // Sensor de proximidade da Jogvision (AIR FX ligado no deck): sem mao (0), filtro no centro; a mao
+            // chegando perto abafa (passa-baixas), como no Serato DJ Intro e no Mixxx.
+            if (e.param == -4)
+            {
+                if (! st.airDeck[d])
+                    break;
+
+                const double pos = 0.5 - 0.5 * v;
+                st.filterPos[d] = pos;
+                if (act.setFilter) say ("filtro" + L, act.setFilter (d, pos));
+                break;
+            }
+
             if (st.filterFx >= 0)
             {
                 // Inpulse 500 com um FX escolhido: o knob e o efeito (centro = desligado; para qualquer

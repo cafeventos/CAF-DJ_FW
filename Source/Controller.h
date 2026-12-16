@@ -210,6 +210,8 @@ namespace cafdj
             int leverOn[2] = { -1, -1 };               // DJM-S7: efeito que a alavanca de cada canal ligou
             int filterFx = -1;                         // Inpulse 500: efeito no knob Filter (FX1-FX4); -1 = filtro
             bool airOn = false;                        // Hercules AIR+: sensor de proximidade ligado pelo MAGIC
+            bool airDeck[2] = { false, false };        // Jogvision: AIR FX de cada deck (filtro pela mao)
+            bool multiFx[2] = { false, false };        // Jogvision: MULTI FX (o knob mexe nos 3 efeitos)
             int proFxModo[2] = { 1, 1 };               // Mixtrack Pro FX: modo dos pads (1 Cue, 2 Auto Loop, 3 Fader Cuts, 4 Sampler)
             bool autoloopMode[2] = { false, false };   // Mixtrack Pro: botoes de loop no modo Autoloop (MODE)
             bool killed[2][3] = {};
