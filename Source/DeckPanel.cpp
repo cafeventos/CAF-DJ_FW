@@ -2030,14 +2030,15 @@ void DeckPanel::brake()
         onUserStop();
 }
 
-void DeckPanel::filterFade()
+void DeckPanel::filterFade (int style)
 {
     auto& fx = engine.getEffects();
+    const auto nome = DeckEffects::nameOf ((DeckEffects::Transition) style);
 
     if (fx.isFilterFading())
     {
         fx.cancelFilterFade();
-        announce (tr (Txt::FilterFadeCancelled, letter));
+        announce (style == 0 ? tr (Txt::FilterFadeCancelled, letter) : tr (Txt::TransicaoCancelada, nome, letter));
         return;
     }
 
@@ -2047,8 +2048,17 @@ void DeckPanel::filterFade()
         return;
     }
 
-    fx.startFilterFade();
-    announce (tr (Txt::FilterFadeOn, letter));
+    // 0.81-beta4: as transicoes do DJUCED (Inpulse 300, modo FX) usam o mesmo caminho do Fade com filtro.
+    if (style == 0)
+    {
+        fx.startFilterFade();
+        announce (tr (Txt::FilterFadeOn, letter));
+    }
+    else
+    {
+        fx.startTransition ((DeckEffects::Transition) style);
+        announce (tr (Txt::TransicaoOn, nome, letter));
+    }
 }
 
 void DeckPanel::updateEffectButtons()

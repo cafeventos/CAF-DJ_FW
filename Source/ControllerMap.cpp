@@ -495,9 +495,14 @@ namespace
                 m.push_back (e (P, 0x70 + i, Act::seekBeats, d, 0, Style::button, jumps[i]));      // BEATJUMP
             }
 
-            // Modo FX: o pad 5 e o Flanger (manual). As transicoes automaticas (pads 1 a 4), o Phonevox e o
-            // Baby Scratch (6 a 8) o CAF-DJ nao tem: ficam livres.
+            // Modo FX (manual): pads 1 a 4, transicoes automaticas FadeToGrey, Wash Out, TransDelay e Dub Delay
+            // (0.81-beta4); pad 5, Flanger; pad 6, Phonevox (0.81-beta4). Pads 7 e 8 (Baby Scratch): beta5.
+            m.push_back (e (P, 0x50, Act::transition, d, DeckEffects::fadeToGrey));
+            m.push_back (e (P, 0x51, Act::transition, d, DeckEffects::washOut));
+            m.push_back (e (P, 0x52, Act::transition, d, DeckEffects::transDelay));
+            m.push_back (e (P, 0x53, Act::transition, d, DeckEffects::dubDelay));
             m.push_back (e (P, 0x54, Act::effect, d, DeckEffects::flanger));
+            m.push_back (e (P, 0x55, Act::padFxToggle, d, PadFx2::phonevox));
 
             // Botoes de modo (0x0F a 0x12; segurados, 0x13 a 0x16): o NVDA fala o modo, como na Inpulse 500.
             for (int i = 0; i < 8; ++i)

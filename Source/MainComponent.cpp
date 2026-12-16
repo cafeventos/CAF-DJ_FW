@@ -2597,6 +2597,7 @@ void MainComponent::setupController()
     a.backspin   = [deck] (int d) { deck (d).backspin(); };
     a.brake      = [deck] (int d) { deck (d).brake(); };
     a.filterFade = [deck] (int d) { deck (d).filterFade(); };
+    a.transition = [deck] (int d, int style) { deck (d).filterFade (style); };
     a.isFilterFading = [eng] (int d) { return eng (d).getEffects().isFilterFading(); };
     a.toStart    = [deck] (int d) { deck (d).jumpToStart(); };
     a.toEnd      = [deck] (int d) { deck (d).jumpToEnd(); };

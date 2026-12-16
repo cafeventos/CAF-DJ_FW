@@ -163,7 +163,14 @@ namespace cafdj
         void endTail()                          { tailSend.store (false); tailBoostRequested.store (true); }
 
         // --- Fade com filtro: o filtro de agudos sobe sozinho em 8 batidas e o som some ---
-        void startFilterFade()                  { fadeRequested.store (true); }
+        void startFilterFade()                  { fadeStyle.store (fadeFilter0); fadeRequested.store (true); }
+
+        // --- Transicoes automaticas do modo FX da Inpulse 300 (0.81-beta4, manual do DJUCED) ---
+        // Como o Fade com filtro: 8 batidas e o deck para no silencio. O estilo muda o som do caminho.
+        enum Transition { fadeFilter0 = 0, fadeToGrey, washOut, transDelay, dubDelay, numTransitions };
+        static juce::String nameOf (Transition);
+        void startTransition (Transition t)     { fadeStyle.store (juce::jlimit (0, numTransitions - 1, (int) t)); fadeRequested.store (true); }
+        int transitionStyle() const             { return fadeStyle.load(); }
         /** O deck parou depois de um efeito que ja tinha chegado ao silencio (Loop Out, fade com filtro):
             0,4 s mudo e o eco e o reverb esquecidos, para nao voltar um pedaco da musica. */
         void silenceAfterStop()                 { fadeCancelSilent.store (true); fadeCancel.store (true); }
@@ -240,6 +247,13 @@ namespace cafdj
         float fadeGain = 1.0f;
         juce::IIRFilter fadeFilter[2];
         void processFilterFade (juce::AudioBuffer<float>&, int start, int n, int channels);
+        void processTransition (juce::AudioBuffer<float>&, int start, int n, int channels, double progressAtStart);
+        std::atomic<int> fadeStyle { fadeFilter0 };
+        int runningStyle = fadeFilter0;
+        juce::AudioBuffer<float> transLine;          // atraso das transicoes (ate 2,5 s)
+        int transWrite = 0;
+        juce::IIRFilter transHP[2], transLP[2], loopHP[2];
+        float dubLow[2] { 0.0f, 0.0f }, dubHigh[2] { 0.0f, 0.0f };
         int fadeMuteBlocks = 0;
         std::atomic<bool> fadeCancelSilent { false };   // cancelado ja no silencio do fim     // so na thread do audio: blocos mudos depois do fim do fade
         static constexpr int numEchoSteps = 6;

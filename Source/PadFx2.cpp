@@ -46,6 +46,7 @@ juce::String PadFx2::nameOf (Effect e)
         case gate:       return tr (Txt::FxGate);
         case distortion: return tr (Txt::FxDistortion);
         case pitch:      return tr (Txt::FxPitch);
+        case phonevox:   return "Phonevox";
         case numEffects: break;
     }
 
@@ -125,6 +126,7 @@ void PadFx2::prepare (double newSampleRate)
 {
     sampleRate = newSampleRate;
     beatBuf.setSize (2, (int) (maxBeatSeconds * sampleRate) + 1);
+    scratch.setSize (2, 8192);
     beatBuf.clear();
     gridState = gridOff;
 
@@ -245,6 +247,54 @@ void PadFx2::process (juce::AudioBuffer<float>& buffer, int start, int n, int ch
     // --- Beatgrid ---
     if (gridState != gridOff)
         processBeatgrid (buffer, start, n, channels);
+
+    // --- Phonevox (DJUCED: varios EQs fazem som de telefone ou megafone; o knob vai do medio ao agudo) ---
+    if (active (phonevox))
+    {
+        const double centro = 900.0 * std::pow (2600.0 / 900.0, (double) getDepth (phonevox));
+        const auto hp = juce::IIRCoefficients::makeHighPass (sampleRate, centro * 0.45, 0.9);
+        const auto lp = juce::IIRCoefficients::makeLowPass (sampleRate, juce::jmin (centro * 3.2, sampleRate * 0.45), 0.9);
+        const auto pk = juce::IIRCoefficients::makePeakFilter (sampleRate, centro, 1.2, 2.0f);
+        double inEnergy = 0.0, outEnergy = 0.0;
+
+        for (int ch = 0; ch < juce::jmin (channels, 2); ++ch)
+        {
+            phoneHP[ch].setCoefficients (hp);
+            phoneLP[ch].setCoefficients (lp);
+            phonePeak[ch].setCoefficients (pk);
+        }
+
+        scratch.setSize (2, n, false, false, true);
+
+        for (int ch = 0; ch < juce::jmin (channels, 2); ++ch)
+            for (int i = 0; i < n; ++i)
+            {
+                const float x = buffer.getSample (ch, start + i);
+                // Um pouco de saturacao: o alto-falante pequeno do telefone.
+                const float y = std::tanh (2.0f * phonePeak[ch].processSingleSampleRaw (
+                                    phoneLP[ch].processSingleSampleRaw (phoneHP[ch].processSingleSampleRaw (x)))) * 0.5f;
+                scratch.setSample (ch, i, y);
+                inEnergy += (double) x * x;
+                outEnergy += (double) y * y;
+            }
+
+        // O volume acompanha o do som original (bloco a bloco), como na Distortion.
+        const float target = outEnergy > 1.0e-9 ? juce::jlimit (0.1f, 8.0f, (float) std::sqrt (inEnergy / outEnergy)) : phoneGain;
+        const float gainStart = phoneGain;
+        phoneGain += (target - phoneGain) * 0.3f;
+
+        for (int i = 0; i < n; ++i)
+        {
+            const float w = wet[phonevox].getNextValue();
+            const float g = gainStart + (phoneGain - gainStart) * (float) i / (float) n;
+
+            for (int ch = 0; ch < juce::jmin (channels, 2); ++ch)
+            {
+                const float x = buffer.getSample (ch, start + i);
+                buffer.setSample (ch, start + i, x * (1.0f - w) + scratch.getSample (ch, i) * g * w);
+            }
+        }
+    }
 
     // --- Crush: menos bits e menos amostras ---
     if (active (crush))

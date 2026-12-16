@@ -877,12 +877,19 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
-Versão 0.81 Beta 4 (em preparação):
+Versão 0.81 Beta 4:
 - Abertura: o NVDA fala "Abrindo o CAF-DJ..." logo no começo, antes da
   janela aparecer. Na primeira abertura do dia, principalmente com HD, a
   janela pode demorar alguns segundos e o Tab só funciona depois dela.
 - Abertura mais rápida: os sons do sampler são lidos depois que a janela
   aparece, sem segurar a janela.
+- Hercules DJControl Inpulse 300, modo FX dos pads, como no manual (DJUCED):
+  os pads 1 a 4 fazem transições automáticas de 8 batidas: FadeToGrey (a
+  música perde o grave e o agudo e vira eco), Wash Out (eco de 1 batida com o
+  grave sumindo), TransDelay (eco de 3/16 de batida) e Dub Delay (eco de fita
+  de 3/8 de batida). A música some, fica o efeito e, no fim, o deck para.
+  Apertar o pad de novo cancela. O pad 5 é o Flanger e o pad 6 liga e desliga
+  o Phonevox, som de telefone. Os pads 7 e 8 (Baby Scratch) chegam na Beta 5.
 
 Versão 0.81 Beta 3:
 - Curva do crossfader: nova opção "Desligado" (o crossfader não faz nada;

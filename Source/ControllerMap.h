@@ -66,6 +66,8 @@ namespace cafdj
         stopAtCue,      // SHIFT + Cue: para no ponto de cue; parado num ponto, vai ao proximo hot cue marcado
         autoCafAdd,     // SHIFT + Load: a faixa escolhida na Biblioteca entra na lista do Auto-CAF
         requestAdd,     // LOAD PREPARE da Jogvision (0.81-beta3): a faixa escolhida vai para Pedidos
+        transition,     // 0.81-beta4: transicao automatica do DJUCED (param = DeckEffects::Transition)
+        padFxToggle,    // 0.81-beta4: liga e desliga um efeito do PadFx2 (param = PadFx2::Effect), ex. Phonevox
         requestShow,    // SHIFT + LOAD PREPARE da Jogvision: a Biblioteca mostra os Pedidos
         browsePane,     // LEFT (param 0): painel de pastas, e nele abre e fecha; RIGHT (param 1): painel de faixas
         fxSlot,         // pad no modo Effects (param = 0 a 3): liga e desliga o efeito daquele pad

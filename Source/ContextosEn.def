@@ -795,3 +795,6 @@ CTX ("Hercules Jogvision: o botão AIR FX do deck desliga o sensor de proximidad
 CTX ("Hercules Jogvision: o botão MULTI FX faz o knob de efeitos mudar os efeitos dos botões FX1, FX2 e FX3; @1 = A ou B", "Hercules Jogvision: the MULTI FX button makes the effects knob change the effects of the FX1, FX2 and FX3 buttons; @1 = A or B")
 CTX ("Hercules Jogvision: o botão MULTI FX desligado, o knob de efeitos muda só o efeito do botão FX1; @1 = A ou B", "Hercules Jogvision: with the MULTI FX button off, the effects knob changes only the FX1 button's effect; @1 = A or B")
 CTX ("falado logo que o CAF-DJ começa a abrir, antes da janela aparecer", "spoken as soon as CAF-DJ starts opening, before its window appears")
+CTX ("nome do efeito que sobe o filtro em 8 batidas e para o deck", "name of the effect that raises the filter over 8 beats and stops the deck")
+CTX ("transição automática do modo FX da Inpulse 300; @1 = nome do efeito (FadeToGrey, Wash Out, TransDelay, Dub Delay), @2 = A ou B", "automatic transition of the Inpulse 300 FX mode; @1 = effect name (FadeToGrey, Wash Out, TransDelay, Dub Delay), @2 = A or B")
+CTX ("transição automática cancelada apertando o pad de novo; @1 = nome do efeito, @2 = A ou B", "automatic transition cancelled by pressing the pad again; @1 = effect name, @2 = A or B")

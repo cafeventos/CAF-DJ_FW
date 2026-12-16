@@ -801,6 +801,23 @@ public:
                 mesa.simulateMessage (i300, note (0x97, 0x72));     // BEATJUMP do B, pad 3: 2 para tras
                 mesa.simulateMessage (i300, note (0x96, 0x54));     // FX, pad 5: Flanger
             }, { "autoloop 0 0.0625", "batidas 0 8", "batidas 1 -2", "efeito 0 4 on" }, "Inpulse 300, pads");
+
+            // Modo FX (0.81-beta4): pads 1 a 4, transicoes do DJUCED; pad 6, Phonevox (liga e desliga).
+            {
+                juce::StringArray feitos;
+                bool phone = false;
+                auto a3 = acoes;
+                a3.transition = [&feitos] (int d, int estilo) { feitos.add ("transicao " + juce::String (d) + " " + juce::String (estilo)); };
+                a3.isPadFx2On = [&phone] (int, int) { return phone; };
+                a3.setPadFx2 = [&phone, &feitos] (int d, int fx, bool on) { phone = on; feitos.add ("padfx " + juce::String (d) + " " + juce::String (fx) + (on ? " on" : " off")); return on; };
+                ControllerHub mesa5 (a3, true);
+                for (int p = 0; p < 4; ++p)
+                    mesa5.simulateMessage (i300, note (0x96, 0x50 + p));
+                mesa5.simulateMessage (i300, note (0x97, 0x55));
+                mesa5.simulateMessage (i300, note (0x97, 0x55));
+                expect (feitos == juce::StringArray ({ "transicao 0 1", "transicao 0 2", "transicao 0 3", "transicao 0 4",
+                                                       "padfx 1 8 on", "padfx 1 8 off" }), feitos.joinIntoString (" | "));
+            }
             ligado[0][4] = false;
 
             // Inpulse 500, modo BEATJUMP (15/12): igual a 300, em batidas.
@@ -1472,6 +1489,58 @@ public:
                     after = juce::jmax (after, out.getMagnitude (0, 512));
                 }
                 expectLessThan (after, 0.001f, "som depois da caida do fade com filtro");
+            }
+
+            // 0.81-beta4: as transicoes do DJUCED (Inpulse 300, modo FX): 8 batidas, a musica some e fica o efeito;
+            // no fim, silencio e o deck para.
+            beginTest ("Transicoes do DJUCED: FadeToGrey, Wash Out, TransDelay e Dub Delay");
+            for (int estilo = 1; estilo < DeckEffects::numTransitions; ++estilo)
+            {
+                const auto nome = DeckEffects::nameOf ((DeckEffects::Transition) estilo);
+                deck.loadFromLibrary (writeTone ("transicao" + juce::String (estilo) + ".wav", 10.0));
+                engine.getEffects().setBeatSeconds (0.25);       // 240 BPM: 8 batidas = 2 s
+                deck.togglePlay();
+                pull (engine, 0.3);
+
+                auto pico = [&engine] (double segundos)
+                {
+                    float p = 0.0f;
+                    juce::AudioBuffer<float> out (2, 441);
+                    for (int i = 0; i < (int) (segundos * 100); ++i)
+                    {
+                        out.clear();
+                        juce::AudioSourceChannelInfo info (&out, 0, 441);
+                        engine.output().getNextAudioBlock (info);
+                        p = juce::jmax (p, out.getMagnitude (0, 441));
+                    }
+                    return p;
+                };
+
+                spoken().clear();
+                deck.filterFade (estilo);
+                expect (engine.getEffects().isFilterFading(), nome + " nao comecou");
+                expect (anySpokenContains (nome + " no Deck"), spokenText());
+                const float comeco = pico (0.4);            // batidas 0 a 1,6: a musica inteira
+                pico (0.8);
+                const float meio = pico (0.4);              // batidas 4,8 a 6,4: so o efeito
+                pico (0.6);
+                deck.refresh (false);
+                expect (comeco > 0.05f, nome + ": comeco " + juce::String (comeco, 3));
+                expect (meio > 0.002f && meio < comeco, nome + ": meio (so o efeito) " + juce::String (meio, 4));
+                expect (! engine.isPlaying() && ! engine.getEffects().isFilterFading(), nome + ": o deck parou no fim");
+                expectLessThan (pico (0.3), 0.001f, nome + ": silencio depois do fim");
+            }
+
+            beginTest ("Transicao cancelada apertando o pad de novo");
+            {
+                deck.loadFromLibrary (writeTone ("transicao-cancela.wav", 10.0));
+                deck.togglePlay();
+                pull (engine, 0.2);
+                deck.filterFade (DeckEffects::dubDelay);
+                spoken().clear();
+                deck.filterFade (DeckEffects::dubDelay);
+                expect (! engine.getEffects().isFilterFading() && anySpokenContains ("Dub Delay do Deck"), spokenText());
+                deck.togglePlay();
             }
 
             beginTest ("Fade com filtro com Eco e Key Lock: depois da caida, segundos de silencio");
@@ -5956,6 +6025,39 @@ public:
             expectEquals (tempo.totalSemitones(), 5);
             fx.allOff();
             expectEquals (tempo.totalSemitones(), 11);
+        }
+
+        // 0.81-beta4: Phonevox (pad 6 do modo FX da Inpulse 300): som de telefone, no volume da musica.
+        beginTest ("Phonevox: tira o grave, guarda o meio e fica no volume da musica");
+        {
+            auto grave = [] (int i) { return 0.4f * std::sin ((float) i * juce::MathConstants<float>::twoPi * 60.0f / 44100.0f); };
+            auto meio = [] (int i) { return 0.4f * std::sin ((float) i * juce::MathConstants<float>::twoPi * 1200.0f / 44100.0f); };
+            auto mistura = [grave, meio] (int i) { return grave (i) + meio (i); };
+
+            PadFx2 fx;
+            fx.prepare (44100.0);
+            fx.setOn (PadFx2::phonevox, true);
+            auto out = run (fx, 1.0, mistura);
+            const float depois = rms (out, 0, 22050, 44000);
+
+            // Quanto sobra de cada parte: o mesmo efeito, so com o grave e so com o meio, sem o volume
+            // acompanhar (a comparacao e entre os dois).
+            juce::AudioBuffer<float> ref (2, 44100);
+            for (int i = 0; i < 44100; ++i)
+                for (int ch = 0; ch < 2; ++ch)
+                    ref.setSample (ch, i, mistura (i));
+            const float antes = rms (ref, 0, 22050, 44000);
+            expect (depois > antes * 0.5f && depois < antes * 1.5f, "volume: " + juce::String (antes, 3) + " -> " + juce::String (depois, 3));
+
+            // O grave quase some: a saida parece com o meio, nao com a mistura.
+            double comMeio = 0.0, comGrave = 0.0;
+            for (int i = 22050; i < 44000; ++i)
+            {
+                comMeio += (double) out.getSample (0, i) * meio (i);
+                comGrave += (double) out.getSample (0, i) * grave (i);
+            }
+            expect (std::abs (comMeio) > 4.0 * std::abs (comGrave), "meio " + juce::String (comMeio, 1) + ", grave " + juce::String (comGrave, 1));
+            expectEquals (PadFx2::nameOf (PadFx2::phonevox), juce::String ("Phonevox"));
         }
 
         beginTest ("Cut: o som some e volta no ritmo (120 BPM, 1/2 batida = 0,25 s por ciclo)");

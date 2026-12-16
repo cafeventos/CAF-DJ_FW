@@ -2644,6 +2644,8 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                     case Act::stopAtCue:    label = "Parar no cue " + L; break;
                     case Act::autoCafAdd:   label = "Faixa para o Auto-CAF"; break;
                     case Act::requestAdd:   label = "Faixa para Pedidos"; break;
+                    case Act::transition:   label = "Transicao " + DeckEffects::nameOf ((DeckEffects::Transition) e.param) + " " + L; break;
+                    case Act::padFxToggle:  label = PadFx2::nameOf ((PadFx2::Effect) e.param) + " " + L; break;
                     case Act::requestShow:  label = "Mostra os Pedidos"; break;
                     case Act::browsePane:   label = "Biblioteca, painel " + juce::String (e.param); break;
                     case Act::fxSlot:       label = "Efeito do botao " + juce::String (e.param + 1) + " " + L; break;
@@ -3062,6 +3064,17 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             case Act::stopAtCue:    if (act.stopAtCueCycle) act.stopAtCueCycle (d); break;
             case Act::autoCafAdd:   if (act.autoCafAdd) announce (act.autoCafAdd()); break;
             case Act::requestAdd:   if (act.requestAdd) announce (act.requestAdd()); break;
+            case Act::transition:   if (act.transition) act.transition (d, e.param); break;
+
+            // Phonevox (Inpulse 300, modo FX, pad 6): liga num toque e desliga no outro, como o Flanger do pad 5.
+            case Act::padFxToggle:
+                if (act.setPadFx2 && act.isPadFx2On && juce::isPositiveAndBelow (e.param, (int) PadFx2::numEffects))
+                {
+                    const bool on = ! act.isPadFx2On (d, e.param);
+                    const bool now = act.setPadFx2 (d, e.param, on);
+                    announce (tr (now ? Txt::EffectOn : Txt::EffectOff, PadFx2::nameOf ((PadFx2::Effect) e.param), L));
+                }
+                break;
             case Act::requestShow:  if (act.requestShow) announce (act.requestShow()); break;
             case Act::browsePane:   if (act.browsePane) announce (act.browsePane (e.param)); break;
 

@@ -281,11 +281,23 @@ void DeckEffects::processFilterFade (juce::AudioBuffer<float>& buffer, int start
         fadeProgress = 0.0;
         fadeGain = 1.0f;
         fadeMuteBlocks = 0;
+        runningStyle = fadeStyle.load();
         fadeDone.store (false);
         fadeActive.store (true);
 
         for (auto& f : fadeFilter)
             f.reset();
+
+        transLine.clear();
+        transWrite = 0;
+
+        for (int ch = 0; ch < 2; ++ch)
+        {
+            transHP[ch].reset();
+            transLP[ch].reset();
+            loopHP[ch].reset();
+            dubLow[ch] = dubHigh[ch] = 0.0f;
+        }
     }
 
     if (fadeMuteBlocks > 0 && ! fadeActive.load())
@@ -314,7 +326,18 @@ void DeckEffects::processFilterFade (juce::AudioBuffer<float>& buffer, int start
     // ultimas batidas o volume tambem desce ate o silencio.
     const double beat = beatSeconds.load();
     const double total = (beat > 0.0 ? beat * filterFadeBeats : 4.0) * sampleRate;
+    const double progressAtStart = fadeProgress;
     fadeProgress = juce::jmin (1.0, fadeProgress + (double) n / total);
+
+    if (runningStyle != fadeFilter0)
+    {
+        processTransition (buffer, start, n, channels, progressAtStart);
+
+        if (fadeProgress >= 1.0)
+            fadeDone.store (true);
+
+        return;
+    }
 
     const double cutoff = 20.0 * std::pow (6000.0 / 20.0, fadeProgress);
     const auto coeffs = juce::IIRCoefficients::makeHighPass (sampleRate, cutoff, 1.1);
@@ -331,6 +354,120 @@ void DeckEffects::processFilterFade (juce::AudioBuffer<float>& buffer, int start
 
     if (fadeProgress >= 1.0)
         fadeDone.store (true);
+}
+
+juce::String DeckEffects::nameOf (Transition t)
+{
+    switch (t)
+    {
+        case fadeFilter0: return tr (Txt::FilterFadeName);
+        case fadeToGrey:  return "FadeToGrey";
+        case washOut:     return "Wash Out";
+        case transDelay:  return "TransDelay";
+        case dubDelay:    return "Dub Delay";
+        case numTransitions: break;
+    }
+
+    return {};
+}
+
+/*  As quatro transicoes do DJUCED (manual da Inpulse 300 e do DJUCED), em 8 batidas:
+    - batidas 0 a 2: a musica inteira, com o efeito crescendo por baixo;
+    - batidas 2 a 4: a musica some e fica o efeito;
+    - batidas 4 a 8: o efeito vai acabando; nas 2 ultimas o volume desce ate o silencio.
+    TransDelay: eco de 3/16 de batida, a realimentacao sobe ate 85% (manual: "no maximo, transicao facil").
+    Dub Delay: eco de fita de 3/8 de batida (dub jamaicano), repeticoes mais escuras e saturadas.
+    Wash Out: eco de 1 batida (um loop de 1 batida gravado) com um filtro que tira o grave cada vez mais.
+    FadeToGrey: a musica "perde a cor": o grave e o agudo somem ate sobrar um meio fino, com um eco leve. */
+void DeckEffects::processTransition (juce::AudioBuffer<float>& buffer, int start, int n, int channels, double p0)
+{
+    const double beat = beatSeconds.load() > 0.0 ? beatSeconds.load() : 0.5;
+    const int maxDelay = transLine.getNumSamples() - 1;
+
+    if (maxDelay < 2)
+        return;
+
+    double beatsOfDelay = 0.5, fb0 = 0.5, fb1 = 0.5;
+
+    switch (runningStyle)
+    {
+        case transDelay: beatsOfDelay = 3.0 / 16.0; fb0 = 0.50; fb1 = 0.85; break;
+        case dubDelay:   beatsOfDelay = 3.0 / 8.0;  fb0 = 0.70; fb1 = 0.86; break;
+        case washOut:    beatsOfDelay = 1.0;        fb0 = 0.60; fb1 = 0.90; break;
+        default:         beatsOfDelay = 0.5;        fb0 = 0.50; fb1 = 0.75; break;     // FadeToGrey
+    }
+
+    const int delay = juce::jlimit (1, maxDelay, (int) std::round (beatsOfDelay * beat * sampleRate));
+    const double p1 = fadeProgress;
+    const double pm = 0.5 * (p0 + p1);
+
+    // Filtros que andam com o progresso (um valor por bloco basta: o bloco e curto).
+    if (runningStyle == washOut)
+    {
+        const auto c = juce::IIRCoefficients::makeHighPass (sampleRate, 150.0 * std::pow (2500.0 / 150.0, juce::jmin (1.0, pm / 0.6)), 0.8);
+        for (int ch = 0; ch < 2; ++ch)
+            loopHP[ch].setCoefficients (c);
+    }
+    else if (runningStyle == fadeToGrey)
+    {
+        const double q = juce::jmin (1.0, pm / 0.6);
+        const auto hp = juce::IIRCoefficients::makeHighPass (sampleRate, 20.0 * std::pow (400.0 / 20.0, q), 0.7);
+        const auto lp = juce::IIRCoefficients::makeLowPass (sampleRate, 18000.0 * std::pow (3000.0 / 18000.0, q), 0.7);
+        for (int ch = 0; ch < 2; ++ch)
+        {
+            transHP[ch].setCoefficients (hp);
+            transLP[ch].setCoefficients (lp);
+        }
+    }
+
+    const float kLow = 1.0f - std::exp (-juce::MathConstants<float>::twoPi * 2500.0f / (float) sampleRate);
+    const float kHigh = 1.0f - std::exp (-juce::MathConstants<float>::twoPi * 250.0f / (float) sampleRate);
+    int w = transWrite % (maxDelay + 1);
+
+    for (int i = 0; i < n; ++i)
+    {
+        const double p = p0 + (p1 - p0) * (double) i / (double) juce::jmax (1, n);
+        const float dry = (float) juce::jlimit (0.0, 1.0, (0.5 - p) / 0.25);          // inteira ate 1/4, some ate 1/2
+        const float end = (float) juce::jlimit (0.0, 1.0, (1.0 - p) / 0.25);          // silencio no fim
+        const float fb = (float) (fb0 + (fb1 - fb0) * juce::jmin (1.0, p / 0.5));
+        const float send = (float) juce::jlimit (0.0, 1.0, (0.55 - p) / 0.3);         // o efeito so recebe a musica
+        int r = w - delay;
+        if (r < 0)
+            r += maxDelay + 1;
+
+        for (int ch = 0; ch < channels; ++ch)
+        {
+            const int c = juce::jmin (ch, 1);
+            float x = buffer.getSample (ch, start + i);
+
+            if (runningStyle == fadeToGrey)
+                x = transLP[c].processSingleSampleRaw (transHP[c].processSingleSampleRaw (x));
+
+            auto* line = transLine.getWritePointer (c);
+            float back = line[r];
+
+            if (runningStyle == dubDelay)
+            {
+                // Fita: as repeticoes perdem agudo e grave e saturam um pouco.
+                dubLow[c] += (back - dubLow[c]) * kLow;
+                dubHigh[c] += (dubLow[c] - dubHigh[c]) * kHigh;
+                back = std::tanh (1.2f * (dubLow[c] - dubHigh[c])) / 1.2f;
+            }
+            else if (runningStyle == washOut)
+            {
+                back = loopHP[c].processSingleSampleRaw (back);
+            }
+
+            line[w] = x * send + back * fb;
+            const float wet = back * (runningStyle == fadeToGrey ? 0.7f : 0.8f);
+            buffer.setSample (ch, start + i, (x * dry + wet) * end);
+        }
+
+        if (++w > maxDelay)
+            w = 0;
+    }
+
+    transWrite = w;
 }
 
 void DeckEffects::resetState()
@@ -351,6 +488,7 @@ void DeckEffects::resetState()
     }
 
     delayBuffer.clear();
+    transLine.clear();
     history.clear();
     reverbFx.reset();
     flangerFx.reset();
@@ -382,6 +520,9 @@ void DeckEffects::prepareToPlay (int samplesPerBlockExpected, double newSampleRa
 
     // Linha de atraso com espaco para ate 2,5 segundos (2 batidas a 50 BPM); o tempo do Eco muda pelo Beat FX.
     delayBuffer.setSize (2, (int) (2.5 * sampleRate) + 1);
+    transLine.setSize (2, (int) (2.5 * sampleRate) + 1);
+    transLine.clear();
+    transWrite = 0;
     delaySamples = juce::jmax (1, (int) (echoMs.load() / 1000.0 * sampleRate));
     delayBuffer.clear();
     delayWrite = 0;

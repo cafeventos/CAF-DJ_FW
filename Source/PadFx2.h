@@ -24,7 +24,8 @@ namespace cafdj
     class PadFx2
     {
     public:
-        enum Effect { beatgrid = 0, pan, noise, cut, crush, gate, distortion, pitch, numEffects };
+        // phonevox (0.81-beta4): pad 6 do modo FX da Inpulse 300 (DJUCED); nao esta nos pads da FLX4.
+        enum Effect { beatgrid = 0, pan, noise, cut, crush, gate, distortion, pitch, phonevox, numEffects };
 
         static juce::String nameOf (Effect);
         static bool needsBpm (Effect e)         { return e == beatgrid || e == pan || e == cut || e == gate; }
@@ -66,7 +67,7 @@ namespace cafdj
         std::atomic<bool> enabled[numEffects] {};
         // Beatgrid em 0 = 1-2-1-1; Pitch em 0,75 = +3 semitons; Distortion em 0,3 (beta2: o meio era forte
         // demais); os outros no meio.
-        std::atomic<float> depth[numEffects] { 0.0f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.3f, 0.75f };
+        std::atomic<float> depth[numEffects] { 0.0f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.3f, 0.75f, 0.5f };
         std::atomic<int> pitchNow { 0 };
 
         double sampleRate = 44100.0;
@@ -85,6 +86,12 @@ namespace cafdj
 
         // Distortion: volume acompanhando o original e o filtro do agudo.
         float distGain = 1.0f, distLow[2] { 0.0f, 0.0f };
+
+        // Phonevox: telefone (passa-faixa com o centro escolhido pelo knob) e o volume do original.
+        juce::IIRFilter phoneHP[2], phoneLP[2], phonePeak[2];
+        float phoneGain = 1.0f;
+
+        juce::AudioBuffer<float> scratch { 2, 1024 };
 
         // Crush: amostra segurada.
         float crushHeld[2] { 0.0f, 0.0f };

@@ -94,7 +94,7 @@ namespace cafdj
         /** Freada com rastro de eco (modo Efeitos, 8). */
         void brake();
         /** Fade com filtro em 8 batidas (modo Efeitos, 9): liga, ou cancela se ja estiver correndo. */
-        void filterFade();
+        void filterFade (int style = 0);     // 0 = Fade com filtro; 1 a 4 = transicoes do DJUCED (0.81-beta4)
 
         // Usados pela controladora: mudam sem falar e devolvem o texto para falar depois.
         juce::String setTempoFromController (double percent);

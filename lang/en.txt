@@ -536,6 +536,15 @@ EchoBeatOne = "Echo: 1 beat."
 ; Echo time in rhythm; @1 = 2
 ; original: Eco: @1 batidas.
 EchoBeatsMany = "Echo: @1 beats."
+; name of the effect that raises the filter over 8 beats and stops the deck
+; original: Fade com filtro
+FilterFadeName = "Filter fade"
+; automatic transition of the Inpulse 300 FX mode; @1 = effect name (FadeToGrey, Wash Out, TransDelay, Dub Delay), @2 = A or B
+; original: @1 no Deck @2: 8 batidas.
+TransicaoOn = "@1 on Deck @2: 8 beats."
+; automatic transition cancelled by pressing the pad again; @1 = effect name, @2 = A or B
+; original: @1 do Deck @2 cancelado.
+TransicaoCancelada = "@1 on Deck @2 cancelled."
 ; Effects mode, 9
 ; original: Fade com filtro no Deck @1: 8 batidas.
 FilterFadeOn = "Filter fade on Deck @1: 8 beats."
