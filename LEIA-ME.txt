@@ -921,7 +921,8 @@ Versão 0.81 Beta 3 (em preparação):
   centro); Shift + AIR FX marca o tap; Shift +
   LOAD A abre e fecha a pasta; apertar o BROWSER vai para as faixas, Shift +
   BROWSER para as pastas, e Shift + girar o BROWSER é o Gain do deck; LOAD
-  PREPARE põe a faixa na lista do Auto-CAF; VINYL liga o scratch nos dois
+  PREPARE manda a faixa para Pedidos e Shift + LOAD PREPARE mostra os
+  Pedidos na Biblioteca; VINYL liga o scratch nos dois
   decks; CUE e MIX do fone.
 
 Versão 0.81 Beta 2:

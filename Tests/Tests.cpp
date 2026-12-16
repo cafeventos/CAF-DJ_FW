@@ -769,6 +769,8 @@ public:
             acoes.load = [r] (int d) { r->add ("carregar " + juce::String (d)); };
             acoes.browsePane = [r] (int w) { r->add ("painel " + juce::String (w)); return juce::String(); };
             acoes.autoCafAdd = [r] { r->add ("autocaf"); return juce::String ("1 faixa adicionada"); };
+            acoes.requestAdd = [r] { r->add ("pedido"); return juce::String ("Musica pedida."); };
+            acoes.requestShow = [r] { r->add ("mostra pedidos"); return juce::String ("Pedidos"); };
             acoes.setHeadMix = [r] (double v) { r->add ("headmix " + juce::String (v, 0)); return juce::String(); };
             ControllerHub mesa (acoes, true);
             const juce::String i300 = "DJControl Inpulse 300", jv = "DJControl Jogvision";
@@ -829,12 +831,13 @@ public:
                 mesa.simulateMessage (jv, note (0x90, 0x51, 0));
                 mesa.simulateMessage (jv, note (0x90, 0x56, 0));
                 mesa.simulateMessage (jv, note (0x90, 0x4F));       // sem SHIFT: faixas
-                mesa.simulateMessage (jv, note (0x90, 0x48));       // LOAD PREPARE: Auto-CAF
+                mesa.simulateMessage (jv, note (0x90, 0x48));       // LOAD PREPARE: Pedidos
+                mesa.simulateMessage (jv, note (0x90, 0x4B));       // SHIFT + LOAD PREPARE: mostra os Pedidos
                 mesa.simulateMessage (jv, note (0x90, 0x4D));       // fone: CUE
                 mesa.simulateMessage (jv, note (0x90, 0x4C));       // fone: MIX
                 juce::Thread::sleep ((int) ControllerHub::doubleTapMs + 50);
                 mesa.tickForTests();
-            }, { "carregar 0", "painel 0", "painel 0", "painel 1", "autocaf", "headmix -1", "headmix 1", "carregar 0" },
+            }, { "carregar 0", "painel 0", "painel 0", "painel 1", "pedido", "mostra pedidos", "headmix -1", "headmix 1", "carregar 0" },
                "Jogvision, Load e Browser");
 
             // LOOP ON: loop do tamanho do LOOP SIZE (4; girar para a esquerda, 2); com loop ligado, sai.

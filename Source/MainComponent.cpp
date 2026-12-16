@@ -2859,6 +2859,18 @@ void MainComponent::setupController()
 
         return browsing (library.goToPane (LibraryBrowser::tracks));
     };
+    // LOAD PREPARE da Jogvision (decisao do DJ, 16/12): a lista Prepare do Serato e, no CAF-DJ, a lista
+    // Pedidos. LOAD PREPARE pede a musica; SHIFT + LOAD PREPARE abre os Pedidos no painel de faixas.
+    a.requestAdd = [this]() -> juce::String
+    {
+        const auto f = library.selectedTrack();
+        return f == juce::File() ? tr (Txt::LibChooseTrackPane) : library.addRequest (f);
+    };
+    a.requestShow = [this, browsing]() -> juce::String
+    {
+        library.setFolderIndex (0);     // Pedidos e a primeira linha das pastas
+        return browsing (library.goToPane (LibraryBrowser::tracks));
+    };
     a.keyLock     = [this] (int d)     { (d == 0 ? deckA : deckB).toggleKeyLock(); };
     a.isKeyLocked = [this] (int d)     { return (d == 0 ? engineA : engineB).keyLock(); };
 

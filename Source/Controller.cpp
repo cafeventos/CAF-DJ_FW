@@ -2643,6 +2643,8 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                     case Act::seekBeats:    label = "Pular batidas " + L; break;
                     case Act::stopAtCue:    label = "Parar no cue " + L; break;
                     case Act::autoCafAdd:   label = "Faixa para o Auto-CAF"; break;
+                    case Act::requestAdd:   label = "Faixa para Pedidos"; break;
+                    case Act::requestShow:  label = "Mostra os Pedidos"; break;
                     case Act::browsePane:   label = "Biblioteca, painel " + juce::String (e.param); break;
                     case Act::fxSlot:       label = "Efeito do botao " + juce::String (e.param + 1) + " " + L; break;
                     case Act::fxSlotNext:   label = "Troca o efeito do botao " + juce::String (e.param + 1) + " " + L; break;
@@ -3059,6 +3061,8 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             case Act::seekBeats:    if (act.seekBeats) act.seekBeats (d, e.amount); break;
             case Act::stopAtCue:    if (act.stopAtCueCycle) act.stopAtCueCycle (d); break;
             case Act::autoCafAdd:   if (act.autoCafAdd) announce (act.autoCafAdd()); break;
+            case Act::requestAdd:   if (act.requestAdd) announce (act.requestAdd()); break;
+            case Act::requestShow:  if (act.requestShow) announce (act.requestShow()); break;
             case Act::browsePane:   if (act.browsePane) announce (act.browsePane (e.param)); break;
 
             case Act::fxSlot:

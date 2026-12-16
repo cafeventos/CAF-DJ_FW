@@ -108,6 +108,7 @@ namespace cafdj
         std::function<void (int deck, double beats)> seekBeats;             // Rewind e Forward: em batidas
         std::function<void (int deck)> stopAtCueCycle;                      // SHIFT + Cue
         std::function<juce::String()> autoCafAdd;                           // SHIFT + Load: devolve o que falar
+        std::function<juce::String()> requestAdd, requestShow;              // Jogvision LOAD PREPARE: Pedidos
         std::function<juce::String (int which)> browsePane;                 // LEFT (0) e RIGHT (1)
         std::function<void (int deck, double beats)> beatLoop;              // Auto Loop em batidas
         std::function<void (int deck, int direction)> hotCueStep;           // hot cue anterior ou seguinte

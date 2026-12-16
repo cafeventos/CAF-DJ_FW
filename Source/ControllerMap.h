@@ -65,6 +65,8 @@ namespace cafdj
         seekBeats,      // Rewind e Forward: anda amount batidas (4; com SHIFT, a mesa manda outro codigo: 16)
         stopAtCue,      // SHIFT + Cue: para no ponto de cue; parado num ponto, vai ao proximo hot cue marcado
         autoCafAdd,     // SHIFT + Load: a faixa escolhida na Biblioteca entra na lista do Auto-CAF
+        requestAdd,     // LOAD PREPARE da Jogvision (0.81-beta3): a faixa escolhida vai para Pedidos
+        requestShow,    // SHIFT + LOAD PREPARE da Jogvision: a Biblioteca mostra os Pedidos
         browsePane,     // LEFT (param 0): painel de pastas, e nele abre e fecha; RIGHT (param 1): painel de faixas
         fxSlot,         // pad no modo Effects (param = 0 a 3): liga e desliga o efeito daquele pad
         fxSlotNext,     // SHIFT + pad no modo Effects (param = 0 a 3): troca o efeito daquele pad pelo seguinte

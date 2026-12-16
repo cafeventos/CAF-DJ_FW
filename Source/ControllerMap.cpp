@@ -594,7 +594,10 @@ namespace
         m.push_back (e (0x90, 0x46, Act::vinylMode, 0, -1));         // VINYL: um botao para os dois decks
         m.push_back (e (0x90, 0x4D, Act::headMix, 0, -1));           // fone: CUE
         m.push_back (e (0x90, 0x4C, Act::headMix, 0, 1));            // fone: MIX
-        m.push_back (e (0x90, 0x48, Act::autoCafAdd));               // LOAD PREPARE: a faixa vai para o Auto-CAF
+        // LOAD PREPARE (lista Prepare do Serato = Pedidos no CAF-DJ, decisao do DJ em 16/12): pede a musica;
+        // SHIFT + LOAD PREPARE (0x4B, lista MIDI da Hercules) mostra os Pedidos.
+        m.push_back (e (0x90, 0x48, Act::requestAdd));
+        m.push_back (e (0x90, 0x4B, Act::requestShow));
         return m;
     }
 
