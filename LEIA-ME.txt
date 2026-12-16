@@ -877,7 +877,7 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
-Versão 0.81 Beta 3 (em preparação):
+Versão 0.81 Beta 3:
 - Curva do crossfader: nova opção "Desligado" (o crossfader não faz nada;
   mixe pelos faders de volume).
 - Caixa do Fader Start: nome curto, com a explicação lida depois de
