@@ -877,6 +877,13 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.81 Beta 4 (em preparação):
+- Abertura: o NVDA fala "Abrindo o CAF-DJ..." logo no começo, antes da
+  janela aparecer. Na primeira abertura do dia, principalmente com HD, a
+  janela pode demorar alguns segundos e o Tab só funciona depois dela.
+- Abertura mais rápida: os sons do sampler são lidos depois que a janela
+  aparece, sem segurar a janela.
+
 Versão 0.81 Beta 3:
 - Curva do crossfader: nova opção "Desligado" (o crossfader não faz nada;
   mixe pelos faders de volume).

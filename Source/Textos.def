@@ -518,6 +518,7 @@ TXT (Tela, ItemOf,                  ", @1 de @2",            "posição na caixa
 TXT (Tela, UseArrows,               ". Use as setas para cima e para baixo para escolher.", "continua a fala da caixa de escolha")
 TXT (Tela, Checked,                 "Marcado",               "caixa de marcar")
 TXT (Tela, Unchecked,               "Desmarcado",            "caixa de marcar")
+TXT (Tela, AbrindoCafDj,            "Abrindo o CAF-DJ...", "falado logo que o CAF-DJ começa a abrir, antes da janela aparecer")
 TXT (Tela, AlreadyOpen,             "O CAF-DJ já está aberto.", "abriu o CAF-DJ com ele já aberto")
 TXT (Tela, PreviousStillClosing,    "O CAF-DJ anterior ainda está fechando. Espere alguns segundos e abra de novo. Se não abrir, feche o CAF-DJ pelo Gerenciador de Tarefas.", "abriu o CAF-DJ com o anterior ainda fechando")
 

@@ -3208,6 +3208,7 @@ public:
 
         Sampler sampler;
         expectEquals (sampler.reload(), 2);
+
         sampler.prepareToPlay (512, 44100.0);
         const auto shortFile = folder.getChildFile ("01 curto.wav"), loopFile = folder.getChildFile ("02 loop.wav");
 
@@ -3725,6 +3726,37 @@ public:
             expectEquals (chamadas, 1, "o DJ carregou pela biblioteca: avisa");
             deckB.loadFile (faixa);
             expectEquals (chamadas, 1, "carregar por dentro (como o Auto-CAF faz) nao avisa");
+        }
+
+        // Por ultimo: um Sampler novo passa a ser o "atual" (Sampler::current) e, ao sair, deixa nenhum.
+        // 0.81-beta4: na abertura, os sons sao lidos numa thread e trocados na janela.
+        beginTest ("Sampler: leitura em segundo plano na abertura");
+        {
+            int esperado = 0;
+            {
+                Sampler ref;
+                esperado = ref.reload();
+            }
+            Sampler outro;
+            int lidos = -1;
+            bool antes = false;
+            outro.reloadEmSegundoPlano ([&antes] { antes = true; }, [&lidos] (int n) { lidos = n; });
+
+            for (int k = 0; k < 300 && lidos < 0; ++k)
+            {
+                juce::detail::dispatchNextMessageOnSystemQueue (true);
+                juce::Thread::sleep (10);
+            }
+
+            expect (antes, "fez o que vinha antes na thread");
+            expect (esperado > 0, "a pasta tem sons");
+            expectEquals (lidos, esperado);
+            expect (outro.hasSound (0), "o primeiro som esta no pad");
+
+            // Fechar com a leitura em andamento nao pode travar nem quebrar.
+            auto ultimo = std::make_unique<Sampler>();
+            ultimo->reloadEmSegundoPlano ({}, {});
+            ultimo.reset();
         }
     }
 };

@@ -1471,6 +1471,9 @@ Checked = "Checked"
 ; checkbox
 ; original: Desmarcado
 Unchecked = "Unchecked"
+; spoken as soon as CAF-DJ starts opening, before its window appears
+; original: Abrindo o CAF-DJ...
+AbrindoCafDj = "Opening CAF-DJ..."
 ; opened CAF-DJ while it was already open
 ; original: O CAF-DJ já está aberto.
 AlreadyOpen = "CAF-DJ is already open."

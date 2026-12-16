@@ -4,6 +4,8 @@
 #include <array>
 #include <functional>
 #include <memory>
+#include <mutex>
+#include <thread>
 
 namespace soundtouch { class SoundTouch; }
 
@@ -35,6 +37,10 @@ namespace cafdj
 
         /** Le os sons da pasta (pode ser chamado de novo para atualizar). Devolve quantos carregou. */
         int reload();
+        /** O mesmo, numa thread (0.81, abertura): le os arquivos fora da janela e so troca os sons na
+            janela, quando termina. pronto recebe quantos carregou (na janela). Antes, a fazer na thread
+            (ex.: instalar os sons que vem com o CAF-DJ). */
+        void reloadEmSegundoPlano (std::function<void()> antes, std::function<void (int)> pronto);
         /** Solta os arquivos (o Windows nao deixa renomear um arquivo aberto). Depois, reload(). */
         void releaseFiles();
         juce::File folder() const;
@@ -183,6 +189,12 @@ namespace cafdj
         };
 
         void prepareSlot (Slot&);
+        std::array<Slot, slots> carrega();               // le os arquivos (qualquer thread)
+        int instala (std::array<Slot, slots>& fresh);    // troca os sons (janela); fresh fica com os velhos
+        std::thread carregador;
+        std::shared_ptr<std::atomic<bool>> vivo = std::make_shared<std::atomic<bool>> (true);
+        std::mutex pendenteTrava;
+        std::shared_ptr<std::array<Slot, slots>> pendente;      // carregados, esperando a janela
         void startSound (int slot);
         const juce::AudioBuffer<float>& playBuffer (const Slot& s) const
         {

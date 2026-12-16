@@ -261,6 +261,23 @@ Sampler::~Sampler()
     if (currentSampler == this)
         currentSampler = nullptr;
 
+    // Leitura da abertura ainda em andamento: espera; o que ficou esperando a janela solta o disco agora.
+    vivo->store (false);
+
+    if (carregador.joinable())
+        carregador.join();
+
+    {
+        const std::lock_guard<std::mutex> trava (pendenteTrava);
+
+        if (pendente != nullptr)
+            for (auto& s : *pendente)
+                if (s.stream != nullptr)
+                    s.stream->setSource (nullptr);
+
+        pendente.reset();
+    }
+
     syncPool.removeAllJobs (true, 3000);
 
     {
@@ -458,8 +475,50 @@ void Sampler::prepareSlot (Slot& s)
 
 int Sampler::reload()
 {
+    auto fresh = carrega();
+    return instala (fresh);
+}
+
+void Sampler::reloadEmSegundoPlano (std::function<void()> antes, std::function<void (int)> pronto)
+{
+    if (carregador.joinable())
+        carregador.join();
+
+    auto v = vivo;
+    carregador = std::thread ([this, v, antes, pronto]
+    {
+        if (antes)
+            antes();
+
+        auto fresh = std::make_shared<std::array<Slot, slots>> (carrega());
+        {
+            const std::lock_guard<std::mutex> trava (pendenteTrava);
+            pendente = fresh;
+        }
+
+        juce::MessageManager::callAsync ([this, v, fresh, pronto]
+        {
+            if (! v->load())
+                return;
+
+            {
+                const std::lock_guard<std::mutex> trava (pendenteTrava);
+                if (pendente != fresh)
+                    return;
+                pendente.reset();
+            }
+
+            const int n = instala (*fresh);
+
+            if (pronto)
+                pronto (n);
+        });
+    });
+}
+
+std::array<Sampler::Slot, Sampler::slots> Sampler::carrega()
+{
     std::array<Slot, slots> fresh;
-    int loaded = 0;
     const auto places = layout();
 
     for (int i = 0; i < slots; ++i)
@@ -504,8 +563,18 @@ int Sampler::reload()
             prepareSlot (s);
         }
 
-        ++loaded;
     }
+
+    return fresh;
+}
+
+int Sampler::instala (std::array<Slot, slots>& fresh)
+{
+    int loaded = 0;
+
+    for (auto& s : fresh)
+        if (s.loaded())
+            ++loaded;
 
     {
         const juce::SpinLock::ScopedLockType sl (lock);

@@ -519,11 +519,26 @@ MainComponent::MainComponent()
 
     // Sons do sampler (pasta Samples dentro da pasta das musicas).
     // Os sons que vem com o CAF-DJ vao para Samples\CAF-DJ (cada um uma vez); os do DJ ficam em Samples\User.
-    Sampler::adoptOld (Settings::musicFolder().getChildFile ("Samples"), sampler.folder());
-    Sampler::installBundled (juce::File::getSpecialLocation (juce::File::currentExecutableFile)
-                                 .getParentDirectory().getChildFile ("Samples CAF-DJ"),
-                             sampler.folder());
-    sampler.reload();
+    // 0.81-beta4 (decisao do DJ, 16/12): lidos numa thread, depois que a janela aparece. No notebook do DJ,
+    // com HD, a primeira abertura do dia gastava 2,2 s aqui com a janela ainda fechada (o Tab nao fazia nada).
+    {
+        const auto pastaSamples = sampler.folder();
+        const auto musicas = Settings::musicFolder().getChildFile ("Samples");
+        const auto doCafDj = juce::File::getSpecialLocation (juce::File::currentExecutableFile)
+                                 .getParentDirectory().getChildFile ("Samples CAF-DJ");
+        const double inicio = juce::Time::getMillisecondCounterHiRes();
+
+        sampler.reloadEmSegundoPlano ([pastaSamples, musicas, doCafDj]
+                                      {
+                                          Sampler::adoptOld (musicas, pastaSamples);
+                                          Sampler::installBundled (doCafDj, pastaSamples);
+                                      },
+                                      [inicio] (int quantos)
+                                      {
+                                          SlowLog::noteEvent ("sons do sampler lidos depois da janela: " + juce::String (quantos)
+                                                              + " em " + juce::String ((juce::Time::getMillisecondCounterHiRes() - inicio) / 1000.0, 1) + " s");
+                                      });
+    }
     Abertura::marca ("fila dos stems e sons do sampler");
     sampler.secondsToNextBeat = [this] { return secondsToNextBeat(); };
 

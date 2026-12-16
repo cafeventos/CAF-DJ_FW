@@ -84,6 +84,11 @@ namespace cafdj
                 return;
             }
 
+            // 0.81-beta4 (decisao do DJ, 16/12): na primeira abertura do dia, num HD, a janela demora ate
+            // 10 s e o Tab nao faz nada nesse tempo. O NVDA avisa na hora que o CAF-DJ esta abrindo; quando a
+            // janela aparece, o proprio NVDA le a janela.
+            announce (tr (Txt::AbrindoCafDj), false);
+
             // A janela so e criada DEPOIS que a inicializacao termina.
             // Durante a inicializacao, o JUCE nao responde as perguntas do NVDA sobre a janela;
             // se a janela aparecesse nesse momento, o NVDA as vezes ficava sem enxerga-la
