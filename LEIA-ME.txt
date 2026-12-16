@@ -908,7 +908,7 @@ Versão 0.81 Beta 3 (em preparação):
   a 8 batidas), SAMPLER, TONEPLAY, SLICER LOOP e BEATJUMP (1, 2, 4 e 8
   batidas para trás e para a frente); ON liga o efeito escolhido (começa no
   Eco), Shift + ON escolhe o efeito, Dry/Wet muda a quantidade e o knob FX
-  escolhe o tempo do Eco (6 tempos, de 1/8 a 2 batidas); no modo FX, o
+  escolhe o tempo do Eco (os mesmos 6 tempos do teclado); no modo FX, o
   pad 5 é o Flanger; Assistant liga e desliga o Auto-CAF. O botão de modo
   fala o modo escolhido, como na Inpulse 500.
 - Hercules DJControl Jogvision, mapa novo pelo guia rápido (Serato DJ Intro),
