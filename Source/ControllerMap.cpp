@@ -449,11 +449,10 @@ namespace
             m.push_back (e (N, 0x02, Act::quantize, d));             // Q: Quantize
             m.push_back (e (NS, 0x02, Act::tempoRange, d));          // SHIFT + Q: escala do pitch (como na 500)
 
-            // LOOP IN: ponto de inicio; segurado meio segundo, loop automatico de 4 batidas (manual).
-            auto in = e (N, 0x09, Act::loopIn, d);
-            in.holdAct = Act::autoLoop;
-            in.holdAmount = 4.0;
-            m.push_back (in);
+            // LOOP IN: ponto de inicio; segurado, loop automatico de 4 batidas (manual). Segurado, a propria mesa
+            // manda outra nota, 0x0B (lista MIDI oficial da Hercules, achada em 16/12), como na Inpulse 500.
+            m.push_back (e (N, 0x09, Act::loopIn, d));
+            m.push_back (e (N, 0x0B, Act::autoLoop, d, 0, Style::button, 4.0));
             m.push_back (e (N, 0x0A, Act::loopOut, d));
             m.push_back (e (NS, 0x09, Act::loopHalf, d));            // SHIFT + IN: metade
             m.push_back (e (NS, 0x0A, Act::loopDouble, d));          // SHIFT + OUT: dobro

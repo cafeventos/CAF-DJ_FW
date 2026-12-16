@@ -782,15 +782,15 @@ public:
                 expect (feito == esperado, oQue + ": " + feito.joinIntoString (" | "));
             };
 
-            // Inpulse 300: LOOP IN marca o inicio; segurado meio segundo, loop de 4 batidas (uma vez so).
+            // Inpulse 300: LOOP IN marca o inicio; segurado, a mesa manda 0x0B: loop de 4 batidas (uma vez so).
             confere ([&] {
                 mesa.simulateMessage (i300, note (0x91, 0x09));
                 mesa.simulateMessage (i300, note (0x91, 0x09, 0));
-                mesa.tickForTests();
                 mesa.simulateMessage (i300, note (0x92, 0x09));
                 juce::Thread::sleep (550);
                 mesa.tickForTests();
-                mesa.tickForTests();
+                mesa.simulateMessage (i300, note (0x92, 0x0B));
+                mesa.simulateMessage (i300, note (0x92, 0x0B, 0));
                 mesa.simulateMessage (i300, note (0x92, 0x09, 0));
             }, { "loopin 0", "loopin 1", "autoloop 1 4.0000" }, "Inpulse 300, LOOP IN");
 
