@@ -899,6 +899,9 @@ Versão 0.81 Beta 3 (em preparação):
   parados, volta a usar todos. Mesmo assim, preparar stems durante a
   apresentação pode atrasar o som em computadores mais fracos: o melhor é
   preparar antes.
+- Corrigido: com stems sendo preparados, a janela podia parar por quase 2
+  segundos (o CAF-DJ conferia a lista de stems no disco a cada meio segundo;
+  agora guarda a resposta).
 - Hercules DJControl Inpulse 500: no modo BEATJUMP, os pads pulam 1, 2, 4 e 8
   batidas (pads 1, 3, 5 e 7 voltam; 2, 4, 6 e 8 avançam), como na Inpulse
   300. Antes pulavam 5 segundos.

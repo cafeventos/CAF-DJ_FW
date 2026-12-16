@@ -119,6 +119,8 @@ namespace cafdj::Stems
         juce::File pasta();
         /** A faixa tem os dois stems prontos (e nao mudou desde a separacao). */
         bool tem (const juce::File& faixa);
+        /** O mesmo, indo ao disco agora (tem guarda a resposta por ate 30 s ou ate o indice mudar). */
+        bool temNoDisco (const juce::File& faixa);
         juce::File voz (const juce::File& faixa);
         juce::File instrumental (const juce::File& faixa);
         /** Os nomes que a faixa vai usar ao ser preparada (sem repetir o de outra faixa de mesmo nome). */

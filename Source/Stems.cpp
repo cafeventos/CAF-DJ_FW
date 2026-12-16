@@ -450,14 +450,30 @@ namespace
 
     juce::File indice()     { return pasta().getChildFile ("indice.txt"); }
 
+    // 0.81-beta3: o indice muda pelo proprio CAF-DJ (grava); cada gravacao soma 1 aqui. A janela confere os decks
+    // a cada 0,5 s e nao pode ir ao disco toda vez: no notebook do voluntario da Inpulse 500 (15/12), com 4
+    // separacoes gravando, so olhar a data do indice parou a janela 1,9 s (simbolos da 0.81-beta2:
+    // MainComponent::timerCallback > atualizaStemsDosDecks > Guardados::tem > le > getLastModificationTime).
+    std::atomic<int> geracao { 0 };
+    constexpr double confereDiscoMs = 30000.0;     // mudanca feita fora do CAF-DJ: no maximo 30 s para perceber
+
     std::vector<Linha> le()
     {
-        // Copia na memoria, renovada quando o indice muda (a janela confere os decks a cada 0,5 s).
+        // Copia na memoria, renovada quando o CAF-DJ grava o indice ou, de 30 em 30 s, quando o arquivo mudou.
         static std::vector<Linha> guardadas;
         static juce::Time quando;
         static juce::int64 tamanho = -1;
         static juce::String deQual;
+        static int lida = -1;
+        static double conferido = 0.0;
         const auto f = indice();
+        const double agoraMs = juce::Time::getMillisecondCounterHiRes();
+
+        if (deQual == f.getFullPathName() && lida == geracao.load() && agoraMs - conferido < confereDiscoMs)
+            return guardadas;
+
+        conferido = agoraMs;
+        lida = geracao.load();
         const auto agora = f.getLastModificationTime();
         const auto tam = f.existsAsFile() ? f.getSize() : -1;
 
@@ -493,6 +509,7 @@ namespace
         pasta().createDirectory();
         indice().replaceWithText (texto, false, false, "\r\n");
         indice().setLastModificationTime (juce::Time::getCurrentTime());
+        ++geracao;
     }
 
     const Linha* acha (const std::vector<Linha>& linhas, const juce::File& faixa)
@@ -540,6 +557,27 @@ namespace
 juce::File pasta()      { return Settings::stemsFolder(); }
 
 bool tem (const juce::File& faixa)
+{
+    // A resposta fica guardada ate o indice mudar ou passar 30 s (a janela pergunta a cada 0,5 s pelos dois
+    // decks; cada resposta nova vai ao disco 3 vezes).
+    struct Resposta { juce::String caminho; bool sim = false; int geracaoLida = -1; double quando = 0.0; };
+    static Resposta respostas[4];
+    static int proxima = 0;
+    const auto caminho = faixa.getFullPathName();
+    const double agoraMs = juce::Time::getMillisecondCounterHiRes();
+
+    for (auto& r : respostas)
+        if (r.caminho == caminho && r.geracaoLida == geracao.load() && agoraMs - r.quando < confereDiscoMs)
+            return r.sim;
+
+    const int g = geracao.load();
+    const bool sim = temNoDisco (faixa);
+    respostas[proxima] = { caminho, sim, g, agoraMs };
+    proxima = (proxima + 1) % 4;
+    return sim;
+}
+
+bool temNoDisco (const juce::File& faixa)
 {
     const auto linhas = le();
     auto* l = acha (linhas, faixa);
