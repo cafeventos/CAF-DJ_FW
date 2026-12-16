@@ -877,6 +877,11 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.81 Beta 5 (em preparação):
+- Guia Mapper: as transições FadeToGrey, Wash Out, TransDelay e Dub Delay e o
+  Phonevox entraram na lista de funções, para qualquer controladora (antes só
+  na Inpulse 300). Com o Exportar Mapper, dá para passar o mapa a outro DJ.
+
 Versão 0.81 Beta 4:
 - Abertura: o NVDA fala "Abrindo o CAF-DJ..." logo no começo, antes da
   janela aparecer. Na primeira abertura do dia, principalmente com HD, a

@@ -34,6 +34,14 @@ namespace
             button ("backspin" + s,   tr (Txt::MapBackspin, L (d)),                Act::backspin, d);
             button ("brake" + s,      tr (Txt::MapBrake, L (d)),                   Act::brake, d);
             button ("filterfade" + s, tr (Txt::MapFilterFade, L (d)),              Act::filterFade, d);
+
+            // 0.81-beta4 (pedido do DJ, 16/12): as transicoes do DJUCED e o Phonevox tambem no Mapper, para
+            // qualquer controladora (na Inpulse 300 ja vem no modo FX dos pads).
+            button ("fadetogrey" + s, tr (Txt::MapEfeitoDeck, DeckEffects::nameOf (DeckEffects::fadeToGrey), L (d)), Act::transition, d, DeckEffects::fadeToGrey);
+            button ("washout" + s,    tr (Txt::MapEfeitoDeck, DeckEffects::nameOf (DeckEffects::washOut), L (d)),    Act::transition, d, DeckEffects::washOut);
+            button ("transdelay" + s, tr (Txt::MapEfeitoDeck, DeckEffects::nameOf (DeckEffects::transDelay), L (d)), Act::transition, d, DeckEffects::transDelay);
+            button ("dubdelay" + s,   tr (Txt::MapEfeitoDeck, DeckEffects::nameOf (DeckEffects::dubDelay), L (d)),   Act::transition, d, DeckEffects::dubDelay);
+            button ("phonevox" + s,   tr (Txt::MapEfeitoDeck, PadFx2::nameOf (PadFx2::phonevox), L (d)),            Act::padFxToggle, d, PadFx2::phonevox);
             button ("load" + s,       tr (Txt::MapLoad, L (d)),      Act::load, d);
             button ("pfl" + s,        tr (Txt::MapPfl, L (d)),    Act::pfl, d);
 

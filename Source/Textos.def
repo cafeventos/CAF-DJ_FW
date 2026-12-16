@@ -532,6 +532,7 @@ TXT (Mappers, MapCueplay, "Cue e Play @1", "controladora, nome da função no Ma
 TXT (Mappers, MapStart, "Início da faixa @1", "controladora, nome da função no Mappers; @1 = A ou B")
 TXT (Mappers, MapBackspin, "Backspin @1", "controladora, nome da função no Mappers; @1 = A ou B")
 TXT (Mappers, MapBrake, "Break @1", "controladora, nome da função no Mappers; @1 = A ou B")
+TXT (Mappers, MapEfeitoDeck, "@1 @2", "controladora, nome da função no Mappers; @1 = nome do efeito (FadeToGrey, Wash Out, TransDelay, Dub Delay, Phonevox), @2 = A ou B")
 TXT (Mappers, MapFilterFade, "Fade com filtro @1", "controladora, nome da função no Mappers; @1 = A ou B")
 TXT (Mappers, MapLoad, "Carregar faixa @1", "controladora, nome da função no Mappers; @1 = A ou B")
 TXT (Mappers, MapPfl, "Fone, pré-escuta @1", "controladora, nome da função no Mappers; @1 = A ou B")

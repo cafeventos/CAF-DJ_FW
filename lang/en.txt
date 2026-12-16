@@ -1509,6 +1509,9 @@ MapBackspin = "Backspin @1"
 ; controller, function name in Mappers; @1 = A or B
 ; original: Break @1
 MapBrake = "Brake @1"
+; controller, function name in Mappers; @1 = effect name (FadeToGrey, Wash Out, TransDelay, Dub Delay, Phonevox), @2 = A or B
+; original: @1 @2
+MapEfeitoDeck = "@1 @2"
 ; controller, function name in Mappers; @1 = A or B
 ; original: Fade com filtro @1
 MapFilterFade = "Filter fade @1"

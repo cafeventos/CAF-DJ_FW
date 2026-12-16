@@ -303,6 +303,17 @@ public:
         expect (ControllerMap::findAction ("smartfader") != nullptr, "falta o Smart Fader no Mappers");
         expect (ControllerMap::findAction ("play_A") != nullptr && ControllerMap::findAction ("play_B") != nullptr);
 
+        // 0.81-beta4: as transicoes do DJUCED e o Phonevox tambem no Mappers (pedido do DJ, 16/12).
+        {
+            auto* w = ControllerMap::findAction ("washout_B");
+            auto* ph = ControllerMap::findAction ("phonevox_A");
+            expect (w != nullptr && w->act == Act::transition && w->deck == 1 && w->param == DeckEffects::washOut, "Wash Out B no Mappers");
+            expect (ph != nullptr && ph->act == Act::padFxToggle && ph->param == PadFx2::phonevox, "Phonevox A no Mappers");
+            expect (w != nullptr && w->label == "Wash Out B", w != nullptr ? w->label : juce::String());
+            for (auto id : { "fadetogrey_A", "transdelay_A", "dubdelay_B" })
+                expect (ControllerMap::findAction (id) != nullptr, juce::String ("falta ") + id);
+        }
+
         beginTest ("Mapas prontos: nenhum controle repetido");
         for (auto name : { "MixTrack Pro", "Hercules DJ Console RMX2", "DJControl Inpulse 500", "Mixtrack Pro FX", "DDJ-SB3", "Mixtrack Platinum", "Mixtrack Platinum FX" })
         {

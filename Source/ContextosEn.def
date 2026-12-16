@@ -798,3 +798,4 @@ CTX ("falado logo que o CAF-DJ começa a abrir, antes da janela aparecer", "spok
 CTX ("nome do efeito que sobe o filtro em 8 batidas e para o deck", "name of the effect that raises the filter over 8 beats and stops the deck")
 CTX ("transição automática do modo FX da Inpulse 300; @1 = nome do efeito (FadeToGrey, Wash Out, TransDelay, Dub Delay), @2 = A ou B", "automatic transition of the Inpulse 300 FX mode; @1 = effect name (FadeToGrey, Wash Out, TransDelay, Dub Delay), @2 = A or B")
 CTX ("transição automática cancelada apertando o pad de novo; @1 = nome do efeito, @2 = A ou B", "automatic transition cancelled by pressing the pad again; @1 = effect name, @2 = A or B")
+CTX ("controladora, nome da função no Mappers; @1 = nome do efeito (FadeToGrey, Wash Out, TransDelay, Dub Delay, Phonevox), @2 = A ou B", "controller, function name in Mappers; @1 = effect name (FadeToGrey, Wash Out, TransDelay, Dub Delay, Phonevox), @2 = A or B")
