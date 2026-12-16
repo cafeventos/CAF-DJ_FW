@@ -475,7 +475,9 @@ namespace
             m.push_back (e (C, 0x01, Act::filter, d, 0, Style::absolute));
 
             // Painel de efeitos (manual): ON liga e desliga o efeito; SHIFT + ON escolhe o efeito; Dry/Wet, a
-            // quantidade. Comeca no Eco, como na Mixtrack Pro. O knob FX (0x06) fica livre por enquanto.
+            // quantidade. Comeca no Eco, como na Mixtrack Pro. Knob FX (FX_LVL, lista MIDI da Hercules; decisao
+            // do DJ em 16/12): o tempo do Eco, como a velocidade do eco no DJUCED.
+            m.push_back (e (C, 0x06, Act::echoTime, d, 0, Style::absolute));
             m.push_back (e (N, 0x00, Act::effect, d, -1));
             m.push_back (e (NS, 0x00, Act::effectSelect, d, 1));
             m.push_back (e (C, 0x07, Act::effectDepth, d, -1, Style::absolute));

@@ -3429,6 +3429,29 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             if (act.setFilter) say ("filtro" + L, act.setFilter (d, v * 2.0 - 1.0));
             break;
         case Act::trim:         if (act.setTrim) say ("trim" + L, act.setTrim (d, v)); break;
+
+        // Knob FX da Inpulse 300 (FX_LVL na lista MIDI da Hercules; no DJUCED, o knob muda o jeito do efeito,
+        // como a velocidade do eco): o knob de 0 a 127 escolhe um dos 6 tempos do Eco. So fala quando muda
+        // de tempo; o teclado pode ter mexido no eco, por isso vai ao primeiro tempo e sobe ate o escolhido.
+        case Act::echoTime:
+        {
+            const int alvo = juce::jlimit (0, 5, juce::roundToInt (v * 5.0));
+
+            if (alvo == st.echoKnob[d] || ! act.nudgeEchoTime)
+                break;
+
+            st.echoKnob[d] = alvo;
+            juce::String texto;
+
+            for (int i = 0; i < 6; ++i)
+                texto = act.nudgeEchoTime (d, -1);
+
+            for (int i = 0; i < alvo; ++i)
+                texto = act.nudgeEchoTime (d, 1);
+
+            say ("echo" + L, tr (Txt::EchoDeckValue, L, texto));
+            break;
+        }
         case Act::effectDepth:
         {
             // param -3 (sensor AIR da Hercules AIR+): so com o MAGIC ligado; o Level dos efeitos ligados

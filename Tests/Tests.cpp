@@ -809,6 +809,23 @@ public:
                 mesa.simulateMessage ("DJControl Inpulse 500", note (0x97, 0x75));
             }, { "batidas 0 -1", "batidas 1 4" }, "Inpulse 500, BEATJUMP");
 
+            // Knob FX: o tempo do Eco (6 tempos); so mexe quando muda de tempo.
+            {
+                int passo = 0;
+                auto a2 = acoes;
+                a2.nudgeEchoTime = [&passo] (int, int dir) { passo = juce::jlimit (0, 5, passo + dir); return juce::String (passo); };
+                ControllerHub mesa4 (a2, true);
+                mesa4.simulateMessage (i300, note (0xB1, 0x06, 127));
+                expectEquals (passo, 5);
+                mesa4.simulateMessage (i300, note (0xB1, 0x06, 50));
+                expectEquals (passo, 2);
+                passo = 4;                                          // o teclado mexeu no eco
+                mesa4.simulateMessage (i300, note (0xB1, 0x06, 52));   // mesmo tempo do knob: nao mexe
+                expectEquals (passo, 4);
+                mesa4.simulateMessage (i300, note (0xB1, 0x06, 0));
+                expectEquals (passo, 0);
+            }
+
             // Painel de efeitos: ON liga o escolhido (o Eco, no comeco); SHIFT + ON passa para o seguinte.
             confere ([&] { mesa.simulateMessage (i300, note (0x91, 0x00)); }, { "efeito 0 1 on" }, "Inpulse 300, ON");
             ligado[0][1] = false;

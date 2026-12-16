@@ -903,11 +903,12 @@ Versão 0.81 Beta 3 (em preparação):
   batidas (pads 1, 3, 5 e 7 voltam; 2, 4, 6 e 8 avançam), como na Inpulse
   300. Antes pulavam 5 segundos.
 - Hercules DJControl Inpulse 300, mapa novo pelo manual (coluna do DJUCED),
-  ainda experimental: LOOP IN segurado meio segundo faz um loop de 4 batidas;
+  ainda experimental: LOOP IN segurado faz um loop de 4 batidas;
   Shift + LOOP IN e Shift + LOOP OUT cortam e dobram o loop; modos ROLL (1/16
   a 8 batidas), SAMPLER, TONEPLAY, SLICER LOOP e BEATJUMP (1, 2, 4 e 8
   batidas para trás e para a frente); ON liga o efeito escolhido (começa no
-  Eco), Shift + ON escolhe o efeito e Dry/Wet muda a quantidade; no modo FX, o
+  Eco), Shift + ON escolhe o efeito, Dry/Wet muda a quantidade e o knob FX
+  escolhe o tempo do Eco (6 tempos, de 1/8 a 2 batidas); no modo FX, o
   pad 5 é o Flanger; Assistant liga e desliga o Auto-CAF. O botão de modo
   fala o modo escolhido, como na Inpulse 500.
 - Hercules DJControl Jogvision, mapa novo pelo guia rápido (Serato DJ Intro),
