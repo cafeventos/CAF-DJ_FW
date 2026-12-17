@@ -201,6 +201,10 @@ namespace cafdj
         bool isBackspinning() const             { return backspinActive.load(); }
         /** Para o diagnostico: o dB de cada banda do EQ e a posicao do filtro (-1 a +1, 0 = desligado). */
         float getEqDb (Band b) const            { return eqDb[b].load(); }
+        /** Le do Config a escala do EQ (beta5): isolador (corte total, padrao) ou equalizador ate -26 dB.
+            O limite so vale com o EQ atuando como Equalizador; no modo Stems o fim do knob tira a parte toda. */
+        static void lerEscalaDoConfig();
+        static bool escalaLimitada();
         /** Stems (beta6): o valor de cada banda vira o volume da voz (agudo) e do instrumental
             (grave); enquanto os stems tocam, o EQ de verdade fica plano (eqPlano). */
         const std::atomic<float>& eqDbRef (Band b) const { return eqDb[b]; }
@@ -226,6 +230,8 @@ namespace cafdj
         void processBackspin (juce::AudioBuffer<float>&, int start, int n, int channels);
         void recordHistory (const juce::AudioBuffer<float>&, int start, int n, int channels);
         static float gainForDb (float db);
+        static constexpr float limiteEqDb = -26.0f;   // "Equalizador (-26 dB)": o fim do knob para aqui
+        static inline std::atomic<bool> eqLimitado { false };
         static constexpr float killDb = -100.0f;
         static constexpr int numSteps = 10;
         static constexpr float steps[numSteps] = { 6.0f, 3.0f, 0.0f, -3.0f, -6.0f, -9.0f, -12.0f, -18.0f, -24.0f, killDb };

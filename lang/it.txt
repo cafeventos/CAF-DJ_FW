@@ -2319,6 +2319,15 @@ MapperArquivoInvalido = "Questo file non è un Mapper del CAF-DJ. Non è stato i
 ; fourth option of the Crossfader curve box: the crossfader does nothing
 ; original: Desligado
 CurvaDesligado = "Disattivato"
+; box in the Controller section of Config (like the EQ/ISO switch on mixers)
+; original: Escala do EQ
+EscalaEq = "Scala dell'EQ"
+; EQ range option: full cut, default
+; original: Isolador: no fim do knob, a banda some
+EscalaEqIsolador = "Isolatore: a fine corsa della manopola, la banda sparisce"
+; EQ range option: like the EQ mode of club mixers, never reaches silence
+; original: Equalizador: o knob abaixa até -26 dB
+EscalaEqEqualizador = "Equalizzatore: la manopola scende fino a -26 dB"
 ; Config, Audio and Help windows; on-screen or spoken text
 ; original: Corte: a faixa entra na hora, para scratch
 CorteFaixaEntraHoraScratch = "Taglio: la traccia entra subito, per lo scratch"

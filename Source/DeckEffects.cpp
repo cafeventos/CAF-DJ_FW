@@ -22,7 +22,7 @@ namespace
     constexpr double lowSplitHz      = 250.0;
     constexpr double highSplitHz     = 4000.0;
 
-    // Passos do EQ: +6, +3, 0, -3, -6, -9, -12, -18, -24 e corte total.
+    // Passos do EQ: +6, +3, 0, -3, -6, -9, -12, -18, -24 e corte total (ou -26, com a escala "Equalizador").
 
     constexpr double historySeconds  = 8.0;
 }
@@ -35,6 +35,8 @@ DeckEffects::DeckEffects (juce::AudioSource& input)
 
     for (auto& d : eqDb)
         d.store (0.0f);
+
+    lerEscalaDoConfig();
 }
 
 //==============================================================================
@@ -149,7 +151,18 @@ void DeckEffects::allEffectsOff()
 //==============================================================================
 float DeckEffects::gainForDb (float db)
 {
+    // "Equalizador (-26 dB)" (beta5, pedido de um voluntario): como no DJM, o knob abaixa muito, mas nao zera.
+    if (eqLimitado.load())
+        return juce::Decibels::decibelsToGain (juce::jmax (limiteEqDb, db));
+
     return db <= killDb + 1.0f ? 0.0f : juce::Decibels::decibelsToGain (db);
+}
+
+bool DeckEffects::escalaLimitada() { return eqLimitado.load(); }
+
+void DeckEffects::lerEscalaDoConfig()
+{
+    eqLimitado.store (Settings::eqRange() == 1 && Settings::eqActsAs() == 0);
 }
 
 juce::String DeckEffects::nudgeEq (Band b, int direction)
@@ -190,6 +203,9 @@ juce::String DeckEffects::setEqKnob (Band b, double value01)
 juce::String DeckEffects::eqText (Band b) const
 {
     const float db = eqDb[b].load();
+
+    if (eqLimitado.load() && db <= limiteEqDb)
+        return "-26";
 
     if (db <= killDb + 1.0f)
         return tr (Txt::EqCut);

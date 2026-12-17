@@ -7226,6 +7226,51 @@ public:
                 expect (anySpokenContains ("EQ A zerado") && anySpokenContains ("Efeitos A Off"), "falou: " + spokenText());
             }
 
+            beginTest ("Escala do EQ: isolador zera, equalizador para em -26 dB");
+            {
+                auto rmsComTudoEsquerda = [] (int escala, juce::String& fala)
+                {
+                    Settings::setEqRange (escala);
+                    DeckEffects::lerEscalaDoConfig();
+                    juce::ToneGeneratorAudioSource tom;
+                    tom.setFrequency (1000.0);
+                    tom.setAmplitude (0.5f);
+                    DeckEffects fx (tom);
+                    for (auto b : { DeckEffects::low, DeckEffects::mid, DeckEffects::high })
+                        fala = fx.setEqKnob (b, 0.0);
+                    fx.prepareToPlay (512, 44100.0);
+                    juce::AudioBuffer<float> buf (2, 512);
+                    double soma = 0.0;
+                    int n = 0;
+                    for (int bloco = 0; bloco < 40; ++bloco)
+                    {
+                        juce::AudioSourceChannelInfo info (&buf, 0, 512);
+                        fx.getNextAudioBlock (info);
+                        if (bloco >= 20)
+                            for (int i = 0; i < 512; ++i, ++n)
+                                soma += std::pow (buf.getSample (0, i), 2.0);
+                    }
+                    fx.releaseResources();
+                    return std::sqrt (soma / n);
+                };
+
+                juce::String fala;
+                const double cheio = 0.5 / std::sqrt (2.0);
+                const double iso = rmsComTudoEsquerda (0, fala);
+                expect (iso < cheio * 0.001, "isolador deveria calar: " + juce::String (iso));
+                expectEquals (fala, tr (Txt::EqCut));
+                const double eq = rmsComTudoEsquerda (1, fala);
+                const double db = juce::Decibels::gainToDecibels (eq / cheio);
+                expect (db > -28.0 && db < -24.0, "equalizador deveria ficar perto de -26 dB: " + juce::String (db));
+                expectEquals (fala, juce::String ("-26"));
+                Settings::setEqActsAs (1);
+                DeckEffects::lerEscalaDoConfig();
+                expect (! DeckEffects::escalaLimitada(), "no modo Stems o fim do knob tira a parte toda");
+                Settings::setEqActsAs (0);
+                Settings::setEqRange (0);
+                DeckEffects::lerEscalaDoConfig();
+            }
+
             a.output().releaseResources();
         }
 

@@ -351,6 +351,8 @@ void setSpeakLoopInOut (bool on)            { grava ("speakLoopInOut", on); file
 
 int crossfaderCurve()                       { return juce::jlimit (0, 3, file()->getIntValue ("crossfaderCurve", 1)); }
 void setCrossfaderCurve (int c)             { grava ("crossfaderCurve", c); file()->saveIfNeeded(); }
+int eqRange()                               { return juce::jlimit (0, 1, file()->getIntValue ("eqRange", 0)); }
+void setEqRange (int v)                     { grava ("eqRange", juce::jlimit (0, 1, v)); file()->saveIfNeeded(); }
 bool vinylMode()                            { return file()->getBoolValue ("vinylMode", true); }
 void setVinylMode (bool on)                 { grava ("vinylMode", on); file()->saveIfNeeded(); vinylDeck[0] = vinylDeck[1] = on ? 1 : 0; }
 bool vinylModeDeck (int d)

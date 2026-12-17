@@ -12,6 +12,7 @@
 #include "Speech.h"
 #include "Theme.h"
 #include "Settings.h"
+#include "DeckEffects.h"
 #include "Controller.h"
 #include "MixerPanel.h"
 #include "AudioMemory.h"
@@ -1338,6 +1339,7 @@ ConfigPanel::StemsPage::StemsPage()
     {
         Settings::setEqActsAs (eqBox.getSelectedIndex());
         Stems::lerDoConfig();
+        DeckEffects::lerEscalaDoConfig();
     };
     addAndMakeVisible (eqBox);
 
@@ -1860,6 +1862,20 @@ ConfigPanel::ControllerPage::ControllerPage (juce::AudioDeviceManager& deviceMan
     };
     addAndMakeVisible (curveBox);
 
+    // Escala do EQ (0.81-beta5): como a chave EQ/ISO dos mixers de clube.
+    eqRangeLabel.setText (tr (Txt::EscalaEq), juce::dontSendNotification);
+    eqRangeLabel.setColour (juce::Label::textColourId, Tema::gelo);
+    addAndMakeVisible (eqRangeLabel);
+    eqRangeBox.setTitle (tr (Txt::EscalaEq));
+    eqRangeBox.setOptions ({ tr (Txt::EscalaEqIsolador), tr (Txt::EscalaEqEqualizador) }, Settings::eqRange());
+    eqRangeBox.onChange = [this]
+    {
+        Settings::setEqRange (eqRangeBox.getSelectedIndex());
+        DeckEffects::lerEscalaDoConfig();
+        announce (eqRangeBox.choiceText());
+    };
+    addAndMakeVisible (eqRangeBox);
+
     jogLabel.setText (tr (Txt::JogSensibilidade), juce::dontSendNotification);
     jogLabel.setColour (juce::Label::textColourId, Tema::gelo);
     addAndMakeVisible (jogLabel);
@@ -1907,7 +1923,7 @@ ConfigPanel::ControllerPage::ControllerPage (juce::AudioDeviceManager& deviceMan
 
     int order = 1;
 
-    for (juce::Component* c : std::initializer_list<juce::Component*> { &deviceBox, &modelBox, &curveBox, &jogBox, &invertTempoBox, &keyLockBox, &vinylBox, &backspinBox,
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &deviceBox, &modelBox, &curveBox, &eqRangeBox, &jogBox, &invertTempoBox, &keyLockBox, &vinylBox, &backspinBox,
                                                                         &loadCueBox, &faderStartBox, &quantizeLoopBox, &micBox })
         c->setExplicitFocusOrder (order++);
 
@@ -2055,6 +2071,10 @@ void ConfigPanel::ControllerPage::resized()
     auto curveRow = r.removeFromTop (34);
     curveLabel.setBounds (curveRow.removeFromLeft (190));
     curveBox.setBounds (curveRow);
+    r.removeFromTop (4);
+    auto eqRangeRow = r.removeFromTop (34);
+    eqRangeLabel.setBounds (eqRangeRow.removeFromLeft (190));
+    eqRangeBox.setBounds (eqRangeRow);
     r.removeFromTop (4);
     auto jogRow = r.removeFromTop (34);
     jogLabel.setBounds (jogRow.removeFromLeft (190));

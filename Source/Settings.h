@@ -165,6 +165,7 @@ namespace cafdj
 
         /** Curva do crossfader: 0 = suave, 1 = completa (padrao), 2 = corte. */
         int crossfaderCurve();          void setCrossfaderCurve (int);
+        int eqRange();                  void setEqRange (int);   // 0 = isolador (corte total), 1 = equalizador ate -26 dB
         /** Vinyl mode: com a faixa parada, o jog toca o som enquanto gira. Padrao: sim. */
         bool vinylMode();               void setVinylMode (bool);
         /** Vinyl mode de cada deck (beta4), so enquanto o programa esta aberto: o botao Scratch muda
