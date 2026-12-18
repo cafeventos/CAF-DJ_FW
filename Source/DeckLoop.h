@@ -58,6 +58,10 @@ namespace cafdj
             do rekordbox: o som continua no mesmo ponto dentro do loop, entao nao sai do tempo. So com o loop
             ligado. Devolve false se o trecho novo passar do comeco ou do fim da faixa. */
         bool shift (double seconds);
+        /** Ajuste do inicio ou do fim pelo jog (0.81-beta5, manual da FLX4): o loop passa a ser de newStart a
+            newEnd sem parar o som; repetindo, o ponto ouvido continua o mesmo (ou volta para dentro do loop
+            novo). So com o loop ligado. */
+        bool ajusta (double newStart, double newEnd);
 
         bool isActive() const;              // repetindo, ou esperando chegar no fim para repetir
         bool isRepeating() const;           // o som esta saindo da memoria

@@ -958,6 +958,28 @@ public:
         hub.simulateMessage (flx, note (0x97, 0x63));     // Shift + Beat Jump (Beat Loop), pad 4: 2 segundos
         expect (rec.has ("autoloop 0 2.00"), "FLX4 Beat Loop: " + rec.text());
 
+        // Ajuste do loop pelo jog (0.81-beta5, manual): com o loop ligado, IN e OUT vao para o ajuste; sem loop,
+        // o Loop In e o Loop Out de sempre.
+        {
+            bool loopLigado = false;
+            auto acts = rec.actions();
+            acts.loopAdjust = [&loopLigado, r = &rec] (int d, int borda)
+            {
+                if (! loopLigado)
+                    return false;
+                r->add ("ajuste " + juce::String (d) + " " + juce::String (borda));
+                return true;
+            };
+            ControllerHub mesa (acts, true);
+            rec.calls.clear();
+            mesa.simulateMessage (flx, note (0x90, 0x10));
+            loopLigado = true;
+            mesa.simulateMessage (flx, note (0x90, 0x10));
+            mesa.simulateMessage (flx, note (0x91, 0x11));
+            expect (rec.has ("loopin 0") && rec.has ("ajuste 0 0") && rec.has ("ajuste 1 1") && ! rec.has ("loopout 1"),
+                    "FLX4 IN e OUT com loop: " + rec.text());
+        }
+
         beginTest ("DDJ-400: usa o mapa da FLX4 (Play, jog no sentido certo)");
         {
             expectEquals (ControllerMap::knownModel ("DDJ-400"), juce::String ("DDJ-400"));
@@ -1969,6 +1991,15 @@ public:
             run (0.6);
             range (lo, hi);
             expect (lo >= 2.999 && hi <= 3.017, "roll em 3 a 3,0156 s: " + juce::String (lo, 4) + " a " + juce::String (hi, 4));
+            expect (loop.activate (1.5, 2.0, false, true), "de volta ao loop de 0,5 s");
+
+            // Ajuste pelo jog (0.81-beta5): o inicio vai de 1,5 para 1,7 s sem sair do loop.
+            run (0.4);
+            expect (loop.ajusta (1.7, 2.0), "ajusta o inicio");
+            run (1.0);
+            range (lo, hi);
+            expect (lo >= 1.69 && hi <= 2.01, "loop ajustado em 1,7 a 2 s: " + juce::String (lo, 3) + " a " + juce::String (hi, 3));
+            expect (! loop.ajusta (2.0, 1.9), "fim antes do inicio: nao ajusta");
             expect (loop.activate (1.5, 2.0, false, true), "de volta ao loop de 0,5 s");
 
             transport.stop();
@@ -12979,6 +13010,37 @@ public:
                 expectWithinAbsoluteError (loop.length(), 4.0, 0.01);
                 expect (engine.getPosition() >= 20.0 && engine.getPosition() < 24.0, "fora do loop de antes");
                 loop.exit();
+                engine.stop();
+            }
+
+            beginTest ("Ajuste do loop pelo jog (manual da FLX4): IN e OUT com o loop ligado, o jog move a borda");
+            {
+                auto& loop = engine.getLoop();
+                engine.setPosition (30.0);
+                expect (! deck.loopAdjust (0), "sem loop, o IN faz o de sempre");
+                engine.play();
+                deck.autoLoop (1.0);                        // sem BPM: 1 s
+                expect (loop.isActive());
+                const double ini = loop.loopStart(), fim = loop.loopEnd();
+                expect (deck.loopAdjust (0) && deck.loopAdjusting());
+                expectEquals (lastAnnouncement(), tr (Txt::LoopAjusteInicio, "A"));
+                deck.loopAdjustMove (0.1);
+                deck.loopAdjustMove (0.1);
+                expect (deck.loopAdjust (0) && ! deck.loopAdjusting(), "o IN de novo sai do ajuste");
+                expectWithinAbsoluteError (loop.loopStart(), ini + 0.2, 0.002);
+                expectWithinAbsoluteError (loop.loopEnd(), fim, 0.002);
+                expect (lastAnnouncement().startsWith (tr (Txt::LoopAjusteInicioEm, "0:3", "").upToFirstOccurrenceOf ("0:3", true, false))
+                        && lastAnnouncement().endsWith (", A"), lastAnnouncement());
+
+                expect (deck.loopAdjust (1));
+                expectEquals (lastAnnouncement(), tr (Txt::LoopAjusteFim, "A"));
+                deck.loopAdjustMove (0.5);
+                expect (deck.loopAdjust (0), "IN no ajuste do fim: troca para o inicio");
+                expectWithinAbsoluteError (loop.loopEnd(), fim + 0.5, 0.002);
+                deck.loopAdjustMove (-0.05);
+                deck.exitLoop();                            // saiu do loop por outro botao: o ajuste acaba
+                deck.loopAdjustMove (0.1);
+                expect (! deck.loopAdjust (0) && ! deck.loopAdjusting(), "sem loop, o ajuste nao continua");
                 engine.stop();
             }
 

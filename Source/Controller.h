@@ -122,6 +122,9 @@ namespace cafdj
         std::function<void (int deck, bool down)> censor;
         std::function<void (int deck, bool down, double beats)> loopRoll;   // 0.81-beta5
         std::function<void (int deck)> toggleSlip;                          // 0.81-beta5
+        /** Ajuste do loop pelo jog (0.81-beta5, FLX4): borda 0 = inicio (LOOP IN), 1 = fim (LOOP OUT).
+            Devolve false sem loop ligado. */
+        std::function<bool (int deck, int borda)> loopAdjust;
         std::function<void (int deck, int pad)> hotCueRelease;              // 0.81-beta5: soltou o pad (Slip)
         std::function<void (int deck, double percent)> bend;
         /** Botoes de pitch bend segurados (0.75-beta5): dir +1 acelera, -1 freia, 0 soltou. Enquanto

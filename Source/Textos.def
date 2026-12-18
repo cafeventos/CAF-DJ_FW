@@ -83,6 +83,10 @@ TXT (HotCue, PadEmpty,              "Pad @1@2 vazio",        "Shift + pad apagou
 
 // ---- Loops ----
 TXT (Loop, LoopIn,                  "Loop In @1",            "@1 = A ou B")
+TXT (Loop, LoopAjusteInicio, "Ajuste do início do loop, @1", "LOOP IN com o loop ligado: o jog move o início; @1 = A ou B")
+TXT (Loop, LoopAjusteFim, "Ajuste do fim do loop, @1", "LOOP OUT com o loop ligado: o jog move o fim; @1 = A ou B")
+TXT (Loop, LoopAjusteInicioEm, "Início do loop em @1, @2", "saiu do ajuste pelo jog; @1 = tempo, como 1:42,3; @2 = A ou B")
+TXT (Loop, LoopAjusteFimEm, "Fim do loop em @1, @2", "saiu do ajuste pelo jog; @1 = tempo, como 1:42,3; @2 = A ou B")
 TXT (Loop, LoopAlreadyOn,           "Loop @1 já está ligado. Reloop sai do loop", "@1 = A ou B")
 TXT (Loop, MarkLoopInFirst,         "Marque o Loop In primeiro, @1", "@1 = A ou B")
 TXT (Loop, LoopTooShort,            "Loop curto demais, @1", "@1 = A ou B")

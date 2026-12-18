@@ -927,8 +927,13 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
                 break;
 
             // Loops
-            case 0x10: if (act.loopIn) act.loopIn (deck); break;                        // LOOP IN
-            case 0x11: if (act.loopOut) act.loopOut (deck); break;                      // LOOP OUT
+            // Com o loop ligado (0.81-beta5, manual): IN e OUT entram no ajuste do inicio e do fim pelo jog.
+            case 0x10:                                                                  // LOOP IN
+                if (! (act.loopAdjust && act.loopAdjust (deck, 0)) && act.loopIn) act.loopIn (deck);
+                break;
+            case 0x11:                                                                  // LOOP OUT
+                if (! (act.loopAdjust && act.loopAdjust (deck, 1)) && act.loopOut) act.loopOut (deck);
+                break;
             // 4 BEAT/EXIT: Auto Loop de 4 batidas; com o loop ligado, sai dele.
             case 0x4D:
                 if (act.isLoopActive && act.isLoopActive (deck) && act.reloopExit) act.reloopExit (deck);

@@ -177,6 +177,13 @@ namespace cafdj
         void scratchTouch (bool down);
         /** Soltou o pad do hot cue na controladora (so conta com o Slip ligado). */
         void hotCueRelease (int index);
+        /** Ajuste do loop pelo jog (0.81-beta5, manual da FLX4): com o loop ligado, LOOP IN (borda 0) ou LOOP
+            OUT (borda 1) entra no ajuste do inicio ou do fim; o mesmo botao de novo sai e fala a posicao.
+            Devolve false sem loop ligado (o botao faz o de sempre). */
+        bool loopAdjust (int borda);
+        bool loopAdjusting() const              { return ajusteLoop.borda >= 0; }
+        /** O jog, durante o ajuste: move a borda escolhida (segundos da faixa). */
+        void loopAdjustMove (double seconds);
 
         // BPM e grid
         void speakBpm();
@@ -298,6 +305,16 @@ namespace cafdj
         void slipVolta();
         double slipPosicao() const;
         void slipDepoisDoLoop (bool ativoAntes, const juce::String& acao);
+
+        struct AjusteLoop : juce::Timer
+        {
+            DeckPanel& dono;
+            explicit AjusteLoop (DeckPanel& d) : dono (d) {}
+            void timerCallback() override       { dono.loopAdjustApply(); }
+            int borda = -1;                     // -1 fora do ajuste, 0 inicio, 1 fim
+            double pendente = 0.0;              // giro do jog ainda nao aplicado (le o trecho de 80 em 80 ms)
+        } ajusteLoop { *this };
+        void loopAdjustApply();
 
         /** Loop Out ligando: cria o loop de 1 batida e acerta o tempo do fade. false = nao deu (deck parado). */
         bool startLoopOut();

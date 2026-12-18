@@ -640,6 +640,10 @@ void DeckPanel::slipDepoisDoLoop (bool ativoAntes, const juce::String& acao)
 
 void DeckPanel::scratchTouch (bool down)
 {
+    // No ajuste do loop pelo jog, a mao em cima do jog nao segura a musica (o giro move o loop).
+    if (ajusteLoop.borda >= 0)
+        return;
+
     if (down)
     {
         slipComeca (Slip::scratch);
@@ -658,6 +662,79 @@ void DeckPanel::scratchTouch (bool down)
     }
 
     engine.scratchTouch (false);
+}
+
+bool DeckPanel::loopAdjust (int borda)
+{
+    auto& loop = engine.getLoop();
+
+    if (! engine.isLoaded() || ! loop.isActive())
+    {
+        ajusteLoop.borda = -1;
+        return false;
+    }
+
+    loopAdjustApply();      // o que o jog ainda nao tinha aplicado
+
+    if (ajusteLoop.borda == borda)
+    {
+        ajusteLoop.borda = -1;
+        ajusteLoop.stopTimer();
+        const double ponto = borda == 0 ? loop.loopStart() : loop.loopEnd();
+        const int decimos = juce::roundToInt (ponto * 10.0);
+        const juce::String quando = juce::String (decimos / 600) + ":" + juce::String ((decimos / 10) % 60).paddedLeft ('0', 2)
+                                    + "," + juce::String (decimos % 10);
+        announce (tr (borda == 0 ? Txt::LoopAjusteInicioEm : Txt::LoopAjusteFimEm, quando, letter));
+        return true;
+    }
+
+    ajusteLoop.borda = borda;
+    ajusteLoop.pendente = 0.0;
+    announce (tr (borda == 0 ? Txt::LoopAjusteInicio : Txt::LoopAjusteFim, letter));
+    return true;
+}
+
+void DeckPanel::loopAdjustMove (double seconds)
+{
+    if (ajusteLoop.borda < 0)
+        return;
+
+    ajusteLoop.pendente += seconds;
+
+    if (! ajusteLoop.isTimerRunning())
+        ajusteLoop.startTimer (80);
+}
+
+void DeckPanel::loopAdjustApply()
+{
+    auto& loop = engine.getLoop();
+
+    if (ajusteLoop.borda < 0 || ! loop.isActive())
+    {
+        // O loop foi desligado por outro botao: sai do ajuste (o jog volta a ser jog).
+        ajusteLoop.borda = -1;
+        ajusteLoop.pendente = 0.0;
+        ajusteLoop.stopTimer();
+        return;
+    }
+
+    if (std::abs (ajusteLoop.pendente) < 1.0e-4)
+    {
+        ajusteLoop.stopTimer();
+        return;
+    }
+
+    const double ini = loop.loopStart(), fim = loop.loopEnd();
+    const double d = ajusteLoop.pendente;
+    ajusteLoop.pendente = 0.0;
+    LoopLog log (*this, juce::String (ajusteLoop.borda == 0 ? "AJUSTE DO INICIO " : "AJUSTE DO FIM ") + juce::String (d, 3));
+
+    if (ajusteLoop.borda == 0)
+        loop.ajusta (juce::jlimit (0.0, fim - DeckLoop::minSeconds, ini + d), fim);
+    else
+        loop.ajusta (ini, juce::jlimit (ini + DeckLoop::minSeconds, juce::jmin (engine.getLength(), ini + DeckLoop::maxSeconds), fim + d));
+
+    refresh();
 }
 
 void DeckPanel::hotCueRelease (int index)

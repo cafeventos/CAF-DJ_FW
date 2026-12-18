@@ -904,6 +904,11 @@ Versão 0.81 Beta 5 (em preparação):
   estaria. O NVDA fala "Slip, On, A" e "Slip, Off, A". Botões: Jogvision
   (SHIFT + KEY-LOCK), DDJ-SB3 e DDJ-SB2 (SHIFT + VINYL). Em qualquer
   controladora, dá para ensinar um botão livre na guia Mapper ("Slip A").
+- DDJ-FLX4, DDJ-400 e DDJ-FLX2, como no manual: com o loop ligado, LOOP IN
+  entra no ajuste do início ("Ajuste do início do loop, A") e LOOP OUT no do
+  fim; o jog move esse ponto sem parar o som. O mesmo botão de novo sai do
+  ajuste e o NVDA fala onde o ponto ficou ("Início do loop em 1:42,3, A").
+  Sem loop ligado, IN e OUT fazem o de sempre.
 
 Versão 0.81 Beta 4:
 - Abertura: o NVDA fala "Abrindo o CAF-DJ..." logo no começo, antes da

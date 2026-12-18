@@ -221,6 +221,18 @@ PadEmpty = "Pad @1@2 empty"
 ; @1 = A or B
 ; original: Loop In @1
 LoopIn = "Loop In @1"
+; LOOP IN with the loop on: the jog moves the start; @1 = A or B
+; original: Ajuste do início do loop, @1
+LoopAjusteInicio = "Loop start adjust, @1"
+; LOOP OUT with the loop on: the jog moves the end; @1 = A or B
+; original: Ajuste do fim do loop, @1
+LoopAjusteFim = "Loop end adjust, @1"
+; left the jog adjust; @1 = time, such as 1:42.3; @2 = A or B
+; original: Início do loop em @1, @2
+LoopAjusteInicioEm = "Loop start at @1, @2"
+; left the jog adjust; @1 = time, such as 1:42.3; @2 = A or B
+; original: Fim do loop em @1, @2
+LoopAjusteFimEm = "Loop end at @1, @2"
 ; @1 = A or B
 ; original: Loop @1 já está ligado. Reloop sai do loop
 LoopAlreadyOn = "Loop @1 is already on. Reloop exits the loop"

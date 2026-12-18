@@ -513,6 +513,65 @@ bool DeckLoop::shift (double seconds)
     return true;
 }
 
+bool DeckLoop::ajusta (double newStart, double newEnd)
+{
+    {
+        const juce::SpinLock::ScopedLockType sl (lock);
+
+        if (memLength <= 0 || closePending || ! armed || exiting)
+            return false;
+    }
+
+    if (newStart < 0.0 || newEnd > transport.getLengthInSeconds() || newEnd - newStart < minSeconds
+        || newEnd - newStart > maxSeconds)
+        return false;
+
+    juce::AudioBuffer<float> fresh, freshVoz, freshInstr;
+
+    if (! fillMemory (newStart, newEnd, fresh, &freshVoz, &freshInstr))
+        return false;
+
+    const double transportPos = transport.getCurrentPosition();
+    double jumpTo = -1.0;
+    {
+        const juce::SpinLock::ScopedLockType sl (lock);
+
+        if (memLength <= 0 || ! armed || exiting)
+            return false;
+
+        const auto ouvido = startSample + memPos;      // repetindo: a amostra que esta saindo agora
+        std::swap (memory, fresh);
+        std::swap (memVoz, freshVoz);
+        std::swap (memInstr, freshInstr);
+        memStems = memVoz.getNumSamples() > 0;
+        startSample = (juce::int64) std::round (newStart * rate);
+        memLength = juce::jmax (1, juce::jmin (memory.getNumSamples(), (int) std::round ((newEnd - newStart) * rate)));
+        endSample = startSample + memLength;
+
+        if (wrapping)
+        {
+            memPos = (int) (((ouvido - startSample) % memLength + memLength) % memLength);
+            pendingLength = pendingPos = 0;
+            jumpTo = (double) endSample / rate;
+        }
+        else if (transportPos * rate >= (double) endSample || transportPos * rate < (double) startSample)
+        {
+            // A faixa ficou fora do loop novo: comeca a repetir agora, do inicio.
+            wrapping = true;
+            memPos = 0;
+            pendingLength = pendingPos = 0;
+            jumpTo = (double) endSample / rate;
+        }
+
+        publish();
+    }
+
+    if (jumpTo >= 0.0)
+        seekTransportTo (jumpTo);
+
+    return true;
+}
+
 void DeckLoop::seekTransportTo (double endSeconds)
 {
     transport.setPosition (juce::jmax (0.0, endSeconds - 0.1));

@@ -803,3 +803,6 @@ CTX ("opção de EQ atua como: corte total, padrão", "option of EQ acts as: ful
 CTX ("opção de EQ atua como: como o modo EQ dos mixers de clube, nunca zera", "option of EQ acts as: like the EQ mode of club mixers, never reaches silence")
 CTX ("botão de modo dos pads (Inpulse 500, modo 2); @1 = A ou B", "pad mode button (Inpulse 500, mode 2); @1 = A or B")
 CTX ("botão Slip da controladora; @1 = A ou B", "controller Slip button; @1 = A or B")
+CTX ("LOOP IN com o loop ligado: o jog move o início; @1 = A ou B", "LOOP IN with the loop on: the jog moves the start; @1 = A or B")
+CTX ("LOOP OUT com o loop ligado: o jog move o fim; @1 = A ou B", "LOOP OUT with the loop on: the jog moves the end; @1 = A or B")
+CTX ("saiu do ajuste pelo jog; @1 = tempo, como 1:42,3; @2 = A ou B", "left the jog adjust; @1 = time, such as 1:42.3; @2 = A or B")
