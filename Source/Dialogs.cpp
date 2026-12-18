@@ -1334,10 +1334,18 @@ ConfigPanel::StemsPage::StemsPage()
     // EQ atua como: Equalizador (padrao) ou Stems (agudo = voz, grave = instrumental, medio sem funcao).
     // Sem ajuda falada (DJ, 02/12): a explicacao fica no manual geral (F1 duas vezes).
     eqBox.setTitle (tr (Txt::StemsEqAtuaComo));
-    eqBox.setOptions ({ tr (Txt::StemsEqEqualizador), tr (Txt::StemsEqStems) }, Settings::eqActsAs());
+    // 0.81-beta5 (DJ, 17/12): a escala do EQ entrou aqui, numa caixa so. As chaves guardadas continuam as mesmas:
+    // Isolador = eqActsAs 0 + eqRange 0; Equalizador (-26 dB) = eqActsAs 0 + eqRange 1; Stems = eqActsAs 1.
+    eqBox.setOptions ({ tr (Txt::EscalaEqIsolador), tr (Txt::EscalaEqEqualizador), tr (Txt::StemsEqStems) },
+                      Settings::eqActsAs() == 1 ? 2 : Settings::eqRange());
     eqBox.onChange = [this]
     {
-        Settings::setEqActsAs (eqBox.getSelectedIndex());
+        const int escolha = eqBox.getSelectedIndex();
+        Settings::setEqActsAs (escolha == 2 ? 1 : 0);
+
+        if (escolha < 2)
+            Settings::setEqRange (escolha);
+
         Stems::lerDoConfig();
         DeckEffects::lerEscalaDoConfig();
     };
@@ -1862,20 +1870,6 @@ ConfigPanel::ControllerPage::ControllerPage (juce::AudioDeviceManager& deviceMan
     };
     addAndMakeVisible (curveBox);
 
-    // Escala do EQ (0.81-beta5): como a chave EQ/ISO dos mixers de clube.
-    eqRangeLabel.setText (tr (Txt::EscalaEq), juce::dontSendNotification);
-    eqRangeLabel.setColour (juce::Label::textColourId, Tema::gelo);
-    addAndMakeVisible (eqRangeLabel);
-    eqRangeBox.setTitle (tr (Txt::EscalaEq));
-    eqRangeBox.setOptions ({ tr (Txt::EscalaEqIsolador), tr (Txt::EscalaEqEqualizador) }, Settings::eqRange());
-    eqRangeBox.onChange = [this]
-    {
-        Settings::setEqRange (eqRangeBox.getSelectedIndex());
-        DeckEffects::lerEscalaDoConfig();
-        announce (eqRangeBox.choiceText());
-    };
-    addAndMakeVisible (eqRangeBox);
-
     jogLabel.setText (tr (Txt::JogSensibilidade), juce::dontSendNotification);
     jogLabel.setColour (juce::Label::textColourId, Tema::gelo);
     addAndMakeVisible (jogLabel);
@@ -1923,7 +1917,7 @@ ConfigPanel::ControllerPage::ControllerPage (juce::AudioDeviceManager& deviceMan
 
     int order = 1;
 
-    for (juce::Component* c : std::initializer_list<juce::Component*> { &deviceBox, &modelBox, &curveBox, &eqRangeBox, &jogBox, &invertTempoBox, &keyLockBox, &vinylBox, &backspinBox,
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &deviceBox, &modelBox, &curveBox, &jogBox, &invertTempoBox, &keyLockBox, &vinylBox, &backspinBox,
                                                                         &loadCueBox, &faderStartBox, &quantizeLoopBox, &micBox })
         c->setExplicitFocusOrder (order++);
 
@@ -2071,10 +2065,6 @@ void ConfigPanel::ControllerPage::resized()
     auto curveRow = r.removeFromTop (34);
     curveLabel.setBounds (curveRow.removeFromLeft (190));
     curveBox.setBounds (curveRow);
-    r.removeFromTop (4);
-    auto eqRangeRow = r.removeFromTop (34);
-    eqRangeLabel.setBounds (eqRangeRow.removeFromLeft (190));
-    eqRangeBox.setBounds (eqRangeRow);
     r.removeFromTop (4);
     auto jogRow = r.removeFromTop (34);
     jogLabel.setBounds (jogRow.removeFromLeft (190));

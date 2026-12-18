@@ -799,6 +799,5 @@ CTX ("nome do efeito que sobe o filtro em 8 batidas e para o deck", "name of the
 CTX ("transição automática do modo FX da Inpulse 300; @1 = nome do efeito (FadeToGrey, Wash Out, TransDelay, Dub Delay), @2 = A ou B", "automatic transition of the Inpulse 300 FX mode; @1 = effect name (FadeToGrey, Wash Out, TransDelay, Dub Delay), @2 = A or B")
 CTX ("transição automática cancelada apertando o pad de novo; @1 = nome do efeito, @2 = A ou B", "automatic transition cancelled by pressing the pad again; @1 = effect name, @2 = A or B")
 CTX ("controladora, nome da função no Mappers; @1 = nome do efeito (FadeToGrey, Wash Out, TransDelay, Dub Delay, Phonevox), @2 = A ou B", "controller, function name in Mappers; @1 = effect name (FadeToGrey, Wash Out, TransDelay, Dub Delay, Phonevox), @2 = A or B")
-CTX ("caixa da seção Controladora do Config (como a chave EQ/ISO dos mixers)", "box in the Controller section of Config (like the EQ/ISO switch on mixers)")
-CTX ("opção de Escala do EQ: corte total, padrão", "EQ range option: full cut, default")
-CTX ("opção de Escala do EQ: como o modo EQ dos mixers de clube, nunca zera", "EQ range option: like the EQ mode of club mixers, never reaches silence")
+CTX ("opção de EQ atua como: corte total, padrão", "option of EQ acts as: full cut, default")
+CTX ("opção de EQ atua como: como o modo EQ dos mixers de clube, nunca zera", "option of EQ acts as: like the EQ mode of club mixers, never reaches silence")

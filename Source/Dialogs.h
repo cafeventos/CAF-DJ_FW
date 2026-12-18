@@ -339,7 +339,7 @@ namespace cafdj
         private:
             void timerCallback() override;
             void atualizaStems();
-            CafSelector eqBox;              // "EQ atua como": Equalizador / Stems
+            CafSelector eqBox;              // "EQ atua como": Isolador / Equalizador (-26 dB) / Stems
             CafSelector stemsOfferBox;      // "Preparar Stems ao Carregar" (beta5)
             CafCheckBox keepQueueBox;       // "Continuar a fila dos stems ao abrir" (beta8)
             CafNumberField tirarField { tr (Txt::StemsTirarVoz), 0, 100, {}, {} };     // so o numero (DJ, 02/12)
@@ -364,9 +364,8 @@ namespace cafdj
             juce::Label statusLabel, infoLabel;
             CafCheckBox invertTempoBox, keyLockBox, faderStartBox, quantizeLoopBox, vinylBox, backspinBox, loadCueBox;
             CafCheckBox micBox;             // veio do Audio (beta8)
-            juce::Label curveLabel, jogLabel, eqRangeLabel;
+            juce::Label curveLabel, jogLabel;
             CafSelector curveBox, jogBox;   // jogBox: peso do pitch bend
-            CafSelector eqRangeBox;         // beta5: Isolador (corte total) / Equalizador (-26 dB)
             // Mapa da controladora (0.76-beta2): a mesa (entre as conectadas) e o modelo do mapa dela.
             void refreshDevices();
             void syncModelBox();

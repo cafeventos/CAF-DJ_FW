@@ -881,11 +881,11 @@ Versão 0.81 Beta 5 (em preparação):
 - Guia Mapper: as transições FadeToGrey, Wash Out, TransDelay e Dub Delay e o
   Phonevox entraram na lista de funções, para qualquer controladora (antes só
   na Inpulse 300). Com o Exportar Mapper, dá para passar o mapa a outro DJ.
-- Config, seção Controladora, nova caixa "Escala do EQ", como a chave EQ/ISO
-  dos mixers de clube: Isolador (padrão, como antes: no fim do knob a banda
-  some, e com os três knobs à esquerda fica o silêncio) ou Equalizador (o knob
-  abaixa até -26 dB e nunca zera). No modo Stems, o fim do knob continua
-  tirando a voz ou o instrumental inteiro.
+- Config, seção Stems: a caixa "EQ atua como" ganhou uma terceira opção, como
+  a chave EQ/ISO dos mixers de clube. Isolador (o padrão, como antes: no fim
+  do knob a banda some, e com os três knobs à esquerda fica o silêncio);
+  Equalizador (o knob abaixa até -26 dB e nunca zera); e Stems (o agudo é a
+  voz e o grave é o instrumental, como antes).
 
 Versão 0.81 Beta 4:
 - Abertura: o NVDA fala "Abrindo o CAF-DJ..." logo no começo, antes da

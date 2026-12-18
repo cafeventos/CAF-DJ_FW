@@ -2319,13 +2319,10 @@ MapperArquivoInvalido = "This file is not a CAF-DJ Mapper. Nothing was imported"
 ; fourth option of the Crossfader curve box: the crossfader does nothing
 ; original: Desligado
 CurvaDesligado = "Off"
-; box in the Controller section of Config (like the EQ/ISO switch on mixers)
-; original: Escala do EQ
-EscalaEq = "EQ range"
-; EQ range option: full cut, default
+; option of EQ acts as: full cut, default
 ; original: Isolador: no fim do knob, a banda some
 EscalaEqIsolador = "Isolator: at the end of the knob, the band disappears"
-; EQ range option: like the EQ mode of club mixers, never reaches silence
+; option of EQ acts as: like the EQ mode of club mixers, never reaches silence
 ; original: Equalizador: o knob abaixa até -26 dB
 EscalaEqEqualizador = "Equalizer: the knob goes down to -26 dB"
 ; Config, Audio and Help windows; on-screen or spoken text
@@ -3616,11 +3613,8 @@ StemsGuia = "Stems"
 ; original: EQ atua como
 StemsEqAtuaComo = "EQ acts as"
 ; option of EQ acts as
-; original: Equalizador
-StemsEqEqualizador = "Equalizer"
-; option of EQ acts as
-; original: Stems
-StemsEqStems = "Stems"
+; original: Stems: o agudo é a voz e o grave é o instrumental
+StemsEqStems = "Stems: the high is the vocals and the low is the instrumental"
 ; field from 0 to 100 in the Stems section
 ; original: Ao Remover Vocal
 StemsTirarVoz = "When Removing Vocals"
