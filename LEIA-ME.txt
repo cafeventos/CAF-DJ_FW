@@ -877,7 +877,7 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
-Versão 0.81 Beta 6 (em preparação):
+Versão 0.81 Beta 6:
 - Botão LOAD das controladoras: a faixa agora carrega no instante em que o
   botão é apertado, como no Serato. Antes o programa esperava o botão ser
   solto e ainda mais meio segundo, para ver se vinha um segundo toque. Dois
