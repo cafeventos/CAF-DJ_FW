@@ -737,6 +737,70 @@ void DeckPanel::loopAdjustApply()
     refresh();
 }
 
+void DeckPanel::babyScratch (bool down, bool noHotCue)
+{
+    if (down)
+    {
+        if (baby.ativo || ! engine.isLoaded())
+            return;
+
+        baby.noHotCue = noHotCue;
+        baby.tocava = engine.isPlaying();
+
+        if (noHotCue)
+        {
+            // O primeiro hot cue marcado (pelo numero); sem nenhum, o ponto de cue comum (decisao do DJ).
+            double alvo = engine.getCuePoint();
+
+            for (int i = 0; i < HotCues::count; ++i)
+                if (engine.hasHotCue (i)) { alvo = engine.getHotCue (i); break; }
+
+            engine.setPosition (alvo);
+        }
+
+        baby.ancora = engine.getPosition();
+        baby.desdeMs = juce::Time::getMillisecondCounterHiRes();   // antes de segurar o disco (pode demorar)
+
+        if (baby.tocava ? ! engine.startCensor() : false)
+            return;
+
+        if (! baby.tocava)
+            engine.scratchMove (0.0);       // segura o disco parado
+
+        // babyPorBatida vai e voltas por batida; a ida chega a 40% do periodo (pico ~1,3x a velocidade).
+        const auto& grade = engine.getBeats();
+        const double batida = grade.known() ? grade.period() / juce::jmax (0.1, engine.getTempoRatio()) : 0.5;
+        baby.periodo = batida / juce::jmax (0.25, babyPorBatida);
+        baby.amplitude = 0.4 * baby.periodo * juce::jmax (0.1, engine.getTempoRatio());
+        baby.feito = 0.0;
+        baby.ativo = true;
+        baby.startTimer (5);
+        return;
+    }
+
+    if (! baby.ativo)
+        return;
+
+    baby.stopTimer();
+    baby.ativo = false;
+    const double passou = (juce::Time::getMillisecondCounterHiRes() - baby.desdeMs) / 1000.0;
+
+    // Pad 7 tocando: onde a musica estaria (Slip). Pad 8, ou parado: de onde comecou.
+    const double destino = (! baby.noHotCue && baby.tocava) ? baby.ancora + passou * engine.getTempoRatio() : baby.ancora;
+    engine.endCensor (juce::jlimit (0.0, juce::jmax (0.0, engine.getLength() - 0.05), destino));
+    refresh();
+}
+
+void DeckPanel::babyStep()
+{
+    // Para a frente e de volta ao ponto: deslocamento = A * sen^2 (pi t / T).
+    const double t = (juce::Time::getMillisecondCounterHiRes() - baby.desdeMs) / 1000.0;
+    const double s = std::sin (juce::MathConstants<double>::pi * t / baby.periodo);
+    const double alvo = baby.amplitude * s * s;
+    engine.scratchMove (alvo - baby.feito);
+    baby.feito = alvo;
+}
+
 void DeckPanel::hotCueRelease (int index)
 {
     if (slip.origem == Slip::hotCue && slip.pad == index)

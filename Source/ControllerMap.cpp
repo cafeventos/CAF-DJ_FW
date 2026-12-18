@@ -514,6 +514,10 @@ namespace
             m.push_back (e (P, 0x53, Act::transition, d, DeckEffects::dubDelay));
             m.push_back (e (P, 0x54, Act::effect, d, DeckEffects::flanger));
             m.push_back (e (P, 0x55, Act::padFxToggle, d, PadFx2::phonevox));
+            // Pads 7 e 8, Baby Scratch (0.81-beta5; manual do VirtualDJ da Inpulse 300, como o DJUCED): segurado,
+            // vai e volta; pad 7 na posicao atual, pad 8 no primeiro hot cue marcado (sem hot cue, no cue).
+            m.push_back (e (P, 0x56, Act::babyScratch, d, 0));
+            m.push_back (e (P, 0x57, Act::babyScratch, d, 1));
 
             // Botoes de modo (0x0F a 0x12; segurados, 0x13 a 0x16): o NVDA fala o modo, como na Inpulse 500.
             for (int i = 0; i < 8; ++i)

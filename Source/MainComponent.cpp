@@ -2632,6 +2632,7 @@ void MainComponent::setupController()
     a.censor     = [deck] (int d, bool down) { deck (d).censor (down); };
     a.loopRoll   = [deck] (int d, bool down, double beats) { deck (d).loopRoll (down, beats); };
     a.toggleSlip = [deck] (int d) { deck (d).toggleSlip(); };
+    a.babyScratch = [deck] (int d, bool down, bool noHotCue) { deck (d).babyScratch (down, noHotCue); };
     a.loopAdjust = [deck] (int d, int borda) { return deck (d).loopAdjust (borda); };
     a.hotCueRelease = [deck] (int d, int pad) { deck (d).hotCueRelease (pad); };
     // Faixa anterior (pad da Mixtrack Pro FX, 0.80): a faixa de cima na lista da Biblioteca, so com o deck

@@ -919,6 +919,12 @@ Versão 0.81 Beta 5 (em preparação):
   Faixa sem memórias: o CALL anda pelos hot cues, como antes. Para quem
   enxerga, as memórias aparecem como triângulos vermelhos no alto da onda.
   Antes desta versão, o SHIFT + CALL direita guardava num hot cue livre.
+- Inpulse 300, modo FX, pads 7 e 8: Baby Scratch, como no DJUCED. Segurando o
+  pad, o disco vai para a frente e volta duas vezes por batida. Pad 7: na posição
+  atual; ao soltar, a música volta para onde estaria, sem sair do tempo.
+  Pad 8: pula para o primeiro hot cue marcado (sem nenhum, o ponto de cue) e,
+  ao soltar, segue tocando dali. Com a música parada, ao soltar ela continua
+  parada no ponto.
 
 Versão 0.81 Beta 4:
 - Abertura: o NVDA fala "Abrindo o CAF-DJ..." logo no começo, antes da

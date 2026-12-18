@@ -187,6 +187,14 @@ namespace cafdj
             Devolve false sem loop ligado (o botao faz o de sempre). */
         bool loopAdjust (int borda);
         bool loopAdjusting() const              { return ajusteLoop.borda >= 0; }
+        /** Baby Scratch (0.81-beta5, pads 7 e 8 do modo FX da Inpulse 300): segurando, o disco vai para a
+            frente e volta, no ritmo da batida. noHotCue = false: na posicao atual; ao soltar, volta onde a
+            musica estaria (como o Slip). noHotCue = true: pula para o primeiro hot cue marcado (sem hot cue,
+            o cue) e, ao soltar, segue dali. Parado, ao soltar continua parado. */
+        void babyScratch (bool down, bool noHotCue);
+        bool babyScratchAtivo() const           { return baby.ativo; }
+        /** Vai e voltas por batida: 2 (o DJ escolheu pelo ouvido, entre as amostras de 1 e de 2, em 18/12). */
+        static inline double babyPorBatida = 2.0;
         /** O jog, durante o ajuste: move a borda escolhida (segundos da faixa). */
         void loopAdjustMove (double seconds);
 
@@ -320,6 +328,16 @@ namespace cafdj
             double pendente = 0.0;              // giro do jog ainda nao aplicado (le o trecho de 80 em 80 ms)
         } ajusteLoop { *this };
         void loopAdjustApply();
+
+        struct Baby : juce::Timer
+        {
+            DeckPanel& dono;
+            explicit Baby (DeckPanel& d) : dono (d) {}
+            void timerCallback() override       { dono.babyStep(); }
+            bool ativo = false, noHotCue = false, tocava = false;
+            double ancora = 0.0, desdeMs = 0.0, periodo = 0.5, amplitude = 0.2, feito = 0.0;
+        } baby { *this };
+        void babyStep();
 
         /** Loop Out ligando: cria o loop de 1 batida e acerta o tempo do fade. false = nao deu (deck parado). */
         bool startLoopOut();

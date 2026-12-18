@@ -770,6 +770,7 @@ public:
             acoes.loopIn = [r] (int d) { r->add ("loopin " + juce::String (d)); };
             acoes.autoLoop = [r] (int d, double b) { r->add ("autoloop " + juce::String (d) + " " + juce::String (b, 4)); };
             acoes.toggleSlip = [r] (int d) { r->add ("slip " + juce::String (d)); };
+            acoes.babyScratch = [r] (int d, bool down, bool hc) { r->add ("baby " + juce::String (d) + (hc ? " 1" : " 0") + (down ? " segura" : " solta")); };
             acoes.loopRoll = [r] (int d, bool down, double b) { r->add ("roll " + juce::String (d) + " " + juce::String (b, 4) + (down ? " segura" : " solta")); };
             acoes.seekBeats = [r] (int d, double b) { r->add ("batidas " + juce::String (d) + " " + juce::String (b, 0)); };
             acoes.setEffect = [r, &ligado] (int d, int f, bool on) { ligado[d][f] = on; r->add ("efeito " + juce::String (d) + " " + juce::String (f) + (on ? " on" : " off")); };
@@ -814,10 +815,13 @@ public:
             confere ([&] {
                 mesa.simulateMessage (i300, note (0x96, 0x10));     // ROLL, pad 1: 1/16 (0.81-beta5: Loop Roll de verdade)
                 mesa.simulateMessage (i300, note (0x96, 0x10, 0));
+                mesa.simulateMessage (i300, note (0x96, 0x56));     // FX, pad 7: Baby Scratch aqui
+                mesa.simulateMessage (i300, note (0x96, 0x56, 0));
+                mesa.simulateMessage (i300, note (0x96, 0x57));     // FX, pad 8: no primeiro hot cue
                 mesa.simulateMessage (i300, note (0x96, 0x77));     // BEATJUMP, pad 8: 8 para a frente
                 mesa.simulateMessage (i300, note (0x97, 0x72));     // BEATJUMP do B, pad 3: 2 para tras
                 mesa.simulateMessage (i300, note (0x96, 0x54));     // FX, pad 5: Flanger
-            }, { "roll 0 0.0625 segura", "roll 0 0.0625 solta", "batidas 0 8", "batidas 1 -2", "efeito 0 4 on" }, "Inpulse 300, pads");
+            }, { "roll 0 0.0625 segura", "roll 0 0.0625 solta", "baby 0 0 segura", "baby 0 0 solta", "baby 0 1 segura", "batidas 0 8", "batidas 1 -2", "efeito 0 4 on" }, "Inpulse 300, pads");
 
             // Modo FX (0.81-beta4): pads 1 a 4, transicoes do DJUCED; pad 6, Phonevox (liga e desliga).
             {
@@ -13042,6 +13046,45 @@ public:
                 deck.loopAdjustMove (0.1);
                 expect (! deck.loopAdjust (0) && ! deck.loopAdjusting(), "sem loop, o ajuste nao continua");
                 engine.stop();
+            }
+
+            beginTest ("Baby Scratch: pad 7 volta onde a musica estaria; pad 8 segue do primeiro hot cue (sem hot cue, o cue)");
+            {
+                for (int i = 0; i < HotCues::count; ++i)
+                    engine.clearHotCue (i);
+
+                engine.setPosition (50.0);
+                engine.play();
+                const double antes = engine.getPosition();
+                const double desde = juce::Time::getMillisecondCounterHiRes();
+                deck.babyScratch (true, false);
+                expect (deck.babyScratchAtivo(), "o Baby Scratch nao comecou");
+                juce::Thread::sleep (300);
+                deck.babyScratch (false, false);
+                const double passou = (juce::Time::getMillisecondCounterHiRes() - desde) / 1000.0;
+                expect (! deck.babyScratchAtivo() && engine.isPlaying(), "depois do pad 7 a musica nao seguiu");
+                expect (std::abs (engine.getPosition() - (antes + passou * engine.getTempoRatio())) < 0.15,
+                        "pad 7: " + juce::String (engine.getPosition() - antes, 3) + " s depois");
+
+                engine.setCuePoint (20.0);                  // sem hot cue: o cue comum
+                deck.babyScratch (true, true);
+                juce::Thread::sleep (200);
+                deck.babyScratch (false, true);
+                expect (engine.isPlaying() && std::abs (engine.getPosition() - 20.0) < 0.1, "pad 8 sem hot cue: do cue");
+
+                engine.setHotCue (3, 33.0);                 // o primeiro hot cue marcado e o 4
+                deck.babyScratch (true, true);
+                juce::Thread::sleep (200);
+                deck.babyScratch (false, true);
+                expect (engine.isPlaying() && std::abs (engine.getPosition() - 33.0) < 0.1, "pad 8: segue do hot cue");
+
+                engine.stop();
+                engine.setPosition (60.0);
+                deck.babyScratch (true, false);             // parado: ao soltar, continua parado no ponto
+                juce::Thread::sleep (200);
+                deck.babyScratch (false, false);
+                expect (! engine.isPlaying() && std::abs (engine.getPosition() - 60.0) < 0.05, "parado, voltou ao ponto");
+                engine.clearHotCue (3);
             }
 
             beginTest ("Slip: scratch, loop e hot cue segurado voltam onde a musica estaria; a fala e Slip, On, A");

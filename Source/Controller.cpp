@@ -2492,6 +2492,14 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
         return;
     }
 
+    // Baby Scratch (0.81-beta5): o aperto e o soltar valem.
+    if (e.act == Act::babyScratch)
+    {
+        if (act.babyScratch && juce::isPositiveAndBelow (e.deck, 2))
+            act.babyScratch (e.deck, value > 0, e.param == 1);
+        return;
+    }
+
     // Loop Roll (0.81-beta5): como a censura, o aperto e o soltar valem.
     if (e.act == Act::loopRoll)
     {
@@ -2625,6 +2633,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                 {
                     case Act::jogTouch:     label = "Mao no jog " + L; break;
                     case Act::slip:         label = "Slip " + L; break;
+                    case Act::babyScratch:  label = juce::String ("Baby Scratch ") + (e.param == 1 ? "no hot cue " : "") + L; break;
                     case Act::loopRoll:     label = "Loop Roll " + L + " " + juce::String (e.amount, 4); break;
                     case Act::effectDepth:  label = "Forca do efeito " + L; break;
                     case Act::effectSelect: label = "Escolha do efeito " + L; break;
