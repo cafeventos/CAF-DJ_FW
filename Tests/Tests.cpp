@@ -13154,21 +13154,67 @@ public:
             expectWithinAbsoluteError (engine.getPosition(), 5.0, 0.01, "depois do ultimo: de volta ao cue");
             expect (! engine.isPlaying(), "continua parado");
 
-            beginTest ("FLX4 (manual): SHIFT + CUE/LOOP CALL guarda no primeiro hot cue livre e apaga o chamado");
-            engine.setPosition (25.0);
-            deck.storeCallPoint();
-            expect (engine.hasHotCue (1), "o 1 esta ocupado: guardou no 2");
-            expectWithinAbsoluteError (engine.getHotCue (1), 25.0, 0.01);
-            deck.storeCallPoint();
-            expect (! engine.hasHotCue (3), "no mesmo lugar nao guarda de novo");
-            engine.setPosition (0.0);
-            deck.hotCueStep (1);
-            expectWithinAbsoluteError (engine.getPosition(), 12.0, 0.01, "chamou o hot cue 1");
-            deck.deleteCalledPoint();
-            expect (! engine.hasHotCue (0), "apagou o chamado");
-            expect (engine.hasHotCue (1) && engine.hasHotCue (2), "os outros ficam");
-            deck.deleteCalledPoint();
-            expect (engine.hasHotCue (1) && engine.hasHotCue (2), "sem chamar de novo, nao apaga mais nada");
+            beginTest ("FLX4 (0.81-beta5): memory cues no CUE/LOOP CALL; sem memorias, os hot cues como antes");
+            {
+                while (! engine.getMemorias().empty())
+                    engine.removeMemoria (0);
+
+                // Sem memorias: o CALL anda pelos hot cues e o SHIFT + CALL esquerda apaga o hot cue chamado.
+                engine.setPosition (0.0);
+                deck.memoryStep (1);
+                expectWithinAbsoluteError (engine.getPosition(), 12.0, 0.01, "sem memorias, chamou o hot cue 1");
+                deck.deleteCalledPoint();
+                expect (! engine.hasHotCue (0), "apagou o hot cue chamado");
+
+                // Guardar: em ordem na musica (a de 10 s vira a 1 e a de 25 s, a 2); no mesmo ponto nao repete.
+                engine.setPosition (25.0);
+                deck.storeCallPoint();
+                expectEquals (lastAnnouncement(), tr (Txt::MemoriaGuardada, 1, "0:25"));
+                deck.storeCallPoint();
+                expect (engine.getMemorias().size() == 1, "no mesmo ponto nao guarda de novo");
+                engine.setPosition (10.0);
+                deck.storeCallPoint();
+                expectEquals (lastAnnouncement(), tr (Txt::MemoriaGuardada, 1, "0:10"));
+                expect (engine.hasHotCue (2), "os hot cues nao mudam");
+
+                // Com o loop ligado, guarda o loop inteiro.
+                engine.setPosition (30.0);
+                expect (engine.getLoop().activate (30.0, 32.0, false, false));
+                deck.storeCallPoint();
+                expectEquals (lastAnnouncement(), tr (Txt::MemoriaLoopGuardada, 3, "0:30"));
+                engine.getLoop().exit();
+                expect (engine.getMemorias().size() == 3 && engine.getMemorias()[2].loop(), "3 memorias, a ultima de loop");
+
+                // Chamar parado: vai e vira o ponto de cue; a memoria de loop deixa o loop pronto.
+                engine.setPosition (0.0);
+                deck.memoryStep (1);
+                expectWithinAbsoluteError (engine.getPosition(), 10.0, 0.01);
+                expectWithinAbsoluteError (engine.getCuePoint(), 10.0, 0.01, "parado, a memoria vira o cue");
+                expectEquals (lastAnnouncement(), tr (Txt::MemoriaEm, 1, "0:10"));
+                deck.memoryStep (1);
+                deck.memoryStep (1);
+                expectWithinAbsoluteError (engine.getPosition(), 30.0, 0.01);
+                expect (engine.getLoop().isActive(), "memoria de loop: o loop fica pronto");
+                expectWithinAbsoluteError (engine.getLoop().loopEnd(), 32.0, 0.01);
+                expectEquals (lastAnnouncement(), tr (Txt::MemoriaLoopEm, 3, "0:30"));
+                deck.memoryStep (1);
+                expectEquals (lastAnnouncement(), tr (Txt::MemoriaNenhumaDepois, "A"));
+                engine.getLoop().exit();
+
+                // Tocando: so pula e segue.
+                engine.play();
+                deck.memoryStep (-1);
+                expect (engine.isPlaying() && std::abs (engine.getPosition() - 25.0) < 0.3, "tocando, pulou para a 2");
+                engine.stop();
+
+                // Apagar a chamada; ficam guardadas para a proxima vez que a faixa abrir.
+                deck.deleteCalledPoint();
+                expectEquals (lastAnnouncement(), tr (Txt::MemoriaApagada, 2));
+                expect (HotCues::loadMemorias (wav).size() == 2, "memorias.xml ficou com 2");
+
+                while (! engine.getMemorias().empty())
+                    engine.removeMemoria (0);
+            }
         }
         thread.stopThread (2000);
         wav.deleteFile();

@@ -1104,6 +1104,27 @@ PitchRangeNow = "Rango del pitch @1%, @2"
 ; SHIFT + right CUE/LOOP CALL of the DDJ-FLX4 with no free hot cue to store the point; @1 = A or B
 ; original: Os 8 hot cues já estão marcados, @1
 FlxCallFull = "Los 8 hot cues ya están marcados, @1"
+; FLX4 CUE/LOOP CALL called a memory cue; @1 = number, @2 = position, such as 1:42
+; original: Memória @1, @2
+MemoriaEm = "Memoria @1, @2"
+; CUE/LOOP CALL called a memory loop; @1 = number, @2 = position
+; original: Memória @1, loop, @2
+MemoriaLoopEm = "Memoria @1, loop, @2"
+; SHIFT + CUE/LOOP CALL right stored a memory cue; @1 = number, @2 = position
+; original: Memória @1 guardada, @2
+MemoriaGuardada = "Memoria @1 guardada, @2"
+; SHIFT + CUE/LOOP CALL right with the loop on; @1 = number, @2 = position
+; original: Memória @1 guardada, loop, @2
+MemoriaLoopGuardada = "Memoria @1 guardada, loop, @2"
+; SHIFT + CUE/LOOP CALL left; @1 = number
+; original: Memória @1 apagada
+MemoriaApagada = "Memoria @1 borrada"
+; CUE/LOOP CALL right after the last memory cue; @1 = A or B
+; original: Nenhuma memória depois daqui, @1
+MemoriaNenhumaDepois = "Ninguna memoria después de aquí, @1"
+; CUE/LOOP CALL left before the first memory cue; @1 = A or B
+; original: Nenhuma memória antes daqui, @1
+MemoriaNenhumaAntes = "Ninguna memoria antes de aquí, @1"
 ; SHIFT + left CUE/LOOP CALL of the DDJ-FLX4 before calling a point with CUE/LOOP CALL; @1 = A or B
 ; original: Nenhum ponto chamado para apagar, @1
 FlxCallNothing = "Ningún punto llamado para borrar, @1"

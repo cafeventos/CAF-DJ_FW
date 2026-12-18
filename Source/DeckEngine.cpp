@@ -97,6 +97,7 @@ bool DeckEngine::load (const juce::File& file)
     trackName = file.getFileNameWithoutExtension();
     currentFile = file;
     hotCues = HotCues::load (file);
+    memorias = HotCues::loadMemorias (file);
     cuePoint = 0.0;
 
     // BPM e tom das tags do arquivo, e o BPM e grid guardados desta faixa (se ja foi analisada antes).
@@ -114,6 +115,42 @@ bool DeckEngine::load (const juce::File& file)
     return true;
 }
 
+int DeckEngine::addMemoria (double inicio, double fim, bool& jaExistia)
+{
+    jaExistia = false;
+
+    if (! isLoaded())
+        return -1;
+
+    inicio = juce::jlimit (0.0, juce::jmax (0.0, getLength()), inicio);
+
+    for (size_t i = 0; i < memorias.size(); ++i)
+        if (std::abs (memorias[i].inicio - inicio) < 0.05 && memorias[i].loop() == (fim > inicio))
+        {
+            jaExistia = true;
+            return (int) i;
+        }
+
+    HotCues::Memoria m;
+    m.inicio = inicio;
+    m.fim = fim > inicio ? juce::jmin (fim, getLength()) : -1.0;
+    auto pos = std::upper_bound (memorias.begin(), memorias.end(), m,
+                                 [] (const HotCues::Memoria& a, const HotCues::Memoria& b) { return a.inicio < b.inicio; });
+    const int index = (int) (pos - memorias.begin());
+    memorias.insert (pos, m);
+    HotCues::saveMemorias (currentFile, memorias);
+    return index;
+}
+
+void DeckEngine::removeMemoria (int index)
+{
+    if (! juce::isPositiveAndBelow (index, (int) memorias.size()))
+        return;
+
+    memorias.erase (memorias.begin() + index);
+    HotCues::saveMemorias (currentFile, memorias);
+}
+
 void DeckEngine::unload()
 {
     endScrub();
@@ -129,6 +166,7 @@ void DeckEngine::unload()
     trackName.clear();
     currentFile = juce::File();
     hotCues.fill (-1.0);
+    memorias.clear();
     tags = TrackTags();
     detectedKey.clear();
     beatBpm.store (0.0);

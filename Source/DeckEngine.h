@@ -235,6 +235,12 @@ namespace cafdj
         /** Hot cues da faixa carregada (8 pontos, em segundos; -1 = vazio). Ficam guardados por faixa. */
         bool hasHotCue (int index) const            { return juce::isPositiveAndBelow (index, HotCues::count) && hotCues[(size_t) index] >= 0.0; }
         double getHotCue (int index) const          { return hasHotCue (index) ? hotCues[(size_t) index] : -1.0; }
+        /** Memory cues da faixa, em ordem na musica (0.81-beta5). */
+        const HotCues::Memorias& getMemorias() const { return memorias; }
+        /** Guarda (ou acha uma ja guardada no mesmo ponto) e devolve o indice na ordem da musica.
+            jaExistia = true quando ja havia uma ali. */
+        int addMemoria (double inicio, double fim, bool& jaExistia);
+        void removeMemoria (int index);
         void setHotCue (int index, double seconds);
         void clearHotCue (int index);
         juce::File getFile() const                  { return currentFile; }
@@ -291,6 +297,7 @@ namespace cafdj
         juce::String trackName;
         juce::File currentFile;
         HotCues::Set hotCues {};
+        HotCues::Memorias memorias;
         std::atomic<float> trimGain { 1.0f };
         std::atomic<float> trimKnob { 0.5f };
         std::atomic<float> autoGainDb { 0.0f };

@@ -127,11 +127,16 @@ namespace cafdj
         /** SHIFT + Cue da RMX 2 (manual do VirtualDJ 8): para no ponto de cue; parado no cue ou num hot cue,
             vai para o proximo hot cue marcado (pelo numero) e, depois do ultimo, volta ao cue. */
         void stopAtCueCycle();
-        /** SHIFT + CUE/LOOP CALL direita da FLX4 (manual, rekordbox): guarda o ponto no primeiro hot cue livre
-            (parado, onde a agulha esta; com o loop ligado, no comeco do loop). */
+        /** CUE/LOOP CALL da FLX4 (0.81-beta5, memory cues do rekordbox): a memoria anterior (-1) ou seguinte
+            (+1) pela posicao. Parada, a musica vai para la e o ponto vira o cue (memoria de loop: o loop fica
+            pronto); tocando, pula e segue. Faixa sem memorias: anda pelos hot cues, como antes (decisao do DJ). */
+        void memoryStep (int direction);
+        int lastCalledMemory = -1;  // ultima memoria chamada pelo CUE/LOOP CALL (indice na ordem da musica)
+        /** SHIFT + CUE/LOOP CALL direita da FLX4 (manual, rekordbox): guarda uma memoria (onde a agulha esta;
+            com o loop ligado, o loop inteiro). Antes da 0.81-beta5 guardava num hot cue livre. */
         void storeCallPoint();
-        /** SHIFT + CUE/LOOP CALL esquerda da FLX4 (manual, rekordbox): apaga o hot cue chamado por ultimo
-            pelo CUE/LOOP CALL (hotCueStep). */
+        /** SHIFT + CUE/LOOP CALL esquerda da FLX4 (manual, rekordbox): apaga a memoria chamada por ultimo
+            (sem memoria chamada, o hot cue chamado pelo CALL, como antes). */
         void deleteCalledPoint();
         double tempoRange() const               { return tempoRangePercent; }
         /** Censura (SHIFT + Scratch da Mixtrack Pro FX, 0.80): enquanto segura, a musica toca de tras para

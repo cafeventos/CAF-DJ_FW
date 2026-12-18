@@ -51,12 +51,13 @@ namespace cafdj
             int playX = -1, cueX = -1, loopX1 = -1, loopX2 = -1;
             bool loopOn = false;
             juce::uint32 hotCues = 0;
+            juce::int64 memorias = 0;           // soma das posicoes das memory cues (muda quando a lista muda)
             double length = 0.0;
 
             bool mesmoFundo (const Visivel& o) const
             {
                 return cueX == o.cueX && loopX1 == o.loopX1 && loopX2 == o.loopX2
-                    && loopOn == o.loopOn && hotCues == o.hotCues && length == o.length;
+                    && loopOn == o.loopOn && hotCues == o.hotCues && memorias == o.memorias && length == o.length;
             }
         };
 

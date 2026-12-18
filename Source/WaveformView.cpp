@@ -62,6 +62,9 @@ WaveformView::Visivel WaveformView::agora() const
         if (engine.hasHotCue (i))
             v.hotCues |= (juce::uint32) 1 << i;
 
+    for (auto& m : engine.getMemorias())
+        v.memorias = v.memorias * 31 + (juce::int64) std::llround ((m.inicio + 1.0) * 1000.0 + (m.loop() ? 7 : 0));
+
     return v;
 }
 
@@ -166,6 +169,23 @@ void WaveformView::paint (juce::Graphics& g)
         g.fillRect (flag);
         g.setColour (juce::Colours::black);
         g.drawText (juce::String (i + 1), flag, juce::Justification::centred);
+    }
+
+    // Memory cues (0.81-beta5): triangulos vermelhos em cima, como no rekordbox (memoria de loop: barra ate o fim).
+    for (auto& m : engine.getMemorias())
+    {
+        const int x = waveArea.getX() + (int) (waveArea.getWidth() * (m.inicio / length));
+        g.setColour (juce::Colour (0xffe0323c));
+        juce::Path tri;
+        tri.addTriangle ((float) x - 6.0f, (float) waveArea.getY(), (float) x + 6.0f, (float) waveArea.getY(),
+                         (float) x, (float) waveArea.getY() + 9.0f);
+        g.fillPath (tri);
+
+        if (m.loop())
+        {
+            const int x2 = waveArea.getX() + (int) (waveArea.getWidth() * (m.fim / length));
+            g.fillRect (x, waveArea.getY(), juce::jmax (2, x2 - x), 3);
+        }
     }
 
     // Posicao atual

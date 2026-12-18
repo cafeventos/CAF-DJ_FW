@@ -3054,6 +3054,66 @@ void DeckPanel::stopAtCueCycle()
     announce (tr (Txt::RmxStoppedAtCue, timeShort (engine.getCuePoint())));
 }
 
+void DeckPanel::memoryStep (int direction)
+{
+    if (! engine.isLoaded())
+    {
+        announce (tr (Txt::Empty, name));
+        return;
+    }
+
+    const auto& lista = engine.getMemorias();
+
+    if (lista.empty())
+    {
+        hotCueStep (direction);
+        return;
+    }
+
+    const double now = engine.getPosition();
+    int best = -1;
+
+    for (int i = 0; i < (int) lista.size(); ++i)
+    {
+        const double t = lista[(size_t) i].inicio;
+
+        if (direction > 0 ? t <= now + 0.05 : t >= now - 0.05)
+            continue;
+
+        if (best < 0 || (direction > 0 ? t < lista[(size_t) best].inicio : t > lista[(size_t) best].inicio))
+            best = i;
+    }
+
+    if (best < 0)
+    {
+        announce (tr (direction > 0 ? Txt::MemoriaNenhumaDepois : Txt::MemoriaNenhumaAntes, letter));
+        return;
+    }
+
+    const auto m = lista[(size_t) best];
+    lastCalledMemory = best;
+    auto& loop = engine.getLoop();
+
+    if (engine.isPlaying())
+    {
+        setPositionInTime (m.inicio, "CUE/LOOP CALL");
+    }
+    else
+    {
+        // Parada (rekordbox): a memoria vira o ponto de cue.
+        engine.setPosition (m.inicio);
+        engine.setCuePoint (m.inicio);
+    }
+
+    // Memoria de loop: o loop fica pronto (parado, liga ao dar Play; tocando, ja repete no fim).
+    if (m.loop())
+        loop.activate (m.inicio, m.fim, false, false);
+
+    warnedThirtySeconds = engine.getRemaining() <= 30.0;
+    refresh();
+    announce (tr (m.loop() ? Txt::MemoriaLoopEm : Txt::MemoriaEm, best + 1, timeShort (m.inicio)));
+}
+
 void DeckPanel::storeCallPoint()
 {
     if (! engine.isLoaded())
@@ -3063,28 +3123,20 @@ void DeckPanel::storeCallPoint()
     }
 
     auto& loop = engine.getLoop();
-    const double t = loop.isActive() ? loop.loopStart() : engine.getPosition();
+    const bool comLoop = loop.isActive();
+    const double inicio = comLoop ? loop.loopStart() : engine.getPosition();
+    bool jaExistia = false;
+    const int i = engine.addMemoria (inicio, comLoop ? loop.loopEnd() : -1.0, jaExistia);
 
-    for (int i = 0; i < HotCues::count; ++i)
-        if (engine.hasHotCue (i) && std::abs (engine.getHotCue (i) - t) < 0.05)
-        {
-            announce (tr (Txt::HotCueAt, i + 1, timeShort (t)));     // ja guardado ali
-            return;
-        }
+    if (i < 0)
+        return;
 
-    for (int i = 0; i < HotCues::count; ++i)
-        if (! engine.hasHotCue (i))
-        {
-            engine.setHotCue (i, t);
-            lastCalledCue = i;
-            announce (tr (Txt::HotCueSet, i + 1));
-            SlowLog::noteHotCue ("Deck " + letter + ", hot cue " + juce::String (i + 1) + " guardado pelo CUE/LOOP CALL em "
-                                 + SlowLog::decimal (t, 3) + " s");
-            refresh();
-            return;
-        }
-
-    announce (tr (Txt::FlxCallFull, letter));
+    lastCalledMemory = i;
+    announce (tr (jaExistia ? (comLoop ? Txt::MemoriaLoopEm : Txt::MemoriaEm) : (comLoop ? Txt::MemoriaLoopGuardada : Txt::MemoriaGuardada),
+                  i + 1, timeShort (inicio)));
+    SlowLog::noteHotCue ("Deck " + letter + ", memoria " + juce::String (i + 1) + (jaExistia ? " ja existia" : " guardada")
+                         + " em " + SlowLog::decimal (inicio, 3) + " s" + (comLoop ? " (loop)" : ""));
+    refresh();
 }
 
 void DeckPanel::deleteCalledPoint()
@@ -3092,6 +3144,15 @@ void DeckPanel::deleteCalledPoint()
     if (! engine.isLoaded())
     {
         announce (tr (Txt::Empty, name));
+        return;
+    }
+
+    if (juce::isPositiveAndBelow (lastCalledMemory, (int) engine.getMemorias().size()))
+    {
+        engine.removeMemoria (lastCalledMemory);
+        announce (tr (Txt::MemoriaApagada, lastCalledMemory + 1));
+        lastCalledMemory = -1;
+        refresh();
         return;
     }
 

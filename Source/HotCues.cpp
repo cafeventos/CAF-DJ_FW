@@ -5,7 +5,23 @@ namespace cafdj::HotCues
 {
 namespace
 {
-    std::unique_ptr<juce::PropertiesFile> store;
+    std::unique_ptr<juce::PropertiesFile> store, storeMem;
+
+    juce::PropertiesFile& fileMem()
+    {
+        if (storeMem == nullptr)
+        {
+            auto f = Settings::dataFolder().getChildFile ("memorias.xml");
+            f.getParentDirectory().createDirectory();
+
+            juce::PropertiesFile::Options o;
+            o.millisecondsBeforeSaving = 500;
+            o.storageFormat = juce::PropertiesFile::storeAsXML;
+            storeMem = std::make_unique<juce::PropertiesFile> (f, o);
+        }
+
+        return *storeMem;
+    }
 
     juce::PropertiesFile& file()
     {
@@ -60,11 +76,50 @@ void save (const juce::File& track, const Set& cues)
         file().removeValue (keyFor (track));
 }
 
+Memorias loadMemorias (const juce::File& track)
+{
+    Memorias lista;
+
+    // "inicio" ou "inicio-fim", separados por ";".
+    for (auto& t : juce::StringArray::fromTokens (fileMem().getValue (keyFor (track)), ";", ""))
+    {
+        if (t.isEmpty())
+            continue;
+
+        Memoria m;
+        m.inicio = t.upToFirstOccurrenceOf ("-", false, false).getDoubleValue();
+        m.fim = t.containsChar ('-') ? t.fromFirstOccurrenceOf ("-", false, false).getDoubleValue() : -1.0;
+
+        if (m.inicio >= 0.0)
+            lista.push_back (m);
+    }
+
+    std::sort (lista.begin(), lista.end(), [] (const Memoria& a, const Memoria& b) { return a.inicio < b.inicio; });
+    return lista;
+}
+
+void saveMemorias (const juce::File& track, const Memorias& lista)
+{
+    juce::StringArray values;
+
+    for (auto& m : lista)
+        values.add (juce::String (m.inicio, 3) + (m.loop() ? "-" + juce::String (m.fim, 3) : juce::String()));
+
+    if (values.isEmpty())
+        fileMem().removeValue (keyFor (track));
+    else
+        fileMem().setValue (keyFor (track), values.joinIntoString (";"));
+}
+
 void shutdown()
 {
     if (store != nullptr)
         store->saveIfNeeded();
 
+    if (storeMem != nullptr)
+        storeMem->saveIfNeeded();
+
     store.reset();
+    storeMem.reset();
 }
 }

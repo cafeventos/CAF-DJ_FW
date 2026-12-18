@@ -909,6 +909,16 @@ Versão 0.81 Beta 5 (em preparação):
   fim; o jog move esse ponto sem parar o som. O mesmo botão de novo sai do
   ajuste e o NVDA fala onde o ponto ficou ("Início do loop em 1:42,3, A").
   Sem loop ligado, IN e OUT fazem o de sempre.
+- Memory cues, como no rekordbox (FLX4, DDJ-400 e DDJ-FLX2): pontos de
+  referência da faixa, sem limite e separados dos hot cues. SHIFT + CUE/LOOP
+  CALL direita guarda (com o loop ligado, guarda o loop inteiro) e SHIFT +
+  CALL esquerda apaga a memória chamada por último. O CUE/LOOP CALL anda por
+  elas: com a música parada, vai até a memória e ela vira o ponto de cue (a
+  memória de loop deixa o loop pronto, que liga ao dar Play); tocando, só
+  pula. O NVDA fala "Memória 3, 1:42". A numeração segue a ordem na música.
+  Faixa sem memórias: o CALL anda pelos hot cues, como antes. Para quem
+  enxerga, as memórias aparecem como triângulos vermelhos no alto da onda.
+  Antes desta versão, o SHIFT + CALL direita guardava num hot cue livre.
 
 Versão 0.81 Beta 4:
 - Abertura: o NVDA fala "Abrindo o CAF-DJ..." logo no começo, antes da

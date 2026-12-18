@@ -2608,6 +2608,7 @@ void MainComponent::setupController()
     a.stopAtCueCycle = [deck] (int d)               { deck (d).stopAtCueCycle(); };
     a.beatLoop       = [deck] (int d, double beats) { deck (d).beatLoop (beats); };
     a.hotCueStep     = [deck] (int d, int dir)      { deck (d).hotCueStep (dir); };
+    a.memoryStep     = [deck] (int d, int dir)      { deck (d).memoryStep (dir); };
     a.storeCallPoint    = [deck] (int d) { deck (d).storeCallPoint(); };
     a.deleteCalledPoint = [deck] (int d) { deck (d).deleteCalledPoint(); };
     a.isMetronomeOn     = [deck] (int d) { return deck (d).isMetronomeOn(); };

@@ -952,6 +952,8 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
                 {
                     if (act.loopResize) act.loopResize (deck, data1 == 0x51 ? 0.5 : 2.0);
                 }
+                else if (act.memoryStep)                    // 0.81-beta5: memory cues (sem memorias, os hot cues)
+                    act.memoryStep (deck, data1 == 0x51 ? -1 : 1);
                 else if (act.hotCueStep)
                     act.hotCueStep (deck, data1 == 0x51 ? -1 : 1);
                 break;
