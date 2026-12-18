@@ -898,6 +898,12 @@ Versão 0.81 Beta 5 (em preparação):
   - Pioneer DDJ-SB3 (SHIFT + FX FADE), DDJ-SB2 e DDJ-REV1 (SHIFT + AUTO LOOP):
     os tamanhos do Serato, de 1/32 a 4 batidas. Na SB2, que tem 4 pads, 1/32
     a 1/4 nos pads e 1/2 a 4 batidas com SHIFT. Na REV1, experimental.
+- Slip, como no Serato: com ele ligado, o scratch no jog (com a mão em cima),
+  o loop e o hot cue segurado na controladora deixam a música seguir por
+  baixo; ao soltar o jog, sair do loop ou soltar o pad, ela volta para onde
+  estaria. O NVDA fala "Slip, On, A" e "Slip, Off, A". Botões: Jogvision
+  (SHIFT + KEY-LOCK), DDJ-SB3 e DDJ-SB2 (SHIFT + VINYL). Em qualquer
+  controladora, dá para ensinar um botão livre na guia Mapper ("Slip A").
 
 Versão 0.81 Beta 4:
 - Abertura: o NVDA fala "Abrindo o CAF-DJ..." logo no começo, antes da

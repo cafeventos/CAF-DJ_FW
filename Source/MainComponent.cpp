@@ -2630,6 +2630,8 @@ void MainComponent::setupController()
     a.tempoRange = [deck] (int d) { return deck (d).tempoRange(); };
     a.censor     = [deck] (int d, bool down) { deck (d).censor (down); };
     a.loopRoll   = [deck] (int d, bool down, double beats) { deck (d).loopRoll (down, beats); };
+    a.toggleSlip = [deck] (int d) { deck (d).toggleSlip(); };
+    a.hotCueRelease = [deck] (int d, int pad) { deck (d).hotCueRelease (pad); };
     // Faixa anterior (pad da Mixtrack Pro FX, 0.80): a faixa de cima na lista da Biblioteca, so com o deck
     // parado - carregar por cima de uma musica tocando e coisa que o DJ faz de proposito, nao num pad.
     auto vizinha = [this, eng] (int d, int passo)
@@ -2700,7 +2702,7 @@ void MainComponent::setupController()
             e.scratchMove (delta * secondsPerTick);
     };
 
-    a.scratchTouch = [eng] (int d, bool down) { eng (d).scratchTouch (down); };
+    a.scratchTouch = [deck] (int d, bool down) { deck (d).scratchTouch (down); };   // pelo deck: o Slip (beta5)
 
     a.setTrim  = [deck] (int d, double v)               { return deck (d).setTrimFromController (v); };
     a.hotCue   = [deck] (int d, int pad, bool erase)     { deck (d).hotCue (pad, erase); };

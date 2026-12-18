@@ -2617,6 +2617,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                 switch (e.act)
                 {
                     case Act::jogTouch:     label = "Mao no jog " + L; break;
+                    case Act::slip:         label = "Slip " + L; break;
                     case Act::loopRoll:     label = "Loop Roll " + L + " " + juce::String (e.amount, 4); break;
                     case Act::effectDepth:  label = "Forca do efeito " + L; break;
                     case Act::effectSelect: label = "Escolha do efeito " + L; break;
@@ -2831,6 +2832,13 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             return;
         }
 
+        // Slip (0.81-beta5): soltar o pad do hot cue volta onde a musica estaria.
+        if (value == 0 && e.act == Act::hotCue && ! quiet && act.hotCueRelease)
+        {
+            act.hotCueRelease (d, e.param);
+            return;
+        }
+
         if (value == 0 || quiet)
             return;
 
@@ -2844,6 +2852,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             case Act::brake:        if (act.brake) act.brake (d); break;
             case Act::filterFade:   if (act.filterFade) act.filterFade (d); break;
             case Act::keyLock:      if (act.keyLock) act.keyLock (d); break;
+            case Act::slip:         if (act.toggleSlip) act.toggleSlip (d); break;
             case Act::quantize:     if (act.toggleQuantize) announce (act.toggleQuantize()); break;
             case Act::vinylMode:
                 // Botao Scratch da Numark: liga e desliga o vinyl mode SO do deck dele (beta4; antes valia

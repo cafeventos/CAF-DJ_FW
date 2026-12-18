@@ -71,6 +71,7 @@ namespace
             button ("sync" + s,       tr (Txt::MapSync, L (d)),                    Act::sync, d);
             button ("temporeset" + s, tr (Txt::MapTemporeset, L (d)),   Act::tempoReset, d);
             button ("keylock" + s,    tr (Txt::MapKeylock, L (d)),      Act::keyLock, d);
+            button ("slip" + s,       tr (Txt::MapSlip, L (d)),         Act::slip, d);          // 0.81-beta5
             button ("unload" + s,     tr (Txt::MapUnload, L (d)), Act::unload, d);
             button ("reanalyse" + s,  tr (Txt::MapReanalyse, L (d)), Act::reanalyse, d);
             button ("clone" + s,      tr (Txt::MapClone, L (d)), Act::cloneDeck, d);
@@ -551,7 +552,8 @@ namespace
             m.push_back (e (N, 0x30, Act::sync, d));
             m.push_back (e (N, 0x35, Act::sync, d));                 // SHIFT + Sync: SYNC OFF
             m.push_back (e (N, 0x33, Act::pfl, d));                  // CUE-SELECT: fone
-            m.push_back (e (N, 0x34, Act::keyLock, d));              // KEY-LOCK (o SLIP, SHIFT 0x39, o CAF-DJ nao tem)
+            m.push_back (e (N, 0x34, Act::keyLock, d));              // KEY-LOCK
+            m.push_back (e (N, 0x39, Act::slip, d));                 // SHIFT + KEY-LOCK: SLIP (lista MIDI; 0.81-beta5)
 
             // AIR FX (lista MIDI da Hercules: 0x03; sensor CC 0x0F): liga a mao no filtro do deck. SHIFT + AIR FX
             // (0x0B no modo LOOP, 0x0F no modo FX): marcar o ritmo na mao, o tap (guia rapido).
@@ -829,6 +831,7 @@ namespace
             m.push_back (e (N, 0x54, Act::pfl, d));
             m.push_back (e (0x96, 0x46 + d, Act::load, d));
             m.push_back (e (N, 0x17, Act::vinylMode, d));            // VINYL
+            m.push_back (e (N, 0x40, Act::slip, d));                 // SHIFT + VINYL: SLIP (Mixxx; 0.81-beta5)
             m.push_back (e (N, 0x1A, Act::keyLock, d));
             m.push_back (e (N, 0x61, Act::loopIn, d));
             m.push_back (e (N, 0x62, Act::loopOut, d));
@@ -920,6 +923,7 @@ namespace
             m.push_back (e (N, 0x58, Act::sync, d));
             m.push_back (e (N, 0x68, Act::pfl, d));                  // SHIFT + PFL (o PFL 0x54 fica sem nada)
             m.push_back (e (N, 0x17, Act::vinylMode, d));            // VINYL
+            m.push_back (e (N, 0x4E, Act::slip, d));                 // SHIFT + VINYL: SLIP (Mixxx; 0.81-beta5)
             m.push_back (e (N, 0x1A, Act::keyLock, d));
             m.push_back (e (0x96, 0x46 + d, Act::load, d));
             m.push_back (e (0x96, 0x58 + d, Act::unload, d));        // SHIFT + LOAD

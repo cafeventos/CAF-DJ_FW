@@ -121,6 +121,8 @@ namespace cafdj
         std::function<juce::String (int deck)> browseOrLoad;     // devolve o que falar (vazio = carregou)
         std::function<void (int deck, bool down)> censor;
         std::function<void (int deck, bool down, double beats)> loopRoll;   // 0.81-beta5
+        std::function<void (int deck)> toggleSlip;                          // 0.81-beta5
+        std::function<void (int deck, int pad)> hotCueRelease;              // 0.81-beta5: soltou o pad (Slip)
         std::function<void (int deck, double percent)> bend;
         /** Botoes de pitch bend segurados (0.75-beta5): dir +1 acelera, -1 freia, 0 soltou. Enquanto
             seguros, o andamento fica empurrado, como os botoes Empurrar/Frear da tela. */

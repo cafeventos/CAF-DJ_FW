@@ -203,6 +203,8 @@ namespace
             a.browseOrLoad = [r] (int d)                 { r->add ("select " + juce::String (d)); return juce::String(); };
             a.toEnd        = [r] (int d)                 { r->add ("fim " + juce::String (d)); };
             a.censor       = [r] (int d, bool down)      { r->add ("censura " + juce::String (d) + (down ? " segura" : " solta")); };
+            a.toggleSlip   = [r] (int d)                 { r->add ("slip " + juce::String (d)); };
+            a.hotCueRelease = [r] (int d, int p)         { r->add ("hotcue " + juce::String (d) + " " + juce::String (p) + " solta"); };
             a.loopRoll     = [r] (int d, bool down, double b) { r->add ("roll " + juce::String (d) + " " + juce::String (b, 4) + (down ? " segura" : " solta")); };
             a.cycleTempoRange = [r] (int d)              { r->add ("faixa do pitch " + juce::String (d)); return juce::String ("Faixa do pitch 16%, A"); };
             a.seek         = [r] (int d, double s)       { r->add ("procurar " + juce::String (d) + " " + juce::String (s, 0)); };
@@ -767,6 +769,7 @@ public:
             acoes.cuePlay = [r] (int d) { r->add ("stutter " + juce::String (d)); };
             acoes.loopIn = [r] (int d) { r->add ("loopin " + juce::String (d)); };
             acoes.autoLoop = [r] (int d, double b) { r->add ("autoloop " + juce::String (d) + " " + juce::String (b, 4)); };
+            acoes.toggleSlip = [r] (int d) { r->add ("slip " + juce::String (d)); };
             acoes.loopRoll = [r] (int d, bool down, double b) { r->add ("roll " + juce::String (d) + " " + juce::String (b, 4) + (down ? " segura" : " solta")); };
             acoes.seekBeats = [r] (int d, double b) { r->add ("batidas " + juce::String (d) + " " + juce::String (b, 0)); };
             acoes.setEffect = [r, &ligado] (int d, int f, bool on) { ligado[d][f] = on; r->add ("efeito " + juce::String (d) + " " + juce::String (f) + (on ? " on" : " off")); };
@@ -896,6 +899,7 @@ public:
             }, { "loop 0 4.000", "loop 0 2.000" }, "Jogvision, LOOP ON");
             loopLigado = true;
             confere ([&] { mesa.simulateMessage (jv, note (0x91, 0x01)); }, { "reloop 1" }, "Jogvision, LOOP ON com loop");
+            confere ([&] { mesa.simulateMessage (jv, note (0x91, 0x39)); }, { "slip 1" }, "Jogvision, SHIFT + KEY-LOCK: Slip");
             loopLigado = false;
 
             // FX1 liga o efeito do botao 1 (Filtro); DRY > WET mexe nele.
@@ -5160,6 +5164,13 @@ public:
         expect (rec.calls == juce::StringArray ({ "roll 0 0.0312 segura", "roll 0 0.0312 solta", "roll 1 4.0000 segura",
                                                   "roll 0 0.2500 segura", "roll 1 0.5000 segura", "roll 1 1.0000 segura" }),
                 "Roll fez: " + rec.text());
+
+        rec.calls.clear();
+        hub.simulateMessage ("DDJ-SB3", note (0x90, 0x40));               // SHIFT + VINYL do A: Slip
+        hub.simulateMessage ("PIONEER DDJ-SB2", note (0x91, 0x4E));       // SHIFT + VINYL do B: Slip
+        hub.simulateMessage ("DDJ-SB3", note (0x97, 0x02));               // hot cue 3 do A...
+        hub.simulateMessage ("DDJ-SB3", note (0x97, 0x02, 0));            // ...solto (o Slip volta)
+        expect (rec.calls == juce::StringArray ({ "slip 0", "slip 1", "hotcue 0 2", "hotcue 0 2 solta" }), "Slip: " + rec.text());
 
         rec.calls.clear();
         hub.simulateMessage (inpulse, note (0xB1, 0x09, 1));              // jog A sem a mao em cima
@@ -12968,6 +12979,72 @@ public:
                 expectWithinAbsoluteError (loop.length(), 4.0, 0.01);
                 expect (engine.getPosition() >= 20.0 && engine.getPosition() < 24.0, "fora do loop de antes");
                 loop.exit();
+                engine.stop();
+            }
+
+            beginTest ("Slip: scratch, loop e hot cue segurado voltam onde a musica estaria; a fala e Slip, On, A");
+            {
+                // A musica "segue por baixo" no tempo do relogio (aqui, o toque no jog pode demorar ~1 s).
+                double desdeMs = 0.0;
+                auto marca = [&] { desdeMs = juce::Time::getMillisecondCounterHiRes(); };
+                auto perto = [&] (double antes, const juce::String& oQue)
+                {
+                    const double passou = (juce::Time::getMillisecondCounterHiRes() - desdeMs) / 1000.0;
+                    const double esperado = antes + passou * engine.getTempoRatio();
+                    expect (passou > 0.25 && std::abs (engine.getPosition() - esperado) < 0.15,
+                            oQue + ": " + juce::String (engine.getPosition() - antes, 3) + " s depois, esperado "
+                            + juce::String (esperado - antes, 3));
+                };
+
+                deck.toggleSlip();     // lastAnnouncement: na suite inteira, o ouvinte do spoken() pode estar trocado
+                expect (deck.slipOn() && lastAnnouncement() == "Slip, On, A", lastAnnouncement());
+
+                // Scratch: mao no jog, a musica segue por baixo; soltou, volta tocando onde estaria.
+                engine.setPosition (10.0);
+                engine.play();
+                double antesSlip = engine.getPosition();
+                marca();
+                deck.scratchTouch (true);
+                juce::Thread::sleep (300);
+                deck.scratchTouch (false);
+                expect (engine.isPlaying(), "depois do scratch com Slip a musica nao seguiu");
+                perto (antesSlip, "scratch");
+
+                // Loop: saiu do loop, volta onde estaria (e nao no fim do trecho).
+                antesSlip = engine.getPosition();
+                marca();
+                deck.autoLoop (0.1);                        // sem BPM: 0,1 s
+                expect (engine.getLoop().isActive());
+                juce::Thread::sleep (300);
+                deck.exitLoop();
+                perto (antesSlip, "loop");
+
+                // Hot cue segurado na controladora: toca do ponto; soltou, volta.
+                for (int i = 0; i < HotCues::count; ++i)
+                    engine.clearHotCue (i);
+                engine.setHotCue (0, 40.0);
+                engine.setPosition (12.0);
+                antesSlip = engine.getPosition();
+                marca();
+                deck.hotCue (0, false, false);
+                expect (engine.getPosition() >= 39.9 && engine.getPosition() < 41.0, "o hot cue nao pulou");
+                juce::Thread::sleep (300);
+                deck.hotCueRelease (0);
+                perto (antesSlip, "hot cue");
+
+                // Pelo teclado nao ha "soltar": o hot cue fica onde pulou.
+                deck.hotCue (0, false, true);
+                deck.hotCueRelease (0);
+                expect (engine.getPosition() >= 39.9 && engine.getPosition() < 41.0, "teclado: o hot cue voltou");
+
+                // Desligado: soltar o pad nao volta.
+                deck.toggleSlip();
+                expect (! deck.slipOn() && lastAnnouncement() == "Slip, Off, A", lastAnnouncement());
+                engine.setPosition (12.0);
+                deck.hotCue (0, false, false);
+                deck.hotCueRelease (0);
+                expect (engine.getPosition() >= 39.9, "sem o Slip o hot cue voltou");
+                engine.clearHotCue (0);
                 engine.stop();
             }
 

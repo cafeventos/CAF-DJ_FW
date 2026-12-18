@@ -168,6 +168,15 @@ namespace cafdj
             ligado troca o tamanho; vale o soltar do ultimo pad. Havia um loop antes: ao soltar, volta para ele. */
         void loopRoll (bool down, double beats);
         bool rollAtivo() const                  { return roll.ativo; }
+        /** Slip (0.81-beta5, como no Serato): ligado, o scratch no jog, o loop e o hot cue segurado na
+            controladora deixam a musica "seguir por baixo"; ao soltar o jog, sair do loop ou soltar o pad, ela
+            volta onde estaria. Fala "Slip, On, A". */
+        void toggleSlip();
+        bool slipOn() const                     { return slip.ligado; }
+        /** Mao no jog (sensor de toque). Com o Slip, soltar volta onde a musica estaria. */
+        void scratchTouch (bool down);
+        /** Soltou o pad do hot cue na controladora (so conta com o Slip ligado). */
+        void hotCueRelease (int index);
 
         // BPM e grid
         void speakBpm();
@@ -276,6 +285,20 @@ namespace cafdj
         /** Onde a musica estaria agora se o roll nao tivesse acontecido. */
         double rollPosicaoReal() const;
 
+        struct Slip
+        {
+            enum Origem { nada, scratch, loop, hotCue };
+            bool ligado = false;
+            Origem origem = nada;
+            int pad = -1;
+            double inicio = 0.0, desdeMs = 0.0;
+        } slip;
+        void slipComeca (Slip::Origem, int pad = -1);
+        /** Pula para onde a musica estaria e esquece a referencia. */
+        void slipVolta();
+        double slipPosicao() const;
+        void slipDepoisDoLoop (bool ativoAntes, const juce::String& acao);
+
         /** Loop Out ligando: cria o loop de 1 batida e acerta o tempo do fade. false = nao deu (deck parado). */
         bool startLoopOut();
         void finishLoopOut();
@@ -347,6 +370,7 @@ namespace cafdj
             DeckPanel& panel;
             juce::String action, before;
             int spokenBefore;
+            bool ativoAntes;
         };
         juce::String loopState() const;
         juce::Array<double> tapTimes, tapPositions;

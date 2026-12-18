@@ -484,6 +484,10 @@ void DeckPanel::hotCue (int index, bool erase, bool keyboard)
         // trava continua valendo, como no Play (decisao do DJ, 24/11, teste26).
         const juce::String oQue = "hot cue " + juce::String (index + 1);
 
+        // Slip (0.81-beta5): pad segurado na controladora; ao soltar, volta onde a musica estaria.
+        if (! keyboard)
+            slipComeca (Slip::hotCue, index);
+
         if (engine.isPlaying())
             setPositionInTime (engine.getHotCue (index), oQue.toRawUTF8());
         else
@@ -557,7 +561,8 @@ juce::String DeckPanel::loopState() const
 }
 
 DeckPanel::LoopLog::LoopLog (DeckPanel& p, const juce::String& a)
-    : panel (p), action (a), before (p.loopState()), spokenBefore (announcementCount())
+    : panel (p), action (a), before (p.loopState()), spokenBefore (announcementCount()),
+      ativoAntes (p.engine.getLoop().isActive())
 {
 }
 
@@ -575,6 +580,90 @@ DeckPanel::LoopLog::~LoopLog()
 
     // Fora da janela (0.80-beta3); o limite de 300 KB continua.
     EscritaFundo::acrescentar (Settings::dataFolder().getChildFile ("loops.txt"), line, 300 * 1024);
+
+    panel.slipDepoisDoLoop (ativoAntes, action);
+}
+
+//==============================================================================
+void DeckPanel::toggleSlip()
+{
+    slip.ligado = ! slip.ligado;
+
+    if (! slip.ligado)
+        slip.origem = Slip::nada;       // desligou no meio: a musica segue de onde esta
+
+    announce (tr (slip.ligado ? Txt::SlipOn : Txt::SlipOff, letter));
+}
+
+double DeckPanel::slipPosicao() const
+{
+    const double passou = (juce::Time::getMillisecondCounterHiRes() - slip.desdeMs) / 1000.0;
+    return slip.inicio + passou * engine.getTempoRatio();
+}
+
+void DeckPanel::slipComeca (Slip::Origem origem, int pad)
+{
+    // So com o Slip ligado e a musica tocando; uma referencia de cada vez (a primeira vale).
+    if (! slip.ligado || slip.origem != Slip::nada || ! engine.isLoaded() || ! engine.isPlaying())
+        return;
+
+    slip.origem = origem;
+    slip.pad = pad;
+    slip.inicio = engine.getPosition();
+    slip.desdeMs = juce::Time::getMillisecondCounterHiRes();
+}
+
+void DeckPanel::slipVolta()
+{
+    if (slip.origem == Slip::nada)
+        return;
+
+    const double destino = juce::jlimit (0.0, juce::jmax (0.0, engine.getLength() - 0.05), slipPosicao());
+    slip.origem = Slip::nada;
+    engine.setPosition (destino);
+    refresh();
+}
+
+void DeckPanel::slipDepoisDoLoop (bool ativoAntes, const juce::String& acao)
+{
+    // O Loop Roll tem a conta dele (vale com ou sem o Slip).
+    if (! slip.ligado || acao.startsWith ("LOOP ROLL") || roll.ativo)
+        return;
+
+    const bool ativoAgora = engine.getLoop().isActive();
+
+    if (! ativoAntes && ativoAgora)
+        slipComeca (Slip::loop);
+    else if (ativoAntes && ! ativoAgora && slip.origem == Slip::loop)
+        slipVolta();
+}
+
+void DeckPanel::scratchTouch (bool down)
+{
+    if (down)
+    {
+        slipComeca (Slip::scratch);
+        engine.scratchTouch (true);
+        return;
+    }
+
+    if (slip.origem == Slip::scratch)
+    {
+        // Como a censura: termina o arraste e a musica segue de onde estaria (sem backspin).
+        const double destino = juce::jlimit (0.0, juce::jmax (0.0, engine.getLength() - 0.05), slipPosicao());
+        slip.origem = Slip::nada;
+        engine.endCensor (destino);
+        refresh();
+        return;
+    }
+
+    engine.scratchTouch (false);
+}
+
+void DeckPanel::hotCueRelease (int index)
+{
+    if (slip.origem == Slip::hotCue && slip.pad == index)
+        slipVolta();
 }
 
 void DeckPanel::loopIn()

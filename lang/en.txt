@@ -999,6 +999,12 @@ PadModeBeatLoop = "Beat Loop, @1"
 ; pad mode button; @1 = A or B
 ; original: Auto Loop, @1
 PadModeAutoLoop = "Auto Loop, @1"
+; controller Slip button; @1 = A or B
+; original: Slip, On, @1
+SlipOn = "Slip, On, @1"
+; controller Slip button; @1 = A or B
+; original: Slip, Off, @1
+SlipOff = "Slip, Off, @1"
 ; pad mode button (Inpulse 500, mode 2); @1 = A or B
 ; original: Loop Roll, @1
 PadModeLoopRoll = "Loop Roll, @1"
@@ -1584,6 +1590,9 @@ MapTemporeset = "Tempo at original @1"
 ; controller, function name in Mappers; @1 = A or B
 ; original: Key Lock @1
 MapKeylock = "Key Lock @1"
+; controller, function name in Mappers; @1 = A or B
+; original: Slip @1
+MapSlip = "Slip @1"
 ; controller, function name in Mappers; @1 = A or B
 ; original: Tirar a faixa do deck @1
 MapUnload = "Unload the track @1"

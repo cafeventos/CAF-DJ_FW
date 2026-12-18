@@ -52,6 +52,7 @@ namespace cafdj
         tempoRange,     // faixa do pitch: +-8%, +-16%, +-50% (SHIFT + Pitch Bend - da Mixtrack Pro FX)
         toEnd,          // 30 s antes do fim da faixa (End da Hercules RMX 2)
         loadPrevious,   // faixa de cima na lista da Biblioteca, no deck parado (pad Faixa anterior da Pro FX)
+        slip,           // 0.81-beta5: liga e desliga o Slip do deck
         loopRoll,       // 0.81-beta5: segurando, Loop Roll de "amount" batidas; soltou, volta onde a musica estaria
         censor,         // segurando: a musica de tras para frente; soltou, volta onde estaria (SHIFT + Scratch da Pro FX)
         loadNext,       // faixa de baixo na lista da Biblioteca, no deck parado (TRACK SEARCH >>| do CDJ-350)
