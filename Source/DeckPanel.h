@@ -163,6 +163,11 @@ namespace cafdj
         void reloopOnly();
         /** Sai do loop (se houver um ligado). */
         void exitLoop();
+        /** Loop Roll (0.81-beta5): pad apertado = um trecho de "beats" batidas repete; ao soltar, a musica
+            volta onde estaria sem o roll (como o slip do Serato). Deck parado: nada. Outro pad com um roll
+            ligado troca o tamanho; vale o soltar do ultimo pad. Havia um loop antes: ao soltar, volta para ele. */
+        void loopRoll (bool down, double beats);
+        bool rollAtivo() const                  { return roll.ativo; }
 
         // BPM e grid
         void speakBpm();
@@ -260,6 +265,16 @@ namespace cafdj
             bool ativa = false;
         } censura { *this };
         void censorStep();
+
+        struct Roll
+        {
+            bool ativo = false;
+            double inicio = 0.0, desdeMs = 0.0, beats = 0.0;
+            bool tinhaLoop = false;
+            double loopIni = 0.0, loopFim = 0.0;
+        } roll;
+        /** Onde a musica estaria agora se o roll nao tivesse acontecido. */
+        double rollPosicaoReal() const;
 
         /** Loop Out ligando: cria o loop de 1 batida e acerta o tempo do fade. false = nao deu (deck parado). */
         bool startLoopOut();

@@ -284,13 +284,13 @@ void DeckLoop::copiaDaMemoria (juce::AudioBuffer<float>& out, int offset, int po
     gInstrAntes = gI;
 }
 
-bool DeckLoop::activate (double start, double end, bool closeAtCurrentPosition, bool jumpNow)
+bool DeckLoop::activate (double start, double end, bool closeAtCurrentPosition, bool jumpNow, double minimo)
 {
     const double trackLength = transport.getLengthInSeconds();
     start = juce::jlimit (0.0, juce::jmax (0.0, trackLength), start);
     end = juce::jlimit (start, juce::jmax (start, trackLength), end);
 
-    if (! closeAtCurrentPosition && end - start < minSeconds)
+    if (! closeAtCurrentPosition && end - start < minimo)
         return false;
 
     // LOOP OUT: o fim exato so e conhecido no proximo bloco de audio, entao le um pouco a mais.

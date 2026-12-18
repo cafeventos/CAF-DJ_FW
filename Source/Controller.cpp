@@ -2485,6 +2485,14 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
         return;
     }
 
+    // Loop Roll (0.81-beta5): como a censura, o aperto e o soltar valem.
+    if (e.act == Act::loopRoll)
+    {
+        if (act.loopRoll && juce::isPositiveAndBelow (e.deck, 2))
+            act.loopRoll (e.deck, value > 0, e.amount);
+        return;
+    }
+
     // Censura: segurar e soltar valem (o resto dos botoes so age no aperto).
     if (e.act == Act::censor)
     {
@@ -2609,6 +2617,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                 switch (e.act)
                 {
                     case Act::jogTouch:     label = "Mao no jog " + L; break;
+                    case Act::loopRoll:     label = "Loop Roll " + L + " " + juce::String (e.amount, 4); break;
                     case Act::effectDepth:  label = "Forca do efeito " + L; break;
                     case Act::effectSelect: label = "Escolha do efeito " + L; break;
                     case Act::echoTime:     label = "Tempo do eco " + L; break;

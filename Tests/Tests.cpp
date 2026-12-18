@@ -203,6 +203,7 @@ namespace
             a.browseOrLoad = [r] (int d)                 { r->add ("select " + juce::String (d)); return juce::String(); };
             a.toEnd        = [r] (int d)                 { r->add ("fim " + juce::String (d)); };
             a.censor       = [r] (int d, bool down)      { r->add ("censura " + juce::String (d) + (down ? " segura" : " solta")); };
+            a.loopRoll     = [r] (int d, bool down, double b) { r->add ("roll " + juce::String (d) + " " + juce::String (b, 4) + (down ? " segura" : " solta")); };
             a.cycleTempoRange = [r] (int d)              { r->add ("faixa do pitch " + juce::String (d)); return juce::String ("Faixa do pitch 16%, A"); };
             a.seek         = [r] (int d, double s)       { r->add ("procurar " + juce::String (d) + " " + juce::String (s, 0)); };
             a.backspin     = [r] (int d)                 { r->add ("backspin " + juce::String (d)); };
@@ -1955,6 +1956,14 @@ public:
 
             expect (! loop.shift (-10.0), "antes do comeco da faixa: nao move");
             expectWithinAbsoluteError (loop.loopStart(), 1.5, 0.001);
+
+            // Loop Roll de 1/32 de batida (0.81-beta5): o trecho de 15,6 ms repete de verdade no som.
+            expect (! loop.activate (3.0, 3.0156, false, true), "loop comum de 15,6 ms: abaixo do minimo");
+            expect (loop.activate (3.0, 3.0156, false, true, DeckLoop::minRollSeconds), "roll de 15,6 ms");
+            run (0.6);
+            range (lo, hi);
+            expect (lo >= 2.999 && hi <= 3.017, "roll em 3 a 3,0156 s: " + juce::String (lo, 4) + " a " + juce::String (hi, 4));
+            expect (loop.activate (1.5, 2.0, false, true), "de volta ao loop de 0,5 s");
 
             transport.stop();
             loop.releaseResources();
@@ -12906,6 +12915,45 @@ public:
             expect (engine.getPosition() > antes + 0.2 && engine.getPosition() < antes + 0.6,
                     "volta onde estaria: " + juce::String (engine.getPosition() - antes, 3) + " s depois");
             engine.stop();
+
+            beginTest ("Loop Roll: so tocando; repete enquanto segura e, ao soltar, volta onde a musica estaria");
+            {
+                auto& loop = engine.getLoop();
+                engine.setPosition (10.0);
+                deck.loopRoll (true, 0.25);                 // parado: nada acontece, como no Serato
+                expect (! deck.rollAtivo() && ! loop.isActive(), "parado, o roll nao liga");
+                deck.loopRoll (false, 0.25);
+
+                engine.play();
+                const double antesRoll = engine.getPosition();
+                deck.loopRoll (true, 0.25);                 // sem BPM: 1/4 de batida = 0,125 s
+                expect (deck.rollAtivo() && loop.isActive(), "o roll nao ligou o loop");
+                expectWithinAbsoluteError (loop.length(), 0.125, 0.002);
+                deck.loopRoll (true, 1.0 / 32.0);           // outro pad: troca o tamanho (1/32 = 15,6 ms)
+                expect (loop.isActive(), "o roll de 1/32 nao ligou");
+                expectWithinAbsoluteError (loop.length(), 0.5 / 32.0, 0.002);
+                deck.loopRoll (false, 0.25);                // soltou o primeiro pad: vale o ultimo
+                expect (deck.rollAtivo(), "soltar o pad antigo nao desliga o roll");
+                juce::Thread::sleep (300);
+                deck.loopRoll (false, 1.0 / 32.0);
+                expect (! deck.rollAtivo() && ! loop.isActive(), "soltou e o loop continuou");
+                expect (engine.isPlaying(), "depois do roll a musica nao seguiu");
+                expect (engine.getPosition() > antesRoll + 0.2 && engine.getPosition() < antesRoll + 0.6,
+                        "volta onde estaria: " + juce::String (engine.getPosition() - antesRoll, 3) + " s depois");
+
+                // Com um loop de 4 s ligado antes: ao soltar, a musica volta para dentro dele.
+                engine.setPosition (20.0);
+                expect (loop.activate (20.0, 24.0, false, false));
+                deck.loopRoll (true, 0.5);
+                juce::Thread::sleep (200);
+                deck.loopRoll (false, 0.5);
+                expect (loop.isActive(), "o loop de antes do roll nao voltou");
+                expectWithinAbsoluteError (loop.loopStart(), 20.0, 0.01);
+                expectWithinAbsoluteError (loop.length(), 4.0, 0.01);
+                expect (engine.getPosition() >= 20.0 && engine.getPosition() < 24.0, "fora do loop de antes");
+                loop.exit();
+                engine.stop();
+            }
 
             beginTest ("RMX 2 (manual do VirtualDJ 8): faixa do pitch para tras, Rewind em batidas, hot cue pelo PARAM e SHIFT + Cue");
             expectEquals (deck.tempoRange(), 8.0);

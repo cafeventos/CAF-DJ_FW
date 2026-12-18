@@ -892,6 +892,78 @@ void DeckPanel::reloopOnly()
     refresh();
 }
 
+double DeckPanel::rollPosicaoReal() const
+{
+    const double passou = (juce::Time::getMillisecondCounterHiRes() - roll.desdeMs) / 1000.0;
+    return roll.inicio + passou * engine.getTempoRatio();
+}
+
+void DeckPanel::loopRoll (bool down, double beats)
+{
+    auto& loop = engine.getLoop();
+    const auto& grade = engine.getBeats();
+
+    if (down)
+    {
+        // Como no Serato: com o deck parado, o roll nao faz nada.
+        if (! engine.isLoaded() || ! engine.isPlaying() || beats <= 0.0)
+            return;
+
+        const bool trocaDePad = roll.ativo;
+
+        if (! roll.ativo)
+        {
+            roll.ativo = true;
+            roll.inicio = engine.getPosition();
+            roll.desdeMs = juce::Time::getMillisecondCounterHiRes();
+            roll.tinhaLoop = loop.isActive();
+            roll.loopIni = roll.tinhaLoop ? loop.loopStart() : 0.0;
+            roll.loopFim = roll.tinhaLoop ? loop.loopEnd() : 0.0;
+        }
+
+        roll.beats = beats;
+
+        // Sem BPM, conta como 120 BPM. Com o grid, o trecho comeca na "casa" do tamanho do roll em que a musica
+        // esta (1/4 de batida comeca num quarto de batida), como no Serato: a repeticao fica no tempo.
+        const double periodo = grade.known() ? grade.period() : 0.5;
+        const double tamanho = beats * periodo;
+        const double real = trocaDePad ? rollPosicaoReal() : roll.inicio;
+        double inicio = real;
+
+        if (grade.known())
+            inicio = grade.anchor + std::floor ((real - grade.anchor) / tamanho + 1e-9) * tamanho;
+
+        inicio = juce::jmax (0.0, inicio);
+        LoopLog log (*this, "LOOP ROLL " + juce::String (beats, 4) + " BATIDAS");
+
+        // Primeiro pad: o trecho em que a musica ja esta, repete quando chegar no fim (sem pulo).
+        // Trocando de pad (ou com um loop repetindo da memoria): vai para o trecho novo na hora.
+        loop.activate (inicio, inicio + tamanho, false, trocaDePad || loop.isRepeating(), DeckLoop::minRollSeconds);
+        refresh();
+        return;
+    }
+
+    // Soltou um pad que ja nao e o do roll (dois pads ao mesmo tempo): vale o ultimo.
+    if (! roll.ativo || std::abs (beats - roll.beats) > 1e-9)
+        return;
+
+    roll.ativo = false;
+    LoopLog log (*this, "LOOP ROLL SOLTO");
+    double destino = rollPosicaoReal();
+
+    // Havia um loop antes do roll: a musica "estaria" dando voltas nele.
+    if (roll.tinhaLoop && roll.loopFim - roll.loopIni > 0.0 && destino >= roll.loopFim)
+        destino = roll.loopIni + std::fmod (destino - roll.loopIni, roll.loopFim - roll.loopIni);
+
+    destino = juce::jlimit (0.0, juce::jmax (0.0, engine.getLength() - 0.05), destino);
+    engine.setPosition (destino);
+
+    if (roll.tinhaLoop)
+        loop.activate (roll.loopIni, roll.loopFim, false, false);
+
+    refresh();
+}
+
 void DeckPanel::exitLoop()
 {
     LoopLog log (*this, "TECLADO, SAIR DO LOOP");

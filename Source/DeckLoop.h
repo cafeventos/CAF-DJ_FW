@@ -42,7 +42,9 @@ namespace cafdj
             closeAtCurrentPosition = true (LOOP OUT): o fim e a posicao atual da faixa, e ja volta para o inicio.
             jumpNow = true (RELOOP): volta para o inicio na hora.
             Os dois false (pads de loop): toca ate o fim e ai comeca a repetir. */
-        bool activate (double start, double end, bool closeAtCurrentPosition, bool jumpNow);
+        bool activate (double start, double end, bool closeAtCurrentPosition, bool jumpNow, double minimo = minSeconds);
+        /** Loop Roll: 1/32 de batida a 140 BPM tem 13 ms. */
+        static constexpr double minRollSeconds = 0.008;
 
         /** RELOOP com o loop guardado. */
         bool reloop();

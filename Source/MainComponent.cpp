@@ -2629,6 +2629,7 @@ void MainComponent::setupController()
     };
     a.tempoRange = [deck] (int d) { return deck (d).tempoRange(); };
     a.censor     = [deck] (int d, bool down) { deck (d).censor (down); };
+    a.loopRoll   = [deck] (int d, bool down, double beats) { deck (d).loopRoll (down, beats); };
     // Faixa anterior (pad da Mixtrack Pro FX, 0.80): a faixa de cima na lista da Biblioteca, so com o deck
     // parado - carregar por cima de uma musica tocando e coisa que o DJ faz de proposito, nao num pad.
     auto vizinha = [this, eng] (int d, int passo)
