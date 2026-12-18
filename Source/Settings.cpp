@@ -268,6 +268,8 @@ void setAutoCafNextMode (int m)             { grava ("autoCafNextMode", juce::jl
 
 bool loadSetsPhonesCue()                    { return file()->getBoolValue ("loadSetsPhonesCue", false); }
 void setLoadSetsPhonesCue (bool on)         { grava ("loadSetsPhonesCue", on); file()->saveIfNeeded(); }
+int loadWhilePlaying()                      { return juce::jlimit (0, 3, file()->getIntValue ("loadWhilePlaying", 0)); }
+void setLoadWhilePlaying (int m)            { grava ("loadWhilePlaying", m); file()->saveIfNeeded(); }
 
 bool autoCafRememberFolder()                { return file()->getBoolValue ("autoCafRememberFolder", true); }
 void setAutoCafRememberFolder (bool on)     { grava ("autoCafRememberFolder", on); file()->saveIfNeeded(); }

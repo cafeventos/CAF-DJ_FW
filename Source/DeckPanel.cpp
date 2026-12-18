@@ -372,7 +372,77 @@ void DeckPanel::chooseFile()
     });
 }
 
-void DeckPanel::loadInBackground (const juce::File& file)
+void DeckPanel::paraParaTrocar()
+{
+    userStopped = true;
+    engine.stop();
+    updatePlayButton();
+
+    if (onUserStop)
+        onUserStop();
+}
+
+bool DeckPanel::liberaTrocaTocando (const juce::File& file)
+{
+    // Carregar faixa num deck tocando (0.81-beta6, como no VirtualDJ; decisao do DJ, 18/12): recusar e
+    // avisar (padrao, como antes), parar e carregar, perguntar (o LOAD de novo em 3 s confirma) ou
+    // carregar so se o deck nao estiver no ar (volume vezes crossfader no limite do "no ar" do Sync).
+    const double agora = juce::Time::getMillisecondCounterHiRes();
+    const auto arquivo = " (" + file.getFileName() + ")";
+
+    switch (Settings::loadWhilePlaying())
+    {
+        case 1:
+            SlowLog::noteLoad ("Deck " + letter + ": LOAD parou o deck que tocava" + arquivo);
+            paraParaTrocar();
+            return true;
+
+        case 2:
+            if (perguntaTrocaEm >= 0.0 && agora - perguntaTrocaEm <= 3000.0)
+            {
+                perguntaTrocaEm = -1.0;
+                SlowLog::noteLoad ("Deck " + letter + ": LOAD confirmado, parou o deck que tocava" + arquivo);
+                paraParaTrocar();
+                return true;
+            }
+
+            perguntaTrocaEm = agora;
+            perguntaTroca = file;
+            SlowLog::noteLoad ("Deck " + letter + ": LOAD perguntou, o deck estava tocando" + arquivo);
+            announce (tr (Txt::PerguntaTrocaTocando, name));
+            return false;
+
+        case 3:
+            if (engine.channelVolume() * engine.crossfaderGain() <= 0.05f)
+            {
+                SlowLog::noteLoad ("Deck " + letter + ": LOAD parou o deck que tocava fora do ar" + arquivo);
+                paraParaTrocar();
+                return true;
+            }
+
+            SlowLog::noteLoad ("Deck " + letter + ": LOAD recusado, o deck estava no ar" + arquivo);
+            announce (tr (Txt::NoArNaoCarrega, name));
+            return false;
+
+        default:
+            SlowLog::noteLoad ("Deck " + letter + ": LOAD recusado, o deck estava tocando" + arquivo);
+            announce (tr (Txt::PlayingCantLoad, name));
+            return false;
+    }
+}
+
+bool DeckPanel::confirmaPerguntaDeTroca()
+{
+    // O duplo toque no LOAD chega como "copiar do outro deck"; com a pergunta no ar, ele confirma.
+    if (! engine.isPlaying() || Settings::loadWhilePlaying() != 2 || perguntaTrocaEm < 0.0
+        || juce::Time::getMillisecondCounterHiRes() - perguntaTrocaEm > 3000.0)
+        return false;
+
+    loadInBackground (perguntaTroca);
+    return true;
+}
+
+void DeckPanel::loadInBackground (const juce::File& file, bool peloDj)
 {
     // Medicao do LOAD (0.81-beta6, pedido do DJ, 18/12): do pedido ate a fala, em milissegundos, e o
     // motivo quando o LOAD e recusado. Antes o registro so tinha o segundo do botao e o da faixa no deck.
@@ -380,9 +450,16 @@ void DeckPanel::loadInBackground (const juce::File& file)
 
     if (engine.isPlaying())
     {
-        SlowLog::noteLoad ("Deck " + letter + ": LOAD recusado, o deck estava tocando (" + file.getFileName() + ")");
-        announce (tr (Txt::PlayingCantLoad, name));
-        return;
+        // O Show Me nunca troca a musica que esta tocando.
+        if (! peloDj)
+        {
+            SlowLog::noteLoad ("Deck " + letter + ": LOAD recusado, o deck estava tocando (" + file.getFileName() + ")");
+            announce (tr (Txt::PlayingCantLoad, name));
+            return;
+        }
+
+        if (! liberaTrocaTocando (file))
+            return;
     }
 
     if (pendingLoad != juce::File() && pendingLoad != file)
@@ -2974,6 +3051,9 @@ void DeckPanel::cloneFrom (const DeckEngine& other, double otherTempoPercent, co
 {
     if (engine.isPlaying())
     {
+        if (confirmaPerguntaDeTroca())
+            return;
+
         announce (tr (Txt::PlayingCantCopy, name));
         return;
     }

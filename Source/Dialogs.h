@@ -364,8 +364,8 @@ namespace cafdj
             juce::Label statusLabel, infoLabel;
             CafCheckBox invertTempoBox, keyLockBox, faderStartBox, quantizeLoopBox, vinylBox, backspinBox, loadCueBox;
             CafCheckBox micBox;             // veio do Audio (beta8)
-            juce::Label curveLabel, jogLabel;
-            CafSelector curveBox, jogBox;   // jogBox: peso do pitch bend
+            juce::Label curveLabel, jogLabel, loadTocandoLabel;
+            CafSelector curveBox, jogBox, loadTocandoBox;   // jogBox: peso do pitch bend; loadTocandoBox: LOAD num deck tocando (beta6)
             // Mapa da controladora (0.76-beta2): a mesa (entre as conectadas) e o modelo do mapa dela.
             void refreshDevices();
             void syncModelBox();

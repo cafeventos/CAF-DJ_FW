@@ -112,6 +112,7 @@ namespace cafdj
         /** Carregou Faixa, Liga Cue do Fone e Desliga do Outro: o DJ carrega uma faixa num deck e a
             pre-escuta passa para ele (nao vale quando quem carrega e o Auto-CAF). Padrao: nao. */
         bool loadSetsPhonesCue();
+        int loadWhilePlaying();         void setLoadWhilePlaying (int);   // LOAD num deck tocando: 0 recusa, 1 para e carrega, 2 pergunta, 3 fora do ar (beta6)
         void setLoadSetsPhonesCue (bool);
 
         /** Abrir o Explorer do Auto-CAF na ultima pasta usada. Padrao: sim. */

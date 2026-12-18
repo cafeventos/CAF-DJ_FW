@@ -1876,6 +1876,19 @@ ConfigPanel::ControllerPage::ControllerPage (juce::AudioDeviceManager& deviceMan
     jogBox.setTitle (tr (Txt::JogSensibilidade));
     jogBox.setOptions ({ tr (Txt::JogMuitoLeve), tr (Txt::JogLeve), tr (Txt::JogNormal),
                          tr (Txt::JogForte), tr (Txt::JogMuitoForte) }, Settings::jogSensitivity());
+    loadTocandoLabel.setText (tr (Txt::CarregarDeckTocando), juce::dontSendNotification);
+    loadTocandoLabel.setColour (juce::Label::textColourId, Tema::gelo);
+    addAndMakeVisible (loadTocandoLabel);
+    loadTocandoBox.setTitle (tr (Txt::CarregarDeckTocando));
+    loadTocandoBox.setOptions ({ tr (Txt::LoadTocandoRecusar), tr (Txt::LoadTocandoParar),
+                                 tr (Txt::LoadTocandoPerguntar), tr (Txt::LoadTocandoForaDoAr) }, Settings::loadWhilePlaying());
+    loadTocandoBox.onChange = [this]
+    {
+        Settings::setLoadWhilePlaying (loadTocandoBox.getSelectedIndex());
+        announce (loadTocandoBox.choiceText());
+    };
+    addAndMakeVisible (loadTocandoBox);
+
     jogBox.onChange = [this]
     {
         Settings::setJogSensitivity (jogBox.getSelectedIndex());
@@ -1917,7 +1930,7 @@ ConfigPanel::ControllerPage::ControllerPage (juce::AudioDeviceManager& deviceMan
 
     int order = 1;
 
-    for (juce::Component* c : std::initializer_list<juce::Component*> { &deviceBox, &modelBox, &curveBox, &jogBox, &invertTempoBox, &keyLockBox, &vinylBox, &backspinBox,
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &deviceBox, &modelBox, &curveBox, &jogBox, &loadTocandoBox, &invertTempoBox, &keyLockBox, &vinylBox, &backspinBox,
                                                                         &loadCueBox, &faderStartBox, &quantizeLoopBox, &micBox })
         c->setExplicitFocusOrder (order++);
 
@@ -2069,6 +2082,10 @@ void ConfigPanel::ControllerPage::resized()
     auto jogRow = r.removeFromTop (34);
     jogLabel.setBounds (jogRow.removeFromLeft (190));
     jogBox.setBounds (jogRow);
+    r.removeFromTop (4);
+    auto loadRow = r.removeFromTop (34);
+    loadTocandoLabel.setBounds (loadRow.removeFromLeft (190));
+    loadTocandoBox.setBounds (loadRow);
     r.removeFromTop (6);
 
     for (auto* box : { &invertTempoBox, &keyLockBox, &vinylBox, &backspinBox, &loadCueBox, &faderStartBox, &quantizeLoopBox, &micBox })

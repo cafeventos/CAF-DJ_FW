@@ -1469,47 +1469,6 @@ public:
             expect (anySpokenContains ("carregado") && ! anySpokenContains (juce::String::fromUTF8 ("Duração")), "falou: " + spokenText());
             Settings::setSpeakDurationOnLoad (true);
 
-            beginTest ("Play com a faixa nova a caminho toca a nova, nao a antiga (0.81-beta6)");
-            {
-                const auto nova = writeTone ("faixa-nova.wav", 20.0);
-                deck.loadInBackground (nova);
-                deck.togglePlay();
-                expect (! engine.isPlaying(), "tocou antes de a faixa nova entrar");
-
-                for (int i = 0; i < 300 && ! engine.isPlaying(); ++i)
-                {
-                    juce::detail::dispatchNextMessageOnSystemQueue (true);
-                    juce::Thread::sleep (10);
-                }
-
-                expect (engine.isPlaying(), "o Play se perdeu");
-                expect (engine.getFile() == nova, "tocou a faixa antiga");
-
-                // Medicao do LOAD no registro (0.81-beta6): o tempo ate a fala e o motivo da recusa.
-                expect (SlowLog::recentLoads().joinIntoString ("; ").contains ("ms ate a fala (preparar a faixa "),
-                        "sem a medicao: " + SlowLog::recentLoads().joinIntoString ("; "));
-                deck.loadInBackground (track);
-                expect (SlowLog::recentLoads()[SlowLog::recentLoads().size() - 1].contains ("LOAD recusado, o deck estava tocando"),
-                        "sem o motivo: " + SlowLog::recentLoads().joinIntoString ("; "));
-                deck.togglePlay();
-                expect (! engine.isPlaying());
-
-                // Dois Play com a faixa a caminho: o segundo desiste.
-                const auto outra = writeTone ("faixa-outra.wav", 20.0);
-                deck.loadInBackground (outra);
-                deck.togglePlay();
-                deck.togglePlay();
-
-                for (int i = 0; i < 300 && engine.getFile() != outra; ++i)
-                {
-                    juce::detail::dispatchNextMessageOnSystemQueue (true);
-                    juce::Thread::sleep (10);
-                }
-
-                expect (engine.getFile() == outra && ! engine.isPlaying(), "o segundo Play deveria desistir");
-                deck.loadFromLibrary (track);
-            }
-
             beginTest ("A e L logo depois de carregar: BPM em analise, sem mandar usar o tap (0.75-beta5)");
             spoken().clear();
             deck.speakBpm();
@@ -1952,6 +1911,115 @@ public:
                 deck.cueReleased();
             }
             engine.setKeyLock (false);
+
+            beginTest ("Play com a faixa nova a caminho toca a nova, nao a antiga (0.81-beta6)");
+            {
+                const auto nova = writeTone ("faixa-nova.wav", 20.0);
+                deck.loadInBackground (nova);
+                deck.togglePlay();
+                expect (! engine.isPlaying(), "tocou antes de a faixa nova entrar");
+
+                for (int i = 0; i < 300 && ! engine.isPlaying(); ++i)
+                {
+                    juce::detail::dispatchNextMessageOnSystemQueue (true);
+                    juce::Thread::sleep (10);
+                }
+
+                expect (engine.isPlaying(), "o Play se perdeu");
+                expect (engine.getFile() == nova, "tocou a faixa antiga");
+
+                // Medicao do LOAD no registro (0.81-beta6): o tempo ate a fala e o motivo da recusa.
+                expect (SlowLog::recentLoads().joinIntoString ("; ").contains ("ms ate a fala (preparar a faixa "),
+                        "sem a medicao: " + SlowLog::recentLoads().joinIntoString ("; "));
+                deck.loadInBackground (track);
+                expect (SlowLog::recentLoads()[SlowLog::recentLoads().size() - 1].contains ("LOAD recusado, o deck estava tocando"),
+                        "sem o motivo: " + SlowLog::recentLoads().joinIntoString ("; "));
+                deck.togglePlay();
+                expect (! engine.isPlaying());
+
+                // Dois Play com a faixa a caminho: o segundo desiste.
+                const auto outra = writeTone ("faixa-outra.wav", 20.0);
+                deck.loadInBackground (outra);
+                deck.togglePlay();
+                deck.togglePlay();
+
+                for (int i = 0; i < 300 && engine.getFile() != outra; ++i)
+                {
+                    juce::detail::dispatchNextMessageOnSystemQueue (true);
+                    juce::Thread::sleep (10);
+                }
+
+                expect (engine.getFile() == outra && ! engine.isPlaying(), "o segundo Play deveria desistir");
+                deck.loadFromLibrary (track);
+            }
+
+            beginTest ("Carregar faixa num deck tocando: as quatro opcoes do Config (0.81-beta6)");
+            {
+                const auto outra = writeTone ("troca-tocando.wav", 20.0);
+                auto tocaAntiga = [&]
+                {
+                    deck.loadFromLibrary (track);
+                    deck.togglePlay();
+                    expect (engine.isPlaying() && engine.getFile() == track);
+                };
+                auto esperaEntrar = [&] (const juce::File& f)
+                {
+                    for (int i = 0; i < 300 && engine.getFile() != f; ++i)
+                    {
+                        juce::detail::dispatchNextMessageOnSystemQueue (true);
+                        juce::Thread::sleep (10);
+                    }
+                };
+                const auto ultimaCarga = [] { return SlowLog::recentLoads()[SlowLog::recentLoads().size() - 1]; };
+
+                // 0: recusar e avisar (padrao).
+                expectEquals (Settings::loadWhilePlaying(), 0);
+                tocaAntiga();
+                deck.loadInBackground (outra);
+                expect (engine.isPlaying() && engine.getFile() == track, "o padrao deveria recusar");
+                expect (lastAnnouncement() == tr (Txt::PlayingCantLoad, "Deck A"), "falou: " + lastAnnouncement());
+
+                // 1: parar e carregar.
+                Settings::setLoadWhilePlaying (1);
+                deck.loadInBackground (outra);
+                esperaEntrar (outra);
+                expect (! engine.isPlaying() && engine.getFile() == outra, "deveria parar e carregar");
+
+                // 2: perguntar; o LOAD de novo em 3 s troca. O duplo toque (copiar) tambem confirma.
+                Settings::setLoadWhilePlaying (2);
+                tocaAntiga();
+                deck.loadInBackground (outra);
+                expect (engine.isPlaying() && engine.getFile() == track, "a pergunta nao pode trocar sozinha");
+                expect (lastAnnouncement() == tr (Txt::PerguntaTrocaTocando, "Deck A"), "falou: " + lastAnnouncement());
+                expect (ultimaCarga().contains ("LOAD perguntou"), ultimaCarga());
+                deck.loadInBackground (outra);
+                esperaEntrar (outra);
+                expect (! engine.isPlaying() && engine.getFile() == outra, "o segundo LOAD deveria trocar");
+
+                tocaAntiga();
+                deck.loadInBackground (outra);
+                deck.cloneFrom (engine, 0.0, "B");
+                esperaEntrar (outra);
+                expect (engine.getFile() == outra, "o duplo toque deveria confirmar");
+
+                // 3: so fora do ar (volume do deck vezes crossfader).
+                Settings::setLoadWhilePlaying (3);
+                tocaAntiga();
+                engine.setVolume (1.0f);
+                engine.setCrossfadeGain (1.0f);
+                deck.loadInBackground (outra);
+                expect (engine.isPlaying() && engine.getFile() == track, "no ar deveria recusar");
+                expect (lastAnnouncement() == tr (Txt::NoArNaoCarrega, "Deck A"), "falou: " + lastAnnouncement());
+                engine.setVolume (0.0f);
+                deck.loadInBackground (outra);
+                esperaEntrar (outra);
+                expect (! engine.isPlaying() && engine.getFile() == outra, "fora do ar deveria trocar");
+                engine.setVolume (1.0f);
+
+                Settings::setLoadWhilePlaying (0);
+                deck.loadFromLibrary (track);
+            }
+
 
             engine.output().releaseResources();
         }

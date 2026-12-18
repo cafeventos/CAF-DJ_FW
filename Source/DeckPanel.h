@@ -48,7 +48,7 @@ namespace cafdj
         void chooseFile();
         /** Carrega sem deixar a tela parada: prepara o arquivo fora da tela e depois carrega (Load da
             controladora, Biblioteca, Explorer). */
-        void loadInBackground (const juce::File& file);
+        void loadInBackground (const juce::File& file, bool peloDj = true);   // peloDj falso: Show Me (nunca troca o que toca)
         void togglePlay();
         void cue();
         /** Soltou o Cue (teclado ou controladora). */
@@ -484,7 +484,12 @@ namespace cafdj
     private:
         juce::File pendingLoad;     // faixa sendo preparada para carregar (loadInBackground)
         double loadPedidoEm = -1.0, loadPreparadoEm = -1.0;   // medicao do LOAD (beta6)
-        bool playWhenLoaded = false;    // Play apertado com a faixa a caminho: toca quando ela entrar
+        bool playWhenLoaded = false;
+        double perguntaTrocaEm = -1.0;  // "Aperte LOAD de novo para trocar" (beta6): quando perguntou
+        juce::File perguntaTroca;       // a faixa da pergunta (o duplo toque confirma com ela)
+        void paraParaTrocar();
+        bool liberaTrocaTocando (const juce::File&);
+        bool confirmaPerguntaDeTroca();    // Play apertado com a faixa a caminho: toca quando ela entrar
         bool userStopped = false;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DeckPanel)

@@ -4177,3 +4177,28 @@ NvdaKnobHint = "Con la manopola delle cuffie del controller a zero, la voce di N
 ; first option of the phones knob box: the voice does not follow the knob
 ; original: 0% (não abaixa)
 NvdaKnobNaoAbaixa = "0% (non si abbassa)"
+
+[Janelas]
+; choice box in Config, Controller section (as in VirtualDJ)
+; original: Carregar faixa num deck tocando
+CarregarDeckTocando = "Caricare una traccia in un deck in riproduzione"
+; option of the box Load track into a playing deck: does not load and speaks the warning (default)
+; original: Recusar e avisar
+LoadTocandoRecusar = "Rifiutare e avvisare"
+; option of the box Load track into a playing deck: the deck stops and the new track goes in
+; original: Parar e carregar
+LoadTocandoParar = "Fermare e caricare"
+; option of the box Load track into a playing deck: a second LOAD within 3 seconds confirms
+; original: Perguntar: aperte LOAD de novo para trocar
+LoadTocandoPerguntar = "Chiedere: premi di nuovo LOAD per cambiare"
+; option of the box Load track into a playing deck: swaps only with the deck volume at zero or the crossfader on the other side
+; original: Carregar se o deck não estiver no ar
+LoadTocandoForaDoAr = "Caricare se il deck non è in onda"
+
+[Deck]
+; spoken question when loading into a playing deck; @1 = Deck A or Deck B
+; original: @1 está tocando. Aperte LOAD de novo para trocar.
+PerguntaTrocaTocando = "Il @1 è in riproduzione. Premi di nuovo LOAD per cambiare."
+; LOAD refused with the deck going out on the Master; @1 = Deck A or Deck B
+; original: @1 está no ar. Abaixe o volume do deck ou leve o crossfader para o outro lado antes de carregar.
+NoArNaoCarrega = "Il @1 è in onda. Abbassa il volume del deck o porta il crossfader dall'altro lato prima di caricare."

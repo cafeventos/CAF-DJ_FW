@@ -886,6 +886,19 @@ Versão 0.81 Beta 6 (em preparação):
 - Play apertado logo depois do LOAD, com a faixa nova ainda entrando: o deck
   espera e toca a faixa nova. Antes podia tocar a faixa anterior, e o LOAD era
   recusado por o deck estar tocando. Um segundo Play nesse meio tempo desiste.
+- Config, seção Controladora: caixa nova "Carregar faixa num deck tocando",
+  como no VirtualDJ. Vale para todos os jeitos de carregar: o LOAD da
+  controladora, a Biblioteca, o Ctrl+L e o Alt+L, e arrastar uma faixa até o
+  deck. Opções:
+  - Recusar e avisar (o padrão, como antes): não carrega e o NVDA avisa.
+  - Parar e carregar: o deck para e a faixa nova entra.
+  - Perguntar: o NVDA diz "Deck A está tocando. Aperte LOAD de novo para
+    trocar." Apertando de novo em até 3 segundos, o deck para e a faixa nova
+    entra; sem o segundo LOAD, nada muda.
+  - Carregar se o deck não estiver no ar: troca sem perguntar quando o volume
+    do deck está zerado ou o crossfader está todo do outro lado; com o deck
+    saindo no Master, recusa e avisa. Bom para quem pré-escuta no fone.
+  O Auto-CAF e o Show Me continuam como antes: nunca trocam a faixa que toca.
 - Gerar Logs: cada LOAD agora diz quanto tempo levou, em milissegundos, do
   pedido até a fala, e por que foi recusado quando não carregou (deck tocando,
   arquivo que não abriu, cursor nas pastas). Um LOAD acima de 0,7 segundo

@@ -2966,7 +2966,7 @@ void MainComponent::showShowMe()
 
 void MainComponent::showMeLoad (int deck, const juce::File& music)
 {
-    (deck == 1 ? deckB : deckA).loadInBackground (music);
+    (deck == 1 ? deckB : deckA).loadInBackground (music, false);
 }
 
 void MainComponent::showMePlay (int deck)
