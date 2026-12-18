@@ -1,4 +1,4 @@
-// Testes automaticos do CAF-DJ.
+﻿// Testes automaticos do CAF-DJ.
 // Rodam a cada compilacao no GitHub (passo "Testes automaticos"): se algum falhar, o CAF-DJ nao e publicado.
 // Nao testam o que depende do computador de verdade (NVDA, mesa fisica, placa de som, loopMIDI):
 // isso continua com os testes humanos.
@@ -924,7 +924,7 @@ public:
                 mesa.simulateMessage (jv, note (0x90, 0x4C));       // fone: MIX
                 juce::Thread::sleep ((int) ControllerHub::doubleTapMs + 50);
                 mesa.tickForTests();
-            }, { "carregar 0", "painel 0", "painel 0", "painel 1", "pedido", "mostra pedidos", "headmix -1", "headmix 1", "carregar 0" },
+            }, { "carregar 0", "carregar 0", "painel 0", "painel 0", "painel 1", "pedido", "mostra pedidos", "headmix -1", "headmix 1" },
                "Jogvision, Load e Browser");
 
             // LOOP ON: loop do tamanho do LOOP SIZE (4; girar para a esquerda, 2); com loop ligado, sai.
@@ -1168,19 +1168,18 @@ public:
             expect (feito == juce::StringArray ({ "metronomo 1", "metronomo 0" }), "SHIFT + MASTER CUE: " + feito.joinIntoString (" | "));
         }
 
-        beginTest ("Load: toque rapido carrega; segurado por meio segundo, tira a faixa");
+        beginTest ("Load: carrega no aperto; segurado por meio segundo, tira a faixa (0.81-beta6)");
         for (auto device : { flx, numark })
         {
             const bool isFlx = device == flx;
             const auto loadA = isFlx ? note (0x96, 0x46) : note (0x90, 0x4b);
             const auto releaseA = isFlx ? note (0x96, 0x46, 0) : note (0x90, 0x4b, 0);
 
+            juce::Thread::sleep ((int) ControllerHub::doubleTapMs + 50);    // longe do toque anterior
             rec.calls.clear();
             hub.simulateMessage (device, loadA);
-            expect (rec.calls.isEmpty(), device + ": carregou antes de soltar: " + rec.text());
+            expect (rec.calls == juce::StringArray ({ "carregar 0" }), device + ": deveria carregar no aperto: " + rec.text());
             hub.simulateMessage (device, releaseA);
-            hub.runPendingLoads();
-            expect (rec.calls.isEmpty(), device + ": o toque simples deveria esperar o segundo toque: " + rec.text());
             juce::Thread::sleep ((int) ControllerHub::doubleTapMs + 50);
             hub.runPendingLoads();
             expect (rec.calls == juce::StringArray ({ "carregar 0" }), device + ", toque rapido: " + rec.text());
@@ -1189,7 +1188,7 @@ public:
             hub.simulateMessage (device, loadA);
             juce::Thread::sleep (550);
             hub.simulateMessage (device, releaseA);
-            expect (rec.calls == juce::StringArray ({ "tirar 0" }), device + ", segurado: " + rec.text());
+            expect (rec.calls == juce::StringArray ({ "carregar 0", "tirar 0" }), device + ", segurado: " + rec.text());
         }
 
         beginTest ("Load duas vezes seguidas: copia a faixa do outro deck (doubles)");
@@ -1209,8 +1208,8 @@ public:
             hub.simulateMessage (device, up);
             juce::Thread::sleep ((int) ControllerHub::doubleTapMs + 50);
             hub.runPendingLoads();
-            // So copia: o primeiro toque nao carrega nem abre o Explorer.
-            expect (rec.calls == juce::StringArray ({ "copiar 1" }), device + ": " + rec.text());
+            // O primeiro toque ja carrega; o segundo troca pela copia do outro deck.
+            expect (rec.calls == juce::StringArray ({ "carregar 1", "copiar 1" }), device + ": " + rec.text());
         }
 
         beginTest ("Numark: fader tremendo (um passo para cima e para baixo) nao muda nada");
@@ -1469,6 +1468,40 @@ public:
             deck.loadFromLibrary (track);
             expect (anySpokenContains ("carregado") && ! anySpokenContains (juce::String::fromUTF8 ("Duração")), "falou: " + spokenText());
             Settings::setSpeakDurationOnLoad (true);
+
+            beginTest ("Play com a faixa nova a caminho toca a nova, nao a antiga (0.81-beta6)");
+            {
+                const auto nova = writeTone ("faixa-nova.wav", 20.0);
+                deck.loadInBackground (nova);
+                deck.togglePlay();
+                expect (! engine.isPlaying(), "tocou antes de a faixa nova entrar");
+
+                for (int i = 0; i < 300 && ! engine.isPlaying(); ++i)
+                {
+                    juce::detail::dispatchNextMessageOnSystemQueue (true);
+                    juce::Thread::sleep (10);
+                }
+
+                expect (engine.isPlaying(), "o Play se perdeu");
+                expect (engine.getFile() == nova, "tocou a faixa antiga");
+                deck.togglePlay();
+                expect (! engine.isPlaying());
+
+                // Dois Play com a faixa a caminho: o segundo desiste.
+                const auto outra = writeTone ("faixa-outra.wav", 20.0);
+                deck.loadInBackground (outra);
+                deck.togglePlay();
+                deck.togglePlay();
+
+                for (int i = 0; i < 300 && engine.getFile() != outra; ++i)
+                {
+                    juce::detail::dispatchNextMessageOnSystemQueue (true);
+                    juce::Thread::sleep (10);
+                }
+
+                expect (engine.getFile() == outra && ! engine.isPlaying(), "o segundo Play deveria desistir");
+                deck.loadFromLibrary (track);
+            }
 
             beginTest ("A e L logo depois de carregar: BPM em analise, sem mandar usar o tap (0.75-beta5)");
             spoken().clear();

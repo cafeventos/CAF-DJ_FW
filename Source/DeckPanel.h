@@ -483,6 +483,7 @@ namespace cafdj
         static double outputLatencySeconds;
     private:
         juce::File pendingLoad;     // faixa sendo preparada para carregar (loadInBackground)
+        bool playWhenLoaded = false;    // Play apertado com a faixa a caminho: toca quando ela entrar
         bool userStopped = false;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DeckPanel)

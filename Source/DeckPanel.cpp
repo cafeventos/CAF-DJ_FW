@@ -394,6 +394,11 @@ void DeckPanel::loadInBackground (const juce::File& file)
         {
             safe->pendingLoad = juce::File();
             safe->loadFromLibrary (file);
+
+            // O Play que chegou com a faixa a caminho toca a faixa nova (nunca a antiga).
+            if (std::exchange (safe->playWhenLoaded, false) && safe->engine.isLoaded()
+                && safe->engine.getFile() == file && ! safe->engine.isPlaying())
+                safe->togglePlay();
         }
     });
 }
@@ -1925,6 +1930,15 @@ void DeckPanel::togglePlay()
     {
         playDuringPreview = true;
         updatePlayButton();
+        return;
+    }
+
+    // Play com a faixa nova ainda a caminho (0.81-beta6): espera ela entrar e toca a nova. Antes tocava
+    // a faixa antiga, e o LOAD que chegava depois era recusado por o deck estar tocando. Um segundo
+    // Play nesse meio tempo desiste.
+    if (pendingLoad != juce::File())
+    {
+        playWhenLoaded = ! playWhenLoaded;
         return;
     }
 

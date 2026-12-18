@@ -877,6 +877,16 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.81 Beta 6 (em preparação):
+- Botão LOAD das controladoras: a faixa agora carrega no instante em que o
+  botão é apertado, como no Serato. Antes o programa esperava o botão ser
+  solto e ainda mais meio segundo, para ver se vinha um segundo toque. Dois
+  toques rápidos continuam trocando a faixa pela cópia do outro deck, e segurar
+  o LOAD por meio segundo continua tirando a faixa do deck.
+- Play apertado logo depois do LOAD, com a faixa nova ainda entrando: o deck
+  espera e toca a faixa nova. Antes podia tocar a faixa anterior, e o LOAD era
+  recusado por o deck estar tocando. Um segundo Play nesse meio tempo desiste.
+
 Versão 0.81 Beta 5:
 - Guia Mapper: as transições FadeToGrey, Wash Out, TransDelay e Dub Delay e o
   Phonevox entraram na lista de funções, para qualquer controladora (antes só

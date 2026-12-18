@@ -1934,39 +1934,39 @@ std::vector<MapEntry> ControllerHub::buildMap (const juce::String& deviceName)
 
 void ControllerHub::loadButton (int deck, bool pressed, DeviceState& st)
 {
+    // Carrega no instante do aperto, como o Serato (decisao do DJ, 18/12, 0.81-beta6). Antes o LOAD so
+    // agia ao soltar e ainda esperava 450 ms por um segundo toque: uns 0,7 s de nada, e o Play apertado
+    // logo depois tocava a faixa antiga. O segundo toque rapido troca pela copia do outro deck ("doubles"),
+    // e segurar por meio segundo continua tirando a faixa (o SHIFT + LOAD ja tem funcao em varias mesas).
     if (pressed)
     {
-        st.loadDownAt[deck] = nowMs();
+        const double now = nowMs();
+        st.loadDownAt[deck] = now;
+        st.pendingLoadAt[deck] = -1.0;
+
+        if (st.lastLoadAt[deck] >= 0.0 && now - st.lastLoadAt[deck] < doubleTapMs)
+        {
+            st.lastLoadAt[deck] = -1.0;
+            if (act.cloneDeck) act.cloneDeck (deck);
+            return;
+        }
+
+        st.lastLoadAt[deck] = now;
+        if (act.load) act.load (deck);
         return;
     }
 
     if (st.loadDownAt[deck] < 0.0)
         return;     // soltou sem ter apertado (ao conectar, por exemplo)
 
-    const double now = nowMs();
-    const double held = now - st.loadDownAt[deck];
+    const double held = nowMs() - st.loadDownAt[deck];
     st.loadDownAt[deck] = -1.0;
 
     if (held >= 500.0)
     {
         st.lastLoadAt[deck] = -1.0;
-        st.pendingLoadAt[deck] = -1.0;
         if (act.unload) act.unload (deck);
-        return;
     }
-
-    // Dois toques rapidos seguidos: copia a faixa do outro deck ("doubles", como no VirtualDJ).
-    // O primeiro toque ainda nao carregou nada (nem abriu o Explorer): ele espera para ver se vem o segundo.
-    if (st.lastLoadAt[deck] >= 0.0 && now - st.lastLoadAt[deck] < doubleTapMs)
-    {
-        st.lastLoadAt[deck] = -1.0;
-        st.pendingLoadAt[deck] = -1.0;
-        if (act.cloneDeck) act.cloneDeck (deck);
-        return;
-    }
-
-    st.lastLoadAt[deck] = now;
-    st.pendingLoadAt[deck] = now;
 }
 
 void ControllerHub::runHeld (DeviceState& st)
