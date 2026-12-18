@@ -931,6 +931,11 @@ Versão 0.81 Beta 5 (em preparação):
   próprio SHIFT (ele manda uma nota sua). Agora, se outro botão chega com o
   primeiro ainda apertado, o primeiro era o SHIFT e vale o outro; um botão
   apertado sozinho vale quando é solto.
+- Mixtrack Pro FX, modo Fader Cuts: a própria mesa corta o crossfader no
+  ritmo (é do firmware dela, como no Serato). Enquanto um deck estiver nesse
+  modo, o CAF-DJ usa a curva de corte do crossfader, para os cortes ficarem
+  secos, seja qual for a curva do Config; saindo do modo, volta a sua. O NVDA
+  fala "Fader Cuts, A" (antes dizia que o modo não estava disponível).
 
 Versão 0.81 Beta 4:
 - Abertura: o NVDA fala "Abrindo o CAF-DJ..." logo no começo, antes da

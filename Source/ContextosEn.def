@@ -815,3 +815,4 @@ CTX ("CUE/LOOP CALL direita depois da última memória; @1 = A ou B", "CUE/LOOP 
 CTX ("CUE/LOOP CALL esquerda antes da primeira memória; @1 = A ou B", "CUE/LOOP CALL left before the first memory cue; @1 = A or B")
 CTX ("controladora, nome da função no Mappers (scratch de vai e volta na posição atual); @1 = A ou B", "controller, function name in Mappers (back-and-forth scratch at the current position); @1 = A or B")
 CTX ("controladora, nome da função no Mappers (scratch de vai e volta no primeiro hot cue); @1 = A ou B", "controller, function name in Mappers (back-and-forth scratch at the first hot cue); @1 = A or B")
+CTX ("botão de modo dos pads da Mixtrack Pro FX (a mesa corta o crossfader no ritmo); @1 = A ou B", "Mixtrack Pro FX pad mode button (the controller cuts the crossfader in rhythm); @1 = A or B")

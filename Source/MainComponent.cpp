@@ -2804,6 +2804,7 @@ void MainComponent::setupController()
         mixerPanel.reapplyCrossfaderCurve();
         return tr (Txt::CrossfaderCurvaMesa, tr (scratch ? Txt::CorteFaixaEntraHoraScratch : Txt::SuaveFaixasMisturamAosPoucos));
     };
+    a.faderCutsModo = [this] (bool faderCuts) { mixerPanel.setCorteForcado (faderCuts); };
     a.crossfaderLigado = [this] (bool ligado)
     {
         mixerPanel.setCrossfaderDesligado (! ligado);

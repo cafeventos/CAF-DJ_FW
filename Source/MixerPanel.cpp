@@ -207,7 +207,7 @@ void MixerPanel::applyCrossfader()
     const double t = (x + 1.0) * 0.5;      // 0 = todo no A, 1 = todo no B
     double ga = 1.0, gb = 1.0;
 
-    switch (Settings::crossfaderCurve())
+    switch (corteForcado ? 2 : Settings::crossfaderCurve())
     {
         case 0:
             // Suave (potencia constante): as faixas se misturam aos poucos, sem buraco no volume.
@@ -232,7 +232,7 @@ void MixerPanel::applyCrossfader()
             break;
     }
 
-    if (crossfaderDesligado)
+    if (crossfaderDesligado && ! corteForcado)
         ga = gb = 1.0;
 
     a.setCrossfadeGain ((float) ga);

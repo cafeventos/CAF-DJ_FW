@@ -2430,11 +2430,20 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             st.proFxModo[e.deck] = e.param;
             SlowLog::noteControl ("Modo dos pads " + L + ": " + juce::String (e.param));
 
+            // Fader Cuts: a propria mesa mexe o crossfader (firmware); o CAF-DJ usa a curva de corte enquanto
+            // algum deck estiver nesse modo (0.81-beta5).
+            const bool cortes = st.proFxModo[0] == 3 || st.proFxModo[1] == 3;
+
+            if (cortes != st.faderCuts && act.faderCutsModo)
+                act.faderCutsModo (cortes);
+
+            st.faderCuts = cortes;
+
             switch (e.param)
             {
                 case 1:  announce (tr (Txt::PadModeHotCue, L)); break;
                 case 2:  announce (tr (Txt::PadModeAutoLoop, L)); break;
-                case 3:  announce (tr (Txt::PadModeNamedNotAvailable, "Fader Cuts", L)); break;
+                case 3:  announce (tr (Txt::PadModeFaderCuts, L)); break;
                 default: announce (tr (Txt::PadModeSampler, L)); break;
             }
         }
@@ -2550,9 +2559,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                     break;
                 }
                 case 3:
-                    if (value > 0)
-                        announce (tr (Txt::PadModeNamedNotAvailable, "Fader Cuts", deckLetter (d)));
-                    return;
+                    return;     // Fader Cuts: quem corta e a propria mesa, pelo crossfader (0.81-beta5)
                 case 4:
                     r.act = shift ? Act::sampleStop : Act::sample;
                     r.deck = 0;

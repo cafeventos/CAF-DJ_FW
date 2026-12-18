@@ -204,6 +204,7 @@ namespace
             a.toEnd        = [r] (int d)                 { r->add ("fim " + juce::String (d)); };
             a.censor       = [r] (int d, bool down)      { r->add ("censura " + juce::String (d) + (down ? " segura" : " solta")); };
             a.toggleSlip   = [r] (int d)                 { r->add ("slip " + juce::String (d)); };
+            a.faderCutsModo = [r] (bool on)              { r->add (juce::String ("fadercuts ") + (on ? "1" : "0")); };
             a.hotCueRelease = [r] (int d, int p)         { r->add ("hotcue " + juce::String (d) + " " + juce::String (p) + " solta"); };
             a.loopRoll     = [r] (int d, bool down, double b) { r->add ("roll " + juce::String (d) + " " + juce::String (b, 4) + (down ? " segura" : " solta")); };
             a.cycleTempoRange = [r] (int d)              { r->add ("faixa do pitch " + juce::String (d)); return juce::String ("Faixa do pitch 16%, A"); };
@@ -2468,6 +2469,13 @@ public:
         mixer.reapplyCrossfaderCurve();
         expectEquals (Settings::crossfaderCurve(), 3);
         expect (std::abs (gains (-1.0).second - 1.0f) < 0.01f && std::abs (gains (1.0).first - 1.0f) < 0.01f, "Desligado");
+
+        // Fader Cuts da Pro FX (0.81-beta5): a curva de corte vale enquanto o modo estiver ligado, mesmo com a
+        // curva Desligado ou Suave no Config; saindo, volta a do Config.
+        mixer.setCorteForcado (true);
+        expect (gains (1.0).first < 0.01f && std::abs (gains (-0.5).second - 1.0f) < 0.01f, "Fader Cuts: curva de corte");
+        mixer.setCorteForcado (false);
+        expect (std::abs (gains (1.0).first - 1.0f) < 0.01f, "fora do Fader Cuts, volta o Desligado");
         gains (0.0);                          // devolve o crossfader ao centro (o teste do Smart Fader move para a ponta)
         Settings::setCrossfaderCurve (1);
 
@@ -5335,12 +5343,19 @@ public:
             mesa.simulateMessage (fx, note (0x95, 0x1D));
             expect (rec.has ("sampler 5") && rec.has ("sampler 5 shift"), "Sampler: " + rec.text());
 
-            // Fader Cuts: avisa, e os pads de cima nao fazem nada.
+            // Fader Cuts (0.81-beta5): os cortes vem da propria mesa (o crossfader); o CAF-DJ liga a curva de corte
+            // enquanto o modo estiver escolhido, e os pads de cima nao fazem mais nada.
             rec.calls.clear();
             spoken().clear();
             mesa.simulateMessage (fx, note (0x94, 0x07));
             mesa.simulateMessage (fx, note (0x94, 0x14));
-            expect (rec.calls.isEmpty() && anySpokenContains ("Fader Cuts"), "Fader Cuts: " + rec.text() + " " + spokenText());
+            expect (rec.calls == juce::StringArray ({ "fadercuts 1" }) && anySpokenContains ("Fader Cuts, A")
+                    && ! anySpokenContains ("CAF-DJ"), "Fader Cuts: " + rec.text() + " " + spokenText());
+            rec.calls.clear();
+            mesa.simulateMessage (fx, note (0x94, 0x00));     // modo Cue: a curva do Config volta
+            expect (rec.calls == juce::StringArray ({ "fadercuts 0" }), "saiu do Fader Cuts: " + rec.text());
+            mesa.simulateMessage (fx, note (0x94, 0x07));
+            rec.calls.clear();
 
             // Fileira de baixo, em qualquer modo: Stutter, Faixa anterior, procurar para tras e para a frente.
             rec.calls.clear();

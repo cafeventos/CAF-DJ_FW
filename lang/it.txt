@@ -1059,6 +1059,9 @@ TonePlayCueChosen = "TonePlay sull'hot cue @1"
 ; Sampler mode button of the pads (Inpulse 500); @1 = A or B
 ; original: Sampler, @1
 PadModeSampler = "Sampler, @1"
+; Mixtrack Pro FX pad mode button (the controller cuts the crossfader in rhythm); @1 = A or B
+; original: Fader Cuts, @1
+PadModeFaderCuts = "Fader Cuts, @1"
 ; pad mode button; @1 = mode name, such as Slicer, @2 = A or B
 ; original: @1, @2: modo ainda não disponível no CAF-DJ
 PadModeNamedNotAvailable = "@1, @2: modalità non ancora disponibile in CAF-DJ"

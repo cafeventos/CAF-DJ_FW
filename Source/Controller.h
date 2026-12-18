@@ -50,6 +50,8 @@ namespace cafdj
         std::function<juce::String()> toggleQuantize;
         std::function<juce::String (bool scratch)> crossfaderCurva;
         std::function<juce::String (bool ligado)> crossfaderLigado;
+        /** Mixtrack Pro FX (0.81-beta5): algum deck entrou ou saiu do modo Fader Cuts (curva de corte forcada). */
+        std::function<void (bool faderCuts)> faderCutsModo;
 
         // Beat FX (efeito 0 = Filtro, 1 = Eco, 2 = Reverb)
         std::function<void (int deck, int effect, bool on)> setEffect;
@@ -223,6 +225,7 @@ namespace cafdj
             bool airDeck[2] = { false, false };        // Jogvision: AIR FX de cada deck (filtro pela mao)
             bool multiFx[2] = { false, false };        // Jogvision: MULTI FX (o knob mexe nos 3 efeitos)
             int echoKnob[2] = { -1, -1 };               // Inpulse 300: posicao do knob FX (6 tempos do eco)
+            bool faderCuts = false;                    // algum deck da Pro FX no modo Fader Cuts (0.81-beta5)
             int proFxModo[2] = { 1, 1 };               // Mixtrack Pro FX: modo dos pads (1 Cue, 2 Auto Loop, 3 Fader Cuts, 4 Sampler)
             bool autoloopMode[2] = { false, false };   // Mixtrack Pro: botoes de loop no modo Autoloop (MODE)
             bool killed[2][3] = {};
