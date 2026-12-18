@@ -3251,9 +3251,11 @@ void MainComponent::conferirDesenhoDaTela()
                                    : juce::String ("CAF-DJ"), juce::dontSendNotification);
     }
 
-    // Plano B: duas telas paradas dentro da placa de video e o CAF-DJ passa a desenhar pelo
-    // processador, desta vez e das proximas (a escolha fica guardada e anotada).
-    if (! Settings::drawWithCpu() && Watchdog::paradasNaPlaca.load() >= 2)
+    // Plano B: uma tela parada dentro da placa de video e o CAF-DJ passa a desenhar pelo processador,
+    // desta vez e das proximas (a escolha fica guardada e anotada). Eram duas; com o driver Intel da
+    // Inpulse 500 cada uma custava uns 5 s logo depois do LOAD (decisao do DJ, 18/12, 0.81-beta6:
+    // sem lista de drivers, a primeira travada ja basta).
+    if (! Settings::drawWithCpu() && Watchdog::paradasNaPlaca.load() >= 1)
     {
         Settings::setDrawWithCpu (true);
         SlowLog::noteEvent ("a placa de video travou a janela " + juce::String (Watchdog::paradasNaPlaca.load())

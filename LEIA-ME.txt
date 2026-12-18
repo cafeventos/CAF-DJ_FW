@@ -890,6 +890,10 @@ Versão 0.81 Beta 6 (em preparação):
   pedido até a fala, e por que foi recusado quando não carregou (deck tocando,
   arquivo que não abriu, cursor nas pastas). Um LOAD acima de 0,7 segundo
   fica anotado também entre as lentidões.
+- Se a janela ficar presa uma vez no driver da placa de vídeo, o CAF-DJ já
+  passa a desenhar a tela pelo processador e guarda essa escolha (antes
+  esperava a segunda vez). No computador em que isso aconteceu, cada travada
+  custava uns 5 segundos logo depois do LOAD.
 
 Versão 0.81 Beta 5:
 - Guia Mapper: as transições FadeToGrey, Wash Out, TransDelay e Dub Delay e o
