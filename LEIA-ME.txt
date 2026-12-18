@@ -886,6 +886,18 @@ Versão 0.81 Beta 5 (em preparação):
   do knob a banda some, e com os três knobs à esquerda fica o silêncio);
   Equalizador (o knob abaixa até -26 dB e nunca zera); e Stems (o agudo é a
   voz e o grave é o instrumental, como antes).
+- Loop Roll: enquanto o pad está apertado, um trecho curto repete; ao soltar,
+  a música volta para onde estaria se o roll não tivesse acontecido, sem sair
+  do tempo da mixagem. O NVDA não fala nada: o próprio som mostra o roll. Com
+  o deck parado, o roll não faz nada. Só nas controladoras que têm o modo Roll
+  no manual:
+  - Hercules Inpulse 500: modo 2 dos pads (como no DJUCED; antes era Auto
+    Loop, que continua no modo 7), de 1/16 a 8 batidas.
+  - Hercules Inpulse 300: modo ROLL, de 1/16 a 8 batidas (antes fazia Auto
+    Loop).
+  - Pioneer DDJ-SB3 (SHIFT + FX FADE), DDJ-SB2 e DDJ-REV1 (SHIFT + AUTO LOOP):
+    os tamanhos do Serato, de 1/32 a 4 batidas. Na SB2, que tem 4 pads, 1/32
+    a 1/4 nos pads e 1/2 a 4 batidas com SHIFT. Na REV1, experimental.
 
 Versão 0.81 Beta 4:
 - Abertura: o NVDA fala "Abrindo o CAF-DJ..." logo no começo, antes da

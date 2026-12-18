@@ -767,6 +767,7 @@ public:
             acoes.cuePlay = [r] (int d) { r->add ("stutter " + juce::String (d)); };
             acoes.loopIn = [r] (int d) { r->add ("loopin " + juce::String (d)); };
             acoes.autoLoop = [r] (int d, double b) { r->add ("autoloop " + juce::String (d) + " " + juce::String (b, 4)); };
+            acoes.loopRoll = [r] (int d, bool down, double b) { r->add ("roll " + juce::String (d) + " " + juce::String (b, 4) + (down ? " segura" : " solta")); };
             acoes.seekBeats = [r] (int d, double b) { r->add ("batidas " + juce::String (d) + " " + juce::String (b, 0)); };
             acoes.setEffect = [r, &ligado] (int d, int f, bool on) { ligado[d][f] = on; r->add ("efeito " + juce::String (d) + " " + juce::String (f) + (on ? " on" : " off")); };
             acoes.isEffectOn = [&ligado] (int d, int f) { return ligado[d][f]; };
@@ -808,11 +809,12 @@ public:
 
             // Modos ROLL e BEATJUMP, e o pad 5 do modo FX (Flanger).
             confere ([&] {
-                mesa.simulateMessage (i300, note (0x96, 0x10));     // ROLL, pad 1: 1/16
+                mesa.simulateMessage (i300, note (0x96, 0x10));     // ROLL, pad 1: 1/16 (0.81-beta5: Loop Roll de verdade)
+                mesa.simulateMessage (i300, note (0x96, 0x10, 0));
                 mesa.simulateMessage (i300, note (0x96, 0x77));     // BEATJUMP, pad 8: 8 para a frente
                 mesa.simulateMessage (i300, note (0x97, 0x72));     // BEATJUMP do B, pad 3: 2 para tras
                 mesa.simulateMessage (i300, note (0x96, 0x54));     // FX, pad 5: Flanger
-            }, { "autoloop 0 0.0625", "batidas 0 8", "batidas 1 -2", "efeito 0 4 on" }, "Inpulse 300, pads");
+            }, { "roll 0 0.0625 segura", "roll 0 0.0625 solta", "batidas 0 8", "batidas 1 -2", "efeito 0 4 on" }, "Inpulse 300, pads");
 
             // Modo FX (0.81-beta4): pads 1 a 4, transicoes do DJUCED; pad 6, Phonevox (liga e desliga).
             {
@@ -5140,12 +5142,24 @@ public:
         hub.simulateMessage (inpulse, note (0xB1, 0x20, 127));            // ...e parte baixa, 32 codigos depois
         hub.simulateMessage (inpulse, note (0x96, 0x02));                 // pad 3 no modo HOT CUE, deck A
         hub.simulateMessage (inpulse, note (0x96, 0x0A));                 // SHIFT + pad 3: apaga
-        hub.simulateMessage (inpulse, note (0x97, 0x13));                 // pad 4 no modo LOOP, deck B: 1 batida
+        hub.simulateMessage (inpulse, note (0x97, 0x13));                 // pad 4 no modo 2 (Loop Roll, 0.81-beta5), deck B: 1/2
         hub.simulateMessage (inpulse, note (0xB1, 0x0E, 1));              // knob do loop para a direita
         hub.simulateMessage (inpulse, note (0xB1, 0x0E, 127));            // e para a esquerda
         expect (rec.calls == juce::StringArray ({ "play 0", "play 1", "volume 0 0.99", "volume 0 1.00", "hotcue 0 2", "hotcue 0 2 apagar",
-                                                  "autoloop 1 1.00", "loopresize 0 2.0", "loopresize 0 0.5" }),
+                                                  "roll 1 0.5000 segura", "loopresize 0 2.0", "loopresize 0 0.5" }),
                 "Inpulse 500 fez: " + rec.text());
+
+        beginTest ("Loop Roll (0.81-beta5): apertar e soltar nos pads de Roll da SB3, SB2 e REV1, tamanhos do Serato");
+        rec.calls.clear();
+        hub.simulateMessage ("DDJ-SB3", note (0x97, 0x50));               // ROLL, pad 1 do A: 1/32
+        hub.simulateMessage ("DDJ-SB3", note (0x97, 0x50, 0));
+        hub.simulateMessage ("DDJ-SB3", note (0x98, 0x57));               // pad 8 do B: 4 batidas
+        hub.simulateMessage ("PIONEER DDJ-SB2", note (0x97, 0x53));       // SB2, pad 4: 1/4
+        hub.simulateMessage ("PIONEER DDJ-SB2", note (0x98, 0x58));       // SB2, SHIFT + pad 1 do B: 1/2
+        hub.simulateMessage ("DDJ-REV1", note (0x99, 0x55));              // REV1, pad 6 do B: 1 batida
+        expect (rec.calls == juce::StringArray ({ "roll 0 0.0312 segura", "roll 0 0.0312 solta", "roll 1 4.0000 segura",
+                                                  "roll 0 0.2500 segura", "roll 1 0.5000 segura", "roll 1 1.0000 segura" }),
+                "Roll fez: " + rec.text());
 
         rec.calls.clear();
         hub.simulateMessage (inpulse, note (0xB1, 0x09, 1));              // jog A sem a mao em cima
@@ -5512,9 +5526,11 @@ public:
                 hub.simulateMessage (inp, note (0x91, 0x11));                 // modo 3: Slicer
                 hub.simulateMessage (inp, note (0x92, 0x14));                 // modo 6: FX (DJUCED, 0.81)
                 hub.simulateMessage (inp, note (0x91, 0x15));                 // modo 7: Auto Loop (Serato DJ Pro)
+                hub.simulateMessage (inp, note (0x92, 0x10));                 // modo 2 no B: Loop Roll (0.81-beta5)
                 expect (spoken().contains ("Hot Cue, A") && spoken().contains ("Sampler, B")
                         && spoken().contains ("Slicer, A: modo ainda não disponível no CAF-DJ")
-                        && spoken().contains ("Pad FX, B") && spoken().contains ("Auto Loop, A"), "modos: " + spokenText());
+                        && spoken().contains ("Pad FX, B") && spoken().contains ("Auto Loop, A")
+                        && spoken().contains ("Loop Roll, B"), "modos: " + spokenText());
 
                 // 0.81 (manual, coluna do DJUCED): pads do modo 6 = efeitos, do 7 = auto loop; Quant = Quantize;
                 // SHIFT + Quant = escala do pitch; SHIFT + Play nao faz nada; SHIFT + jog anda rapido;

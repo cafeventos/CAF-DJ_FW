@@ -801,3 +801,4 @@ CTX ("transição automática cancelada apertando o pad de novo; @1 = nome do ef
 CTX ("controladora, nome da função no Mappers; @1 = nome do efeito (FadeToGrey, Wash Out, TransDelay, Dub Delay, Phonevox), @2 = A ou B", "controller, function name in Mappers; @1 = effect name (FadeToGrey, Wash Out, TransDelay, Dub Delay, Phonevox), @2 = A or B")
 CTX ("opção de EQ atua como: corte total, padrão", "option of EQ acts as: full cut, default")
 CTX ("opção de EQ atua como: como o modo EQ dos mixers de clube, nunca zera", "option of EQ acts as: like the EQ mode of club mixers, never reaches silence")
+CTX ("botão de modo dos pads (Inpulse 500, modo 2); @1 = A ou B", "pad mode button (Inpulse 500, mode 2); @1 = A or B")

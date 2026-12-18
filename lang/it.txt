@@ -999,6 +999,9 @@ PadModeBeatLoop = "Beat Loop, @1"
 ; pad mode button; @1 = A or B
 ; original: Auto Loop, @1
 PadModeAutoLoop = "Auto Loop, @1"
+; pad mode button (Inpulse 500, mode 2); @1 = A or B
+; original: Loop Roll, @1
+PadModeLoopRoll = "Loop Roll, @1"
 ; Mixtrack Pro MODE button: the loop buttons set Loop In, Loop Out and Reloop; @1 = A or B
 ; original: Loop manual, @1
 LoopModeManual = "Loop manuale, @1"

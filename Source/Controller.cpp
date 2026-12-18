@@ -2978,9 +2978,8 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                 switch (e.param)
                 {
                     case 1: announce (tr (Txt::PadModeHotCue, L)); break;
-                    // 2: Loop Roll no DJUCED; ate o CAF-DJ ter o Loop Roll, Auto Loop (o Manual Loop do Serato
-                    // fica nos botoes In e Out da mesa).
-                    case 2: announce (tr (Txt::PadModeAutoLoop, L)); break;
+                    // 2: Loop Roll, como no DJUCED (0.81-beta5; antes Auto Loop, que ficou no modo 7).
+                    case 2: announce (tr (Txt::PadModeLoopRoll, L)); break;
                     case 3: announce (tr (Txt::PadModeNamedNotAvailable, "Slicer", L)); break;
                     case 4: announce (tr (Txt::PadModeSampler, L)); break;
                     case 5:

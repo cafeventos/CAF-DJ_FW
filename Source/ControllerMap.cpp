@@ -388,7 +388,9 @@ namespace
             {
                 m.push_back (e (P, 0x00 + i, Act::hotCue, d, i));                    // HOT CUE
                 m.push_back (e (P, 0x08 + i, Act::hotCueClear, d, i));               // SHIFT + pad: apaga
-                m.push_back (e (P, 0x10 + i, Act::autoLoop, d, 0, Style::button, loopSizes[i]));   // LOOP
+                // Modo 2, Loop Roll (DJUCED; 0.81-beta5, decisao do DJ em 17/12; antes Auto Loop). Tamanhos de 1/16 a
+                // 8 batidas, como nos manuais da Hercules (Inpulse 200 e 300).
+                m.push_back (e (P, 0x10 + i, Act::loopRoll, d, 0, Style::button, 0.0625 * (double) (1 << i)));
                 m.push_back (e (P, 0x30 + i, Act::sample, d, i));                    // SAMPLER
                 m.push_back (e (P, 0x38 + i, Act::sampleStop, d, i));                // SHIFT + pad: para o som
                 m.push_back (e (P, 0x40 + i, Act::tonePlayPad, d, i));               // TONEPLAY (modo 5)
@@ -494,7 +496,7 @@ namespace
             {
                 m.push_back (e (P, 0x00 + i, Act::hotCue, d, i));                    // HOTCUE
                 m.push_back (e (P, 0x08 + i, Act::hotCueClear, d, i));               // SHIFT + pad: apaga
-                m.push_back (e (P, 0x10 + i, Act::autoLoop, d, 0, Style::button, rollSizes[i]));   // ROLL
+                m.push_back (e (P, 0x10 + i, Act::loopRoll, d, 0, Style::button, rollSizes[i]));   // ROLL (0.81-beta5)
                 m.push_back (e (P, 0x30 + i, Act::sample, d, i));                    // SAMPLER
                 m.push_back (e (P, 0x38 + i, Act::sampleStop, d, i));                // SHIFT + pad: para o som
                 m.push_back (e (P, 0x40 + i, Act::tonePlayPad, d, i));               // TONEPLAY
@@ -861,10 +863,14 @@ namespace
             m.push_back (e (0xB6, 0x37 + d, Act::filter, d, 0, Style::lsb14, 32.0));
 
             // Pads no modo HOT CUE (com SHIFT apagam).
+            // Modo ROLL (SHIFT + FX FADE; 0.81-beta5): Loop Roll com os tamanhos padrao do Serato (1/32 a 4
+            // batidas; decisao do DJ, 17/12). Notas 0x50 a 0x57 (mapa do Mixxx da DDJ-SB3).
+            constexpr double rollSerato[8] = { 1.0 / 32, 1.0 / 16, 0.125, 0.25, 0.5, 1.0, 2.0, 4.0 };
             for (int i = 0; i < 8; ++i)
             {
                 m.push_back (e (P, 0x00 + i, Act::hotCue, d, i));
                 m.push_back (e (P, 0x08 + i, Act::hotCueClear, d, i));
+                m.push_back (e (P, 0x50 + i, Act::loopRoll, d, 0, Style::button, rollSerato[i]));
             }
 
             // Efeitos (0.76): a seção de efeito de cada lado (lado esquerdo 0x94 = Deck A, direito 0x95 =
@@ -953,6 +959,12 @@ namespace
                 m.push_back (e (P, 0x10 + i, Act::autoLoop, d, 0, Style::button, autoLoops[i]));
                 m.push_back (e (P, 0x18 + i, Act::autoLoop, d, 0, Style::button, shiftLoops[i]));
                 m.push_back (e (P, 0x30 + i, Act::sample, d, i));
+                // Modo ROLL (SHIFT + AUTO LOOP; 0.81-beta5): os 8 tamanhos padrao do Serato nos 4 pads, 1/32 a
+                // 1/4 e, com SHIFT, 1/2 a 4 batidas. Notas 0x50 e 0x58 (mapa do Mixxx da DDJ-SB2).
+                constexpr double rollPads[4] = { 1.0 / 32, 1.0 / 16, 0.125, 0.25 };
+                constexpr double rollShift[4] = { 0.5, 1.0, 2.0, 4.0 };
+                m.push_back (e (P, 0x50 + i, Act::loopRoll, d, 0, Style::button, rollPads[i]));
+                m.push_back (e (P, 0x58 + i, Act::loopRoll, d, 0, Style::button, rollShift[i]));
             }
             m.push_back (e (P, 0x20, Act::loopIn, d));
             m.push_back (e (P, 0x21, Act::loopOut, d));
@@ -1186,6 +1198,10 @@ namespace
                 m.push_back (e (S, 0x00 + i, Act::hotCueClear, d, i));              // SHIFT: apaga
                 m.push_back (e (P, 0x10 + i, Act::autoLoop, d, 0, Style::button, loops[i]));   // AUTO LOOP
                 m.push_back (e (P, 0x30 + i, Act::sample, d, i));                  // SAMPLER (sons 1 a 8)
+                // ROLL (SHIFT + AUTO LOOP; 0.81-beta5): tamanhos do Serato. Sem a lista MIDI oficial: 0x50 a 0x57,
+                // como na DDJ-SB2 e na SB3 (a REV1 usa os numeros delas nos outros modos). EXPERIMENTAL.
+                constexpr double rollSerato[8] = { 1.0 / 32, 1.0 / 16, 0.125, 0.25, 0.5, 1.0, 2.0, 4.0 };
+                m.push_back (e (P, 0x50 + i, Act::loopRoll, d, 0, Style::button, rollSerato[i]));
             }
         }
 
