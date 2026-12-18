@@ -2944,9 +2944,15 @@ void MainComponent::loadFromLibrary (int d)
 
     // No painel de pastas: diz como chegar nas faixas (o Explorer so abre com a biblioteca vazia).
     if (track == juce::File() && library.pane() == LibraryBrowser::folders && library.folderCount() > 1)
+    {
+        SlowLog::noteLoad (juce::String ("Deck ") + (d == 0 ? "A" : "B") + ": LOAD sem faixa, o cursor estava nas pastas");
         announce (tr (Txt::LibChooseTrackPane));
+    }
     else if (track == juce::File())
+    {
+        SlowLog::noteLoad (juce::String ("Deck ") + (d == 0 ? "A" : "B") + ": LOAD sem faixa na lista, abriu o Explorer");
         panel.chooseFile();
+    }
     else
         panel.loadInBackground (track);
 }

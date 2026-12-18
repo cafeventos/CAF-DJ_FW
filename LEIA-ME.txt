@@ -886,6 +886,10 @@ Versão 0.81 Beta 6 (em preparação):
 - Play apertado logo depois do LOAD, com a faixa nova ainda entrando: o deck
   espera e toca a faixa nova. Antes podia tocar a faixa anterior, e o LOAD era
   recusado por o deck estar tocando. Um segundo Play nesse meio tempo desiste.
+- Gerar Logs: cada LOAD agora diz quanto tempo levou, em milissegundos, do
+  pedido até a fala, e por que foi recusado quando não carregou (deck tocando,
+  arquivo que não abriu, cursor nas pastas). Um LOAD acima de 0,7 segundo
+  fica anotado também entre as lentidões.
 
 Versão 0.81 Beta 5:
 - Guia Mapper: as transições FadeToGrey, Wash Out, TransDelay e Dub Delay e o

@@ -483,6 +483,7 @@ namespace cafdj
         static double outputLatencySeconds;
     private:
         juce::File pendingLoad;     // faixa sendo preparada para carregar (loadInBackground)
+        double loadPedidoEm = -1.0, loadPreparadoEm = -1.0;   // medicao do LOAD (beta6)
         bool playWhenLoaded = false;    // Play apertado com a faixa a caminho: toca quando ela entrar
         bool userStopped = false;
 

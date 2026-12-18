@@ -319,6 +319,15 @@ namespace cafdj
                 items.remove (0);
         }
 
+        /** Completa a ultima faixa carregada (0.81-beta6): quanto o LOAD levou ate a fala. */
+        inline void completaUltimaCarga (const juce::String& extra)
+        {
+            auto& items = recentLoads();
+
+            if (! items.isEmpty())
+                items.getReference (items.size() - 1) << extra;
+        }
+
         /** Cada disparo de hot cue: deck, pad, o ponto marcado e o formato do arquivo. O quanto o deck
             esperou o disco e se saiu no ponto vem do proprio deck, na hora do Shift+F2. */
         inline juce::StringArray& recentHotCues()

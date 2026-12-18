@@ -1484,6 +1484,13 @@ public:
 
                 expect (engine.isPlaying(), "o Play se perdeu");
                 expect (engine.getFile() == nova, "tocou a faixa antiga");
+
+                // Medicao do LOAD no registro (0.81-beta6): o tempo ate a fala e o motivo da recusa.
+                expect (SlowLog::recentLoads().joinIntoString ("; ").contains ("ms ate a fala (preparar a faixa "),
+                        "sem a medicao: " + SlowLog::recentLoads().joinIntoString ("; "));
+                deck.loadInBackground (track);
+                expect (SlowLog::recentLoads()[SlowLog::recentLoads().size() - 1].contains ("LOAD recusado, o deck estava tocando"),
+                        "sem o motivo: " + SlowLog::recentLoads().joinIntoString ("; "));
                 deck.togglePlay();
                 expect (! engine.isPlaying());
 

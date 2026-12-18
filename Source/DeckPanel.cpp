@@ -374,14 +374,27 @@ void DeckPanel::chooseFile()
 
 void DeckPanel::loadInBackground (const juce::File& file)
 {
+    // Medicao do LOAD (0.81-beta6, pedido do DJ, 18/12): do pedido ate a fala, em milissegundos, e o
+    // motivo quando o LOAD e recusado. Antes o registro so tinha o segundo do botao e o da faixa no deck.
+    const double agora = juce::Time::getMillisecondCounterHiRes();
+
     if (engine.isPlaying())
     {
+        SlowLog::noteLoad ("Deck " + letter + ": LOAD recusado, o deck estava tocando (" + file.getFileName() + ")");
         announce (tr (Txt::PlayingCantLoad, name));
         return;
     }
 
+    if (pendingLoad != juce::File() && pendingLoad != file)
+        SlowLog::noteLoad ("Deck " + letter + ": LOAD de " + pendingLoad.getFileName()
+                           + " trocado por outra faixa antes de entrar");
+
+    loadPedidoEm = agora;
+    loadPreparadoEm = -1.0;
+
     if (DeckEngine::isWarm (file))
     {
+        loadPreparadoEm = agora;
         loadFromLibrary (file);
         return;
     }
@@ -393,6 +406,7 @@ void DeckPanel::loadInBackground (const juce::File& file)
         if (safe != nullptr && safe->pendingLoad == file)
         {
             safe->pendingLoad = juce::File();
+            safe->loadPreparadoEm = juce::Time::getMillisecondCounterHiRes();
             safe->loadFromLibrary (file);
 
             // O Play que chegou com a faixa a caminho toca a faixa nova (nunca a antiga).
@@ -405,11 +419,17 @@ void DeckPanel::loadInBackground (const juce::File& file)
 
 void DeckPanel::loadFromLibrary (const juce::File& file)
 {
+    const double pedido = std::exchange (loadPedidoEm, -1.0);
+    const double preparado = std::exchange (loadPreparadoEm, -1.0);
+
     if (engine.isPlaying())
     {
+        SlowLog::noteLoad ("Deck " + letter + ": LOAD recusado, o deck estava tocando (" + file.getFileName() + ")");
         announce (tr (Txt::PlayingCantLoad, name));
         return;
     }
+
+    const double abrir = juce::Time::getMillisecondCounterHiRes();
 
     if (loadFile (file))
     {
@@ -446,8 +466,28 @@ void DeckPanel::loadFromLibrary (const juce::File& file)
 
         announce (s);
 
+        if (pedido >= 0.0)
+        {
+            const double fala = juce::Time::getMillisecondCounterHiRes();
+            const auto ms = [] (double v) { return juce::String (juce::roundToInt (juce::jmax (0.0, v))); };
+            const auto texto = "LOAD em " + ms (fala - pedido) + " ms ate a fala (preparar a faixa "
+                               + ms ((preparado >= 0.0 ? preparado : abrir) - pedido) + " ms, abrir no deck "
+                               + ms (fala - abrir) + " ms)";
+            SlowLog::completaUltimaCarga (", " + texto);
+
+            if (fala - pedido >= 700.0)
+                SlowLog::write ("LOAD demorado no deck " + letter + " (" + texto + ")", fala - pedido);
+        }
+
+        // Uma tela parada logo depois diz que veio do LOAD (o desenho da onda nova).
+        SlowLog::lastAction() = "carregou uma faixa no deck " + letter;
+
         if (onDjLoaded)
             onDjLoaded();
+    }
+    else
+    {
+        SlowLog::noteLoad ("Deck " + letter + ": LOAD recusado, o arquivo nao abriu (" + file.getFileName() + ")");
     }
 }
 
