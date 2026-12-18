@@ -927,6 +927,10 @@ Versão 0.81 Beta 5 (em preparação):
   parada no ponto.
   Em qualquer controladora, dá para ensinar o Baby Scratch num pad livre na
   guia Mapper ("Baby Scratch A" e "Baby Scratch no hot cue A").
+- Mapper: dá para ensinar SHIFT + botão. Antes, o Aprender ficava com o
+  próprio SHIFT (ele manda uma nota sua). Agora, se outro botão chega com o
+  primeiro ainda apertado, o primeiro era o SHIFT e vale o outro; um botão
+  apertado sozinho vale quando é solto.
 
 Versão 0.81 Beta 4:
 - Abertura: o NVDA fala "Abrindo o CAF-DJ..." logo no começo, antes da

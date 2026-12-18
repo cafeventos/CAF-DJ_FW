@@ -181,6 +181,36 @@ namespace cafdj
         /** Transforma um mapeamento do usuario em entrada pronta para usar. */
         bool toEntry (const UserEntry&, MapEntry& out);
 
+        /** Aprender de um botao no Mappers (0.81-beta5): a nota apertada espera. Se outro botao chega com
+            ela segurada, ela era um SHIFT e vale o outro; se ela e solta sozinha, vale ela. CC de botao
+            (valor 127) vale na hora. recebe() devolve (status << 8) | data1 do aprendido, ou -1.
+            Soltar de nota chega como nota com valor 0. */
+        struct AprendeBotao
+        {
+            int pendente = -1;
+
+            int recebe (int status, int data1, int value)
+            {
+                const int key = (status << 8) | data1;
+
+                if ((status & 0xF0) == 0xB0)
+                {
+                    pendente = -1;
+                    return value == 0x7F ? key : -1;
+                }
+
+                if (value > 0)
+                {
+                    if (pendente < 0)               { pendente = key; return -1; }
+                    if (pendente != key)            { pendente = -1; return key; }
+                    return -1;
+                }
+
+                if (pendente == key)                { pendente = -1; return key; }
+                return -1;
+            }
+        };
+
         /** "nota 11, canal 1" ou "controle 19, canal 2". */
         juce::String describeMidi (int status, int data1);
     }

@@ -750,7 +750,11 @@ void ControllerHub::process (OtherDevice* other, juce::MidiInput* source, const 
     // Mappers aprendendo: o controle vai para a tela, sem agir.
     if (learnCallback != nullptr && deviceName == learnDevice)
     {
-        if (type == 0xB0 || value > 0)
+        // 0.81-beta5: o soltar das notas tambem vai (valor 0, como nota de apertar), para o Aprender saber se
+        // o primeiro botao era um SHIFT segurado.
+        if (type == 0x80 || (type == 0x90 && value == 0))
+            learnCallback (0x90 | (status & 0x0F), data1, 0);
+        else if (type == 0xB0 || value > 0)
             learnCallback (status, data1, value);
 
         return;

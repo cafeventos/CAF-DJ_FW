@@ -890,6 +890,7 @@ void ConfigPanel::MappersPage::startLearning (int row)
     list.grabKeyboardFocus();
 
     learnCounts.clear();
+    learnBotao = {};
     learnStartedAt = juce::Time::getMillisecondCounterHiRes();
 
     hub->startLearning (device(), [safe = juce::Component::SafePointer<MappersPage> (this)] (int status, int data1, int value)
@@ -941,9 +942,17 @@ void ConfigPanel::MappersPage::candidate (int status, int data1, int value)
         if (isCC && value != 0x7F)
             return;
 
-        learned (status, data1);
+        // 0.81-beta5 (voluntario da Pro FX): SHIFT + botao (ControllerMap::AprendeBotao).
+        const int key = learnBotao.recebe (status, data1, value);
+
+        if (key >= 0)
+            learned (key >> 8, key & 0xFF);
+
         return;
     }
+
+    if (value == 0)
+        return;             // soltar de nota: so conta para os botoes
 
     if (! isCC)
     {

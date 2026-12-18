@@ -323,6 +323,31 @@ public:
             expect (ControllerMap::findAction ("slip_B") != nullptr, "falta o Slip B");
         }
 
+        beginTest ("Mappers, Aprender (0.81-beta5): SHIFT + botao vale o botao; botao sozinho vale ao soltar");
+        {
+            ControllerMap::AprendeBotao a;
+            expectEquals (a.recebe (0x90, 0x20, 127), -1);              // SHIFT apertado: espera
+            expectEquals (a.recebe (0x94, 0x1D, 127), (0x94 << 8) | 0x1D);   // pad com SHIFT: vale o pad
+            ControllerMap::AprendeBotao b;
+            expectEquals (b.recebe (0x94, 0x15, 127), -1);              // pad sozinho: espera soltar
+            expectEquals (b.recebe (0x94, 0x15, 0), (0x94 << 8) | 0x15);
+            ControllerMap::AprendeBotao c;
+            expectEquals (c.recebe (0xB0, 0x10, 127), (0xB0 << 8) | 0x10);   // CC de botao: na hora
+            expectEquals (c.recebe (0x90, 0x01, 0), -1);                // soltar de outra nota: nada
+        }
+
+        // O hub manda o soltar das notas ao Aprender (como nota com valor 0).
+        {
+            ActionRecorder r2;
+            ControllerHub mesa (r2.actions(), true);
+            juce::StringArray chegou;
+            mesa.startLearning ("Mixtrack Pro FX", [&chegou] (int st, int d1, int v) { chegou.add (juce::String::toHexString (st) + " " + juce::String::toHexString (d1) + " " + juce::String (v)); });
+            mesa.simulateMessage ("Mixtrack Pro FX", juce::MidiMessage::noteOn (1, 0x20, (juce::uint8) 127));
+            mesa.simulateMessage ("Mixtrack Pro FX", juce::MidiMessage::noteOff (1, 0x20));
+            mesa.stopLearning();
+            expect (chegou == juce::StringArray ({ "90 20 127", "90 20 0" }), chegou.joinIntoString (", "));
+        }
+
         beginTest ("Mapas prontos: nenhum controle repetido");
         for (auto name : { "MixTrack Pro", "Hercules DJ Console RMX2", "DJControl Inpulse 500", "Mixtrack Pro FX", "DDJ-SB3", "Mixtrack Platinum", "Mixtrack Platinum FX" })
         {

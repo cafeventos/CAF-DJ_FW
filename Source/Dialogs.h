@@ -462,6 +462,7 @@ namespace cafdj
             void candidate (int status, int data1, int value);
             std::map<int, int> learnCounts;
             double learnStartedAt = 0.0;
+            ControllerMap::AprendeBotao learnBotao;     // SHIFT + botao (0.81-beta5)
             void clearSelected (int row);
             void clearAll();
             void exportMapper();
