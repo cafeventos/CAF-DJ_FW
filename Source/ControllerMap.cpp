@@ -42,6 +42,9 @@ namespace
             button ("transdelay" + s, tr (Txt::MapEfeitoDeck, DeckEffects::nameOf (DeckEffects::transDelay), L (d)), Act::transition, d, DeckEffects::transDelay);
             button ("dubdelay" + s,   tr (Txt::MapEfeitoDeck, DeckEffects::nameOf (DeckEffects::dubDelay), L (d)),   Act::transition, d, DeckEffects::dubDelay);
             button ("phonevox" + s,   tr (Txt::MapEfeitoDeck, PadFx2::nameOf (PadFx2::phonevox), L (d)),            Act::padFxToggle, d, PadFx2::phonevox);
+            // Baby Scratch (0.81-beta5, pedido do DJ em 18/12): segurar e soltar, em qualquer controladora.
+            button ("babyscratch" + s,   tr (Txt::MapBabyScratch, L (d)),       Act::babyScratch, d, 0);
+            button ("babyscratchhc" + s, tr (Txt::MapBabyScratchHotCue, L (d)), Act::babyScratch, d, 1);
             button ("load" + s,       tr (Txt::MapLoad, L (d)),      Act::load, d);
             button ("pfl" + s,        tr (Txt::MapPfl, L (d)),    Act::pfl, d);
 

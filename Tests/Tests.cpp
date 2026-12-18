@@ -315,6 +315,12 @@ public:
             expect (w != nullptr && w->label == "Wash Out B", w != nullptr ? w->label : juce::String());
             for (auto id : { "fadetogrey_A", "transdelay_A", "dubdelay_B" })
                 expect (ControllerMap::findAction (id) != nullptr, juce::String ("falta ") + id);
+            // 0.81-beta5: Baby Scratch (aqui e no hot cue) e Slip tambem no Mappers.
+            auto* b = ControllerMap::findAction ("babyscratch_A");
+            auto* bh = ControllerMap::findAction ("babyscratchhc_B");
+            expect (b != nullptr && b->act == Act::babyScratch && b->deck == 0 && b->param == 0, "Baby Scratch A no Mappers");
+            expect (bh != nullptr && bh->act == Act::babyScratch && bh->deck == 1 && bh->param == 1, "Baby Scratch no hot cue B");
+            expect (ControllerMap::findAction ("slip_B") != nullptr, "falta o Slip B");
         }
 
         beginTest ("Mapas prontos: nenhum controle repetido");

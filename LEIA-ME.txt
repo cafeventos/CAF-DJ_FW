@@ -925,6 +925,8 @@ Versão 0.81 Beta 5 (em preparação):
   Pad 8: pula para o primeiro hot cue marcado (sem nenhum, o ponto de cue) e,
   ao soltar, segue tocando dali. Com a música parada, ao soltar ela continua
   parada no ponto.
+  Em qualquer controladora, dá para ensinar o Baby Scratch num pad livre na
+  guia Mapper ("Baby Scratch A" e "Baby Scratch no hot cue A").
 
 Versão 0.81 Beta 4:
 - Abertura: o NVDA fala "Abrindo o CAF-DJ..." logo no começo, antes da

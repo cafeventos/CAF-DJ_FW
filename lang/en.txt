@@ -1626,6 +1626,12 @@ MapKeylock = "Key Lock @1"
 ; controller, function name in Mappers; @1 = A or B
 ; original: Slip @1
 MapSlip = "Slip @1"
+; controller, function name in Mappers (back-and-forth scratch at the current position); @1 = A or B
+; original: Baby Scratch @1
+MapBabyScratch = "Baby Scratch @1"
+; controller, function name in Mappers (back-and-forth scratch at the first hot cue); @1 = A or B
+; original: Baby Scratch no hot cue @1
+MapBabyScratchHotCue = "Baby Scratch at hot cue @1"
 ; controller, function name in Mappers; @1 = A or B
 ; original: Tirar a faixa do deck @1
 MapUnload = "Unload the track @1"

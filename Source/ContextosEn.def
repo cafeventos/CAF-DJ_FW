@@ -813,3 +813,5 @@ CTX ("SHIFT + CUE/LOOP CALL direita com o loop ligado; @1 = número, @2 = posiç
 CTX ("SHIFT + CUE/LOOP CALL esquerda; @1 = número", "SHIFT + CUE/LOOP CALL left; @1 = number")
 CTX ("CUE/LOOP CALL direita depois da última memória; @1 = A ou B", "CUE/LOOP CALL right after the last memory cue; @1 = A or B")
 CTX ("CUE/LOOP CALL esquerda antes da primeira memória; @1 = A ou B", "CUE/LOOP CALL left before the first memory cue; @1 = A or B")
+CTX ("controladora, nome da função no Mappers (scratch de vai e volta na posição atual); @1 = A ou B", "controller, function name in Mappers (back-and-forth scratch at the current position); @1 = A or B")
+CTX ("controladora, nome da função no Mappers (scratch de vai e volta no primeiro hot cue); @1 = A ou B", "controller, function name in Mappers (back-and-forth scratch at the first hot cue); @1 = A or B")

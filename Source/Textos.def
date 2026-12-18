@@ -571,6 +571,8 @@ TXT (Mappers, MapSync, "Sync @1", "controladora, nome da função no Mappers; @1
 TXT (Mappers, MapTemporeset, "Tempo no original @1", "controladora, nome da função no Mappers; @1 = A ou B")
 TXT (Mappers, MapKeylock, "Key Lock @1", "controladora, nome da função no Mappers; @1 = A ou B")
 TXT (Mappers, MapSlip, "Slip @1", "controladora, nome da função no Mappers; @1 = A ou B")
+TXT (Mappers, MapBabyScratch, "Baby Scratch @1", "controladora, nome da função no Mappers (scratch de vai e volta na posição atual); @1 = A ou B")
+TXT (Mappers, MapBabyScratchHotCue, "Baby Scratch no hot cue @1", "controladora, nome da função no Mappers (scratch de vai e volta no primeiro hot cue); @1 = A ou B")
 TXT (Mappers, MapUnload, "Tirar a faixa do deck @1", "controladora, nome da função no Mappers; @1 = A ou B")
 TXT (Mappers, MapReanalyse, "Analisar o BPM de novo @1", "controladora, nome da função no Mappers; @1 = A ou B")
 TXT (Mappers, MapClone, "Copiar a faixa do outro deck @1", "controladora, nome da função no Mappers; @1 = A ou B")
