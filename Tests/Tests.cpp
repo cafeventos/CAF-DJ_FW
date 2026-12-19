@@ -11436,7 +11436,23 @@ public:
             beginTest ("A faixa mudou de tamanho: os stems antigos nao valem mais");
             writeTone ("stems1/Alexia - Summer.wav", 4.0);
             expect (! Stems::Guardados::tem (f1));
+
+            // 0.81-beta7: a lista sai na hora (sem disco) e a conferencia roda em segundo plano.
+            {
+                bool avisou = false;
+                Stems::Guardados::quandoConferir ([&avisou] { avisou = true; });
+                Stems::Guardados::faixas();         // dispara a conferencia
+
+                for (int i = 0; i < 100 && ! avisou; ++i)
+                    entregaRecados (20);
+
+                Stems::Guardados::quandoConferir (nullptr);
+                expect (avisou, "a conferencia em segundo plano deveria avisar a Biblioteca");
+            }
+
             expectEquals (Stems::Guardados::faixas().size(), 2, "sobram f2 e f3");
+            Stems::Guardados::confereAgora();
+            expectEquals (Stems::Guardados::faixas().size(), 2, "conferindo na hora, tambem");
         }
 
         Stems::Fila::modeloDosTestes() = juce::File();
@@ -12927,6 +12943,37 @@ public:
 
     void runTest() override
     {
+        beginTest ("Config gravado pela fila do disco, sem prender a janela (0.81-beta7)");
+        {
+            const int antes = Settings::loadWhilePlaying();
+            const auto arquivo = Settings::dataFolder().getChildFile ("CAF-DJ.xml");
+
+            // Varias gravacoes seguidas: o disco recebe a ultima.
+            for (int i = 0; i < 4; ++i)
+                Settings::setLoadWhilePlaying (i);
+
+            expect (EscritaFundo::esperar (5000), "a fila terminou");
+            auto xml = juce::parseXML (arquivo);
+            expect (xml != nullptr, "o CAF-DJ.xml nao ficou legivel: " + arquivo.getFullPathName());
+
+            if (xml != nullptr)
+            {
+                juce::String valor;
+
+                for (auto* e : xml->getChildWithTagNameIterator ("VALUE"))
+                    if (e->getStringAttribute ("name") == "loadWhilePlaying")
+                        valor = e->getStringAttribute ("val");
+
+                expectEquals (valor, juce::String ("3"));
+            }
+
+            // Fechar e abrir de novo le o que foi gravado.
+            Settings::shutdown();
+            Settings::initialise();
+            expectEquals (Settings::loadWhilePlaying(), 3);
+            Settings::setLoadWhilePlaying (antes);
+        }
+
         beginTest ("Fila do disco: as linhas chegam na ordem, e o limite apaga o arquivo grande");
         {
             auto f = testRoot().getChildFile ("escrita-fundo.txt");

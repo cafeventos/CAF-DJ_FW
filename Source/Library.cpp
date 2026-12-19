@@ -2007,6 +2007,17 @@ LibraryPanel::LibraryPanel (LibraryBrowser& b, std::function<void (int, const ju
     : browser (b), loadCallback (std::move (loadToDeck)), forward (std::move (forwardKey)), embedded (embeddedIn), active (! embeddedIn)
 {
     setTitle (tr (Txt::LibraryName));
+
+    // Meus Stems: a lista sai na hora e a conferencia no disco termina depois (0.81-beta7).
+    Stems::Guardados::quandoConferir ([safe = juce::Component::SafePointer<LibraryPanel> (this)]
+    {
+        if (safe != nullptr)
+        {
+            safe->browser.stemsChanged();
+            safe->syncFromBrowser();
+        }
+    });
+
     // Na janela principal, o Tab passa por aqui como por um botao (entra no painel atual e sai).
     setFocusContainerType (embedded ? FocusContainerType::focusContainer : FocusContainerType::keyboardFocusContainer);
 

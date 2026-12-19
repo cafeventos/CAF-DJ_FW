@@ -615,20 +615,123 @@ void registra (const juce::File& faixa, const juce::File& v)
     grava (linhas);
 }
 
+namespace
+{
+    /** Conferencia da lista Meus Stems fora da janela (0.81-beta7). No notebook do DJ (17/12, HD), abrir Meus
+        Stems parou a janela 2,1 s: para cada faixa do indice, tres perguntas ao disco (simbolos da 0.81-beta4:
+        listaMeusStems > Guardados::faixas > File::existsAsFile). */
+    struct Conferencia
+    {
+        std::mutex trava;
+        juce::Array<juce::File> ok;
+        juce::StringArray ruins;                // caminhos que a ultima conferencia tirou
+        int geracaoConferida = -1;
+        double quando = 0.0;
+        std::atomic<bool> rodando { false };
+        std::function<void()> aviso;
+    };
+
+    Conferencia& conferencia()
+    {
+        static auto* c = new Conferencia();     // nunca destruida: a thread da conferencia pode terminar depois
+        return *c;
+    }
+
+    void confere (const std::vector<Linha>& linhas, juce::Array<juce::File>& ok, juce::StringArray& ruins)
+    {
+        for (auto& l : linhas)
+        {
+            const juce::File f (l.caminho);
+
+            if (f.existsAsFile() && f.getSize() == l.tamanho
+                && arquivo (l.base, "voz").existsAsFile() && arquivo (l.base, "instrumental").existsAsFile())
+                ok.add (f);
+            else
+                ruins.add (l.caminho);
+        }
+    }
+
+    juce::Array<juce::File> provisoria (const std::vector<Linha>& linhas, const juce::StringArray& ruins)
+    {
+        juce::Array<juce::File> lista;
+
+        for (auto& l : linhas)
+            if (! ruins.contains (l.caminho))
+                lista.add (juce::File (l.caminho));
+
+        return lista;
+    }
+}
+
 juce::Array<juce::File> faixas()
 {
-    juce::Array<juce::File> lista;
+    const auto linhas = le();
+    const int g = geracao.load();
+    const double agoraMs = juce::Time::getMillisecondCounterHiRes();
+    auto& c = conferencia();
+    juce::StringArray ruins;
 
-    for (auto& l : le())
     {
-        const juce::File f (l.caminho);
+        std::lock_guard<std::mutex> l (c.trava);
 
-        if (f.existsAsFile() && f.getSize() == l.tamanho
-            && arquivo (l.base, "voz").existsAsFile() && arquivo (l.base, "instrumental").existsAsFile())
-            lista.add (f);
+        if (c.geracaoConferida == g && agoraMs - c.quando < confereDiscoMs)
+            return c.ok;
+
+        ruins = c.ruins;
+    }
+
+    const auto lista = provisoria (linhas, ruins);
+
+    if (! c.rodando.exchange (true))
+    {
+        std::thread ([linhas, g, lista]
+        {
+            juce::Array<juce::File> ok;
+            juce::StringArray tirou;
+            confere (linhas, ok, tirou);
+            auto& c = conferencia();
+            std::function<void()> aviso;
+
+            {
+                std::lock_guard<std::mutex> l (c.trava);
+                c.ok = ok;
+                c.ruins = tirou;
+                c.geracaoConferida = g;
+                c.quando = juce::Time::getMillisecondCounterHiRes();
+
+                if (ok != lista)
+                    aviso = c.aviso;
+            }
+
+            c.rodando = false;
+
+            if (aviso)
+                juce::MessageManager::callAsync (aviso);
+        }).detach();
     }
 
     return lista;
+}
+
+void quandoConferir (std::function<void()> aviso)
+{
+    auto& c = conferencia();
+    std::lock_guard<std::mutex> l (c.trava);
+    c.aviso = std::move (aviso);
+}
+
+void confereAgora()
+{
+    const auto linhas = le();
+    juce::Array<juce::File> ok;
+    juce::StringArray tirou;
+    confere (linhas, ok, tirou);
+    auto& c = conferencia();
+    std::lock_guard<std::mutex> l (c.trava);
+    c.ok = ok;
+    c.ruins = tirou;
+    c.geracaoConferida = geracao.load();
+    c.quando = juce::Time::getMillisecondCounterHiRes();
 }
 
 bool ehStem (const juce::File& f)

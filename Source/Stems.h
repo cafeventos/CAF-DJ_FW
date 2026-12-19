@@ -128,8 +128,14 @@ namespace cafdj::Stems
         juce::File instrumentalNova (const juce::File& faixa);
         /** Guarda no indice (chamado quando a separacao terminou bem). */
         void registra (const juce::File& faixa, const juce::File& voz);
-        /** As faixas com stems prontos, na ordem em que ficaram prontas (as que sumiram nao aparecem). */
+        /** As faixas com stems prontos, na ordem em que ficaram prontas. Sai na hora, sem ir ao disco (0.81-beta7):
+            a conferencia (faixa e stems ainda existem, faixa do mesmo tamanho) roda em segundo plano, e o que
+            sumiu sai da lista depois, avisando quem chamou quandoConferir. */
         juce::Array<juce::File> faixas();
+        /** Quem avisar quando a conferencia em segundo plano mudar a lista (a Biblioteca). */
+        void quandoConferir (std::function<void()> aviso);
+        /** Testes: confere agora, na mesma thread, e guarda o resultado. */
+        void confereAgora();
         /** O arquivo e um stem (esta na pasta dos stems): nao se oferece separar um stem. */
         bool ehStem (const juce::File&);
         /** Apaga os dois stems da faixa e tira do indice (beta8). false se um arquivo nao saiu. */
