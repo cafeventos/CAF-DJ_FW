@@ -877,7 +877,7 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
-Versão 0.81 Beta 7 (em preparação):
+Versão 0.81 Beta 7:
 - A janela não espera mais o disco ao gravar o Config. Antes, cada mudança
   (um knob da controladora, uma caixa do Config) gravava o arquivo de
   configurações na hora, e num computador com HD a janela chegava a parar mais
