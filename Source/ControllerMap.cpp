@@ -343,6 +343,9 @@ namespace
             m.push_back (e (N, 0x0D, Act::load, d));
             m.push_back (e (NS, 0x0D, Act::load, d));
             m.push_back (e (N, 0x03, Act::vinylMode, d));            // VINYL: scratch com o jog
+            // SLIP (0.81-beta7): nota 0x01, achada no registro do voluntario (21/12, apertou nos dois decks) e
+            // confirmada no Mixxx ("SLIP button", 0x91/0x92 0x01).
+            m.push_back (e (N, 0x01, Act::slip, d));
             // 0.81 (decisao do DJ, 13/12): o manual, na coluna do DJUCED; onde ele nao diz, o Serato.
             // SHIFT + Play: o manual nao fala (o Stutter vinha do Mixxx e saiu).
             m.push_back (e (NS, 0x06, Act::toStart, d));             // SHIFT + Cue: volta ao inicio

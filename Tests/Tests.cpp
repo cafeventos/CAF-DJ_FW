@@ -5352,7 +5352,8 @@ public:
         hub.simulateMessage ("PIONEER DDJ-SB2", note (0x91, 0x4E));       // SHIFT + VINYL do B: Slip
         hub.simulateMessage ("DDJ-SB3", note (0x97, 0x02));               // hot cue 3 do A...
         hub.simulateMessage ("DDJ-SB3", note (0x97, 0x02, 0));            // ...solto (o Slip volta)
-        expect (rec.calls == juce::StringArray ({ "slip 0", "slip 1", "hotcue 0 2", "hotcue 0 2 solta" }), "Slip: " + rec.text());
+        hub.simulateMessage (inpulse, note (0x92, 0x01));                 // SLIP do B na Inpulse 500 (0.81-beta7)
+        expect (rec.calls == juce::StringArray ({ "slip 0", "slip 1", "hotcue 0 2", "hotcue 0 2 solta", "slip 1" }), "Slip: " + rec.text());
 
         rec.calls.clear();
         hub.simulateMessage (inpulse, note (0xB1, 0x09, 1));              // jog A sem a mao em cima

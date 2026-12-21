@@ -887,6 +887,8 @@ Versão 0.81 Beta 7 (em preparação):
   faixa por faixa, se a música e os dois stems ainda existiam, e num HD isso
   parava a janela uns 2 segundos. Agora a lista aparece logo e a conferência
   roda em segundo plano; o que tiver sumido sai da lista um instante depois.
+- Inpulse 500: o botão SLIP de cada deck agora liga e desliga o Slip ("Slip,
+  On, A"), como no Serato.
 
 Versão 0.81 Beta 6:
 - Botão LOAD das controladoras: a faixa agora carrega no instante em que o
