@@ -12032,6 +12032,28 @@ public:
                     expect (! texto.contains ("fulano") && texto.contains ("(caminho omitido)"), texto.substring (0, 300));
                 }
 
+        // 0.81-beta7: o Gerar Logs tira o retrato de agora antes de montar o zip.
+        {
+            int retratos = 0;
+            Suporte::retratoAntesDosLogs() = [&retratos]
+            {
+                ++retratos;
+                EscritaFundo::depois ([] { Suporte::gravaDiagnostico ("retrato de teste do Gerar Logs\r\n", false); });
+            };
+            const auto comRetrato = ConfigPanel::gerarLogs (destino);
+            Suporte::retratoAntesDosLogs() = nullptr;
+            expectEquals (retratos, 1);
+            juce::ZipFile zr (comRetrato);
+            juce::String diag;
+
+            if (auto* e = zr.getEntry ("diagnostico.txt"))
+                if (std::unique_ptr<juce::InputStream> in (zr.createStreamForEntry (*e)); in != nullptr)
+                    diag = in->readEntireStreamAsString();
+
+            expect (diag.contains ("retrato de teste do Gerar Logs"), "o retrato de agora deveria ir no zip");
+            comRetrato.deleteFile();
+        }
+
         // Um segundo zip no mesmo minuto nao apaga o primeiro.
         const auto outro = ConfigPanel::gerarLogs (destino);
         expect (outro.existsAsFile() && outro != zip, "o segundo zip ganhou outro nome");

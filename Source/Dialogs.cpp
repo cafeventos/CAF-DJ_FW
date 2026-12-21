@@ -6,6 +6,7 @@
 #include "SlowLog.h"
 #include "Lang.h"
 #include "Dialogs.h"
+#include "Suporte.h"
 #include "Traducoes.h"
 #include "TranslationEditor.h"
 #include "Loudness.h"
@@ -1224,6 +1225,9 @@ juce::File ConfigPanel::AdvancedPage::geraLogs (const juce::File& pasta)
     // (indice da biblioteca, batidas, volume, tons, loops, hot cues), a fila e os atalhos.
     static const char* const registros[] = { "eventos.txt", "lentidao.txt", "diagnostico.txt", "config-mudancas.txt",
                                              "audio.xml", "placas.xml", "mapeamentos.xml" };
+    if (auto& retrato = Suporte::retratoAntesDosLogs())
+        retrato();                      // o retrato de agora vai junto (beta7)
+
     EscritaFundo::esperar (5000);       // as ultimas linhas ainda na fila do disco
     juce::ZipFile::Builder zip;
     int quantos = 0;

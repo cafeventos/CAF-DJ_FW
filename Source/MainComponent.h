@@ -20,9 +20,19 @@
 #include "ShowMeWindow.h"
 #include "Stems.h"
 #include "TelaSampler.h"
+#include "Abertura.h"
 
 namespace cafdj
 {
+    /** Marca do cronometro da abertura entre os membros do MainComponent (0.81-beta7): os membros nascem na
+        ordem em que estao declarados, entao uma marca entre eles diz quanto cada grupo levou. No notebook
+        do voluntario da Inpulse 500, "decks, mixer e partes do programa" levava 11,6 s com o computador frio
+        e 1,4 s na segunda abertura, sem dizer qual parte. */
+    struct MarcaDaAbertura
+    {
+        explicit MarcaDaAbertura (const char* parte) { Abertura::marca (parte); }
+    };
+
     /** A janela principal: Deck A (verde), Mixer (azul e branco), Deck B (amarelo). */
     class MainComponent : public juce::AudioAppComponent,
                           public ShowMeHost,
@@ -126,20 +136,24 @@ namespace cafdj
 
         juce::AudioFormatManager formatManager;
         juce::TimeSliceThread readAheadThread { "CAF-DJ leitura de disco" };
+        MarcaDaAbertura marcaLeitura { "leitura de disco" };
         juce::AudioBuffer<float> deckBuffers[2], masterBuffer;
         float lastGain[2] = { 0.8f, 0.8f };
         float lastTrim[2] = { 1.0f, 1.0f };
         double deviceRate = 44100.0;
         Sampler sampler;
         Mic mic;                                    // microfone da controladora (modo Microfone, Shift+M)
+        MarcaDaAbertura marcaSampler { "sampler e microfone" };
         juce::AudioBuffer<float> micIn;             // a entrada, copiada antes de o buffer virar saida
         std::atomic<int> micInputs { 0 };           // entradas abertas agora (0 = sem microfone)
         NvdaVoice nvdaVoice;               // voz do NVDA no fone (complemento cafdjFone)
+        MarcaDaAbertura marcaVoz { "voz do NVDA no fone" };
         int nvdaVoiceCheck = 0;
         juce::String voiceCardName;         // placa da ultima conferencia da voz no fone
         bool voiceCardIsController = false;
         int voiceCardRecheck = 0;
         LibraryBrowser library;
+        MarcaDaAbertura marcaBiblioteca { "biblioteca" };
         std::atomic<float> headMix { 0.0f };
         std::atomic<float> masterVolume { 1.0f }, phonesVolume { 1.0f };   // knobs da Numark e da Hercules
         std::array<int, 2> bendHeld {};     // pitch bend da controladora seguro: +1, -1 ou 0 (por deck)
@@ -148,13 +162,17 @@ namespace cafdj
 
         DeckEngine engineA { formatManager, readAheadThread };
         DeckEngine engineB { formatManager, readAheadThread };
+        MarcaDaAbertura marcaMotores { "motores dos decks" };
 
         AudioMeter meter;
         JanelaDasDicas dicas;       // o nome inteiro de um texto cortado, quando o mouse para em cima (beta2)
         DeckPanel deckA, deckB;
+        MarcaDaAbertura marcaDecks { "telas dos decks" };
         MixerPanel mixerPanel;
+        MarcaDaAbertura marcaMixer { "mixer" };
         AutoCaf autoCaf { deckA, deckB, engineA, engineB, mixerPanel };
         AnaliseBiblioteca analiseBiblioteca;     // "Analisar faixa" e "Analisar pasta" (0.77)
+        MarcaDaAbertura marcaAutoCaf { "Auto-CAF e analise" };
 
         CafButton helpButton, configButton;
         // Barra de cima, so para o mouse (fase 1, beta2): o teclado tem o F6 e o modo Gravacao.
@@ -175,12 +193,14 @@ namespace cafdj
 
         // Stems com IA, etapa 0 (beta4): o teste pedido no Config, Avancado.
         Stems::Separador stems;
+        MarcaDaAbertura marcaSeparador { "separador de stems" };
         int stemsFalado = 0;            // ultimo quarto (25, 50, 75%) falado
         void testarStems (int deck);
         void stemsTerminou (const Stems::Resultado&);
 
         // Etapa 1 (beta5): a fila, o Ctrl+Shift+S / Alt+Shift+S e a oferta ao carregar.
         Stems::Fila filaStems;
+        MarcaDaAbertura marcaFilaStems { "fila dos stems" };
         void pedirStems (int deck);
         void oferecerStems (int deck);
         // Etapa 2 (beta6): carregar os stems da faixa de cada deck e marcar a que esta na fila.

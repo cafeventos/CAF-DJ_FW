@@ -889,6 +889,15 @@ Versão 0.81 Beta 7 (em preparação):
   roda em segundo plano; o que tiver sumido sai da lista um instante depois.
 - Inpulse 500: o botão SLIP de cada deck agora liga e desliga o Slip ("Slip,
   On, A"), como no Serato.
+- Gerar Logs: o zip agora leva um retrato do momento (o mesmo do Shift+F2),
+  com as mensagens da controladora e os tempos de cada LOAD da sessão. Antes
+  esse retrato só ia junto para quem tinha apertado Shift+F2 ou marcado
+  "Coletar dados para suporte".
+- Registro da abertura: a etapa "decks, mixer e partes do programa" agora
+  aparece dividida (leitura de disco, sampler e microfone, voz do NVDA no
+  fone, biblioteca, motores e telas dos decks, mixer, Auto-CAF e análise,
+  stems), para descobrir o que demora nos computadores em que abrir leva mais
+  de 10 segundos.
 
 Versão 0.81 Beta 6:
 - Botão LOAD das controladoras: a faixa agora carrega no instante em que o

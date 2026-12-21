@@ -181,7 +181,10 @@ MainComponent::MainComponent()
       deckB ("B", engineB, keysB, Palette::deckB()),
       mixerPanel (engineA, engineB, meter)
 {
-    Abertura::marca ("decks, mixer e partes do programa");
+    Abertura::marca ("outras partes do programa");   // os grupos grandes tem marca propria (beta7)
+
+    // O Gerar Logs leva o retrato de agora, sem zerar as contagens (beta7).
+    Suporte::retratoAntesDosLogs() = [this] { audioDiagnosis (false, true); };
     registerAudioFormats (formatManager);
     readAheadThread.startThread (juce::Thread::Priority::high);
 
@@ -670,6 +673,8 @@ void MainComponent::activateWindowAndFocus (bool firstTime)
 
 MainComponent::~MainComponent()
 {
+    Suporte::retratoAntesDosLogs() = nullptr;
+
     // "Coletar Dados para Suporte": o ultimo retrato, ao fechar (aqui mesmo, sem segundo plano).
     if (tocouDesdeRetrato && Settings::supportData())
         audioDiagnosis (false, true, false);

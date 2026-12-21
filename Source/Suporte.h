@@ -50,6 +50,15 @@ namespace cafdj::Suporte
         return fica.isEmpty() ? juce::String() : fica.joinIntoString ("\r\n") + "\r\n";
     }
 
+    /** Quem tira o retrato do Shift+F2 antes de o Gerar Logs montar o zip (0.81-beta7): sem isso, o zip so
+        levava os retratos de quem apertou Shift+F2 ou marcou "Coletar dados", e as mensagens da controladora
+        e os tempos de LOAD da sessao ficavam de fora (log do voluntario da Inpulse 500, 21/12). */
+    inline std::function<void()>& retratoAntesDosLogs()
+    {
+        static std::function<void()> f;
+        return f;
+    }
+
     /** Acrescenta uma linha ao diagnostico.txt. Com 'poda', tira o que passou de 7 dias.
         Pode rodar fora da janela (o retrato automatico grava em segundo plano). */
     inline void gravaDiagnostico (const juce::String& linha, bool poda)
