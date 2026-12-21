@@ -53,6 +53,7 @@ namespace cafdj
         toEnd,          // 30 s antes do fim da faixa (End da Hercules RMX 2)
         loadPrevious,   // faixa de cima na lista da Biblioteca, no deck parado (pad Faixa anterior da Pro FX)
         slip,           // 0.81-beta5: liga e desliga o Slip do deck
+        keySync,        // 0.81-beta7: Key Sync, o tom do deck igual ao do outro (SHIFT + Sync da Inpulse 500)
         babyScratch,    // 0.81-beta5: segurando, scratch de vai e volta (param 0 = aqui, 1 = no primeiro hot cue)
         loopRoll,       // 0.81-beta5: segurando, Loop Roll de "amount" batidas; soltou, volta onde a musica estaria
         censor,         // segurando: a musica de tras para frente; soltou, volta onde estaria (SHIFT + Scratch da Pro FX)

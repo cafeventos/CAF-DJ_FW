@@ -1430,3 +1430,5 @@ TXT (Janelas, LoadTocandoPerguntar, "Perguntar: aperte LOAD de novo para trocar"
 TXT (Janelas, LoadTocandoForaDoAr, "Carregar se o deck não estiver no ar", "opção da caixa Carregar faixa num deck tocando: troca só com o volume do deck zerado ou o crossfader do outro lado")
 TXT (Deck, PerguntaTrocaTocando, "@1 está tocando. Aperte LOAD de novo para trocar.", "pergunta falada ao carregar num deck tocando; @1 = Deck A ou Deck B")
 TXT (Deck, NoArNaoCarrega, "@1 está no ar. Abaixe o volume do deck ou leve o crossfader para o outro lado antes de carregar.", "LOAD recusado com o deck saindo no Master; @1 = Deck A ou Deck B")
+TXT (Mappers, MapKeySync, "Key Sync @1", "controladora, nome da função no Mappers: o tom do deck igual ao do outro deck; @1 = A ou B")
+TXT (Deck, KeySyncSemTom, "Key Sync, @1: falta o tom de uma das faixas", "SHIFT + Sync sem o tom de um dos decks; @1 = A ou B")

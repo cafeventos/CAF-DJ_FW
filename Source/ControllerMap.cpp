@@ -75,6 +75,7 @@ namespace
             button ("temporeset" + s, tr (Txt::MapTemporeset, L (d)),   Act::tempoReset, d);
             button ("keylock" + s,    tr (Txt::MapKeylock, L (d)),      Act::keyLock, d);
             button ("slip" + s,       tr (Txt::MapSlip, L (d)),         Act::slip, d);          // 0.81-beta5
+            button ("keysync" + s,    tr (Txt::MapKeySync, L (d)),      Act::keySync, d);       // 0.81-beta7
             button ("unload" + s,     tr (Txt::MapUnload, L (d)), Act::unload, d);
             button ("reanalyse" + s,  tr (Txt::MapReanalyse, L (d)), Act::reanalyse, d);
             button ("clone" + s,      tr (Txt::MapClone, L (d)), Act::cloneDeck, d);
@@ -349,6 +350,7 @@ namespace
             // 0.81 (decisao do DJ, 13/12): o manual, na coluna do DJUCED; onde ele nao diz, o Serato.
             // SHIFT + Play: o manual nao fala (o Stutter vinha do Mixxx e saiu).
             m.push_back (e (NS, 0x06, Act::toStart, d));             // SHIFT + Cue: volta ao inicio
+            m.push_back (e (NS, 0x05, Act::keySync, d));             // SHIFT + Sync: Key Sync (Mixxx: sync_key; 0.81-beta7)
             m.push_back (e (N, 0x02, Act::quantize, d));             // Quant: Quantize
             m.push_back (e (NS, 0x02, Act::tempoRange, d));          // SHIFT + Quant: escala do pitch (Serato)
             m.push_back (e (N, 0x09, Act::loopIn, d));
@@ -398,6 +400,12 @@ namespace
                 // Modo 2, Loop Roll (DJUCED; 0.81-beta5, decisao do DJ em 17/12; antes Auto Loop). Tamanhos de 1/16 a
                 // 8 batidas, como nos manuais da Hercules (Inpulse 200 e 300).
                 m.push_back (e (P, 0x10 + i, Act::loopRoll, d, 0, Style::button, 0.0625 * (double) (1 << i)));
+                // SHIFT + pad no Loop Roll (0.81-beta7, decisao do DJ em 21/12): os tamanhos do Mixxx (1/32, 1/16,
+                // 32 a 512 batidas; o Mixxx repete 512 nos pads 7 e 8).
+                {
+                    constexpr double rollShift[8] = { 0.03125, 0.0625, 32.0, 64.0, 128.0, 256.0, 512.0, 512.0 };
+                    m.push_back (e (P, 0x18 + i, Act::loopRoll, d, 0, Style::button, rollShift[i]));
+                }
                 m.push_back (e (P, 0x30 + i, Act::sample, d, i));                    // SAMPLER
                 m.push_back (e (P, 0x38 + i, Act::sampleStop, d, i));                // SHIFT + pad: para o som
                 m.push_back (e (P, 0x40 + i, Act::tonePlayPad, d, i));               // TONEPLAY (modo 5)
@@ -405,6 +413,8 @@ namespace
                 // BEATJUMP (0.81-beta3, decisao do DJ em 15/12): 1, 2, 4 e 8 batidas, como na Inpulse 300
                 // (pads impares voltam, pares avancam). Antes pulava em segundos.
                 m.push_back (e (P, 0x70 + i, Act::seekBeats, d, 0, Style::button, (i % 2 == 0 ? -1.0 : 1.0) * (double) (1 << (i / 2))));
+                // SHIFT + pad no BeatJump (0.81-beta7, Mixxx): 16, 32, 64 e 128 batidas.
+                m.push_back (e (P, 0x78 + i, Act::seekBeats, d, 0, Style::button, (i % 2 == 0 ? -1.0 : 1.0) * (double) (16 << (i / 2))));
                 // Modo 7, Auto Loop (Serato DJ Pro; o Slicer Loop do DJUCED o CAF-DJ ainda nao tem).
                 m.push_back (e (P, 0x60 + i, Act::autoLoop, d, 0, Style::button, loopSizes[i]));
             }

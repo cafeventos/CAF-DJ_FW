@@ -823,3 +823,5 @@ CTX ("opção da caixa Carregar faixa num deck tocando: o segundo LOAD em 3 segu
 CTX ("opção da caixa Carregar faixa num deck tocando: troca só com o volume do deck zerado ou o crossfader do outro lado", "option of the box Load track into a playing deck: swaps only with the deck volume at zero or the crossfader on the other side")
 CTX ("pergunta falada ao carregar num deck tocando; @1 = Deck A ou Deck B", "spoken question when loading into a playing deck; @1 = Deck A or Deck B")
 CTX ("LOAD recusado com o deck saindo no Master; @1 = Deck A ou Deck B", "LOAD refused with the deck going out on the Master; @1 = Deck A or Deck B")
+CTX ("controladora, nome da função no Mappers: o tom do deck igual ao do outro deck; @1 = A ou B", "controller, function name in the Mappers: the deck key matches the other deck; @1 = A or B")
+CTX ("SHIFT + Sync sem o tom de um dos decks; @1 = A ou B", "SHIFT + Sync without the key of one of the decks; @1 = A or B")

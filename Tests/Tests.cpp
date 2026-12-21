@@ -204,6 +204,7 @@ namespace
             a.toEnd        = [r] (int d)                 { r->add ("fim " + juce::String (d)); };
             a.censor       = [r] (int d, bool down)      { r->add ("censura " + juce::String (d) + (down ? " segura" : " solta")); };
             a.toggleSlip   = [r] (int d)                 { r->add ("slip " + juce::String (d)); };
+            a.keySync      = [r] (int d)                 { r->add ("keysync " + juce::String (d)); };
             a.faderCutsModo = [r] (bool on)              { r->add (juce::String ("fadercuts ") + (on ? "1" : "0")); };
             a.hotCueRelease = [r] (int d, int p)         { r->add ("hotcue " + juce::String (d) + " " + juce::String (p) + " solta"); };
             a.loopRoll     = [r] (int d, bool down, double b) { r->add ("roll " + juce::String (d) + " " + juce::String (b, 4) + (down ? " segura" : " solta")); };
@@ -1951,6 +1952,28 @@ public:
 
                 expect (engine.getFile() == outra && ! engine.isPlaying(), "o segundo Play deveria desistir");
                 deck.loadFromLibrary (track);
+            }
+
+            beginTest ("Key Sync (0.81-beta7): o tom do deck combina com o do outro, no caminho mais curto");
+            {
+                DeckEngine outro (formats, thread);
+                outro.load (track);
+                deck.loadFromLibrary (track);
+                engine.setDetectedKey ("Am");       // 8A
+                outro.setDetectedKey ("Cm");        // 5A: 3 semitons acima
+                deck.keySync (outro);
+                expectEquals (engine.keySemitones(), 3);
+                outro.setDetectedKey ("Eb");        // 5B, o maior relativo de Cm: o mesmo
+                deck.keySync (outro);
+                expectEquals (engine.keySemitones(), 3);
+                outro.setDetectedKey ("F#m");       // 11A: 3 abaixo e o caminho mais curto
+                deck.keySync (outro);
+                expectEquals (engine.keySemitones(), -3);
+                outro.setDetectedKey ({});
+                deck.keySync (outro);
+                expect (lastAnnouncement() == tr (Txt::KeySyncSemTom, "A"), "falou: " + lastAnnouncement());
+                engine.setKeySemitones (0);
+                engine.setDetectedKey ({});
             }
 
             beginTest ("Carregar faixa num deck tocando: as quatro opcoes do Config (0.81-beta6)");
@@ -5354,6 +5377,13 @@ public:
         hub.simulateMessage ("DDJ-SB3", note (0x97, 0x02, 0));            // ...solto (o Slip volta)
         hub.simulateMessage (inpulse, note (0x92, 0x01));                 // SLIP do B na Inpulse 500 (0.81-beta7)
         expect (rec.calls == juce::StringArray ({ "slip 0", "slip 1", "hotcue 0 2", "hotcue 0 2 solta", "slip 1" }), "Slip: " + rec.text());
+
+        beginTest ("Inpulse 500 (0.81-beta7): SHIFT + Sync = Key Sync; SHIFT nos pads do Roll e do BeatJump (Mixxx)");
+        rec.calls.clear();
+        hub.simulateMessage (inpulse, note (0x95, 0x05));                 // SHIFT + Sync do B
+        hub.simulateMessage (inpulse, note (0x96, 0x1A));                 // SHIFT + pad 3 no Loop Roll, A: 32 batidas
+        hub.simulateMessage (inpulse, note (0x96, 0x1A, 0));
+        expect (rec.calls == juce::StringArray ({ "keysync 1", "roll 0 32.0000 segura", "roll 0 32.0000 solta" }), "Inpulse 500 fez: " + rec.text());
 
         rec.calls.clear();
         hub.simulateMessage (inpulse, note (0xB1, 0x09, 1));              // jog A sem a mao em cima

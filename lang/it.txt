@@ -4202,3 +4202,13 @@ PerguntaTrocaTocando = "Il @1 è in riproduzione. Premi di nuovo LOAD per cambia
 ; LOAD refused with the deck going out on the Master; @1 = Deck A or Deck B
 ; original: @1 está no ar. Abaixe o volume do deck ou leve o crossfader para o outro lado antes de carregar.
 NoArNaoCarrega = "Il @1 è in onda. Abbassa il volume del deck o porta il crossfader dall'altro lato prima di caricare."
+
+[Mappers]
+; controller, function name in the Mappers: the deck key matches the other deck; @1 = A or B
+; original: Key Sync @1
+MapKeySync = "Key Sync @1"
+
+[Deck]
+; SHIFT + Sync without the key of one of the decks; @1 = A or B
+; original: Key Sync, @1: falta o tom de uma das faixas
+KeySyncSemTom = "Key Sync, @1: manca la tonalità di una delle tracce"

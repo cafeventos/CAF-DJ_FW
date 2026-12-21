@@ -312,6 +312,11 @@ juce::String yearOf (const juce::String& tagValue)
     return {};
 }
 
+bool keyNote (const juce::String& key, int& note, bool& minor)
+{
+    return parseKey (key, note, minor);
+}
+
 juce::String keyForSpeech (const juce::String& key, int shift)
 {
     return keyForSpeech (key, shift, Settings::keyFormat());

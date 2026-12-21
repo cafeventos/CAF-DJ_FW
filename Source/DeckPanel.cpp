@@ -3524,6 +3524,37 @@ void DeckPanel::setKey (int semitones, bool speak)
     announce (s);
 }
 
+void DeckPanel::keySync (const DeckEngine& outro)
+{
+    // Como o Key Sync do Serato e o sync_key do Mixxx: o tom deste deck sobe ou desce (no maximo 6 semitons)
+    // ate combinar com o que o outro deck toca agora. Maior e menor relativos contam como o mesmo tom
+    // (mesmo numero na roda Camelot, 8A e 8B).
+    if (! engine.isLoaded())
+    {
+        announce (tr (Txt::EmptyLoadFirst, name));
+        return;
+    }
+
+    int nota = 0, notaOutro = 0;
+    bool menor = false, menorOutro = false;
+
+    if (! outro.isLoaded() || ! Tags::keyNote (engine.getKey(), nota, menor)
+        || ! Tags::keyNote (outro.getKey(), notaOutro, menorOutro))
+    {
+        announce (tr (Txt::KeySyncSemTom, letter));
+        return;
+    }
+
+    const int maior = (nota + (menor ? 3 : 0)) % 12;                                   // o maior relativo
+    const int alvo = ((notaOutro + (menorOutro ? 3 : 0) + outro.keySemitones()) % 12 + 12) % 12;
+    int s = ((alvo - maior) % 12 + 12) % 12;
+
+    if (s > 6)
+        s -= 12;
+
+    setKey (s, true);
+}
+
 void DeckPanel::resetKey()
 {
     engine.setKeySemitones (0);

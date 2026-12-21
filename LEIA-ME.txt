@@ -889,6 +889,14 @@ Versão 0.81 Beta 7 (em preparação):
   roda em segundo plano; o que tiver sumido sai da lista um instante depois.
 - Inpulse 500: o botão SLIP de cada deck agora liga e desliga o Slip ("Slip,
   On, A"), como no Serato.
+- Inpulse 500, como no Mixxx:
+  - SHIFT + Sync faz o Key Sync: o tom do deck sobe ou desce (no máximo 6
+    semitons) até combinar com o tom que o outro deck está tocando. Tom
+    menor e o maior relativo (8A e 8B, por exemplo) contam como o mesmo.
+  - SHIFT + pad no modo Loop Roll: tamanhos 1/32, 1/16, 32, 64, 128, 256 e 512
+    batidas.
+  - SHIFT + pad no modo BeatJump: pulos de 16, 32, 64 e 128 batidas.
+- Mapper: nova função "Key Sync A" e "Key Sync B".
 - Gerar Logs: o zip agora leva um retrato do momento (o mesmo do Shift+F2),
   com as mensagens da controladora e os tempos de cada LOAD da sessão. Antes
   esse retrato só ia junto para quem tinha apertado Shift+F2 ou marcado

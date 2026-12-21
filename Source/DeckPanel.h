@@ -177,6 +177,8 @@ namespace cafdj
             controladora deixam a musica "seguir por baixo"; ao soltar o jog, sair do loop ou soltar o pad, ela
             volta onde estaria. Fala "Slip, On, A". */
         void toggleSlip();
+        /** Key Sync (0.81-beta7): muda o tom deste deck (no maximo meio oitava) para combinar com o do outro. */
+        void keySync (const DeckEngine& outro);
         bool slipOn() const                     { return slip.ligado; }
         /** Mao no jog (sensor de toque). Com o Slip, soltar volta onde a musica estaria. */
         void scratchTouch (bool down);

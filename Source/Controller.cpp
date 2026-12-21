@@ -2644,6 +2644,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
                 {
                     case Act::jogTouch:     label = "Mao no jog " + L; break;
                     case Act::slip:         label = "Slip " + L; break;
+                    case Act::keySync:      label = "Key Sync " + L; break;
                     case Act::babyScratch:  label = juce::String ("Baby Scratch ") + (e.param == 1 ? "no hot cue " : "") + L; break;
                     case Act::loopRoll:     label = "Loop Roll " + L + " " + juce::String (e.amount, 4); break;
                     case Act::effectDepth:  label = "Forca do efeito " + L; break;
@@ -2880,6 +2881,7 @@ void ControllerHub::runEntry (const MapEntry& e, int value, DeviceState& st, int
             case Act::filterFade:   if (act.filterFade) act.filterFade (d); break;
             case Act::keyLock:      if (act.keyLock) act.keyLock (d); break;
             case Act::slip:         if (act.toggleSlip) act.toggleSlip (d); break;
+            case Act::keySync:      if (act.keySync) act.keySync (d); break;
             case Act::quantize:     if (act.toggleQuantize) announce (act.toggleQuantize()); break;
             case Act::vinylMode:
                 // Botao Scratch da Numark: liga e desliga o vinyl mode SO do deck dele (beta4; antes valia
