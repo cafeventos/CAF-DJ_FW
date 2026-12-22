@@ -191,6 +191,9 @@ namespace cafdj
         /** Carrega a faixa dos toques simples no Load que ja esperaram o segundo toque (o timer chama;
             os testes tambem). */
         void runPendingLoads();
+        /** SYNC segurado por 1 segundo nas Pioneer (FLX4, DDJ-400, FLX2): o tempo volta a 0%, como no VirtualDJ. */
+        void runSyncHold();
+        static constexpr double syncHoldMs = 1000.0;
 
         static constexpr double doubleTapMs = 450.0;
         /** Quantos controles das controladoras conectadas estao com mapeamento do usuario. */
@@ -234,6 +237,7 @@ namespace cafdj
             double loadDownAt[2] = { -1.0, -1.0 };     // quando o Load foi apertado (segurar = tirar a faixa)
             double lastLoadAt[2] = { -1.0, -1.0 };     // ultimo Load rapido (dois seguidos = copiar o outro deck)
             double pendingLoadAt[2] = { -1.0, -1.0 };  // toque simples esperando para ver se vem o segundo
+            double syncDownAt[2] = { -1.0, -1.0 };     // FLX4/DDJ-400/FLX2: SYNC apertado (segurado = tempo a 0%, 0.82)
             double lastVolume[2] = { -1.0, -1.0 };     // fader start: onde o fader de volume estava (-1 = ainda nao sabe)
             double jogSecondsPerTick = 0.01;           // quanto da faixa cada dente do jog anda (vinyl mode)
             bool jogTouchSeen[2] = { false, false };   // o jog desta controladora sente a mao (RMX 2)

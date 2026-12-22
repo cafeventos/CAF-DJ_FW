@@ -385,6 +385,7 @@ void ControllerHub::timerCallback()
     }
 
     runPendingLoads();
+    runSyncHold();
     runHeld (flx4State);
 
     for (auto& o : others)
@@ -873,6 +874,10 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
             return;
         }
 
+        // SYNC solto antes de 1 segundo: so o Sync, que ja foi feito no aperto (0.82).
+        if (data1 == 0x58 && ! pressed)
+            flx4State.syncDownAt[deck] = -1.0;
+
         if (! pressed || quietTime)
             return;
 
@@ -973,7 +978,10 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
                 break;
             }
 
-            case 0x58: if (act.sync) act.sync (deck); break;                            // BEAT SYNC: acompanha o outro deck
+            case 0x58:                                                                  // BEAT SYNC: acompanha o outro deck
+                flx4State.syncDownAt[deck] = nowMs();                                   // segurado 1 s: tempo a 0% (0.82)
+                if (act.sync) act.sync (deck);
+                break;
             case 0x60: if (act.cycleTempoRange) announce (act.cycleTempoRange (deck)); break;   // SHIFT + SYNC: faixa do pitch
             case 0x68: if (act.tap) act.tap (deck); break;                              // SHIFT + CUE do fone: tap
 
@@ -1978,6 +1986,23 @@ void ControllerHub::runHeld (DeviceState& st)
     repeating = true;
     runEntry (st.held.entry, 127, st, st.held.status, st.held.data1);
     repeating = false;
+}
+
+void ControllerHub::runSyncHold()
+{
+    // Como o SYNC_LONG do mapa do VirtualDJ para a FLX2 (pitch_reset; decisao do DJ, 22/12, para a 0.82): o
+    // aperto faz o Sync na hora, como sempre; segurando 1 segundo, o tempo volta a 0%.
+    for (int d = 0; d < 2; ++d)
+    {
+        auto& desde = flx4State.syncDownAt[d];
+
+        if (desde >= 0.0 && nowMs() - desde >= syncHoldMs)
+        {
+            desde = -1.0;
+            SlowLog::noteControl ("SYNC segurado, deck " + deckLetter (d) + ": tempo a 0%");
+            if (act.resetTempo) act.resetTempo (d);
+        }
+    }
 }
 
 void ControllerHub::runPendingLoads()

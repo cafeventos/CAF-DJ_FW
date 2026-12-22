@@ -877,6 +877,11 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.82 (em preparação):
+- DDJ-FLX4, DDJ-400 e DDJ-FLX2: segurar o SYNC por 1 segundo volta o tempo do
+  deck para 0%, como no mapa do VirtualDJ. O toque curto continua fazendo o
+  Sync, na hora.
+
 Versão 0.81 Beta 7:
 - A janela não espera mais o disco ao gravar o Config. Antes, cada mudança
   (um knob da controladora, uma caixa do Config) gravava o arquivo de

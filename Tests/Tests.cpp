@@ -1192,6 +1192,26 @@ public:
             expect (rec.calls == juce::StringArray ({ "carregar 0", "tirar 0" }), device + ", segurado: " + rec.text());
         }
 
+        beginTest ("FLX4: SYNC faz o Sync no aperto; segurado 1 segundo, o tempo volta a 0% (0.82)");
+        {
+            rec.calls.clear();
+            hub.simulateMessage (flx, note (0x90, 0x58));           // SYNC do A, apertado e solto logo
+            hub.simulateMessage (flx, note (0x90, 0x58, 0));
+            juce::Thread::sleep ((int) ControllerHub::syncHoldMs + 50);
+            hub.runSyncHold();
+            expect (rec.calls == juce::StringArray ({ "sync 0" }), "toque curto: " + rec.text());
+
+            rec.calls.clear();
+            hub.simulateMessage (flx, note (0x91, 0x58));           // SYNC do B, segurado
+            hub.runSyncHold();
+            expect (rec.calls == juce::StringArray ({ "sync 1" }), "antes de 1 segundo: " + rec.text());
+            juce::Thread::sleep ((int) ControllerHub::syncHoldMs + 50);
+            hub.runSyncHold();
+            hub.runSyncHold();                                      // uma vez so
+            hub.simulateMessage (flx, note (0x91, 0x58, 0));
+            expect (rec.calls == juce::StringArray ({ "sync 1", "tempo original 1" }), "segurado: " + rec.text());
+        }
+
         beginTest ("Load duas vezes seguidas: copia a faixa do outro deck (doubles)");
         for (auto device : { flx, numark })
         {
