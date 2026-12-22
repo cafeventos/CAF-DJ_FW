@@ -205,6 +205,7 @@ namespace
             a.censor       = [r] (int d, bool down)      { r->add ("censura " + juce::String (d) + (down ? " segura" : " solta")); };
             a.toggleSlip   = [r] (int d)                 { r->add ("slip " + juce::String (d)); };
             a.keySync      = [r] (int d)                 { r->add ("keysync " + juce::String (d)); };
+            a.ordenarBiblioteca = [r] (int d)            { r->add ("ordenar " + juce::String (d)); };
             a.faderCutsModo = [r] (bool on)              { r->add (juce::String ("fadercuts ") + (on ? "1" : "0")); };
             a.hotCueRelease = [r] (int d, int p)         { r->add ("hotcue " + juce::String (d) + " " + juce::String (p) + " solta"); };
             a.loopRoll     = [r] (int d, bool down, double b) { r->add ("roll " + juce::String (d) + " " + juce::String (b, 4) + (down ? " segura" : " solta")); };
@@ -1211,6 +1212,13 @@ public:
             hub.simulateMessage (flx, note (0x91, 0x58, 0));
             expect (rec.calls == juce::StringArray ({ "sync 1", "tempo original 1" }), "segurado: " + rec.text());
         }
+
+        beginTest ("FLX4: SHIFT + LOAD ordena a Biblioteca (deck 1 por BPM, deck 2 por artista; 0.82)");
+        rec.calls.clear();
+        hub.simulateMessage (flx, note (0x96, 0x68));
+        hub.simulateMessage (flx, note (0x96, 0x68, 0));
+        hub.simulateMessage (flx, note (0x96, 0x7A));
+        expect (rec.calls == juce::StringArray ({ "ordenar 0", "ordenar 1" }), "SHIFT + LOAD: " + rec.text());
 
         beginTest ("Load duas vezes seguidas: copia a faixa do outro deck (doubles)");
         for (auto device : { flx, numark })

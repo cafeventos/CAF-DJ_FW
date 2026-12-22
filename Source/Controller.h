@@ -125,6 +125,7 @@ namespace cafdj
         std::function<void (int deck, bool down, double beats)> loopRoll;   // 0.81-beta5
         std::function<void (int deck)> toggleSlip;                          // 0.81-beta5
         std::function<void (int deck)> keySync;                             // 0.81-beta7
+        std::function<void (int deck)> ordenarBiblioteca;                   // 0.82: SHIFT + LOAD das Pioneer
         std::function<void (int deck, bool down, bool noHotCue)> babyScratch;   // 0.81-beta5
         std::function<void (int deck, int dir)> memoryStep;                 // 0.81-beta5: CUE/LOOP CALL (memory cues)
         /** Ajuste do loop pelo jog (0.81-beta5, FLX4): borda 0 = inicio (LOOP IN), 1 = fim (LOOP OUT).

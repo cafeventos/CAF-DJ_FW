@@ -851,3 +851,4 @@ CTX ("opção da caixa Ordem das faixas na Biblioteca (guia Avisos): cada pasta 
 CTX ("caixa da guia Avisos: o NVDA fala o tom de cada faixa na lista da Biblioteca", "Notices tab checkbox: NVDA speaks the key of each track in the Library list")
 CTX ("caixa de escolha da guia Avisos: mesma ordem em todas as pastas ou a de cada pasta", "Notices tab choice box: the same order in all folders or each folder's own")
 CTX ("opção da caixa Ordem das faixas na Biblioteca (guia Avisos): a ordem escolhida vale em todas as pastas", "option of the Track order in the Library box (Notices tab): the chosen order applies to all folders")
+CTX ("SHIFT + LOAD da controladora com Pedidos ou Meus Stems na Biblioteca: não reordena", "controller SHIFT + LOAD with Requests or My Stems in the Library: does not reorder")

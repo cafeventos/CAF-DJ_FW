@@ -4301,3 +4301,8 @@ OrdemDasPastasTitulo = "Orden de las pistas en la Biblioteca"
 ; option of the Track order in the Library box (Notices tab): the chosen order applies to all folders
 ; original: Mesma ordem em todas as pastas
 MesmaOrdemTodasPastas = "El mismo orden en todas las carpetas"
+
+[Biblioteca]
+; controller SHIFT + LOAD with Requests or My Stems in the Library: does not reorder
+; original: Esta lista tem a ordem própria dela
+OrdemPropriaDaLista = "Esta lista tiene su propio orden"

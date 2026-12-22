@@ -1008,6 +1008,19 @@ void ControllerHub::handleFlx4 (const juce::MidiMessage& m)
             return;
 
         // LOAD: rapido carrega; segurado por meio segundo, tira a faixa do deck.
+        // SHIFT + LOAD (0x68 deck 1, 0x7A deck 2, lista MIDI oficial da FLX4; 0.82, decisao do DJ em 22/12):
+        // como no Serato, o deck 1 ordena a Biblioteca por BPM e o deck 2 por artista; de novo, inverte.
+        if (data1 == 0x68 || data1 == 0x7A)
+        {
+            if (pressed)
+            {
+                SlowLog::noteControl (juce::String ("SHIFT+LOAD, deck ") + deckLetter (data1 == 0x68 ? 0 : 1));
+                if (act.ordenarBiblioteca) act.ordenarBiblioteca (data1 == 0x68 ? 0 : 1);
+            }
+
+            return;
+        }
+
         if (data1 == 0x46 || data1 == 0x47)
         {
             SlowLog::noteControl (juce::String ("LOAD ") + (pressed ? "apertado" : "solto") + ", deck "

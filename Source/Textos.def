@@ -1459,3 +1459,4 @@ TXT (Avisos, LembrarOrdemCadaPasta, "Lembrar a ordem de cada pasta", "opção da
 TXT (Avisos, InformarTomNaLista, "Informar o tom na lista de faixas", "caixa da guia Avisos: o NVDA fala o tom de cada faixa na lista da Biblioteca")
 TXT (Avisos, OrdemDasPastasTitulo, "Ordem das faixas na Biblioteca", "caixa de escolha da guia Avisos: mesma ordem em todas as pastas ou a de cada pasta")
 TXT (Avisos, MesmaOrdemTodasPastas, "Mesma ordem em todas as pastas", "opção da caixa Ordem das faixas na Biblioteca (guia Avisos): a ordem escolhida vale em todas as pastas")
+TXT (Biblioteca, OrdemPropriaDaLista, "Esta lista tem a ordem própria dela", "SHIFT + LOAD da controladora com Pedidos ou Meus Stems na Biblioteca: não reordena")

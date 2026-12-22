@@ -2656,6 +2656,23 @@ void MainComponent::setupController()
     a.loopRoll   = [deck] (int d, bool down, double beats) { deck (d).loopRoll (down, beats); };
     a.toggleSlip = [deck] (int d) { deck (d).toggleSlip(); };
     a.keySync    = [this, deck] (int d) { deck (d).keySync (d == 0 ? engineB : engineA); };
+    a.ordenarBiblioteca = [this] (int d)
+    {
+        // SHIFT + LOAD das Pioneer (0.82): deck 1 por BPM, deck 2 por artista; a mesma de novo inverte.
+        if (! library.podeOrdenar())
+        {
+            announce (tr (Txt::OrdemPropriaDaLista));
+            return;
+        }
+
+        const int alvo = d == 0 ? LibraryBrowser::porBpm : LibraryBrowser::porArtista;
+        const auto fala = library.ordem() == alvo ? library.inverterOrdem() : library.ordenar (alvo);
+
+        if (library.onOrdemMudou)
+            library.onOrdemMudou();
+
+        announce (fala);
+    };
     a.babyScratch = [deck] (int d, bool down, bool noHotCue) { deck (d).babyScratch (down, noHotCue); };
     a.loopAdjust = [deck] (int d, int borda) { return deck (d).loopAdjust (borda); };
     a.hotCueRelease = [deck] (int d, int pad) { deck (d).hotCueRelease (pad); };

@@ -877,10 +877,14 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
-Versão 0.82 (em preparação):
+Versão 0.82 Beta 1:
 - DDJ-FLX4, DDJ-400 e DDJ-FLX2: segurar o SYNC por 1 segundo volta o tempo do
   deck para 0%, como no mapa do VirtualDJ. O toque curto continua fazendo o
   Sync, na hora.
+- DDJ-FLX4, DDJ-400 e DDJ-FLX2: SHIFT + LOAD ordena a lista de faixas da
+  Biblioteca, como no Serato: o do deck 1 por BPM, o do deck 2 por artista.
+  Apertando de novo, a ordem se inverte. Em Pedidos e Meus Stems, que têm a
+  ordem própria, o NVDA avisa e nada muda.
 - Biblioteca: novo submenu "Ordem" no menu de contexto da lista de faixas
   (tecla de aplicativos ou Shift+F10), com Nome do arquivo, Artista, Título,
   BPM, Tom, Ano e "Combina com o que está tocando", e "Inverter a ordem". A
