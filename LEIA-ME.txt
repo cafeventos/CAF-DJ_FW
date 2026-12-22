@@ -877,6 +877,11 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.82 Beta 2 (em preparação):
+- Menus da Biblioteca: o submenu Ordem (e qualquer outro submenu) não fala
+  mais "CAF-DJ, Teste" antes do primeiro item; ele se apresenta como "Menu",
+  como o menu principal. O Tab também fica preso nele.
+
 Versão 0.82 Beta 1:
 - DDJ-FLX4, DDJ-400 e DDJ-FLX2: segurar o SYNC por 1 segundo volta o tempo do
   deck para 0%, como no mapa do VirtualDJ. O toque curto continua fazendo o

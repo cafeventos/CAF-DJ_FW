@@ -11,6 +11,20 @@ namespace cafdj
     class TemaLookAndFeel : public juce::LookAndFeel_V4
     {
     public:
+        /** O nome de toda janelinha de menu, ao nascer (0.82, teste do DJ em 22/12): o submenu Ordem nascia sem nome
+            e o NVDA falava "CAF-DJ, Teste" antes do primeiro item. Quem define: a Biblioteca ("Menu"). */
+        static std::function<void (juce::Component&)>& aoNascerMenu()
+        {
+            static std::function<void (juce::Component&)> f;
+            return f;
+        }
+
+        void preparePopupMenuWindow (juce::Component& janela) override
+        {
+            if (auto& f = aoNascerMenu())
+                f (janela);
+        }
+
         TemaLookAndFeel()
         {
             setColour (juce::ResizableWindow::backgroundColourId, Tema::palco);

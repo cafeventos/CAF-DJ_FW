@@ -3551,6 +3551,15 @@ public:
                 juce::Component window;
                 juce::TextButton help ("Ajuda"), config ("Config");
                 LibraryPanel panel (lb, [] (int, const juce::File&) {}, nullptr, true);
+
+                // 0.82 (teste do DJ, 22/12): todo menu e submenu nasce com o nome "Menu" (o submenu Ordem falava
+                // o nome do programa).
+                {
+                    TemaLookAndFeel lf;
+                    juce::Component janela;
+                    lf.preparePopupMenuWindow (janela);
+                    expectEquals (janela.getTitle(), tr (Txt::LibMenuTitulo), "submenu sem nome");
+                }
                 window.setFocusContainerType (juce::Component::FocusContainerType::keyboardFocusContainer);
                 for (auto* c : std::initializer_list<juce::Component*> { &help, &panel, &config })
                     window.addAndMakeVisible (c);

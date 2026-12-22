@@ -1,4 +1,6 @@
 #include "Tema.h"
+
+void prepararJanelaDeMenu (juce::Component& janela);   // abaixo, junto do nomeiaMenu
 #include "AnaliseBiblioteca.h"
 #include "Library.h"
 #include "EditorTags.h"
@@ -2206,6 +2208,16 @@ namespace
     TabPresoNoMenu tabPresoNoMenu;
 }
 
+// Todo menu e submenu, ao nascer: o nome "Menu" e o Tab preso nele (0.82; antes so a janela principal do menu,
+// depois de aberta, e o submenu Ordem falava "CAF-DJ, Teste").
+void prepararJanelaDeMenu (juce::Component& janela)
+{
+    janela.setName (tr (Txt::LibMenuTitulo));
+    janela.setTitle (tr (Txt::LibMenuTitulo));
+    janela.removeKeyListener (&tabPresoNoMenu);
+    janela.addKeyListener (&tabPresoNoMenu);
+}
+
 void LibraryPanel::PaneList::nomeiaMenu()
 {
     // O menu e uma janelinha sem nome: o NVDA falava o nome do programa. Agora diz "Menu" (beta8).
@@ -2582,6 +2594,9 @@ LibraryPanel::LibraryPanel (LibraryBrowser& b, std::function<void (int, const ju
     : browser (b), loadCallback (std::move (loadToDeck)), forward (std::move (forwardKey)), embedded (embeddedIn), active (! embeddedIn)
 {
     setTitle (tr (Txt::LibraryName));
+
+    // Todo menu e submenu nasce com o nome "Menu" (0.82): o submenu Ordem falava o nome do programa.
+    TemaLookAndFeel::aoNascerMenu() = [] (juce::Component& janela) { prepararJanelaDeMenu (janela); };
 
     // Ordem (0.82): as tags que faltavam chegaram e a lista foi reordenada; a faixa escolhida continua.
     browser.onOrdemMudou = [safe = juce::Component::SafePointer<LibraryPanel> (this)]
