@@ -3013,8 +3013,26 @@ public:
             const auto alfa = pasta.getChildFile ("Alfa Teste.wav"), bravo = pasta.getChildFile ("Bravo Teste.wav");
             const auto charlie = pasta.getChildFile ("Charlie Teste.wav"), delta = pasta.getChildFile ("Delta Teste.wav");
 
+            auto wav = [] (const juce::File& f)
+            {
+                f.deleteFile();
+                juce::WavAudioFormat formato;
+                std::unique_ptr<juce::OutputStream> saida (f.createOutputStream().release());
+                std::unique_ptr<juce::AudioFormatWriter> w (formato.createWriterFor (saida.get(), 44100.0, 1, 16, {}, 0));
+
+                if (w != nullptr)
+                {
+                    saida.release();
+                    juce::AudioBuffer<float> b (1, 4410);
+                    b.clear();
+                    w->writeFromAudioSampleBuffer (b, 0, b.getNumSamples());
+                }
+            };
+
+            // WAV de verdade desde o comeco: no Windows, regravar um arquivo que a leitura das tags em segundo
+            // plano ainda tem aberto falha (0.82-beta1, primeira compilacao).
             for (auto f : { alfa, bravo, charlie, delta })
-                f.replaceWithText ("x");
+                wav (f);
 
             auto bpm = [] (const juce::File& f, double v) { TrackBeats t; t.bpm = v; Beats::save (f, t); };
             bpm (alfa, 128.0);
@@ -3069,21 +3087,6 @@ public:
             expectEquals (lib.proximaComLetra ('Z'), -1);
 
             // ----- Partes 2 a 4 (22/12): Artista, Titulo e Ano pelas tags; a ordem de cada pasta; o tom na lista.
-            auto wav = [] (const juce::File& f)
-            {
-                f.deleteFile();
-                juce::WavAudioFormat formato;
-                std::unique_ptr<juce::OutputStream> saida (f.createOutputStream().release());
-                std::unique_ptr<juce::AudioFormatWriter> w (formato.createWriterFor (saida.get(), 44100.0, 1, 16, {}, 0));
-
-                if (w != nullptr)
-                {
-                    saida.release();
-                    juce::AudioBuffer<float> b (1, 4410);
-                    b.clear();
-                    w->writeFromAudioSampleBuffer (b, 0, b.getNumSamples());
-                }
-            };
             auto marca = [] (const juce::File& f, const char* artista, const char* titulo, int ano)
             {
                 TagsArquivo::Campos c;
@@ -3093,8 +3096,9 @@ public:
                 return TagsArquivo::gravar (f, c);
             };
 
-            for (auto f : { alfa, bravo, charlie, delta })
-                wav (f);
+            // Espera a leitura em segundo plano (das ordens Tom e Combina acima) soltar os arquivos.
+            for (int i = 0; i < 500 && LibraryBrowser::lendoTags(); ++i)
+                juce::Thread::sleep (10);
 
             expectEquals (marca (alfa, "Zulu Banda", "Meio", 2001), juce::String());
             expectEquals (marca (bravo, "Eco Banda", "Fim", 1995), juce::String());

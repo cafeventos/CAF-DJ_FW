@@ -151,6 +151,8 @@ namespace cafdj
         static bool tagsGuardadas (const juce::File& f, juce::String& artista, juce::String& titulo, int& ano, juce::String& tom);
         /** Testes: le agora, na mesma thread, as tags que faltam. */
         static void leTagsAgora (const juce::Array<juce::File>& faixas);
+        /** Testes: ainda ha leitura de tags em segundo plano? */
+        static bool lendoTags();
         ~LibraryBrowser();
 
         static bool isAudioFile (const juce::File&);

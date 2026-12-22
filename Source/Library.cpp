@@ -1161,6 +1161,13 @@ bool LibraryBrowser::tagsGuardadas (const juce::File& f, juce::String& artista, 
     return true;
 }
 
+bool LibraryBrowser::lendoTags()
+{
+    auto& t = TagsDaLista::get();
+    std::lock_guard<std::mutex> l (t.trava);
+    return t.lendo;
+}
+
 void LibraryBrowser::leTagsAgora (const juce::Array<juce::File>& faixas)
 {
     TagsDaLista::get().leAgora (faixas);
