@@ -132,7 +132,7 @@ namespace cafdj
         std::function<void()> onLeituraPronta;
 
         // ----- Exibicao: a ordem da lista de faixas (0.82, parte 1 do plano de 10/12) -----
-        enum Ordem { porNome = 0, porBpm, porTom, porCombina };
+        enum Ordem { porNome = 0, porBpm, porTom, porCombina, porArtista, porTitulo, porAno };
         /** Ordena as faixas da pasta (ou da busca) e devolve a fala ("Ordenado por BPM"). A faixa escolhida
             continua escolhida. Pedidos e Meus Stems mantem a ordem deles. */
         juce::String ordenar (int ordem);
@@ -145,6 +145,12 @@ namespace cafdj
         /** Busca por letra (0.82, decisao do DJ em 19/12): a proxima faixa, na ordem atual, cujo nome de
             arquivo comeca com a letra; -1 se nenhuma. */
         int proximaComLetra (juce::juce_wchar letra) const;
+        /** As tags que faltavam chegaram (leitura em segundo plano): a lista foi reordenada. */
+        std::function<void()> onOrdemMudou;
+        /** Artista, titulo, ano e tom das tags, ja lidos (memoria; sem disco). Testes e a fala da lista. */
+        static bool tagsGuardadas (const juce::File& f, juce::String& artista, juce::String& titulo, int& ano, juce::String& tom);
+        /** Testes: le agora, na mesma thread, as tags que faltam. */
+        static void leTagsAgora (const juce::Array<juce::File>& faixas);
         ~LibraryBrowser();
 
         static bool isAudioFile (const juce::File&);
@@ -191,7 +197,10 @@ namespace cafdj
         bool invertida = invertidaDoConfig();
         static int ordemDoConfig();
         static bool invertidaDoConfig();
-        void aplicaOrdem();
+        int aplicaOrdem();              // devolve quantas faixas ainda esperam a leitura das tags
+        void reordena();                // de novo, mantendo a faixa escolhida (as tags chegaram)
+        void ordemDaPasta();            // "lembrar a ordem de cada pasta": a ordem guardada desta pasta
+        void guardaOrdem();
         juce::String searchText;
     };
 

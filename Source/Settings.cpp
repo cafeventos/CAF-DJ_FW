@@ -25,7 +25,7 @@ namespace
     {
         static const juce::StringArray chaves { "lastShowMeProject", "autoCafLastFolder", "libraryOpenFolders",
                                                 "libraryFolder", "libraryRequests", "samplesAdopted",
-                                                "samplerBundledInstalled", "autoCafListName" };
+                                                "samplerBundledInstalled", "autoCafListName", "libraryFolderOrders" };
         return chaves.contains (chave);
     }
 
@@ -395,7 +395,13 @@ bool faderStart()                           { return file()->getBoolValue ("fade
 void setFaderStart (bool on)                { grava ("faderStart", on); salva(); }
 bool loopQuantize()                         { return file()->getBoolValue ("loopQuantize", true); }    // ligado de fabrica desde a 0.80 (decisao do DJ, 11/12)
 void setLoopQuantize (bool on)              { grava ("loopQuantize", on); salva(); }
-int libraryOrder()                          { return juce::jlimit (0, 3, file()->getIntValue ("libraryOrder", 0)); }
+int libraryOrder()                          { return juce::jlimit (0, 6, file()->getIntValue ("libraryOrder", 0)); }
+bool libraryOrderPerFolder()                { return file()->getBoolValue ("libraryOrderPerFolder", false); }
+void setLibraryOrderPerFolder (bool on)     { grava ("libraryOrderPerFolder", on); salva(); }
+juce::StringArray libraryFolderOrders()     { return juce::StringArray::fromLines (file()->getValue ("libraryFolderOrders")); }
+void setLibraryFolderOrders (const juce::StringArray& l) { grava ("libraryFolderOrders", l.joinIntoString ("\n")); salva(); }
+bool speakKeyInList()                       { return file()->getBoolValue ("speakKeyInList", false); }
+void setSpeakKeyInList (bool on)            { grava ("speakKeyInList", on); salva(); }
 void setLibraryOrder (int o)                { grava ("libraryOrder", o); salva(); }
 bool libraryOrderReversed()                 { return file()->getBoolValue ("libraryOrderReversed", false); }
 void setLibraryOrderReversed (bool on)      { grava ("libraryOrderReversed", on); salva(); }

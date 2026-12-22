@@ -3060,6 +3060,109 @@ public:
             expectEquals (lib.proximaComLetra ('b'), 2);
             expectEquals (lib.proximaComLetra ('Z'), -1);
 
+            // ----- Partes 2 a 4 (22/12): Artista, Titulo e Ano pelas tags; a ordem de cada pasta; o tom na lista.
+            auto wav = [] (const juce::File& f)
+            {
+                f.deleteFile();
+                juce::WavAudioFormat formato;
+                std::unique_ptr<juce::OutputStream> saida (f.createOutputStream().release());
+                std::unique_ptr<juce::AudioFormatWriter> w (formato.createWriterFor (saida.get(), 44100.0, 1, 16, {}, 0));
+
+                if (w != nullptr)
+                {
+                    saida.release();
+                    juce::AudioBuffer<float> b (1, 4410);
+                    b.clear();
+                    w->writeFromAudioSampleBuffer (b, 0, b.getNumSamples());
+                }
+            };
+            auto marca = [] (const juce::File& f, const char* artista, const char* titulo, int ano)
+            {
+                TagsArquivo::Campos c;
+                c.artista = artista;
+                c.titulo = titulo;
+                c.ano = ano;
+                return TagsArquivo::gravar (f, c);
+            };
+
+            for (auto f : { alfa, bravo, charlie, delta })
+                wav (f);
+
+            expectEquals (marca (alfa, "Zulu Banda", "Meio", 2001), juce::String());
+            expectEquals (marca (bravo, "Eco Banda", "Fim", 1995), juce::String());
+            expectEquals (marca (charlie, "Kilo Banda", "Abertura", 0), juce::String());     // Charlie sem ano; Delta sem tags
+            LibraryBrowser::leTagsAgora ({ alfa, bravo, charlie, delta });
+
+            LibraryBrowser tagsLib;
+            tagsLib.goToPane (LibraryBrowser::tracks);
+            auto nomes2 = [&tagsLib]
+            {
+                juce::StringArray n;
+                for (int i = 0; i < tagsLib.trackCount(); ++i)
+                    n.add (tagsLib.trackAt (i).getFileNameWithoutExtension().upToFirstOccurrenceOf (" ", false, false));
+                return n.joinIntoString (" ");
+            };
+
+            expectEquals (tagsLib.ordenar (LibraryBrowser::porArtista), tr (Txt::OrdenadoPor, tr (Txt::OrdemArtista)),
+                          "tudo ja lido: sem \"lendo as tags\"");
+            expectEquals (nomes2(), juce::String ("Bravo Charlie Alfa Delta"), "Eco, Kilo, Zulu; sem tag no fim");
+            tagsLib.ordenar (LibraryBrowser::porTitulo);
+            expectEquals (nomes2(), juce::String ("Charlie Bravo Alfa Delta"), "Abertura, Fim, Meio");
+            tagsLib.ordenar (LibraryBrowser::porAno);
+            expectEquals (nomes2(), juce::String ("Bravo Alfa Charlie Delta"), "1995, 2001; sem ano no fim");
+
+            // Faixa nova sem tags lidas: a fala avisa e a lista reordena quando a leitura terminar.
+            const auto eco = pasta.getChildFile ("Echo Teste.wav");
+            wav (eco);
+            marca (eco, "Alfa Banda", "Zero", 2020);
+            LibraryBrowser lendo;
+            lendo.goToPane (LibraryBrowser::tracks);
+            bool mudou = false;
+            lendo.onOrdemMudou = [&mudou] { mudou = true; };
+            expect (lendo.ordenar (LibraryBrowser::porArtista).contains (tr (Txt::LendoTagsDasFaixas, 1)), "deveria avisar a leitura");
+
+            for (int i = 0; i < 300 && ! mudou; ++i)
+            {
+                juce::detail::dispatchNextMessageOnSystemQueue (true);
+                juce::Thread::sleep (10);
+            }
+
+            expect (mudou, "a lista deveria reordenar quando as tags chegassem");
+            expect (lendo.trackAt (0) == eco, "Alfa Banda primeiro");
+
+            // Lembrar a ordem de cada pasta (guia Avisos).
+            Settings::setLibraryOrderPerFolder (true);
+            Settings::setLibraryFolderOrders ({});
+            {
+                LibraryBrowser porPasta;
+                porPasta.goToPane (LibraryBrowser::tracks);
+                expectEquals (porPasta.ordem(), (int) LibraryBrowser::porNome, "pasta sem ordem guardada: por nome");
+                porPasta.ordenar (LibraryBrowser::porAno);
+                expectEquals (Settings::libraryFolderOrders().size(), 1);
+                expect (Settings::libraryFolderOrders()[0].startsWith ("6|0|"), Settings::libraryFolderOrders()[0]);
+            }
+            {
+                LibraryBrowser deNovo;
+                deNovo.goToPane (LibraryBrowser::tracks);
+                expectEquals (deNovo.ordem(), (int) LibraryBrowser::porAno, "a pasta lembrou a ordem dela");
+            }
+            Settings::setLibraryOrderPerFolder (false);
+            Settings::setLibraryFolderOrders ({});
+
+            // O tom na lista de faixas (guia Avisos, desmarcado no comeco).
+            {
+                LibraryBrowser falaTom;
+                falaTom.goToPane (LibraryBrowser::tracks);
+                int iAlfa = 0;
+                for (int i = 0; i < falaTom.trackCount(); ++i)
+                    if (falaTom.trackAt (i) == alfa)
+                        iAlfa = i;
+                expect (! falaTom.trackLabel (iAlfa).contains (Tags::keyForSpeech ("Am")), "desmarcado: sem o tom");
+                Settings::setSpeakKeyInList (true);
+                expect (falaTom.trackLabel (iAlfa).contains (Tags::keyForSpeech ("Am")), "marcado: " + falaTom.trackLabel (iAlfa));
+                Settings::setSpeakKeyInList (false);
+            }
+
             Settings::setLibraryOrder (0);
             Settings::setLibraryOrderReversed (false);
             pasta.deleteRecursively();

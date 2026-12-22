@@ -1689,6 +1689,9 @@ ConfigPanel::AvisosPage::AvisosPage()
     addAndMakeVisible (keyFormatBox);
     option (yearBox,     tr (Txt::InformarAnoFaixa), Settings::speakYearOnLoad(), [] (bool v) { Settings::setSpeakYearOnLoad (v); });
     option (folderBox,   tr (Txt::InformarNumeroItensAoEntrar), Settings::speakFolderCount(), [] (bool v) { Settings::setSpeakFolderCount (v); });
+    // Biblioteca, 0.82 (plano de 06/12): o tom na lista e a ordem de cada pasta.
+    option (keyListBox,  tr (Txt::InformarTomNaLista), Settings::speakKeyInList(), [] (bool v) { Settings::setSpeakKeyInList (v); });
+    option (orderBox,    tr (Txt::LembrarOrdemCadaPasta), Settings::libraryOrderPerFolder(), [] (bool v) { Settings::setLibraryOrderPerFolder (v); });
     option (trackEndBox, tr (Txt::AvisarQuandoFaixaTermina), Settings::speakTrackEnd(), [] (bool v) { Settings::setSpeakTrackEnd (v); });
     option (thirtyBox,   tr (Txt::AvisarQuandoFaltam30Segundos), Settings::speakThirtySeconds(), [] (bool v) { Settings::setSpeakThirtySeconds (v); });
     option (loopBox,     tr (Txt::FalarLoopInLoopOut), Settings::speakLoopInOut(), [] (bool v) { Settings::setSpeakLoopInOut (v); });
@@ -1698,7 +1701,7 @@ ConfigPanel::AvisosPage::AvisosPage()
     int order = 1;
 
     for (auto* c : std::initializer_list<juce::Component*> { &speechBox, &tempoBpmBox, &durationBox, &bpmBox, &keyFormatBox, &yearBox,
-                                                             &folderBox, &trackEndBox, &thirtyBox, &loopBox, &jogPosBox, &tapBpmBox })
+                                                             &folderBox, &keyListBox, &orderBox, &trackEndBox, &thirtyBox, &loopBox, &jogPosBox, &tapBpmBox })
         c->setExplicitFocusOrder (order++);
 }
 
@@ -1723,7 +1726,7 @@ void ConfigPanel::AvisosPage::resized()
         r.removeFromTop (4);
     }
 
-    for (auto* box : { &yearBox, &folderBox, &trackEndBox, &thirtyBox, &loopBox, &jogPosBox, &tapBpmBox })
+    for (auto* box : { &yearBox, &folderBox, &keyListBox, &orderBox, &trackEndBox, &thirtyBox, &loopBox, &jogPosBox, &tapBpmBox })
         linha (*box);
 }
 

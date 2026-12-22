@@ -881,13 +881,18 @@ Versão 0.82 (em preparação):
 - DDJ-FLX4, DDJ-400 e DDJ-FLX2: segurar o SYNC por 1 segundo volta o tempo do
   deck para 0%, como no mapa do VirtualDJ. O toque curto continua fazendo o
   Sync, na hora.
-- Biblioteca: novo item "Exibição" no menu de contexto da lista de faixas
-  (tecla de aplicativos ou Shift+F10), com as ordens Nome do arquivo, BPM,
-  Tom e "Combina com o que está tocando", e "Inverter a ordem". A ordem
-  escolhida fica marcada no menu, vale para todas as pastas e para a busca, e
-  continua ao abrir o programa de novo. O NVDA confirma ("Ordenado por BPM").
+- Biblioteca: novo submenu "Ordem" no menu de contexto da lista de faixas
+  (tecla de aplicativos ou Shift+F10), com Nome do arquivo, Artista, Título,
+  BPM, Tom, Ano e "Combina com o que está tocando", e "Inverter a ordem". A
+  ordem escolhida fica marcada no menu e continua ao abrir o programa de novo.
+  O NVDA confirma ("Ordenado por BPM").
   - BPM e tom vêm da análise do CAF-DJ (ao carregar a faixa, ou pelo "Analisar
-    faixa" e "Analisar pasta"). As faixas ainda sem análise vão para o fim.
+    faixa" e "Analisar pasta"); sem análise, o tom vem das tags. Artista,
+    título e ano vêm das tags.
+  - As tags são lidas por trás, sem travar a janela: na primeira vez numa
+    pasta, o NVDA avisa "lendo as tags de 40 faixas", e a lista se arruma
+    sozinha quando a leitura termina. Depois disso, fica guardado.
+  - As faixas sem o dado (sem análise, sem tag) vão para o fim.
   - Tom segue a roda Camelot (1A, 1B, 2A...).
   - "Combina com o que está tocando" olha o deck no ar (com os dois tocando, o
     que sai mais alto no Master): primeiro as faixas no mesmo tom, depois as
@@ -895,6 +900,11 @@ Versão 0.82 (em preparação):
     (conta também a metade e o dobro).
   - A faixa escolhida continua escolhida depois de reordenar.
   - Pedidos e Meus Stems mantêm a ordem própria deles.
+- Config, guia Avisos, duas caixas novas, desmarcadas no começo:
+  - "Lembrar a ordem de cada pasta na Biblioteca": cada pasta guarda a sua
+    ordem. Desmarcada, a mesma ordem vale para todas as pastas e para a busca.
+  - "Informar o tom na lista de faixas": o NVDA fala o tom de cada faixa ao
+    andar pela lista, depois do BPM (que já era falado).
 - Biblioteca: busca por letra. Na lista de faixas, apertar uma letra ou número
   vai para a próxima faixa, na ordem em que a lista está, cujo nome de arquivo
   começa com ela. Apertando de novo, vai para a seguinte.

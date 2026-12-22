@@ -11,6 +11,11 @@
 #include "Beats.h"
 #include "KeyDetect.h"
 #include "Tags.h"
+#include "TagsArquivo.h"
+#include "EscritaFundo.h"
+#include <mutex>
+#include <thread>
+#include <deque>
 #include "TelaMouse.h"
 
 namespace cafdj
@@ -906,6 +911,7 @@ void LibraryBrowser::loadTracks()
     {
         trackList = it->second;
         filesCache.erase (it);
+        ordemDaPasta();
         aplicaOrdem();
         return;
     }
@@ -918,12 +924,182 @@ void LibraryBrowser::loadTracks()
         if (isAudioFile (f))
             trackList.add (f);
 
+    ordemDaPasta();
     aplicaOrdem();
 }
 
-// ----- Exibicao: a ordem da lista de faixas (0.82) -----
+// ----- Ordem: a ordem da lista de faixas (0.82) -----
 namespace
 {
+    /** Artista, titulo, ano e tom das tags de cada faixa, lidos em segundo plano (0.82, parte 2) e guardados em
+        tags-biblioteca.xml: ler as tags de uma pasta inteira pela janela travaria num HD. Vale enquanto o
+        arquivo tiver o mesmo tamanho e a mesma data. */
+    struct TagsDaLista
+    {
+        struct Dados { juce::int64 tamanho = 0, data = 0; juce::String artista, titulo, tom; int ano = 0; };
+
+        std::mutex trava;
+        std::map<juce::String, Dados> mapa;
+        bool carregado = false;
+        std::deque<juce::File> fila;
+        std::vector<std::function<void()>> avisos;
+        bool lendo = false;
+        int geracao = 0;
+
+        static TagsDaLista& get()
+        {
+            static auto* t = new TagsDaLista();     // nunca destruida: a thread de leitura pode terminar depois
+            return *t;
+        }
+
+        juce::File arquivo() const { return Settings::dataFolder().getChildFile ("tags-biblioteca.xml"); }
+
+        void carrega()      // com a trava
+        {
+            if (carregado)
+                return;
+
+            carregado = true;
+
+            if (auto xml = juce::parseXML (arquivo()))
+                for (auto* e : xml->getChildIterator())
+                {
+                    Dados d;
+                    d.tamanho = e->getStringAttribute ("s").getLargeIntValue();
+                    d.data = e->getStringAttribute ("d").getLargeIntValue();
+                    d.artista = e->getStringAttribute ("a");
+                    d.titulo = e->getStringAttribute ("t");
+                    d.tom = e->getStringAttribute ("k");
+                    d.ano = e->getIntAttribute ("y");
+                    mapa[e->getStringAttribute ("p")] = d;
+                }
+        }
+
+        bool pega (const juce::File& f, Dados& out, bool conferirDisco = true)
+        {
+            std::lock_guard<std::mutex> l (trava);
+            carrega();
+            auto it = mapa.find (f.getFullPathName());
+
+            if (it == mapa.end())
+                return false;
+
+            if (conferirDisco && (f.getSize() != it->second.tamanho
+                                  || f.getLastModificationTime().toMilliseconds() != it->second.data))
+                return false;
+
+            out = it->second;
+            return true;
+        }
+
+        static Dados le (const juce::File& f)
+        {
+            Dados d;
+            d.tamanho = f.getSize();
+            d.data = f.getLastModificationTime().toMilliseconds();
+            TagsArquivo::Campos c;
+
+            if (TagsArquivo::formatoSuportado (f) && TagsArquivo::ler (f, c))
+            {
+                d.artista = c.artista.trim();
+                d.titulo = c.titulo.trim();
+                d.tom = c.tom.trim();
+                d.ano = c.ano;
+            }
+
+            return d;       // sem tags tambem fica guardado: nao le de novo a cada vez
+        }
+
+        void grava()        // monta o XML com a trava; o disco fica com a fila
+        {
+            juce::XmlElement raiz ("TAGS");
+            {
+                std::lock_guard<std::mutex> l (trava);
+
+                for (auto& [p, d] : mapa)
+                {
+                    auto* e = raiz.createNewChildElement ("F");
+                    e->setAttribute ("p", p);
+                    e->setAttribute ("s", juce::String (d.tamanho));
+                    e->setAttribute ("d", juce::String (d.data));
+                    if (d.artista.isNotEmpty()) e->setAttribute ("a", d.artista);
+                    if (d.titulo.isNotEmpty())  e->setAttribute ("t", d.titulo);
+                    if (d.tom.isNotEmpty())     e->setAttribute ("k", d.tom);
+                    if (d.ano > 0)              e->setAttribute ("y", d.ano);
+                }
+            }
+
+            const auto texto = raiz.toString();
+            const auto destino = arquivo();
+            EscritaFundo::depois ([texto, destino] { destino.replaceWithText (texto); });
+        }
+
+        /** Le as que faltam numa thread so; quem pediu e avisado na janela quando terminar. */
+        void pede (const juce::Array<juce::File>& faltam, std::function<void()> aviso)
+        {
+            bool comecar = false;
+            {
+                std::lock_guard<std::mutex> l (trava);
+
+                for (auto& f : faltam)
+                    fila.push_back (f);
+
+                avisos.push_back (std::move (aviso));
+                comecar = ! lendo;
+                lendo = true;
+            }
+
+            if (! comecar)
+                return;
+
+            std::thread ([this]
+            {
+                for (;;)
+                {
+                    juce::File f;
+                    {
+                        std::lock_guard<std::mutex> l (trava);
+
+                        if (fila.empty())
+                            break;
+
+                        f = fila.front();
+                        fila.pop_front();
+                    }
+
+                    const auto d = le (f);
+                    std::lock_guard<std::mutex> l (trava);
+                    mapa[f.getFullPathName()] = d;
+                }
+
+                grava();
+                std::vector<std::function<void()>> quem;
+                {
+                    std::lock_guard<std::mutex> l (trava);
+                    quem.swap (avisos);
+                    lendo = false;
+                }
+
+                for (auto& a : quem)
+                    if (a)
+                        juce::MessageManager::callAsync (a);
+            }).detach();
+        }
+
+        void leAgora (const juce::Array<juce::File>& faixas)
+        {
+            for (auto& f : faixas)
+            {
+                const auto d = le (f);
+                std::lock_guard<std::mutex> l (trava);
+                carrega();
+                mapa[f.getFullPathName()] = d;
+            }
+
+            grava();
+        }
+    };
+
     /** Numero da roda Camelot (1 a 12) * 2, mais 1 no maior (B): 8A = 16, 8B = 17. -1 sem tom. */
     int camelot (const juce::String& tom, int semitons = 0)
     {
@@ -971,18 +1147,86 @@ namespace
 int LibraryBrowser::ordemDoConfig()         { return Settings::libraryOrder(); }
 bool LibraryBrowser::invertidaDoConfig()    { return Settings::libraryOrderReversed(); }
 
+bool LibraryBrowser::tagsGuardadas (const juce::File& f, juce::String& artista, juce::String& titulo, int& ano, juce::String& tom)
+{
+    TagsDaLista::Dados d;
+
+    if (! TagsDaLista::get().pega (f, d, false))
+        return false;
+
+    artista = d.artista;
+    titulo = d.titulo;
+    ano = d.ano;
+    tom = d.tom;
+    return true;
+}
+
+void LibraryBrowser::leTagsAgora (const juce::Array<juce::File>& faixas)
+{
+    TagsDaLista::get().leAgora (faixas);
+}
+
 bool LibraryBrowser::podeOrdenar()
 {
     ensureScanned();
     return searching ? ! searchInRequests : ! (showingRequests() || showingStems() || showingComputer());
 }
 
-void LibraryBrowser::aplicaOrdem()
+void LibraryBrowser::ordemDaPasta()
+{
+    // "Lembrar a ordem de cada pasta" (guia Avisos, 0.82): cada pasta com a sua; sem ordem guardada, por nome.
+    if (! Settings::libraryOrderPerFolder())
+    {
+        ordemAtual = Settings::libraryOrder();
+        invertida = Settings::libraryOrderReversed();
+        return;
+    }
+
+    ordemAtual = porNome;
+    invertida = false;
+    const auto caminho = tracksOf.getFullPathName();
+
+    for (auto& linha : Settings::libraryFolderOrders())
+    {
+        auto partes = juce::StringArray::fromTokens (linha, "|", {});
+
+        if (partes.size() >= 3 && partes.strings.getLast() == caminho)
+        {
+            ordemAtual = juce::jlimit (0, 6, partes[0].getIntValue());
+            invertida = partes[1] == "1";
+            return;
+        }
+    }
+}
+
+void LibraryBrowser::guardaOrdem()
+{
+    if (! Settings::libraryOrderPerFolder() || searching || tracksOf == juce::File())
+    {
+        Settings::setLibraryOrder (ordemAtual);
+        Settings::setLibraryOrderReversed (invertida);
+        return;
+    }
+
+    const auto caminho = tracksOf.getFullPathName();
+    auto lista = Settings::libraryFolderOrders();
+
+    for (int i = lista.size(); --i >= 0;)
+        if (lista[i].endsWith ("|" + caminho))
+            lista.remove (i);
+
+    if (ordemAtual != porNome || invertida)
+        lista.add (juce::String (ordemAtual) + "|" + (invertida ? "1" : "0") + "|" + caminho);
+
+    Settings::setLibraryFolderOrders (lista);
+}
+
+int LibraryBrowser::aplicaOrdem()
 {
     if (trackList.size() < 2)
-        return;
+        return 0;
 
-    struct Item { juce::File f; double chave1 = 0.0, chave2 = 0.0; bool conhecida = true; };
+    struct Item { juce::File f; double chave1 = 0.0, chave2 = 0.0; juce::String texto; bool conhecida = true; };
     std::vector<Item> itens;
     itens.reserve ((size_t) trackList.size());
 
@@ -1000,10 +1244,27 @@ void LibraryBrowser::aplicaOrdem()
             ordem = porNome;    // nenhum deck tocando: fica a ordem por nome
     }
 
+    auto& tags = TagsDaLista::get();
+    juce::Array<juce::File> faltam;
+    const bool usaTags = ordem == porArtista || ordem == porTitulo || ordem == porAno || ordem == porTom || ordem == porCombina;
+
     for (auto& f : trackList)
     {
         Item it;
         it.f = f;
+        TagsDaLista::Dados d;
+        bool temTags = false;
+
+        if (usaTags)
+        {
+            temTags = tags.pega (f, d);
+
+            if (! temTags)
+                faltam.add (f);
+        }
+
+        // O tom: o da analise do CAF-DJ; sem ela, o da tag (Mixed In Key, rekordbox...).
+        auto tomDe = [&] { auto k = KeyDetect::cached (f); return k.isNotEmpty() ? k : d.tom; };
 
         if (ordem == porBpm || ordem == porCombina)
         {
@@ -1017,7 +1278,7 @@ void LibraryBrowser::aplicaOrdem()
             }
             else
             {
-                const int c = camelot (KeyDetect::cached (f));
+                const int c = camelot (tomDe());
                 it.chave1 = (double) distanciaCamelot (c, refCamelot);
                 it.chave2 = temBpm ? distanciaBpm (b.bpm, refBpm) : 1.0e9;
                 it.conhecida = temBpm || c >= 0;
@@ -1025,9 +1286,19 @@ void LibraryBrowser::aplicaOrdem()
         }
         else if (ordem == porTom)
         {
-            const int c = camelot (KeyDetect::cached (f));
+            const int c = camelot (tomDe());
             it.chave1 = (double) c;
             it.conhecida = c >= 0;
+        }
+        else if (ordem == porArtista || ordem == porTitulo)
+        {
+            it.texto = ordem == porArtista ? d.artista : d.titulo;
+            it.conhecida = it.texto.isNotEmpty();
+        }
+        else if (ordem == porAno)
+        {
+            it.chave1 = (double) d.ano;
+            it.conhecida = d.ano > 0;
         }
 
         itens.push_back (std::move (it));
@@ -1038,12 +1309,18 @@ void LibraryBrowser::aplicaOrdem()
 
     std::stable_sort (itens.begin(), itens.end(), [&] (const Item& a, const Item& b)
     {
-        // As faixas sem analise vao para o fim, em ordem de nome (o "Analisar pasta" resolve).
+        // As faixas sem o dado vao para o fim, em ordem de nome (o "Analisar pasta" ou as tags resolvem).
         if (a.conhecida != b.conhecida)
             return a.conhecida;
 
         if (ordem == porNome || ! a.conhecida)
             return porNomeMenor (a, b);
+
+        if (ordem == porArtista || ordem == porTitulo)
+        {
+            const int c = a.texto.compareNatural (b.texto);     // sem diferenca de maiusculas
+            return c != 0 ? c < 0 : porNomeMenor (a, b);
+        }
 
         if (a.chave1 != b.chave1)
             return a.chave1 < b.chave1;
@@ -1054,7 +1331,7 @@ void LibraryBrowser::aplicaOrdem()
         return porNomeMenor (a, b);
     });
 
-    // Inverter: so as que tem o dado; as sem analise continuam no fim.
+    // Inverter: so as que tem o dado; as sem ele continuam no fim.
     if (invertida)
     {
         const auto fimConhecidas = std::find_if (itens.begin(), itens.end(), [] (const Item& i) { return ! i.conhecida; });
@@ -1065,12 +1342,31 @@ void LibraryBrowser::aplicaOrdem()
 
     for (auto& i : itens)
         trackList.add (i.f);
+
+    // Tags que faltam: le em segundo plano e reordena quando chegarem (a janela nao espera o disco).
+    if (! faltam.isEmpty())
+    {
+        std::weak_ptr<std::atomic<bool>> ainda = vivo;
+        tags.pede (faltam, [this, ainda] { if (auto v = ainda.lock(); v && v->load()) reordena(); });
+    }
+
+    return faltam.size();
+}
+
+void LibraryBrowser::reordena()
+{
+    const auto escolhida = trackList[trackPos];
+    aplicaOrdem();
+    trackPos = juce::jmax (0, trackList.indexOf (escolhida));
+
+    if (onOrdemMudou)
+        onOrdemMudou();
 }
 
 juce::String LibraryBrowser::ordenar (int nova)
 {
     ensureScanned();
-    nova = juce::jlimit (0, 3, nova);
+    nova = juce::jlimit (0, 6, nova);
 
     double bpm = 0.0;
     juce::String tom;
@@ -1080,22 +1376,28 @@ juce::String LibraryBrowser::ordenar (int nova)
         return tr (Txt::OrdemSemDeckNoAr);
 
     ordemAtual = nova;
-    Settings::setLibraryOrder (nova);
+    guardaOrdem();
 
     const auto escolhida = trackList[trackPos];
-    aplicaOrdem();
+    const int faltam = aplicaOrdem();
     trackPos = juce::jmax (0, trackList.indexOf (escolhida));
     changed();
 
-    static const Txt nomes[4] = { Txt::OrdemNome, Txt::OrdemBpm, Txt::OrdemTom, Txt::OrdemCombina };
-    return tr (Txt::OrdenadoPor, tr (nomes[nova]));
+    static const Txt nomes[7] = { Txt::OrdemNome, Txt::OrdemBpm, Txt::OrdemTom, Txt::OrdemCombina,
+                                  Txt::OrdemArtista, Txt::OrdemTitulo, Txt::OrdemAno };
+    auto fala = tr (Txt::OrdenadoPor, tr (nomes[nova]));
+
+    if (faltam > 0)
+        fala << ". " << tr (Txt::LendoTagsDasFaixas, faltam);
+
+    return fala;
 }
 
 juce::String LibraryBrowser::inverterOrdem()
 {
     ensureScanned();
     invertida = ! invertida;
-    Settings::setLibraryOrderReversed (invertida);
+    guardaOrdem();
 
     const auto escolhida = trackList[trackPos];
     aplicaOrdem();
@@ -1239,6 +1541,20 @@ juce::String LibraryBrowser::trackLabel (int i) const
 
     if (juce::isPositiveAndBelow (i, trackList.size()) && Beats::load (trackList[i], b) && b.known())
         s << ", " << Beats::bpmText (b.bpm);
+
+    // O tom (guia Avisos, 0.82; desmarcado no comeco): da analise do CAF-DJ ou das tags ja lidas, sem disco.
+    if (Settings::speakKeyInList() && juce::isPositiveAndBelow (i, trackList.size()))
+    {
+        auto k = KeyDetect::cached (trackList[i]);
+        juce::String artista, titulo, tom;
+        int ano = 0;
+
+        if (k.isEmpty() && tagsGuardadas (trackList[i], artista, titulo, ano, tom))
+            k = tom;
+
+        if (const auto falado = Tags::keyForSpeech (k); falado.isNotEmpty())
+            s << ", " << falado;
+    }
 
     // Meus Stems: as que ainda nao estao prontas dizem "na fila" ou "preparando, 40 por cento".
     if (tracksAreStems && juce::isPositiveAndBelow (i, trackList.size()))
@@ -1936,17 +2252,21 @@ void LibraryPanel::PaneList::abrirMenu()
         if (TagsArquivo::formatoSuportado (faixa))
             menu.addItem (8, tr (Txt::LibMenuEditarTags));
 
-        // 0.82 (decisao do DJ, 06/12): Exibicao, a ordem da lista. A ordem atual vem marcada.
+        // 0.82 (decisoes do DJ, 06/12 e 22/12): o submenu Ordem. A ordem atual vem marcada. O id e 20 + a ordem.
         if (b.podeOrdenar())
         {
-            juce::PopupMenu exibicao;
-            const Txt nomes[4] = { Txt::MenuOrdemNome, Txt::MenuOrdemBpm, Txt::MenuOrdemTom, Txt::MenuOrdemCombina };
+            juce::PopupMenu ordem;
+            const std::pair<int, Txt> itens[] = {
+                { LibraryBrowser::porNome, Txt::MenuOrdemNome },     { LibraryBrowser::porArtista, Txt::MenuOrdemArtista },
+                { LibraryBrowser::porTitulo, Txt::MenuOrdemTitulo }, { LibraryBrowser::porBpm, Txt::MenuOrdemBpm },
+                { LibraryBrowser::porTom, Txt::MenuOrdemTom },       { LibraryBrowser::porAno, Txt::MenuOrdemAno },
+                { LibraryBrowser::porCombina, Txt::MenuOrdemCombina } };
 
-            for (int i = 0; i < 4; ++i)
-                exibicao.addItem (20 + i, tr (nomes[i]), true, b.ordem() == i);
+            for (auto& [o, t] : itens)
+                ordem.addItem (20 + o, tr (t), true, b.ordem() == o);
 
-            exibicao.addItem (24, tr (Txt::MenuOrdemInverter), true, b.ordemInvertida());
-            menu.addSubMenu (tr (Txt::LibMenuExibicao), exibicao);
+            ordem.addItem (27, tr (Txt::MenuOrdemInverter), true, b.ordemInvertida());
+            menu.addSubMenu (tr (Txt::LibMenuExibicao), ordem);
         }
     }
     else
@@ -2008,9 +2328,9 @@ void LibraryPanel::PaneList::abrirMenu()
         {
             dono.prepararPasta();
         }
-        else if (escolha >= 20 && escolha <= 24)
+        else if (escolha >= 20 && escolha <= 27)
         {
-            const auto fala = escolha == 24 ? br.inverterOrdem() : br.ordenar (escolha - 20);
+            const auto fala = escolha == 27 ? br.inverterOrdem() : br.ordenar (escolha - 20);
             dono.trackList.updateContent();
             dono.syncFromBrowser();
             dono.say (fala);
@@ -2255,6 +2575,16 @@ LibraryPanel::LibraryPanel (LibraryBrowser& b, std::function<void (int, const ju
     : browser (b), loadCallback (std::move (loadToDeck)), forward (std::move (forwardKey)), embedded (embeddedIn), active (! embeddedIn)
 {
     setTitle (tr (Txt::LibraryName));
+
+    // Ordem (0.82): as tags que faltavam chegaram e a lista foi reordenada; a faixa escolhida continua.
+    browser.onOrdemMudou = [safe = juce::Component::SafePointer<LibraryPanel> (this)]
+    {
+        if (safe != nullptr && safe->active)
+        {
+            safe->trackList.updateContent();
+            safe->syncFromBrowser();
+        }
+    };
 
     // Meus Stems: a lista sai na hora e a conferencia no disco termina depois (0.81-beta7).
     Stems::Guardados::quandoConferir ([safe = juce::Component::SafePointer<LibraryPanel> (this)]

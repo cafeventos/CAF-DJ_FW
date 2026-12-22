@@ -4215,8 +4215,8 @@ KeySyncSemTom = "Key Sync, @1: the key of one of the tracks is missing"
 
 [Biblioteca]
 ; Library context menu option (tracks): submenu with the list order
-; original: Exibição
-LibMenuExibicao = "View"
+; original: Ordem
+LibMenuExibicao = "Order"
 ; item of the Library View submenu: order by file name
 ; original: Nome do arquivo
 MenuOrdemNome = "File name"
@@ -4262,5 +4262,36 @@ LetraSemFaixa = "No track starting with @1"
 
 [Ajuda]
 ; line of the full Help (F1 twice)
-; original: Ordem das faixas: no menu de contexto da lista de faixas, Exibição escolhe Nome do arquivo, BPM, Tom ou Combina com o que está tocando (o mesmo tom ou vizinho na roda Camelot e o BPM mais perto do deck no ar), e Inverter a ordem. As faixas sem análise ficam no fim. Na lista de faixas, uma letra ou número vai para a próxima faixa cujo nome de arquivo começa com ele
-HelpBibliotecaOrdem = "Track order: in the track list context menu, View picks File name, BPM, Key or Matches what is playing (same key or a neighbour on the Camelot wheel and the BPM closest to the deck on air), and Reverse the order. Tracks without analysis stay at the end. In the track list, a letter or number goes to the next track whose file name starts with it"
+; original: Ordem das faixas: no menu de contexto da lista de faixas, o submenu Ordem escolhe Nome do arquivo, Artista, Título, BPM, Tom, Ano ou Combina com o que está tocando (o mesmo tom ou vizinho na roda Camelot e o BPM mais perto do deck no ar), e Inverter a ordem. As faixas sem o dado ficam no fim; as tags são lidas por trás e a lista se arruma sozinha. Na guia Avisos: Lembrar a ordem de cada pasta e Informar o tom na lista de faixas. Na lista de faixas, uma letra ou número vai para a próxima faixa cujo nome de arquivo começa com ele
+HelpBibliotecaOrdem = "Track order: in the track list context menu, the Order submenu picks File name, Artist, Title, BPM, Key, Year or Matches what is playing (same key or a neighbour on the Camelot wheel and the BPM closest to the deck on air), and Reverse the order. Tracks without the data stay at the end; tags are read in the background and the list sorts itself. In the Notices tab: Remember the order of each folder and Inform the key in the track list. In the track list, a letter or number goes to the next track whose file name starts with it"
+
+[Biblioteca]
+; item of the Library Order submenu: order by artist (tag)
+; original: Artista
+MenuOrdemArtista = "Artist"
+; item of the Library Order submenu: order by title (tag)
+; original: Título
+MenuOrdemTitulo = "Title"
+; item of the Library Order submenu: order by year (tag)
+; original: Ano
+MenuOrdemAno = "Year"
+; artist order name in the Sorted by speech
+; original: artista
+OrdemArtista = "artist"
+; title order name in the Sorted by speech
+; original: título
+OrdemTitulo = "title"
+; year order name in the Sorted by speech
+; original: ano
+OrdemAno = "year"
+; addition to the Sorted by speech while the tags are read; @1 = number of tracks
+; original: lendo as tags de @1 faixas
+LendoTagsDasFaixas = "reading the tags of @1 tracks"
+
+[Avisos]
+; Notices tab checkbox: each folder keeps its own order (unchecked: the same order in all)
+; original: Lembrar a ordem de cada pasta na Biblioteca
+LembrarOrdemCadaPasta = "Remember the order of each folder in the Library"
+; Notices tab checkbox: NVDA speaks the key of each track in the Library list
+; original: Informar o tom na lista de faixas
+InformarTomNaLista = "Inform the key in the track list"
