@@ -395,6 +395,10 @@ bool faderStart()                           { return file()->getBoolValue ("fade
 void setFaderStart (bool on)                { grava ("faderStart", on); salva(); }
 bool loopQuantize()                         { return file()->getBoolValue ("loopQuantize", true); }    // ligado de fabrica desde a 0.80 (decisao do DJ, 11/12)
 void setLoopQuantize (bool on)              { grava ("loopQuantize", on); salva(); }
+int libraryOrder()                          { return juce::jlimit (0, 3, file()->getIntValue ("libraryOrder", 0)); }
+void setLibraryOrder (int o)                { grava ("libraryOrder", o); salva(); }
+bool libraryOrderReversed()                 { return file()->getBoolValue ("libraryOrderReversed", false); }
+void setLibraryOrderReversed (bool on)      { grava ("libraryOrderReversed", on); salva(); }
 juce::StringArray libraryRequests()         { return juce::StringArray::fromLines (file()->getValue ("libraryRequests")); }
 void setLibraryRequests (const juce::StringArray& list) { grava ("libraryRequests", list.joinIntoString ("\n")); salva(); }
 bool clearRequestsOnClose()                 { return file()->getBoolValue ("clearRequestsOnClose", false); }

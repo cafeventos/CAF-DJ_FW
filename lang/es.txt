@@ -4212,3 +4212,55 @@ MapKeySync = "Key Sync @1"
 ; SHIFT + Sync without the key of one of the decks; @1 = A or B
 ; original: Key Sync, @1: falta o tom de uma das faixas
 KeySyncSemTom = "Key Sync, @1: falta el tono de una de las pistas"
+
+[Biblioteca]
+; Library context menu option (tracks): submenu with the list order
+; original: Exibição
+LibMenuExibicao = "Vista"
+; item of the Library View submenu: order by file name
+; original: Nome do arquivo
+MenuOrdemNome = "Nombre del archivo"
+; item of the Library View submenu: order by BPM
+; original: BPM
+MenuOrdemBpm = "BPM"
+; item of the Library View submenu: order by key (Camelot wheel)
+; original: Tom
+MenuOrdemTom = "Tono"
+; item of the Library View submenu: key and BPM close to the deck on air
+; original: Combina com o que está tocando
+MenuOrdemCombina = "Combina con lo que suena"
+; item of the Library View submenu: reverses the current order
+; original: Inverter a ordem
+MenuOrdemInverter = "Invertir el orden"
+; spoken when choosing the track list order; @1 = order name
+; original: Ordenado por @1
+OrdenadoPor = "Ordenado por @1"
+; order name in the Sorted by speech
+; original: nome do arquivo
+OrdemNome = "nombre del archivo"
+; BPM order name in the Sorted by speech
+; original: BPM
+OrdemBpm = "BPM"
+; key order name in the Sorted by speech
+; original: tom
+OrdemTom = "tono"
+; Matches order name in the Sorted by speech
+; original: combinação com o que está tocando
+OrdemCombina = "combinación con lo que suena"
+; spoken when reversing the track list order
+; original: Ordem invertida
+OrdemInvertidaFala = "Orden invertido"
+; spoken when undoing the track list reversal
+; original: Ordem normal
+OrdemNormalFala = "Orden normal"
+; Matches what is playing with no deck playing
+; original: Nenhum deck tocando: não dá para saber o que combina
+OrdemSemDeckNoAr = "Ningún deck sonando: no se sabe qué combina"
+; letter search in the track list with no result; @1 = the letter
+; original: Nenhuma faixa com @1
+LetraSemFaixa = "Ninguna pista con @1"
+
+[Ajuda]
+; line of the full Help (F1 twice)
+; original: Ordem das faixas: no menu de contexto da lista de faixas, Exibição escolhe Nome do arquivo, BPM, Tom ou Combina com o que está tocando (o mesmo tom ou vizinho na roda Camelot e o BPM mais perto do deck no ar), e Inverter a ordem. As faixas sem análise ficam no fim. Na lista de faixas, uma letra ou número vai para a próxima faixa cujo nome de arquivo começa com ele
+HelpBibliotecaOrdem = "Orden de las pistas: en el menú contextual de la lista de pistas, Vista elige Nombre del archivo, BPM, Tono o Combina con lo que suena (el mismo tono o vecino en la rueda Camelot y el BPM más cercano al deck al aire), e Invertir el orden. Las pistas sin análisis quedan al final. En la lista de pistas, una letra o número va a la siguiente pista cuyo nombre de archivo empieza con él"

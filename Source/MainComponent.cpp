@@ -183,6 +183,23 @@ MainComponent::MainComponent()
 {
     Abertura::marca ("outras partes do programa");   // os grupos grandes tem marca propria (beta7)
 
+    // Biblioteca, "Combina com o que esta tocando" (0.82): o deck no ar. Com os dois tocando, o que sai mais
+    // alto no Master (volume vezes crossfader), como no "Carregar se o deck nao estiver no ar".
+    library.deckNoAr = [this] (double& bpm, juce::String& tom, int& semitons)
+    {
+        auto noAr = [] (const DeckEngine& e) { return e.isPlaying() ? e.channelVolume() * e.crossfaderGain() : -1.0f; };
+        const float a = noAr (engineA), b = noAr (engineB);
+
+        if (a < 0.0f && b < 0.0f)
+            return false;
+
+        const auto& e = a >= b ? engineA : engineB;
+        bpm = e.currentBpm();
+        tom = e.getKey();
+        semitons = e.keySemitones();
+        return true;
+    };
+
     // O Gerar Logs leva o retrato de agora, sem zerar as contagens (beta7).
     Suporte::retratoAntesDosLogs() = [this] { audioDiagnosis (false, true); };
     registerAudioFormats (formatManager);
@@ -2474,6 +2491,7 @@ juce::String MainComponent::helpText()
         + tr (Txt::HelpGeral07) + "\n"
         + tr (Txt::HelpGeral08) + "\n"
         + tr (Txt::HelpGeral09) + "\n"
+        + tr (Txt::HelpBibliotecaOrdem) + "\n"
         + tr (Txt::HelpGeral10) + "\n"
         + tr (Txt::HelpGeral11) + "\n"
         + tr (Txt::HelpGeral12) + "\n"

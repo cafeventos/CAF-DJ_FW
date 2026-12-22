@@ -130,6 +130,21 @@ namespace cafdj
         bool leituraPronta() const              { return pronta; }
         /** Na thread da janela: a primeira leitura terminou, ou a conferencia trouxe mudancas. */
         std::function<void()> onLeituraPronta;
+
+        // ----- Exibicao: a ordem da lista de faixas (0.82, parte 1 do plano de 10/12) -----
+        enum Ordem { porNome = 0, porBpm, porTom, porCombina };
+        /** Ordena as faixas da pasta (ou da busca) e devolve a fala ("Ordenado por BPM"). A faixa escolhida
+            continua escolhida. Pedidos e Meus Stems mantem a ordem deles. */
+        juce::String ordenar (int ordem);
+        juce::String inverterOrdem();
+        int ordem() const                       { return ordemAtual; }
+        bool ordemInvertida() const             { return invertida; }
+        bool podeOrdenar();                     // pasta ou busca (nao Pedidos, Meus Stems, Meu Computador)
+        /** O deck no ar para o "Combina com o que esta tocando": BPM tocando agora, tom e semitons. */
+        std::function<bool (double& bpm, juce::String& tom, int& semitons)> deckNoAr;
+        /** Busca por letra (0.82, decisao do DJ em 19/12): a proxima faixa, na ordem atual, cujo nome de
+            arquivo comeca com a letra; -1 se nenhuma. */
+        int proximaComLetra (juce::juce_wchar letra) const;
         ~LibraryBrowser();
 
         static bool isAudioFile (const juce::File&);
@@ -172,6 +187,11 @@ namespace cafdj
         int lastSpokenLevel = -1;
         Pane currentPane = folders;
         bool scanned = false, searching = false;
+        int ordemAtual = ordemDoConfig();       // 0.82: a ordem da lista de faixas (Config)
+        bool invertida = invertidaDoConfig();
+        static int ordemDoConfig();
+        static bool invertidaDoConfig();
+        void aplicaOrdem();
         juce::String searchText;
     };
 

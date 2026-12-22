@@ -135,6 +135,8 @@ namespace cafdj
         juce::String libraryFolder();             void setLibraryFolder (const juce::String&);
         /** Lista Pedidos (Shift+P na Biblioteca): os caminhos, na ordem em que foram pedidos. */
         juce::StringArray libraryRequests();      void setLibraryRequests (const juce::StringArray&);
+        int libraryOrder();                       void setLibraryOrder (int);       // 0.82: 0 nome, 1 BPM, 2 tom, 3 combina
+        bool libraryOrderReversed();              void setLibraryOrderReversed (bool);
         bool clearRequestsOnClose();              void setClearRequestsOnClose (bool);
 
         /** Falar o que for mexido na controladora. Padrao: sim. */

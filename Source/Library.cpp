@@ -9,6 +9,8 @@
 #include "Theme.h"
 #include "SlowLog.h"
 #include "Beats.h"
+#include "KeyDetect.h"
+#include "Tags.h"
 #include "TelaMouse.h"
 
 namespace cafdj
@@ -904,6 +906,7 @@ void LibraryBrowser::loadTracks()
     {
         trackList = it->second;
         filesCache.erase (it);
+        aplicaOrdem();
         return;
     }
 
@@ -914,6 +917,208 @@ void LibraryBrowser::loadTracks()
     for (auto& f : files)
         if (isAudioFile (f))
             trackList.add (f);
+
+    aplicaOrdem();
+}
+
+// ----- Exibicao: a ordem da lista de faixas (0.82) -----
+namespace
+{
+    /** Numero da roda Camelot (1 a 12) * 2, mais 1 no maior (B): 8A = 16, 8B = 17. -1 sem tom. */
+    int camelot (const juce::String& tom, int semitons = 0)
+    {
+        int nota = 0;
+        bool menor = false;
+
+        if (! Tags::keyNote (tom, nota, menor))
+            return -1;
+
+        const int maior = ((nota + semitons + (menor ? 3 : 0)) % 12 + 12) % 12;     // o maior relativo
+        const int numero = (7 * maior % 12 + 7) % 12 + 1;                           // C = 8, G = 9...
+        return numero * 2 + (menor ? 0 : 1);
+    }
+
+    /** 0 = mesmo tom; 1 = vizinho na roda (numero +-1 na mesma letra, ou o relativo); 2 = longe. */
+    int distanciaCamelot (int a, int b)
+    {
+        if (a < 0 || b < 0)
+            return 3;
+
+        const int na = a / 2, nb = b / 2;
+        const bool mesmaLetra = (a % 2) == (b % 2);
+        const int passo = std::min ((na - nb + 12) % 12, (nb - na + 12) % 12);
+
+        if (passo == 0 && mesmaLetra)  return 0;
+        if (passo == 0 || (passo == 1 && mesmaLetra)) return 1;
+        return 2;
+    }
+
+    /** O quanto o BPM se afasta do de referencia, aceitando a metade e o dobro (como no mixar). */
+    double distanciaBpm (double bpm, double ref)
+    {
+        if (bpm <= 0.0 || ref <= 0.0)
+            return 1.0e9;
+
+        double melhor = 1.0e9;
+
+        for (double f : { 0.5, 1.0, 2.0 })
+            melhor = std::min (melhor, std::abs (std::log (bpm * f / ref)));
+
+        return melhor;
+    }
+}
+
+int LibraryBrowser::ordemDoConfig()         { return Settings::libraryOrder(); }
+bool LibraryBrowser::invertidaDoConfig()    { return Settings::libraryOrderReversed(); }
+
+bool LibraryBrowser::podeOrdenar()
+{
+    ensureScanned();
+    return searching ? ! searchInRequests : ! (showingRequests() || showingStems() || showingComputer());
+}
+
+void LibraryBrowser::aplicaOrdem()
+{
+    if (trackList.size() < 2)
+        return;
+
+    struct Item { juce::File f; double chave1 = 0.0, chave2 = 0.0; bool conhecida = true; };
+    std::vector<Item> itens;
+    itens.reserve ((size_t) trackList.size());
+
+    double refBpm = 0.0;
+    juce::String refTom;
+    int refSemitons = 0;
+    int refCamelot = -1;
+    int ordem = ordemAtual;
+
+    if (ordem == porCombina)
+    {
+        if (deckNoAr && deckNoAr (refBpm, refTom, refSemitons))
+            refCamelot = camelot (refTom, refSemitons);
+        else
+            ordem = porNome;    // nenhum deck tocando: fica a ordem por nome
+    }
+
+    for (auto& f : trackList)
+    {
+        Item it;
+        it.f = f;
+
+        if (ordem == porBpm || ordem == porCombina)
+        {
+            TrackBeats b;
+            const bool temBpm = Beats::load (f, b) && b.known();
+
+            if (ordem == porBpm)
+            {
+                it.chave1 = temBpm ? b.bpm : 0.0;
+                it.conhecida = temBpm;
+            }
+            else
+            {
+                const int c = camelot (KeyDetect::cached (f));
+                it.chave1 = (double) distanciaCamelot (c, refCamelot);
+                it.chave2 = temBpm ? distanciaBpm (b.bpm, refBpm) : 1.0e9;
+                it.conhecida = temBpm || c >= 0;
+            }
+        }
+        else if (ordem == porTom)
+        {
+            const int c = camelot (KeyDetect::cached (f));
+            it.chave1 = (double) c;
+            it.conhecida = c >= 0;
+        }
+
+        itens.push_back (std::move (it));
+    }
+
+    const auto porNomeMenor = [] (const Item& a, const Item& b)
+        { return a.f.getFileName().compareNatural (b.f.getFileName()) < 0; };
+
+    std::stable_sort (itens.begin(), itens.end(), [&] (const Item& a, const Item& b)
+    {
+        // As faixas sem analise vao para o fim, em ordem de nome (o "Analisar pasta" resolve).
+        if (a.conhecida != b.conhecida)
+            return a.conhecida;
+
+        if (ordem == porNome || ! a.conhecida)
+            return porNomeMenor (a, b);
+
+        if (a.chave1 != b.chave1)
+            return a.chave1 < b.chave1;
+
+        if (a.chave2 != b.chave2)
+            return a.chave2 < b.chave2;
+
+        return porNomeMenor (a, b);
+    });
+
+    // Inverter: so as que tem o dado; as sem analise continuam no fim.
+    if (invertida)
+    {
+        const auto fimConhecidas = std::find_if (itens.begin(), itens.end(), [] (const Item& i) { return ! i.conhecida; });
+        std::reverse (itens.begin(), fimConhecidas);
+    }
+
+    trackList.clearQuick();
+
+    for (auto& i : itens)
+        trackList.add (i.f);
+}
+
+juce::String LibraryBrowser::ordenar (int nova)
+{
+    ensureScanned();
+    nova = juce::jlimit (0, 3, nova);
+
+    double bpm = 0.0;
+    juce::String tom;
+    int semitons = 0;
+
+    if (nova == porCombina && ! (deckNoAr && deckNoAr (bpm, tom, semitons)))
+        return tr (Txt::OrdemSemDeckNoAr);
+
+    ordemAtual = nova;
+    Settings::setLibraryOrder (nova);
+
+    const auto escolhida = trackList[trackPos];
+    aplicaOrdem();
+    trackPos = juce::jmax (0, trackList.indexOf (escolhida));
+    changed();
+
+    static const Txt nomes[4] = { Txt::OrdemNome, Txt::OrdemBpm, Txt::OrdemTom, Txt::OrdemCombina };
+    return tr (Txt::OrdenadoPor, tr (nomes[nova]));
+}
+
+juce::String LibraryBrowser::inverterOrdem()
+{
+    ensureScanned();
+    invertida = ! invertida;
+    Settings::setLibraryOrderReversed (invertida);
+
+    const auto escolhida = trackList[trackPos];
+    aplicaOrdem();
+    trackPos = juce::jmax (0, trackList.indexOf (escolhida));
+    changed();
+    return tr (invertida ? Txt::OrdemInvertidaFala : Txt::OrdemNormalFala);
+}
+
+int LibraryBrowser::proximaComLetra (juce::juce_wchar letra) const
+{
+    const auto alvo = juce::CharacterFunctions::toUpperCase (letra);
+    const int n = trackList.size();
+
+    for (int k = 1; k <= n; ++k)
+    {
+        const int i = (trackPos + k) % n;
+        const auto nome = trackList[i].getFileName();
+
+        if (nome.isNotEmpty() && juce::CharacterFunctions::toUpperCase (nome[0]) == alvo)
+            return i;
+    }
+
+    return -1;
 }
 
 void LibraryBrowser::remember()
@@ -1349,6 +1554,10 @@ juce::String LibraryBrowser::search (const juce::String& text, bool everywhere, 
     searching = true;
     searchText = wanted;
     trackList = found;
+
+    if (ordemAtual != porNome || invertida)     // na ordem por nome, a busca fica na ordem dela
+        aplicaOrdem();
+
     trackPos = 0;
     currentPane = tracks;
     changed();
@@ -1726,6 +1935,19 @@ void LibraryPanel::PaneList::abrirMenu()
         // 0.80 (decisao do DJ, 10/12): o editor de tags abre so por aqui.
         if (TagsArquivo::formatoSuportado (faixa))
             menu.addItem (8, tr (Txt::LibMenuEditarTags));
+
+        // 0.82 (decisao do DJ, 06/12): Exibicao, a ordem da lista. A ordem atual vem marcada.
+        if (b.podeOrdenar())
+        {
+            juce::PopupMenu exibicao;
+            const Txt nomes[4] = { Txt::MenuOrdemNome, Txt::MenuOrdemBpm, Txt::MenuOrdemTom, Txt::MenuOrdemCombina };
+
+            for (int i = 0; i < 4; ++i)
+                exibicao.addItem (20 + i, tr (nomes[i]), true, b.ordem() == i);
+
+            exibicao.addItem (24, tr (Txt::MenuOrdemInverter), true, b.ordemInvertida());
+            menu.addSubMenu (tr (Txt::LibMenuExibicao), exibicao);
+        }
     }
     else
     {
@@ -1785,6 +2007,13 @@ void LibraryPanel::PaneList::abrirMenu()
         else if (escolha == 3)
         {
             dono.prepararPasta();
+        }
+        else if (escolha >= 20 && escolha <= 24)
+        {
+            const auto fala = escolha == 24 ? br.inverterOrdem() : br.ordenar (escolha - 20);
+            dono.trackList.updateContent();
+            dono.syncFromBrowser();
+            dono.say (fala);
         }
         else if (escolha == 6)
         {
@@ -1951,6 +2180,25 @@ bool LibraryPanel::PaneList::keyPressed (const juce::KeyPress& key)
     if (key.getModifiers().isCtrlDown()
         && (key.isKeyCode (juce::KeyPress::pageUpKey) || key.isKeyCode (juce::KeyPress::pageDownKey)))
         return false;
+
+    // Busca por letra (0.82, decisao do DJ em 19/12): a proxima faixa, na ordem atual, cujo nome de arquivo
+    // comeca com a letra ou o numero. Na janela principal as letras sozinhas nao tem outra funcao.
+    if (which == LibraryBrowser::tracks && ! key.getModifiers().isAnyModifierKeyDown())     // Shift + letra: modos (F11)
+    {
+        const auto c = key.getTextCharacter();
+
+        if (juce::CharacterFunctions::isLetterOrDigit (c))
+        {
+            const int alvo = owner.browser.proximaComLetra (c);
+
+            if (alvo < 0)
+                owner.say (tr (Txt::LetraSemFaixa, juce::String::charToString (juce::CharacterFunctions::toUpperCase (c))));
+            else
+                selectRow (alvo);
+
+            return true;
+        }
+    }
 
     const int before = getSelectedRow();
     const bool handled = juce::ListBox::keyPressed (key);

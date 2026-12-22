@@ -2997,6 +2997,74 @@ public:
                 expect (found.contains (juce::String::fromUTF8 (name)), juce::String::fromUTF8 (name) + " nao encontrado: " + found.joinIntoString (", "));
         }
 
+        beginTest ("Biblioteca, Exibicao (0.82): ordem por BPM, tom e o que combina; inverter; busca por letra");
+        {
+            auto pasta = testRoot().getChildFile ("ordem-biblioteca");
+            pasta.deleteRecursively();
+            pasta.createDirectory();
+            const auto alfa = pasta.getChildFile ("Alfa Teste.wav"), bravo = pasta.getChildFile ("Bravo Teste.wav");
+            const auto charlie = pasta.getChildFile ("Charlie Teste.wav"), delta = pasta.getChildFile ("Delta Teste.wav");
+
+            for (auto f : { alfa, bravo, charlie, delta })
+                f.replaceWithText ("x");
+
+            auto bpm = [] (const juce::File& f, double v) { TrackBeats t; t.bpm = v; Beats::save (f, t); };
+            bpm (alfa, 128.0);
+            bpm (bravo, 100.0);
+            bpm (charlie, 140.0);                  // Delta sem BPM
+            KeyDetect::remember (alfa, "Am");       // 8A
+            KeyDetect::remember (bravo, "C");       // 8B
+            KeyDetect::remember (charlie, "Em");    // 9A
+            KeyDetect::remember (delta, "F#m");     // 11A
+
+            Settings::setMusicFolder (pasta);
+            Settings::setLibraryOpenFolders ({});
+            Settings::setLibraryFolder ({});
+            Settings::setLibraryOrder (0);
+            Settings::setLibraryOrderReversed (false);
+
+            LibraryBrowser lib;
+            auto nomes = [&lib]
+            {
+                juce::StringArray n;
+                for (int i = 0; i < lib.trackCount(); ++i)
+                    n.add (lib.trackAt (i).getFileNameWithoutExtension().upToFirstOccurrenceOf (" ", false, false));
+                return n.joinIntoString (" ");
+            };
+
+            expectEquals (nomes(), juce::String ("Alfa Bravo Charlie Delta"));
+            lib.goToPane (LibraryBrowser::tracks);
+            lib.setTrackIndex (2);      // Charlie escolhida
+
+            expectEquals (lib.ordenar (LibraryBrowser::porBpm), tr (Txt::OrdenadoPor, tr (Txt::OrdemBpm)));
+            expectEquals (nomes(), juce::String ("Bravo Alfa Charlie Delta"), "sem BPM vai para o fim");
+            expect (lib.selectedTrack() == charlie, "a faixa escolhida continua escolhida");
+
+            expectEquals (lib.inverterOrdem(), tr (Txt::OrdemInvertidaFala));
+            expectEquals (nomes(), juce::String ("Charlie Alfa Bravo Delta"), "invertida; sem BPM continua no fim");
+            lib.inverterOrdem();
+
+            lib.ordenar (LibraryBrowser::porTom);
+            expectEquals (nomes(), juce::String ("Alfa Bravo Charlie Delta"), "roda Camelot: 8A, 8B, 9A, 11A");
+
+            // Sem deck tocando, "Combina" avisa e nao muda a ordem.
+            expectEquals (lib.ordenar (LibraryBrowser::porCombina), tr (Txt::OrdemSemDeckNoAr));
+            expectEquals (lib.ordem(), (int) LibraryBrowser::porTom);
+
+            // Deck no ar em 8A, 128 BPM: o mesmo tom primeiro; depois os vizinhos, pelo BPM mais perto.
+            lib.deckNoAr = [] (double& b, juce::String& t, int& st) { b = 128.0; t = "Am"; st = 0; return true; };
+            lib.ordenar (LibraryBrowser::porCombina);
+            expectEquals (nomes(), juce::String ("Alfa Charlie Bravo Delta"));
+
+            // Busca por letra, na ordem atual (a partir da faixa escolhida, dando a volta).
+            expectEquals (lib.proximaComLetra ('b'), 2);
+            expectEquals (lib.proximaComLetra ('Z'), -1);
+
+            Settings::setLibraryOrder (0);
+            Settings::setLibraryOrderReversed (false);
+            pasta.deleteRecursively();
+        }
+
         beginTest ("Biblioteca em dois paineis: arvore de pastas (Enter abre e fecha), setas trocam de painel");
         {
             // musica/Electronic/C e /I (com faixas), musica/Flashback (sem subpastas), uma faixa na raiz.
