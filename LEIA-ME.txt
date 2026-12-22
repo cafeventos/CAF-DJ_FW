@@ -900,11 +900,13 @@ Versão 0.82 (em preparação):
     (conta também a metade e o dobro).
   - A faixa escolhida continua escolhida depois de reordenar.
   - Pedidos e Meus Stems mantêm a ordem própria deles.
-- Config, guia Avisos, duas caixas novas, desmarcadas no começo:
-  - "Lembrar a ordem de cada pasta na Biblioteca": cada pasta guarda a sua
-    ordem. Desmarcada, a mesma ordem vale para todas as pastas e para a busca.
-  - "Informar o tom na lista de faixas": o NVDA fala o tom de cada faixa ao
-    andar pela lista, depois do BPM (que já era falado).
+- Config, guia Avisos:
+  - Caixa de escolha nova, "Ordem das faixas na Biblioteca": "Mesma ordem em
+    todas as pastas" (o padrão; vale também para a busca) ou "Lembrar a ordem
+    de cada pasta" (cada pasta guarda a sua).
+  - Caixa nova, desmarcada no começo, "Informar o tom na lista de faixas": o
+    NVDA fala o tom de cada faixa ao andar pela lista, depois do BPM (que já
+    era falado).
 - Biblioteca: busca por letra. Na lista de faixas, apertar uma letra ou número
   vai para a próxima faixa, na ordem em que a lista está, cujo nome de arquivo
   começa com ela. Apertando de novo, vai para a seguinte.

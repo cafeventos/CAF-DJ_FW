@@ -309,7 +309,9 @@ namespace cafdj
             void paint (juce::Graphics&) override;
         private:
             CafCheckBox speechBox, tempoBpmBox, durationBox, bpmBox, folderBox, trackEndBox, thirtyBox, loopBox, jogPosBox, tapBpmBox;
-            CafCheckBox keyListBox, orderBox;   // 0.82: o tom na lista de faixas; lembrar a ordem de cada pasta
+            CafCheckBox keyListBox;         // 0.82: o tom na lista de faixas
+            juce::Label orderLabel;
+            CafSelector orderBox;           // 0.82 (decisao do DJ, 06/12 e 22/12): mesma ordem em todas as pastas ou a de cada pasta
             juce::Label keyLabel;
             CafSelector keyFormatBox;       // 0.75-beta4: as 5 formas do tom, no lugar da caixa "Informar o tom"
             CafCheckBox yearBox;            // 0.75-beta4: informar o ano da faixa ao carregar

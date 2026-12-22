@@ -1691,7 +1691,13 @@ ConfigPanel::AvisosPage::AvisosPage()
     option (folderBox,   tr (Txt::InformarNumeroItensAoEntrar), Settings::speakFolderCount(), [] (bool v) { Settings::setSpeakFolderCount (v); });
     // Biblioteca, 0.82 (plano de 06/12): o tom na lista e a ordem de cada pasta.
     option (keyListBox,  tr (Txt::InformarTomNaLista), Settings::speakKeyInList(), [] (bool v) { Settings::setSpeakKeyInList (v); });
-    option (orderBox,    tr (Txt::LembrarOrdemCadaPasta), Settings::libraryOrderPerFolder(), [] (bool v) { Settings::setLibraryOrderPerFolder (v); });
+    orderLabel.setText (tr (Txt::OrdemDasPastasTitulo), juce::dontSendNotification);
+    orderLabel.setJustificationType (juce::Justification::centredLeft);
+    addAndMakeVisible (orderLabel);
+    orderBox.setTitle (tr (Txt::OrdemDasPastasTitulo));
+    orderBox.setOptions ({ tr (Txt::MesmaOrdemTodasPastas), tr (Txt::LembrarOrdemCadaPasta) }, Settings::libraryOrderPerFolder() ? 1 : 0);
+    orderBox.onChange = [this] { Settings::setLibraryOrderPerFolder (orderBox.getSelectedIndex() == 1); };
+    addAndMakeVisible (orderBox);
     option (trackEndBox, tr (Txt::AvisarQuandoFaixaTermina), Settings::speakTrackEnd(), [] (bool v) { Settings::setSpeakTrackEnd (v); });
     option (thirtyBox,   tr (Txt::AvisarQuandoFaltam30Segundos), Settings::speakThirtySeconds(), [] (bool v) { Settings::setSpeakThirtySeconds (v); });
     option (loopBox,     tr (Txt::FalarLoopInLoopOut), Settings::speakLoopInOut(), [] (bool v) { Settings::setSpeakLoopInOut (v); });
@@ -1726,7 +1732,17 @@ void ConfigPanel::AvisosPage::resized()
         r.removeFromTop (4);
     }
 
-    for (auto* box : { &yearBox, &folderBox, &keyListBox, &orderBox, &trackEndBox, &thirtyBox, &loopBox, &jogPosBox, &tapBpmBox })
+    for (auto* box : { &yearBox, &folderBox, &keyListBox })
+        linha (*box);
+
+    {
+        auto row = r.removeFromTop (36);
+        orderLabel.setBounds (row.removeFromLeft (260));
+        orderBox.setBounds (row.removeFromLeft (360));
+        r.removeFromTop (4);
+    }
+
+    for (auto* box : { &trackEndBox, &thirtyBox, &loopBox, &jogPosBox, &tapBpmBox })
         linha (*box);
 }
 

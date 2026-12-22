@@ -847,5 +847,7 @@ CTX ("nome da ordem por artista na fala Ordenado por", "artist order name in the
 CTX ("nome da ordem por título na fala Ordenado por", "title order name in the Sorted by speech")
 CTX ("nome da ordem por ano na fala Ordenado por", "year order name in the Sorted by speech")
 CTX ("complemento da fala Ordenado por enquanto as tags são lidas; @1 = número de faixas", "addition to the Sorted by speech while the tags are read; @1 = number of tracks")
-CTX ("caixa da guia Avisos: cada pasta guarda a sua ordem (desmarcada: a mesma ordem em todas)", "Notices tab checkbox: each folder keeps its own order (unchecked: the same order in all)")
+CTX ("opção da caixa Ordem das faixas na Biblioteca (guia Avisos): cada pasta guarda a sua ordem", "option of the Track order in the Library box (Notices tab): each folder keeps its own order")
 CTX ("caixa da guia Avisos: o NVDA fala o tom de cada faixa na lista da Biblioteca", "Notices tab checkbox: NVDA speaks the key of each track in the Library list")
+CTX ("caixa de escolha da guia Avisos: mesma ordem em todas as pastas ou a de cada pasta", "Notices tab choice box: the same order in all folders or each folder's own")
+CTX ("opção da caixa Ordem das faixas na Biblioteca (guia Avisos): a ordem escolhida vale em todas as pastas", "option of the Track order in the Library box (Notices tab): the chosen order applies to all folders")
