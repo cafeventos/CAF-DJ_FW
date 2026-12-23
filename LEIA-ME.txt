@@ -877,7 +877,7 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
-Versão 0.82 Beta 3 (em preparação):
+Versão 0.82 Beta 3:
 - Se o CAF-DJ fechar sozinho (uma queda), ele agora grava uma "foto" da queda
   (arquivo caiu-....dmp, na pasta do CAF-DJ) e uma linha no registro de
   eventos com o erro e as últimas ações que o programa fez. O botão "Gerar
