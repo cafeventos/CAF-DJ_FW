@@ -5,6 +5,7 @@
 #include "Speech.h"
 #include "Tema.h"
 #include "Theme.h"
+#include "Queda.h"
 
 namespace cafdj
 {
@@ -583,7 +584,7 @@ void ShowMeWindow::open (juce::Component* near, ShowMeHost* host)
     options.resizable = true;
     options.launchAsync();
 
-    juce::Timer::callAfterDelay (300, [safe]
+    Queda::depois (300, "Show Me: foco na janela", [safe]
     {
         if (safe == nullptr)
             return;

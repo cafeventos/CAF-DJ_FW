@@ -8,6 +8,7 @@
 #include "DeckEngine.h"
 #include "Settings.h"
 #include "Platform.h"
+#include "Queda.h"
 #include "Speech.h"
 #include "Lang.h"
 #include "Watchdog.h"
@@ -87,6 +88,9 @@ namespace cafdj
             // 0.81-beta4 (decisao do DJ, 16/12): na primeira abertura do dia, num HD, a janela demora ate
             // 10 s e o Tab nao faz nada nesse tempo. O NVDA avisa na hora que o CAF-DJ esta abrindo; quando a
             // janela aparece, o proprio NVDA le a janela.
+            // 0.82-beta3: se o programa cair, grava a foto da queda (caiu-*.dmp) e uma linha no eventos.txt.
+            Queda::instalar();
+
             announce (tr (Txt::AbrindoCafDj), false);
 
             // A janela so e criada DEPOIS que a inicializacao termina.

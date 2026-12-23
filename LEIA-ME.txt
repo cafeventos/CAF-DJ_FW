@@ -877,6 +877,14 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.82 Beta 3 (em preparação):
+- Se o CAF-DJ fechar sozinho (uma queda), ele agora grava uma "foto" da queda
+  (arquivo caiu-....dmp, na pasta do CAF-DJ) e uma linha no registro de
+  eventos com o erro e as últimas ações que o programa fez. O botão "Gerar
+  Logs" já leva tudo isso. Antes uma queda não deixava rastro nenhum.
+- O registro de mudanças do Config mostra a ordem da Biblioteca como número
+  (antes, a ordem 1 aparecia como "ligado").
+
 Versão 0.82 Beta 2:
 - Menus da Biblioteca: o submenu Ordem (e qualquer outro submenu) não fala
   mais "CAF-DJ, Teste" antes do primeiro item; ele se apresenta como "Menu",

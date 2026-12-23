@@ -8,6 +8,7 @@
 #include "Tags.h"
 #include "KeyDetect.h"
 #include "Lang.h"
+#include "Queda.h"
 
 namespace cafdj
 {
@@ -1462,7 +1463,7 @@ void DeckPanel::tap()
         const int vez = ++tapFalaVez;
         juce::Component::SafePointer<DeckPanel> eu (this);
 
-        juce::Timer::callAfterDelay (1000, [eu, vez]
+        Queda::depois (1000, "Deck: fala o BPM do Tap", [eu, vez]
         {
             if (eu != nullptr && eu->tapFalaVez == vez)
                 announce (tr (Txt::TapBpmFalado, Beats::bpmText (eu->engine.currentBpm()), eu->letter));

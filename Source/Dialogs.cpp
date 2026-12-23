@@ -21,6 +21,7 @@
 #include "AutoCafPanel.h"
 #include "Interface.h"
 #include "Stems.h"
+#include "Queda.h"
 
 namespace cafdj
 {
@@ -991,7 +992,7 @@ void ConfigPanel::AboutPage::AboutText::focusGained (FocusChangeType cause)
 
     // O NVDA fala so o nome do campo; o CAF-DJ le o texto inteiro logo depois (sem cortar o NVDA).
     juce::Component::SafePointer<AboutText> safe (this);
-    juce::Timer::callAfterDelay (400, [safe]
+    Queda::depois (400, "Sobre: ler o texto", [safe]
     {
         if (safe != nullptr && safe->hasKeyboardFocus (false))
             announce (aboutText(), false);
@@ -1093,7 +1094,7 @@ ConfigPanel::LanguagePage::LanguagePage()
 
             // Como o "Logs gerados com sucesso!": um instante depois, para o NVDA nao cortar a fala.
             const auto texto = Traducoes::fala (r);
-            juce::Timer::callAfterDelay (400, [texto] { announce (texto); });
+            Queda::depois (400, "Atualizar traducoes: fala o resultado", [texto] { announce (texto); });
         });
     };
     addAndMakeVisible (atualizarButton);
@@ -1196,7 +1197,7 @@ ConfigPanel::AdvancedPage::AdvancedPage()
             // O aviso espera o Windows fechar a janela da pasta: na hora, o NVDA anunciava a volta do foco
             // ao Config e cortava a fala (teste do DJ, 05/12: "senti falta de um aviso").
             const bool ok = geraLogs (pasta).existsAsFile();
-            juce::Timer::callAfterDelay (900, [ok] { announce (tr (ok ? Txt::GerarLogsPronto : Txt::GerarLogsFalhou)); });
+            Queda::depois (900, "Gerar Logs: fala o resultado", [ok] { announce (tr (ok ? Txt::GerarLogsPronto : Txt::GerarLogsFalhou)); });
         });
     };
     addAndMakeVisible (logsButton);

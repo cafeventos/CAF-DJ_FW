@@ -3,6 +3,7 @@
 #include "Speech.h"
 #include "Lang.h"
 #include "SlowLog.h"
+#include "Queda.h"
 
 namespace cafdj::EditorTags
 {
@@ -354,7 +355,7 @@ void abrir (const juce::File& faixa, juce::Component* perto, std::function<void 
     opcoes.resizable = true;
     opcoes.launchAsync();
 
-    juce::Timer::callAfterDelay (300, [seguro, titulo]
+    Queda::depois (300, "Editor de tags: foco na janela", [seguro, titulo]
     {
         if (seguro == nullptr)
             return;

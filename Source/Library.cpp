@@ -19,6 +19,7 @@ void prepararJanelaDeMenu (juce::Component& janela);   // abaixo, junto do nomei
 #include <thread>
 #include <deque>
 #include "TelaMouse.h"
+#include "Queda.h"
 
 namespace cafdj
 {
@@ -2379,7 +2380,7 @@ void LibraryPanel::PaneList::abrirMenu()
 
                         // Depois de o NVDA ler a lista, sem cortar a leitura dela.
                         if (fala.isNotEmpty())
-                            juce::Timer::callAfterDelay (400, [fala] { announce (fala, false); });
+                            Queda::depois (400, "Biblioteca: fala depois do editor de tags", [fala] { announce (fala, false); });
                     });
                 });
             }

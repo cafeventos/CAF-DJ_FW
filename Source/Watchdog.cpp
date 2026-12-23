@@ -1,6 +1,7 @@
 #include "Watchdog.h"
 #include "Settings.h"
 #include "SlowLog.h"
+#include "Queda.h"
 
 #if JUCE_WINDOWS
  #ifndef NOMINMAX
@@ -202,11 +203,20 @@ void Watchdog::run()
     auto lastCheck = now();
    #endif
 
+    juce::uint32 ultimoReforco = now();
+
     while (! threadShouldExit())
     {
         wait (step);
 
         const auto t = now();
+
+        // Algum driver pode trocar o guarda de queda do Windows: a cada 10 s ele volta a ser o do CAF-DJ.
+        if ((int) (t - ultimoReforco) >= 10000)
+        {
+            ultimoReforco = t;
+            Queda::reforcar();
+        }
 
        #if ! JUCE_WINDOWS
         // Sem o relogio do Windows: um salto grande do proprio vigia e o computador dormindo.

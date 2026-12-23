@@ -18,6 +18,7 @@
 #include "Suporte.h"
 #include "AutoCafPanel.h"
 #include "AudioMemory.h"
+#include "Queda.h"
 
 namespace cafdj
 {
@@ -162,7 +163,7 @@ namespace
         janela->setVisible (true);
         janela->enterModalState (true, nullptr, true);
 
-        juce::Timer::callAfterDelay (300, [safe, title]
+        Queda::depois (300, "Janela modal: foco e titulo", [safe, title]
         {
             if (safe == nullptr)
                 return;
@@ -277,7 +278,7 @@ MainComponent::MainComponent()
     library.comecaLeitura();
 
     // As pastas sao lidas logo depois de abrir, sem atrasar a abertura.
-    juce::Timer::callAfterDelay (2000, [safe = juce::Component::SafePointer<MainComponent> (this)]
+    Queda::depois (2000, "Abertura: ler as pastas da Biblioteca", [safe = juce::Component::SafePointer<MainComponent> (this)]
     {
         if (safe != nullptr && safe->libraryPanel != nullptr)
             safe->libraryPanel->activate();
@@ -596,7 +597,7 @@ MainComponent::MainComponent()
     ConfigPanel::prepareDrives();
 
     // Logo depois do boot a placa USB pode ainda estar acordando: confere de novo daqui a pouco.
-    juce::Timer::callAfterDelay (4000, [safe = juce::Component::SafePointer<MainComponent> (this)]
+    Queda::depois (4000, "Abertura: conferir a placa de som de novo", [safe = juce::Component::SafePointer<MainComponent> (this)]
     {
         if (safe != nullptr)
             safe->checkPreferredCard();
@@ -612,7 +613,7 @@ MainComponent::MainComponent()
     setupController();
     Abertura::marca ("controladoras (portas MIDI)");
 
-    juce::Timer::callAfterDelay (600, [safe = juce::Component::SafePointer<MainComponent> (this)]
+    Queda::depois (600, "Abertura: ativar a janela e o foco", [safe = juce::Component::SafePointer<MainComponent> (this)]
     {
         if (safe != nullptr)
             safe->activateWindowAndFocus (true);
@@ -636,7 +637,7 @@ void MainComponent::activateWindowAndFocus (bool firstTime)
         return;
 
     // Confere de novo um pouco depois; se o foco ainda nao chegou, tenta outra vez.
-    juce::Timer::callAfterDelay (500, [safe = juce::Component::SafePointer<MainComponent> (this)]
+    Queda::depois (500, "Foco: conferir de novo", [safe = juce::Component::SafePointer<MainComponent> (this)]
     {
         if (safe == nullptr)
             return;
@@ -648,7 +649,7 @@ void MainComponent::activateWindowAndFocus (bool firstTime)
         HelpViewer::writeShortcutsFile (helpText());
 
         // Depois que o NVDA falou o botao em foco, a saudacao.
-        juce::Timer::callAfterDelay (700, [safe]
+        Queda::depois (700, "Abertura: saudacao", [safe]
         {
             if (safe == nullptr)
                 return;
@@ -679,7 +680,7 @@ void MainComponent::activateWindowAndFocus (bool firstTime)
             announce (welcome, false);
 
             // Depois da saudacao, a pergunta da coleta de dados (so na primeira abertura).
-            juce::Timer::callAfterDelay (5000, [safe]
+            Queda::depois (5000, "Abertura: pergunta da coleta de dados", [safe]
             {
                 if (safe != nullptr)
                     safe->perguntaColetaDeDados();
@@ -1081,6 +1082,8 @@ juce::String MainComponent::audioDiagnosis (bool reset, bool automatico, bool em
                     + jogAndHotCueReport()
                     + (controller != nullptr && controller->userMappingCount() > 0
                            ? T ("  Mapeamentos seus: ") + controller->userMappingNames().joinIntoString (", ") + "." : juce::String())
+                    + (Queda::ultimasAdiadas().isEmpty() ? juce::String()
+                                                         : T ("  Últimas ações adiadas: ") + Queda::ultimasAdiadas() + ".")
                     + T ("  Últimas teclas recebidas: ") + SlowLog::recentKeys().joinIntoString (", ") + ".\r\n";
 
     // O disco sempre fora da janela (0.80-beta3: o Shift+F2 do DJ travou 3,3 s gravando o diagnostico.txt).
@@ -1456,7 +1459,7 @@ void MainComponent::chooseFileWhenKeysReleased (DeckPanel& deck, int triesLeft)
 
     if (triesLeft > 0 && (held.isAltDown() || held.isCtrlDown()))
     {
-        juce::Timer::callAfterDelay (30, [safe = juce::Component::SafePointer<MainComponent> (this), d = &deck, triesLeft]
+        Queda::depois (30, "Escolher arquivo: esperar soltar Ctrl ou Alt", [safe = juce::Component::SafePointer<MainComponent> (this), d = &deck, triesLeft]
         {
             if (safe != nullptr)
                 safe->chooseFileWhenKeysReleased (*d, triesLeft - 1);
@@ -2012,7 +2015,7 @@ void MainComponent::checkPreferredCard()
 
     cardCheckPending = true;
     juce::Component::SafePointer<MainComponent> safe (this);
-    juce::Timer::callAfterDelay (1500, [safe]
+    Queda::depois (1500, "Placa de som: conferir a troca", [safe]
     {
         if (safe == nullptr)
             return;
@@ -3185,7 +3188,7 @@ void MainComponent::showConfig (int section, const juce::String& extra)
             return;
 
         if (! seguro->desistir().isEmpty())
-            juce::Timer::callAfterDelay (500, [] { announce (tr (Txt::ConfigDesfeito), false); });
+            Queda::depois (500, "Config: fala desfeito", [] { announce (tr (Txt::ConfigDesfeito), false); });
     });
 }
 

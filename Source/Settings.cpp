@@ -61,7 +61,7 @@ namespace
         const auto depois = f->getValue (chave);
 
         if (antes != depois && ! gravadaSozinha (chave))
-            SlowLog::noteConfig (chave, antes, depois);
+            SlowLog::noteConfig (chave, antes, depois, ! (valor.isInt() || valor.isInt64() || valor.isDouble()));
 
         if (antes != depois)
             agenda();

@@ -3,6 +3,7 @@
 #include "Settings.h"
 #include "Speech.h"
 #include "Theme.h"
+#include "Queda.h"
 #include <set>
 
 namespace cafdj
@@ -177,7 +178,7 @@ void TranslationEditor::open (juce::Component* near)
     options.resizable = true;
     options.launchAsync();
 
-    juce::Timer::callAfterDelay (300, [safe]
+    Queda::depois (300, "Editor de traducao: foco na janela", [safe]
     {
         if (safe == nullptr)
             return;

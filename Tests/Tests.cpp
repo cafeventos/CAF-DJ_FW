@@ -57,6 +57,7 @@
 #include "ReadAhead.h"
 #include "TempoSource.h"
 #include "Watchdog.h"
+#include "Queda.h"
 #include "Stems.h"
 #include "StemsDeck.h"
 #include "SlowLog.h"
@@ -8423,6 +8424,53 @@ public:
             dump.deleteFile();
         }
        #endif
+
+        // 0.82-beta3 (queda do DJ em 23/12): o Windows so mostrou o fim de um callAfterDelay. Agora cada
+        // acao adiada tem nome e as ultimas saem na linha da queda.
+        beginTest ("Queda: as acoes adiadas ficam anotadas com nome");
+        {
+            std::atomic<int> rodou { 0 };
+            Queda::depois (20, "Teste: primeira acao", [&rodou] { rodou.fetch_add (1); });
+            Queda::depois (60, "Teste: segunda acao", [&rodou] { rodou.fetch_add (1); });
+
+            for (int i = 0; i < 300 && rodou.load() < 2; ++i)
+            {
+                juce::detail::dispatchNextMessageOnSystemQueue (true);
+                juce::Thread::sleep (10);
+            }
+
+            expectEquals (rodou.load(), 2, "as duas acoes rodaram");
+            const auto ultimas = Queda::ultimasAdiadas();
+            expect (ultimas.contains ("Teste: segunda acao (terminou)"), "a ultima esta anotada: " + ultimas);
+            expect (ultimas.indexOf ("segunda") < ultimas.indexOf ("primeira"), "a mais nova vem primeiro: " + ultimas);
+        }
+
+        beginTest ("Queda: a linha do eventos.txt diz o erro, onde, as acoes e a foto");
+        {
+            const auto linha = Queda::textoDaQueda (0xC0000005u, "CAF-DJ-teste.exe+0x54abbc", "caiu-2026-12-23_17-05-48.dmp");
+            expect (linha.startsWith ("o CAF-DJ caiu: acesso invalido a memoria (0xC0000005) em CAF-DJ-teste.exe+0x54abbc"), linha);
+            expect (linha.contains ("ultimas acoes adiadas: ") && linha.contains ("Teste: segunda acao"), linha);
+            expect (linha.endsWith ("; foto em caiu-2026-12-23_17-05-48.dmp"), linha);
+            expect (Queda::textoDaQueda (0xC00000FDu, "x.dll+0x10", {}).endsWith ("; a foto nao foi gravada"), "sem foto");
+            expectEquals (Queda::nomeDoErro (0xC00000FDu), juce::String ("pilha estourada"));
+            expectEquals (Queda::nomeDoErro (0x12345678u), juce::String ("erro desconhecido"));
+        }
+
+        beginTest ("Registro do Config: numero fica numero, caixa fica ligado/desligado");
+        {
+            const auto antes = Settings::libraryOrder();
+            Settings::setLibraryOrder (5);
+            Settings::setLibraryOrder (1);
+            const auto ordem = SlowLog::recentConfigChanges (1).joinIntoString ("|");
+            expect (ordem.contains ("libraryOrder: 5 -> 1"), "a ordem 1 nao vira ligado: " + ordem);
+
+            const auto reverso = Settings::libraryOrderReversed();
+            Settings::setLibraryOrderReversed (! reverso);
+            const auto caixa = SlowLog::recentConfigChanges (1).joinIntoString ("|");
+            expect (caixa.contains (reverso ? "-> desligado" : "-> ligado"), "caixa: " + caixa);
+            Settings::setLibraryOrderReversed (reverso);
+            Settings::setLibraryOrder (antes);
+        }
     }
 };
 

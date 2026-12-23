@@ -6,6 +6,7 @@
 #include "Speech.h"
 #include "Lang.h"
 #include "Theme.h"
+#include "Queda.h"
 
 namespace cafdj
 {
@@ -109,7 +110,7 @@ AutoCafPanel::AutoCafPanel (AutoCaf& autoCaf, bool openExplorerNow)
 
     // Primeira vez: vai direto para o Explorer escolher as faixas.
     if (openExplorerNow)
-        juce::Timer::callAfterDelay (700, [safe = juce::Component::SafePointer<AutoCafPanel> (this)]
+        Queda::depois (700, "Auto-CAF: abrir o Explorer", [safe = juce::Component::SafePointer<AutoCafPanel> (this)]
         {
             if (safe != nullptr)
                 safe->addTracks();

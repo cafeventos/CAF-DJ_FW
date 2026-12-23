@@ -245,13 +245,16 @@ namespace cafdj
             saber quando. O Shift+F2 mostra as ultimas. */
         inline juce::File configChangesFile()   { return Settings::dataFolder().getChildFile ("config-mudancas.txt"); }
 
-        inline void noteConfig (const juce::String& opcao, const juce::String& antes, const juce::String& depois)
+        /** simNao: a opcao e uma caixa de marcar (1/0 viram ligado/desligado). Numeros (a ordem da Biblioteca,
+            0.82-beta3) ficam como numero: antes "libraryOrder: 5 -> ligado" queria dizer 5 -> 1. */
+        inline void noteConfig (const juce::String& opcao, const juce::String& antes, const juce::String& depois,
+                                bool simNao = true)
         {
-            auto texto = [] (const juce::String& v)
+            auto texto = [simNao] (const juce::String& v)
             {
-                if (v.isEmpty())   return juce::String ("(padrao)");
-                if (v == "1")      return juce::String ("ligado");
-                if (v == "0")      return juce::String ("desligado");
+                if (v.isEmpty())             return juce::String ("(padrao)");
+                if (simNao && v == "1")      return juce::String ("ligado");
+                if (simNao && v == "0")      return juce::String ("desligado");
                 return v.length() > 60 ? v.substring (0, 57) + "..." : v;
             };
 

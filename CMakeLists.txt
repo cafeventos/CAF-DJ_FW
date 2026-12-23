@@ -192,6 +192,7 @@ set(CAFDJ_SOURCES
     Source/NvdaVoice.cpp
     Source/Mic.cpp
     Source/Watchdog.cpp
+    Source/Queda.cpp
     Source/TempoSource.cpp
     Source/ScrubSource.cpp
     Source/Stems.cpp

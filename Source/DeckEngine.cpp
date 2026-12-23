@@ -8,6 +8,7 @@
 #include "Speech.h"
 #include "Lang.h"
 #include "KeyDetect.h"
+#include "Queda.h"
 
 namespace cafdj
 {
@@ -756,7 +757,7 @@ void DeckEngine::warmUp (const juce::File& file, std::function<void()> done)
             if (done && c.busy.count (key) == 0)
                 juce::MessageManager::callAsync (done);
             else if (done)
-                juce::Timer::callAfterDelay (50, [file, done] { warmUp (file, done); });   // outro pedido em andamento
+                Queda::depois (50, "Preparar faixa: esperar o outro pedido", [file, done] { warmUp (file, done); });   // outro pedido em andamento
             return;
         }
 
