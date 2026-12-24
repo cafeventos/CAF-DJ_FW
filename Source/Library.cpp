@@ -1416,13 +1416,6 @@ juce::String LibraryBrowser::inverterOrdem()
     return tr (invertida ? Txt::OrdemInvertidaFala : Txt::OrdemNormalFala);
 }
 
-bool LibraryPanel::letraDeAtalho (juce::juce_wchar letra)
-{
-    // As mesmas letras do switch de MainComponent::keyPressed (Deck A: Q W D S A; Deck B: P O J K L;
-    // crossfader: G H C). Mudou la, muda aqui (o teste "Busca por letra: os atalhos dos decks ganham" confere).
-    return juce::String ("qwdsapojklghc").containsChar (juce::CharacterFunctions::toLowerCase (letra));
-}
-
 int LibraryBrowser::proximaComLetra (juce::juce_wchar letra) const
 {
     const auto alvo = juce::CharacterFunctions::toUpperCase (letra);
@@ -2529,14 +2522,12 @@ bool LibraryPanel::PaneList::keyPressed (const juce::KeyPress& key)
         return false;
 
     // Busca por letra (0.82, decisao do DJ em 19/12): a proxima faixa, na ordem atual, cujo nome de arquivo
-    // comeca com a letra ou o numero. As letras dos atalhos dos decks e do crossfader (MainComponent::keyPressed)
-    // ficam com os atalhos: na 0.82-beta1/2 o Q na lista procurava faixa em vez de tocar o Deck A (DJ, 23/12:
-    // "atalhos primeiro").
+    // comeca com a letra ou o numero. Na janela principal as letras sozinhas nao tem outra funcao.
     if (which == LibraryBrowser::tracks && ! key.getModifiers().isAnyModifierKeyDown())     // Shift + letra: modos (F11)
     {
         const auto c = key.getTextCharacter();
 
-        if (juce::CharacterFunctions::isLetterOrDigit (c) && ! LibraryPanel::letraDeAtalho (c))
+        if (juce::CharacterFunctions::isLetterOrDigit (c))
         {
             const int alvo = owner.browser.proximaComLetra (c);
 
