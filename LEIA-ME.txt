@@ -877,6 +877,15 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
+Versão 0.82 Beta 4 (em preparação):
+- Janelas do Windows de escolher arquivo ou pasta (Ctrl+L e Alt+L para
+  carregar faixa, Gerar Logs, Sampler, Mapper, Show Me e outras): às vezes a
+  janela abria escondida atrás do CAF-DJ, e o programa parecia travado (os
+  decks e o mixer não respondiam). Agora, enquanto ela estiver aberta, o
+  CAF-DJ a traz de volta para a frente. O registro de eventos anota quanto ela
+  demorou para abrir, quanto tempo ficou aberta e se precisou ser trazida.
+- Se acontecer de novo, Alt+Tab mostra a janela escondida.
+
 Versão 0.82 Beta 3:
 - Se o CAF-DJ fechar sozinho (uma queda), ele agora grava uma "foto" da queda
   (arquivo caiu-....dmp, na pasta do CAF-DJ) e uma linha no registro de

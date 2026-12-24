@@ -6,6 +6,7 @@
 #include "Tema.h"
 #include "Theme.h"
 #include "Queda.h"
+#include "CaixaArquivo.h"
 
 namespace cafdj
 {
@@ -798,6 +799,7 @@ void ShowMeWindow::chooseFolder()
     // O vigia da janela nao conta a caixa do Windows como travamento.
     auto pausa = std::make_shared<Watchdog::Pausa>();
 
+    CaixaArquivo::vigiar ("Show Me: pasta");     // a caixa nao fica escondida atras do CAF-DJ (0.82-beta4)
     chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories,
                           [pausa, this] (const juce::FileChooser& fc)
     {
@@ -939,6 +941,7 @@ void ShowMeWindow::addMusic()
     // O vigia da janela nao conta a caixa do Windows como travamento.
     auto pausa = std::make_shared<Watchdog::Pausa>();
 
+    CaixaArquivo::vigiar ("Show Me: adicionar musica");     // a caixa nao fica escondida atras do CAF-DJ (0.82-beta4)
     chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectMultipleItems,
                           [pausa, this] (const juce::FileChooser& fc)
     {
@@ -1012,6 +1015,7 @@ void ShowMeWindow::saveProjectAs()
     // O vigia da janela nao conta a caixa do Windows como travamento.
     auto pausa = std::make_shared<Watchdog::Pausa>();
 
+    CaixaArquivo::vigiar ("Show Me: salvar projeto");     // a caixa nao fica escondida atras do CAF-DJ (0.82-beta4)
     chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting,
                           [pausa, this] (const juce::FileChooser& fc)
     {
@@ -1037,6 +1041,7 @@ void ShowMeWindow::loadProject()
     // O vigia da janela nao conta a caixa do Windows como travamento.
     auto pausa = std::make_shared<Watchdog::Pausa>();
 
+    CaixaArquivo::vigiar ("Show Me: abrir projeto");     // a caixa nao fica escondida atras do CAF-DJ (0.82-beta4)
     chooser->launchAsync (juce::FileBrowserComponent::openMode, [pausa, this] (const juce::FileChooser& fc)
     {
         const auto f = fc.getResult();

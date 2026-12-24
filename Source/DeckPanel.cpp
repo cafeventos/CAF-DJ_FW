@@ -9,6 +9,7 @@
 #include "KeyDetect.h"
 #include "Lang.h"
 #include "Queda.h"
+#include "CaixaArquivo.h"
 
 namespace cafdj
 {
@@ -355,6 +356,7 @@ void DeckPanel::chooseFile()
     // O vigia da janela nao conta a caixa do Windows como travamento.
     auto pausa = std::make_shared<Watchdog::Pausa>();
 
+    CaixaArquivo::vigiar ("Carregar faixa");     // a caixa nao fica escondida atras do CAF-DJ (0.82-beta4)
     chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
                           [pausa, this] (const juce::FileChooser& fc)
     {

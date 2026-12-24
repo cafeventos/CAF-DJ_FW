@@ -22,6 +22,7 @@
 #include "Interface.h"
 #include "Stems.h"
 #include "Queda.h"
+#include "CaixaArquivo.h"
 
 namespace cafdj
 {
@@ -812,6 +813,7 @@ void ConfigPanel::LibraryPage::browse()
     // O vigia da janela nao conta a caixa do Windows como travamento.
     auto pausa = std::make_shared<Watchdog::Pausa>();
 
+    CaixaArquivo::vigiar ("Pasta das musicas");     // a caixa nao fica escondida atras do CAF-DJ (0.82-beta4)
     chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories,
                           [pausa, this] (const juce::FileChooser& fc)
     {
@@ -921,6 +923,7 @@ ConfigPanel::RecordingPage::RecordingPage()
         // O vigia da janela nao conta a caixa do Windows como travamento.
         auto pausa = std::make_shared<Watchdog::Pausa>();
 
+        CaixaArquivo::vigiar ("Pasta das gravacoes");     // a caixa nao fica escondida atras do CAF-DJ (0.82-beta4)
         chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories,
                               [pausa, this] (const juce::FileChooser& fc)
         {
@@ -1186,6 +1189,7 @@ ConfigPanel::AdvancedPage::AdvancedPage()
     {
         escolhePasta = std::make_unique<juce::FileChooser> (tr (Txt::GerarLogsEscolha),
                                                             juce::File::getSpecialLocation (juce::File::userDocumentsDirectory));
+        CaixaArquivo::vigiar ("Gerar Logs: escolher pasta");     // a caixa nao fica escondida atras do CAF-DJ (0.82-beta4)
         escolhePasta->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories,
                                    [] (const juce::FileChooser& fc)
         {

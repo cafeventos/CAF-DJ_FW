@@ -7,6 +7,7 @@
 #include "Lang.h"
 #include "Theme.h"
 #include "Queda.h"
+#include "CaixaArquivo.h"
 
 namespace cafdj
 {
@@ -242,6 +243,7 @@ void AutoCafPanel::addTracks()
     // O vigia da janela nao conta a caixa do Windows como travamento.
     auto pausa = std::make_shared<Watchdog::Pausa>();
 
+    CaixaArquivo::vigiar ("Auto-CAF: escolher faixas");     // a caixa nao fica escondida atras do CAF-DJ (0.82-beta4)
     chooser->launchAsync (juce::FileBrowserComponent::openMode
                               | juce::FileBrowserComponent::canSelectFiles
                               | juce::FileBrowserComponent::canSelectMultipleItems,
@@ -390,6 +392,7 @@ void AutoCafPanel::openList()
     // O vigia da janela nao conta a caixa do Windows como travamento.
     auto pausa = std::make_shared<Watchdog::Pausa>();
 
+    CaixaArquivo::vigiar ("Auto-CAF: abrir lista");     // a caixa nao fica escondida atras do CAF-DJ (0.82-beta4)
     chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
                           [pausa, safe = juce::Component::SafePointer<AutoCafPanel> (this)] (const juce::FileChooser& fc)
     {

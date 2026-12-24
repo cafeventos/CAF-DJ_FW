@@ -58,6 +58,7 @@
 #include "TempoSource.h"
 #include "Watchdog.h"
 #include "Queda.h"
+#include "CaixaArquivo.h"
 #include "Stems.h"
 #include "StemsDeck.h"
 #include "SlowLog.h"
@@ -8454,6 +8455,19 @@ public:
             expect (Queda::textoDaQueda (0xC00000FDu, "x.dll+0x10", {}).endsWith ("; a foto nao foi gravada"), "sem foto");
             expectEquals (Queda::nomeDoErro (0xC00000FDu), juce::String ("pilha estourada"));
             expectEquals (Queda::nomeDoErro (0x12345678u), juce::String ("erro desconhecido"));
+        }
+
+        // 0.82-beta4 (DJ, 23/12): a caixa do Windows de escolher arquivo nascia atras do CAF-DJ e a janela
+        // parecia travada, sem nada no log. Agora ela volta para a frente e o eventos.txt anota.
+        beginTest ("Caixa do Windows: a linha do eventos.txt quando fecha ou nao aparece");
+        {
+            expectEquals (CaixaArquivo::textoFechou ("Carregar faixa", 420, 12.34, 2),
+                          juce::String ("caixa do Windows (Carregar faixa): abriu em 420 ms, ficou aberta 12.3 s, trazida para a frente 2 vezes"));
+            expect (CaixaArquivo::textoFechou ("Gerar Logs: escolher pasta", 300, 3.0, 1).endsWith ("trazida para a frente 1 vez"));
+            expect (CaixaArquivo::textoFechou ("Carregar faixa", 300, 3.0, 0).endsWith ("sem precisar trazer para a frente"));
+            expectEquals (CaixaArquivo::textoNaoApareceu ("Carregar faixa", 15),
+                          juce::String ("caixa do Windows (Carregar faixa): nao apareceu em 15 s (cancelada logo ou nao abriu)"));
+            CaixaArquivo::vigiar ("Teste");     // fora do Windows nao faz nada (e nao pode quebrar)
         }
 
         beginTest ("Registro do Config: numero fica numero, caixa fica ligado/desligado");

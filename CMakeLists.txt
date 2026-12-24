@@ -193,6 +193,7 @@ set(CAFDJ_SOURCES
     Source/Mic.cpp
     Source/Watchdog.cpp
     Source/Queda.cpp
+    Source/CaixaArquivo.cpp
     Source/TempoSource.cpp
     Source/ScrubSource.cpp
     Source/Stems.cpp

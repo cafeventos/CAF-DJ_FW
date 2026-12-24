@@ -10,6 +10,7 @@
 #include "Sampler.h"
 #include "Controller.h"
 #include "ControllerMap.h"
+#include "CaixaArquivo.h"
 
 namespace cafdj
 {
@@ -472,6 +473,7 @@ void ConfigPanel::SamplerPage::loadFiles()
     // O vigia da janela nao conta a caixa do Windows como travamento.
     auto pausa = std::make_shared<Watchdog::Pausa>();
 
+    CaixaArquivo::vigiar ("Sampler: escolher sons");     // a caixa nao fica escondida atras do CAF-DJ (0.82-beta4)
     chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles
                               | juce::FileBrowserComponent::canSelectMultipleItems,
                           [pausa, this, safe = juce::Component::SafePointer<SamplerPage> (this)] (const juce::FileChooser& fc)
@@ -1082,6 +1084,7 @@ void ConfigPanel::MappersPage::exportMapper()
 
     auto pausa = std::make_shared<Watchdog::Pausa>();   // a caixa do Windows nao conta como travamento
 
+    CaixaArquivo::vigiar ("Exportar Mapper");     // a caixa nao fica escondida atras do CAF-DJ (0.82-beta4)
     mapperChooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
                                     | juce::FileBrowserComponent::warnAboutOverwriting,
                                 [pausa, dev, safe = juce::Component::SafePointer<MappersPage> (this)] (const juce::FileChooser& fc)
@@ -1129,6 +1132,7 @@ void ConfigPanel::MappersPage::importMapper()
 
     auto pausa = std::make_shared<Watchdog::Pausa>();
 
+    CaixaArquivo::vigiar ("Importar Mapper");     // a caixa nao fica escondida atras do CAF-DJ (0.82-beta4)
     mapperChooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
                                 [pausa, dev, safe = juce::Component::SafePointer<MappersPage> (this)] (const juce::FileChooser& fc)
     {
