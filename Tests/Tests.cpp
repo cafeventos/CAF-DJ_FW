@@ -1410,6 +1410,59 @@ public:
         hub.simulateMessage (numark, note (0xB0, 0x08, 90));
         hub.flushSpeechForTests();
         expect (anySpokenContains ("Volume A"), "nao falou com a opcao ligada: " + spokenText());
+
+        // 0.82-beta5: luzes das mesas com voluntario (codigos dos mapas do Mixxx). As duas que ja tinham luzes
+        // (Mixtrack Pro e RMX 2) continuam com as mesmas.
+        beginTest ("Luzes: cada mesa acende os botoes certos");
+        {
+            using L = ControllerHub::Light;
+            auto tem = [] (const std::vector<L>& v, int st, int d1, int what, int deck, int param = 0)
+            {
+                for (auto& l : v)
+                    if (l.status == st && l.data1 == d1 && l.what == what && l.deck == deck && l.param == param)
+                        return true;
+                return false;
+            };
+
+            expectEquals ((int) ControllerHub::luzesDaMesa ("Numark Mixtrack Pro").size(), 24);
+            expectEquals ((int) ControllerHub::luzesDaMesa ("Hercules DJ Console RMX 2").size(), 20);
+            expect (ControllerHub::luzesDaMesa ("Mesa Desconhecida").empty());
+
+            const auto i500 = ControllerHub::luzesDaMesa ("Hercules DJControl Inpulse 500");
+            expect (tem (i500, 0x91, 0x07, 0, 0) && tem (i500, 0x95, 0x07, 0, 1), "Play A e SHIFT + Play B");
+            expect (tem (i500, 0x92, 0x01, 9, 1) && tem (i500, 0x91, 0x03, 7, 0), "Slip B e Vinyl A");
+            expect (tem (i500, 0x91, 0x0A, 4, 0) && tem (i500, 0x92, 0x0C, 2, 1), "Loop Out A e fone B");
+            expect (tem (i500, 0x96, 0x07, 3, 0, 7) && tem (i500, 0x97, 0x08, 3, 1, 0), "hot cue 8 A e SHIFT hot cue 1 B");
+
+            const auto i300 = ControllerHub::luzesDaMesa ("Hercules DJControl Inpulse 300");
+            expect (tem (i300, 0x91, 0x09, 4, 0) && ! tem (i300, 0x91, 0x0A, 4, 0), "a 300 tem um botao de loop so");
+            for (auto& l : i300)
+                if (l.what == 3)
+                    expectEquals (l.onValue, 0x7E, "cor dos pads da 300 (Mixxx)");
+
+            const auto proFx = ControllerHub::luzesDaMesa ("Numark Mixtrack Pro FX");
+            expect (tem (proFx, 0x90, 0x00, 0, 0) && tem (proFx, 0x91, 0x04, 0, 1), "Play A e SHIFT + Play B");
+            expect (tem (proFx, 0x94, 0x14, 10, 0, 0) && tem (proFx, 0x95, 0x23, 10, 1, 7), "pads so no modo Cue");
+            expect (tem (proFx, 0x94, 0x0D, 11, 0, 2), "botao do modo Auto Loop");
+            expect (! tem (proFx, 0x90, 0x0D, 8, 0), "a Pro FX nao tem luz de Key Lock");
+            for (auto& l : proFx)
+                expectEquals (l.offValue, 0x01, "na Pro FX o apagado e a luz fraca");
+
+            const auto plat = ControllerHub::luzesDaMesa ("Numark Mixtrack Platinum FX");
+            expect (tem (plat, 0x91, 0x0D, 8, 1), "Key Lock da Platinum FX");
+
+            const auto sb3 = ControllerHub::luzesDaMesa ("Pioneer DDJ-SB3");
+            expect (tem (sb3, 0x90, 0x0B, 0, 0) && tem (sb3, 0x91, 0x47, 0, 1), "Play A e SHIFT + Play B");
+            expect (tem (sb3, 0x90, 0x40, 9, 0) && tem (sb3, 0x91, 0x60, 8, 1), "Slip A e SHIFT + Key Lock B");
+            expect (tem (sb3, 0x97, 0x00, 3, 0, 0) && tem (sb3, 0x98, 0x0F, 3, 1, 7), "hot cues A e B");
+
+            // Toda luz aponta para um deck valido e um estado que o CAF-DJ conhece.
+            for (auto* m : { "Hercules DJControl Inpulse 500", "Hercules DJControl Inpulse 300", "Numark Mixtrack Pro FX",
+                             "Numark Mixtrack Platinum FX", "Pioneer DDJ-SB3" })
+                for (auto& l : ControllerHub::luzesDaMesa (m))
+                    expect (juce::isPositiveAndBelow (l.deck, 2) && juce::isPositiveAndBelow (l.what, 12)
+                            && (l.status & 0xF0) == 0x90, juce::String (m) + ": luz estranha");
+        }
     }
 };
 

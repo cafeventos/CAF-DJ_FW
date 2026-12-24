@@ -2953,6 +2953,7 @@ void MainComponent::setupController()
     };
     a.keyLock     = [this] (int d)     { (d == 0 ? deckA : deckB).toggleKeyLock(); };
     a.isKeyLocked = [this] (int d)     { return (d == 0 ? engineA : engineB).keyLock(); };
+    a.isSlipOn    = [this] (int d)     { return (d == 0 ? deckA : deckB).slipOn(); };
 
     a.isPlaying      = [eng] (int d) { return eng (d).isPlaying(); };
     a.isLoaded       = [eng] (int d) { return eng (d).isLoaded(); };

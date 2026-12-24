@@ -2193,29 +2193,10 @@ void ControllerHub::openOther (const juce::MidiDeviceInfo& info)
 
     dev->map = buildMap (info.name);
 
-    // Luzes: 0 play, 1 cue (carregado e parado), 2 fone, 3 hot cue, 4 loop ligado, 5 modo apagar, 6 EQ cortado, 7 vinyl mode.
+    dev->lights = luzesDaMesa (dev->model);
+
     if (dev->model == "Numark Mixtrack Pro")
     {
-        const int play[2] = { 0x3b, 0x42 }, cue[2] = { 0x33, 0x3c }, pfl[2] = { 0x65, 0x66 },
-                  hc[2] = { 0x5a, 0x5e }, loop[2] = { 0x53, 0x56 }, del[2] = { 0x59, 0x5d }, scratch[2] = { 0x48, 0x50 }, keylock[2] = { 0x51, 0x52 };
-
-        for (int d = 0; d < 2; ++d)
-        {
-            dev->lights.push_back ({ 0x90, play[d], 0x64, 0, d, 0 });
-            dev->lights.push_back ({ 0x90, cue[d], 0x64, 1, d, 0 });
-            dev->lights.push_back ({ 0x90, pfl[d], 0x64, 2, d, 0 });
-
-            for (int i = 0; i < 3; ++i)
-                dev->lights.push_back ({ 0x90, hc[d] + i, 0x64, 3, d, i });
-
-            for (int i = 0; i < 3; ++i)
-                dev->lights.push_back ({ 0x90, loop[d] + i, 0x64, 4, d, 0 });
-
-            dev->lights.push_back ({ 0x90, del[d], 0x64, 5, d, 0 });
-            dev->lights.push_back ({ 0x90, scratch[d], 0x64, 7, d, 0 });     // Scratch aceso = vinyl mode ligado
-            dev->lights.push_back ({ 0x90, keylock[d], 0x64, 8, d, 0 });     // KEYLOCK aceso = trava de tom ligada
-        }
-
         // Comeca com tudo apagado.
         if (dev->output != nullptr)
             for (int n = 0x30; n <= 0x73; ++n)
@@ -2227,21 +2208,14 @@ void ControllerHub::openOther (const juce::MidiDeviceInfo& info)
         // assim o volume, o tempo e o EQ ja comecam como estao na mesa.
         if (dev->output != nullptr)
             dev->output->sendMessageNow (juce::MidiMessage (0xB0, 0x7F, 0x00));
-
-        const int play[2] = { 0x21, 0x32 }, cue[2] = { 0x22, 0x33 }, pfl[2] = { 0x2e, 0x3f },
-                  hc[2] = { 0x09, 0x19 }, kill[2] = { 0x28, 0x39 };
-
-        for (int d = 0; d < 2; ++d)
+    }
+    else if (dev->model == "Pioneer DDJ-SB3")
+    {
+        // A SB3 so acende as luzes depois desta mensagem (Mixxx: Pioneer-DDJ-SB3-scripts.js, init).
+        if (dev->output != nullptr)
         {
-            dev->lights.push_back ({ 0x90, play[d], 0x7f, 0, d, 0 });
-            dev->lights.push_back ({ 0x90, cue[d], 0x7f, 1, d, 0 });
-            dev->lights.push_back ({ 0x90, pfl[d], 0x7f, 2, d, 0 });
-
-            for (int i = 0; i < 4; ++i)
-                dev->lights.push_back ({ 0x90, hc[d] + i, 0x7f, 3, d, i });
-
-            for (int i = 0; i < 3; ++i)
-                dev->lights.push_back ({ 0x90, kill[d] + i, 0x7f, 6, d, i });
+            const juce::uint8 acorda[] = { 0x00, 0x20, 0x7F, 0x03, 0x01 };
+            dev->output->sendMessageNow (juce::MidiMessage::createSysExMessage (acorda, (int) sizeof (acorda)));
         }
     }
 
@@ -2286,6 +2260,140 @@ void ControllerHub::closeOther (OtherDevice& dev, bool speak)
     dev.output.reset();
 }
 
+std::vector<ControllerHub::Light> ControllerHub::luzesDaMesa (const juce::String& model)
+{
+    std::vector<Light> l;
+
+    // Liga a mesma luz no codigo normal e no do SHIFT (a mesa mostra a que estiver valendo).
+    auto botao = [&l] (int status, std::initializer_list<int> notas, int on, int what, int deck, int param = 0, int off = 0)
+    {
+        for (auto n : notas)
+            l.push_back ({ status, n, on, what, deck, param, off });
+    };
+
+    if (model == "Numark Mixtrack Pro")
+    {
+        const int play[2] = { 0x3b, 0x42 }, cue[2] = { 0x33, 0x3c }, pfl[2] = { 0x65, 0x66 },
+                  hc[2] = { 0x5a, 0x5e }, loop[2] = { 0x53, 0x56 }, del[2] = { 0x59, 0x5d }, scratch[2] = { 0x48, 0x50 }, keylock[2] = { 0x51, 0x52 };
+
+        for (int d = 0; d < 2; ++d)
+        {
+            botao (0x90, { play[d] }, 0x64, 0, d);
+            botao (0x90, { cue[d] }, 0x64, 1, d);
+            botao (0x90, { pfl[d] }, 0x64, 2, d);
+
+            for (int i = 0; i < 3; ++i)
+                botao (0x90, { hc[d] + i }, 0x64, 3, d, i);
+
+            for (int i = 0; i < 3; ++i)
+                botao (0x90, { loop[d] + i }, 0x64, 4, d);
+
+            botao (0x90, { del[d] }, 0x64, 5, d);
+            botao (0x90, { scratch[d] }, 0x64, 7, d);     // Scratch aceso = vinyl mode ligado
+            botao (0x90, { keylock[d] }, 0x64, 8, d);     // KEYLOCK aceso = trava de tom ligada
+        }
+    }
+    else if (model == "Hercules DJ Console RMX 2")
+    {
+        const int play[2] = { 0x21, 0x32 }, cue[2] = { 0x22, 0x33 }, pfl[2] = { 0x2e, 0x3f },
+                  hc[2] = { 0x09, 0x19 }, kill[2] = { 0x28, 0x39 };
+
+        for (int d = 0; d < 2; ++d)
+        {
+            botao (0x90, { play[d] }, 0x7f, 0, d);
+            botao (0x90, { cue[d] }, 0x7f, 1, d);
+            botao (0x90, { pfl[d] }, 0x7f, 2, d);
+
+            for (int i = 0; i < 4; ++i)
+                botao (0x90, { hc[d] + i }, 0x7f, 3, d, i);
+
+            for (int i = 0; i < 3; ++i)
+                botao (0x90, { kill[d] + i }, 0x7f, 6, d, i);
+        }
+    }
+    else if (model == "Hercules DJControl Inpulse 500" || model == "Hercules DJControl Inpulse 300")
+    {
+        // Mixxx (Hercules-DJControl-Inpulse-500-script.js e Hercules_DJControl_Inpulse_300.midi.xml): deck A no
+        // canal 2, B no 3, o SHIFT 3 canais depois; pads nos canais 7 e 8, hot cues nas notas 0x00 a 0x07 (com
+        // SHIFT, 0x08 a 0x0F). Os pads da 500 sao coloridos (0x7F = branco); na 300 o Mixxx usa 0x7E.
+        const bool i500 = model.contains ("500");
+        const int corDoPad = i500 ? 0x7F : 0x7E;
+
+        for (int d = 0; d < 2; ++d)
+        {
+            const int N = 0x91 + d, NS = 0x94 + d, P = 0x96 + d;
+
+            for (auto st : { N, NS })
+            {
+                botao (st, { 0x07 }, 0x7F, 0, d);                        // PLAY
+                botao (st, { 0x06 }, 0x7F, 1, d);                        // CUE
+                botao (st, { 0x01 }, 0x7F, 9, d);                        // SLIP
+                botao (st, { 0x03 }, 0x7F, 7, d);                        // VINYL
+                botao (st, i500 ? std::initializer_list<int> { 0x09, 0x0A } : std::initializer_list<int> { 0x09 },
+                       0x7F, 4, d);                                      // LOOP (In/Out na 500)
+            }
+
+            botao (N, { 0x0C }, 0x7F, 2, d);                             // fone
+
+            for (int i = 0; i < 8; ++i)
+                botao (P, { i, i + 8 }, corDoPad, 3, d, i);              // hot cues (modo HOT CUE)
+        }
+    }
+    else if (model == "Numark Mixtrack Pro FX" || model == "Numark Mixtrack Platinum FX")
+    {
+        // Mixxx (Numark-Mixtrack-Pro-FX-scripts.js e ...Platinum-FX-scripts.js): o botao apagado fica com a luz
+        // fraca (1) e o aceso forte (0x7F). Deck A no canal 1, B no 2, o SHIFT nas notas + 4; pads nos canais
+        // 5 e 6, notas 0x14 a 0x1B (com SHIFT, 0x1C a 0x23).
+        const bool platinum = model.contains ("Platinum");
+
+        for (int d = 0; d < 2; ++d)
+        {
+            const int N = 0x90 + d, P = 0x94 + d;
+
+            botao (N, { 0x00, 0x04 }, 0x7F, 0, d, 0, 0x01);              // PLAY
+            botao (N, { 0x01, 0x05 }, 0x7F, 1, d, 0, 0x01);              // CUE
+            botao (N, { 0x1B }, 0x7F, 2, d, 0, 0x01);                    // fone
+            botao (N, { 0x07 }, 0x7F, 7, d, 0, 0x01);                    // SCRATCH
+
+            if (platinum)
+                botao (N, { 0x0D }, 0x7F, 8, d);                         // KEY LOCK (Mixxx: luz 0x0D)
+
+            // Pads: a mesa manda as mesmas notas em todo modo, quem lembra o modo e o CAF-DJ. Os hot cues so
+            // acendem no modo CUE; o botao do modo escolhido fica aceso (Cue 0x00, Auto Loop 0x0D, Fader Cuts
+            // 0x07, Sampler 0x0B).
+            for (int i = 0; i < 8; ++i)
+                botao (P, { 0x14 + i, 0x1C + i }, 0x7F, 10, d, i, 0x01); // hot cues (modo CUE)
+
+            botao (P, { 0x00 }, 0x7F, 11, d, 1, 0x01);
+            botao (P, { 0x0D }, 0x7F, 11, d, 2, 0x01);
+            botao (P, { 0x07 }, 0x7F, 11, d, 3, 0x01);
+            botao (P, { 0x0B }, 0x7F, 11, d, 4, 0x01);
+        }
+    }
+    else if (model == "Pioneer DDJ-SB3")
+    {
+        // Mixxx (Pioneer-DDJ-SB3-scripts.js, nonPadLeds e padLedControl): deck A no canal 1, B no 2; cada luz
+        // tem um codigo normal e um com SHIFT. Pads nos canais 8 e 9, hot cues 0x00 a 0x07 (SHIFT: 0x08 a 0x0F).
+        for (int d = 0; d < 2; ++d)
+        {
+            const int N = 0x90 + d, P = 0x97 + d;
+
+            botao (N, { 0x0B, 0x47 }, 0x7F, 0, d);                       // PLAY
+            botao (N, { 0x0C, 0x48 }, 0x7F, 1, d);                       // CUE
+            botao (N, { 0x54, 0x68 }, 0x7F, 2, d);                       // fone
+            botao (N, { 0x1A, 0x60 }, 0x7F, 8, d);                       // KEY LOCK
+            botao (N, { 0x17 }, 0x7F, 7, d);                             // VINYL
+            botao (N, { 0x40 }, 0x7F, 9, d);                             // SHIFT + VINYL = SLIP
+            botao (N, { 0x14, 0x50 }, 0x7F, 4, d);                       // AUTO LOOP
+
+            for (int i = 0; i < 8; ++i)
+                botao (P, { i, i + 8 }, 0x7F, 3, d, i);                  // hot cues
+        }
+    }
+
+    return l;
+}
+
 bool ControllerHub::lightState (int what, int deck, int param, const DeviceState& st) const
 {
     switch (what)
@@ -2299,6 +2407,9 @@ bool ControllerHub::lightState (int what, int deck, int param, const DeviceState
         case 6: return st.killed[deck][param];
         case 7: return Settings::vinylModeDeck (deck);
         case 8: return act.isKeyLocked && act.isKeyLocked (deck);
+        case 9: return act.isSlipOn && act.isSlipOn (deck);
+        case 10: return st.proFxModo[deck] == 1 && act.hasHotCue && act.hasHotCue (deck, param);
+        case 11: return st.proFxModo[deck] == param;
         default: return false;
     }
 }
@@ -2310,7 +2421,7 @@ void ControllerHub::updateOtherLights (OtherDevice& dev, bool force)
 
     for (auto& l : dev.lights)
     {
-        const int value = lightState (l.what, l.deck, l.param, dev.state) ? l.onValue : 0;
+        const int value = lightState (l.what, l.deck, l.param, dev.state) ? l.onValue : l.offValue;
         const int key = (l.status << 8) | l.data1;
         auto it = dev.lastLight.find (key);
 

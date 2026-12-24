@@ -84,6 +84,7 @@ namespace cafdj
         std::function<void (int deck)> resetTempo;
         std::function<void (int deck)> keyLock;             // botao KEYLOCK: trava de tom
         std::function<bool (int deck)> isKeyLocked;
+        std::function<bool (int deck)> isSlipOn;            // luz do SLIP (0.82-beta5)
         /** Tira a faixa do deck (segurar o Load por meio segundo). Nao tira a que esta tocando. */
         std::function<void (int deck)> unload;
         /** Analisa o BPM da faixa de novo. */
@@ -160,6 +161,16 @@ namespace cafdj
                           private juce::AsyncUpdater
     {
     public:
+        /** Uma luz da mesa. what: 0 tocando, 1 carregado e parado (Cue), 2 fone, 3 hot cue (param = pad),
+            4 loop ligado, 5 modo apagar, 6 EQ cortado (param = banda), 7 vinyl, 8 trava de tom, 9 slip,
+            10 hot cue so no modo CUE dos pads da Pro FX, 11 botao do modo dos pads da Pro FX (param = modo).
+            offValue: algumas mesas (Numark Pro FX e Platinum FX) deixam o botao "apagado" com a luz fraca (1). */
+        struct Light { int status, data1, onValue; int what, deck, param; int offValue = 0; };
+
+        /** As luzes de cada mesa (0.82-beta5, luzes das mesas com voluntario). Vazio: a mesa nao tem luzes no
+            CAF-DJ. A FLX4, a DDJ-400 e a FLX2 tem as delas em updateLights. */
+        static std::vector<Light> luzesDaMesa (const juce::String& model);
+
         /** silentStart = true: se a controladora ja estiver ligada ao abrir, nao fala nada
             (quem criou o ControllerHub inclui o aviso na saudacao). */
         explicit ControllerHub (ControllerActions actions, bool silentStart = true);
@@ -269,7 +280,6 @@ namespace cafdj
             std::map<int, Pot> pots;
         };
 
-        struct Light { int status, data1, onValue; int what, deck, param; };
 
         struct OtherDevice
         {
