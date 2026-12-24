@@ -877,7 +877,7 @@ Visual novo (16/11/2026)
   parte do programa. Os personagens continuam os mesmos.
 - Nada mudou nas teclas, na ordem de navegação nem no que o NVDA fala.
 
-Versão 0.82 Beta 4 (em preparação):
+Versão 0.82 Beta 4:
 - Janelas do Windows de escolher arquivo ou pasta (Ctrl+L e Alt+L para
   carregar faixa, Gerar Logs, Sampler, Mapper, Show Me e outras): às vezes a
   janela abria escondida atrás do CAF-DJ, e o programa parecia travado (os
