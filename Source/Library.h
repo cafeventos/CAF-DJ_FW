@@ -222,6 +222,10 @@ namespace cafdj
             sobem para a janela principal sozinhas. */
         bool isEmbedded() const             { return embedded; }
 
+        /** A letra e atalho de deck ou do crossfader na janela principal (Q, W, D, S, A, P, O, J, K, L, G, H, C):
+            a busca por letra da lista de faixas deixa passar (0.82-beta4, "atalhos primeiro"). */
+        static bool letraDeAtalho (juce::juce_wchar letra);
+
         /** O foco esta num dos paineis (ou na busca). */
         bool hasFocusInside() const;
 

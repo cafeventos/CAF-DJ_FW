@@ -3087,6 +3087,13 @@ public:
             expectEquals (lib.proximaComLetra ('b'), 2);
             expectEquals (lib.proximaComLetra ('Z'), -1);
 
+            // 0.82-beta4 (DJ, 23/12): "Busca por letra: os atalhos dos decks ganham". As 13 letras dos atalhos da
+            // janela principal (Q, W, D, S, A, P, O, J, K, L, G, H, C) nao entram na busca; as outras e os numeros sim.
+            for (auto c : juce::String ("qwdsapojklghcQWDSAPOJKLGHC"))
+                expect (LibraryPanel::letraDeAtalho (c), "atalho: " + juce::String::charToString (c));
+            for (auto c : juce::String ("befimnrtuvxyzBZ0123456789"))
+                expect (! LibraryPanel::letraDeAtalho (c), "busca: " + juce::String::charToString (c));
+
             // ----- Partes 2 a 4 (22/12): Artista, Titulo e Ano pelas tags; a ordem de cada pasta; o tom na lista.
             auto marca = [] (const juce::File& f, const char* artista, const char* titulo, int ano)
             {
