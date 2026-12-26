@@ -52,6 +52,9 @@ namespace cafdj
         void exit();
         /** Cancela na hora (quando o DJ muda a posicao da faixa). O loop fica guardado para o RELOOP. */
         void cancel();
+
+        /** Para os testes: o leitor do loop ja foi entregue pelo Warmer. */
+        bool leitorPronto() const               { const juce::ScopedLock rl (readerLock); return loopReader != nullptr; }
         /** Metade ou dobro do tamanho do loop (CUE/LOOP CALL). */
         bool resize (double factor);
         /** Move o loop inteiro (mesmo tamanho) seconds para a frente (+) ou para tras (-), como o "loop shift"
@@ -99,6 +102,13 @@ namespace cafdj
         // Abre o leitor do loop logo que a faixa carrega, em segundo plano, e percorre o arquivo ate
         // o fim (no MP3, isso monta o mapa dos quadros). Sem isso, o primeiro Loop Out ou loop da
         // faixa abria o arquivo na hora e a tela parava 1,5 a 2 segundos.
+        //
+        // 0.82-beta5 (log do voluntario da RMX 2, 23/12): antes o setFile parava esta thread a cada LOAD e
+        // esperava ate 4 s (DeckLoop::setFile -> stopThread); no notebook de 2 nucleos o LOAD seguido travou
+        // a janela de 1 a 9,8 s. E, passados os 4 s, o JUCE MATA a thread no meio da leitura do MP3, com a
+        // trava do leitor presa e talvez no meio da memoria do programa (suspeita das quedas). Agora a thread
+        // fica viva o tempo todo, le num leitor so dela, sem trava nenhuma, e so entrega o leitor se a faixa
+        // ainda for a mesma. O LOAD nao espera nada.
         struct Warmer : juce::Thread
         {
             explicit Warmer (DeckLoop& l) : juce::Thread ("CAF-DJ loop"), owner (l) {}
@@ -106,6 +116,9 @@ namespace cafdj
             DeckLoop& owner;
         };
         Warmer warmer { *this };
+        juce::CriticalSection pedidoLock;       // so para trocar o pedido abaixo (instantaneo)
+        juce::File pedido;                      // a faixa que o Warmer deve abrir
+        int pedidoGeracao = 0;                  // muda a cada setFile: o Warmer descarta leitura velha
         double rate = 44100.0;
 
         mutable juce::SpinLock lock;

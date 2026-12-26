@@ -884,6 +884,11 @@ Versão 0.82 Beta 5 (em preparação):
   mesa tem, Loop, Slip, Vinyl (Scratch) e Key Lock. Na Pro FX e na Platinum
   FX, os pads mostram os hot cues só no modo Cue, e o botão do modo escolhido
   fica aceso. Quem enxerga, por favor, confirme se as luzes batem.
+- LOAD seguido em computadores mais simples: a janela podia ficar parada de 1
+  a quase 10 segundos, esperando terminar a leitura da faixa anterior. Agora o
+  LOAD não espera mais nada.
+- Sampler: com o Corte ligado, o toque num pad podia travar a janela. A espera
+  interna do sampler foi trocada por uma que não prende o computador.
 
 Versão 0.82 Beta 4:
 - Janelas do Windows de escolher arquivo ou pasta (Ctrl+L e Alt+L para

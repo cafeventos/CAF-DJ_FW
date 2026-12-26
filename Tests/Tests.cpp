@@ -2148,6 +2148,58 @@ public:
             runAt (rate);
 
         moveLoop();
+        loadSemEsperar();
+    }
+
+    // 0.82-beta5 (voluntario da RMX 2, 23/12): LOAD seguido travava a janela de 1 a 9,8 s, esperando a thread
+    // que abre o leitor do loop (DeckLoop::setFile -> stopThread (4000), que ainda matava a thread passados os
+    // 4 s). Agora o setFile nao espera, e o leitor da ultima faixa chega sozinho.
+    void loadSemEsperar()
+    {
+        beginTest ("Loop: LOAD seguido nao espera a leitura da faixa anterior");
+
+        std::vector<juce::File> faixas;
+
+        for (int i = 0; i < 4; ++i)
+        {
+            auto wav = testRoot().getChildFile ("load-seguido-" + juce::String (i) + ".wav");
+            juce::WavAudioFormat fmt;
+            wav.deleteFile();
+            std::unique_ptr<juce::AudioFormatWriter> w (fmt.createWriterFor (new juce::FileOutputStream (wav), 44100, 2, 16, {}, 0));
+            juce::AudioBuffer<float> b (2, 44100 * 20);
+            b.clear();
+            w->writeFromAudioSampleBuffer (b, 0, b.getNumSamples());
+            faixas.push_back (wav);
+        }
+
+        juce::AudioFormatManager fm;
+        registerAudioFormats (fm);
+        juce::AudioTransportSource transport;
+        DeckLoop loop (transport, fm);
+        loop.prepareToPlay (512, 44100.0);
+
+        double pior = 0.0;
+
+        for (int volta = 0; volta < 10; ++volta)
+            for (auto& f : faixas)
+            {
+                const auto t0 = juce::Time::getMillisecondCounterHiRes();
+                loop.setFile (f);
+                pior = juce::jmax (pior, juce::Time::getMillisecondCounterHiRes() - t0);
+            }
+
+        expect (pior < 50.0, "um LOAD esperou " + juce::String (pior, 1) + " ms");
+
+        for (int i = 0; i < 300 && ! loop.leitorPronto(); ++i)
+            juce::Thread::sleep (10);
+
+        expect (loop.leitorPronto(), "o leitor da ultima faixa chegou");
+
+        loop.setFile ({});      // descarrega: o leitor vai embora na hora
+        expect (! loop.leitorPronto(), "sem faixa, sem leitor");
+
+        for (auto& f : faixas)
+            f.deleteFile();
     }
 
     // Mover o loop (0.77, CMD DV-1, como no rekordbox): o loop anda o proprio tamanho, o som continua no mesmo
@@ -3773,6 +3825,7 @@ public:
         Settings::setSamplerMode (0);
         Settings::setSamplerQuantize (false);
 
+        beginTest ("Sons do sampler lidos");      // antes do primeiro expect (CAFDJ_SO="Sampler" quebrava sem ele)
         Sampler sampler;
         expectEquals (sampler.reload(), 2);
 
@@ -4149,6 +4202,91 @@ public:
             Settings::setSamplesFolder (folder);
             Settings::setSamplerPads (savedPads);
             longFolder.deleteRecursively();
+        }
+
+        // 0.82-beta5 (voluntario da RMX 2, 24/12): todos os grupos em Stutter com Corte, um som de 15 s (do
+        // disco) na mesma linha de sons curtos. O primeiro toque num pad travou a janela duas vezes seguidas
+        // (pilha: press -> startSound -> applyChoke -> fadeOut -> trava do Sampler). Aqui o audio roda de verdade
+        // numa outra thread, como na placa de som.
+        beginTest ("Corte com som longo na mesma linha: tocar os pads nao trava");
+        {
+            auto chokeMusic = testRoot().getChildFile ("musica_sampler_corte");
+            auto chokeFolder = chokeMusic.getChildFile ("Samples");
+            chokeFolder.deleteRecursively();
+            chokeFolder.createDirectory();
+            writeTone ("tmp_c1.wav", 15.5).moveFileTo (chokeFolder.getChildFile ("01 longo.wav"));
+            writeTone ("tmp_c2.wav", 0.9).moveFileTo (chokeFolder.getChildFile ("02 curto.wav"));
+            writeTone ("tmp_c3.wav", 3.0).moveFileTo (chokeFolder.getChildFile ("03 medio.wav"));
+            writeTone ("tmp_c4.wav", 6.7).moveFileTo (chokeFolder.getChildFile ("04 maior.wav"));
+            const auto savedPads = Settings::samplerPads();
+            Settings::setMusicFolder (chokeMusic);
+            Settings::setSamplesFolder (chokeFolder);
+
+            for (int g = 0; g < Sampler::groups; ++g)
+            {
+                Sampler::setGroupMode (g, Sampler::Mode::stutter);
+                Sampler::setGroupChoke (g, Sampler::Choke::all);
+            }
+
+            Sampler chokeSampler;
+            expectEquals (chokeSampler.reload(), 4);
+            chokeSampler.prepareToPlay (512, 44100.0);
+
+            std::atomic<bool> parar { false };
+            std::thread audio ([&]
+            {
+                juce::AudioBuffer<float> out (2, 512);
+
+                while (! parar.load())
+                {
+                    out.clear();
+                    chokeSampler.mixInto (out, 0, 512, 2, 44100.0);
+                    juce::Thread::sleep (11);       // ~512 amostras a 44,1 kHz
+                }
+            });
+
+            std::atomic<int> toques { 0 };
+            std::thread pads ([&]
+            {
+                juce::Random r (42);
+
+                for (int i = 0; i < 300; ++i)
+                {
+                    chokeSampler.press (r.nextInt (4), r.nextInt (5) == 0);
+                    toques.fetch_add (1);
+                    juce::Thread::sleep (r.nextInt (30));
+                }
+            });
+
+            const auto limite = juce::Time::getMillisecondCounter() + 30000;
+
+            while (toques.load() < 300 && juce::Time::getMillisecondCounter() < limite)
+                juce::Thread::sleep (20);
+
+            const bool travou = toques.load() < 300;
+            expect (! travou, "os pads travaram depois de " + juce::String (toques.load()) + " toques");
+            parar.store (true);
+
+            if (travou)
+            {
+                pads.detach();       // nao da para esperar uma thread presa
+                audio.detach();
+                return;
+            }
+
+            pads.join();
+            audio.join();
+
+            for (int g = 0; g < Sampler::groups; ++g)
+            {
+                Sampler::setGroupMode (g, Sampler::Mode::toggle);
+                Sampler::setGroupChoke (g, Sampler::Choke::none);
+            }
+
+            Settings::setMusicFolder (music);
+            Settings::setSamplesFolder (folder);
+            Settings::setSamplerPads (savedPads);
+            chokeFolder.deleteRecursively();
         }
 
         beginTest ("Auto-CAF: Stop e Play continuam a lista, sem cortar a musica nem recomecar");

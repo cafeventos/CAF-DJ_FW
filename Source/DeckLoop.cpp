@@ -72,25 +72,66 @@ DeckLoop::DeckLoop (juce::AudioTransportSource& t, juce::AudioFormatManager& f)
 
 DeckLoop::~DeckLoop()
 {
-    warmer.stopThread (4000);
+    // Na saida do programa: espera a leitura em andamento terminar (sem matar a thread no meio dela).
+    warmer.signalThreadShouldExit();
+    warmer.notify();
+    warmer.stopThread (-1);
 }
 
 void DeckLoop::Warmer::run()
 {
-    const juce::ScopedLock rl (owner.readerLock);
+    int feita = 0;
 
-    if (threadShouldExit() || owner.file == juce::File() || owner.loopReader != nullptr)
-        return;
+    while (! threadShouldExit())
+    {
+        juce::File alvo;
+        int geracao = 0;
+        {
+            const juce::ScopedLock pl (owner.pedidoLock);
+            alvo = owner.pedido;
+            geracao = owner.pedidoGeracao;
+        }
 
-    owner.loopReader.reset (owner.formats.createReaderFor (owner.file));
-    auto* reader = owner.loopReader.get();
+        if (geracao == feita)
+        {
+            wait (-1);      // ate o proximo setFile (ou a saida)
+            continue;
+        }
 
-    if (reader == nullptr || threadShouldExit() || reader->lengthInSamples < 8192)
-        return;
+        feita = geracao;
 
-    // Ler um pedacinho perto do fim faz o leitor do MP3 conhecer o arquivo inteiro.
-    juce::AudioBuffer<float> tiny ((int) juce::jmax (1u, reader->numChannels), 16);
-    reader->read (&tiny, 0, 16, reader->lengthInSamples - 4096, true, true);
+        if (alvo == juce::File())
+            continue;
+
+        // Leitor so desta thread: nenhuma trava enquanto o arquivo e percorrido (no MP3 demora).
+        std::unique_ptr<juce::AudioFormatReader> reader (owner.formats.createReaderFor (alvo));
+
+        if (reader == nullptr || threadShouldExit())
+            continue;
+
+        if (reader->lengthInSamples >= 8192)
+        {
+            // Ler um pedacinho perto do fim faz o leitor do MP3 conhecer o arquivo inteiro.
+            juce::AudioBuffer<float> tiny ((int) juce::jmax (1u, reader->numChannels), 16);
+            reader->read (&tiny, 0, 16, reader->lengthInSamples - 4096, true, true);
+        }
+
+        bool aindaEhEla = false;
+        {
+            const juce::ScopedLock pl (owner.pedidoLock);
+            aindaEhEla = owner.pedidoGeracao == geracao;
+        }
+
+        if (aindaEhEla && ! threadShouldExit())
+        {
+            const juce::ScopedLock rl (owner.readerLock);
+
+            if (owner.loopReader == nullptr && owner.file == alvo)
+                owner.loopReader = std::move (reader);
+        }
+
+        // Se a faixa mudou (ou o loop ja abriu o dele), o leitor velho e apagado aqui, fora das travas.
+    }
 }
 
 void DeckLoop::prepareToPlay (int blockSize, double sampleRate)
@@ -135,16 +176,24 @@ void DeckLoop::setFile (const juce::File& f)
         publish();
     }
 
-    warmer.stopThread (4000);
-
+    // Nao espera nem para o Warmer (antes: stopThread (4000) aqui travava o LOAD e podia matar a thread).
+    std::unique_ptr<juce::AudioFormatReader> velho;
     {
         const juce::ScopedLock rl (readerLock);
-        loopReader.reset();
+        velho = std::move (loopReader);
         file = f;
     }
 
-    if (f != juce::File())
+    {
+        const juce::ScopedLock pl (pedidoLock);
+        pedido = f;
+        ++pedidoGeracao;
+    }
+
+    if (! warmer.isThreadRunning())
         warmer.startThread (juce::Thread::Priority::low);
+
+    warmer.notify();
 }
 
 bool DeckLoop::fillMemory (double start, double end, juce::AudioBuffer<float>& dest,

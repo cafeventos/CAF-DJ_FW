@@ -281,7 +281,7 @@ Sampler::~Sampler()
     syncPool.removeAllJobs (true, 3000);
 
     {
-        const juce::SpinLock::ScopedLockType sl (lock);
+        const juce::ScopedLock sl (lock);
 
         for (auto& s : sounds)
             if (s.stream != nullptr)
@@ -577,7 +577,7 @@ int Sampler::instala (std::array<Slot, slots>& fresh)
             ++loaded;
 
     {
-        const juce::SpinLock::ScopedLockType sl (lock);
+        const juce::ScopedLock sl (lock);
         std::swap (sounds, fresh);
         streamDelay.fill (-1);
 
@@ -598,7 +598,7 @@ void Sampler::releaseFiles()
 {
     std::array<Slot, slots> empty;
     {
-        const juce::SpinLock::ScopedLockType sl (lock);
+        const juce::ScopedLock sl (lock);
         std::swap (sounds, empty);
     }
 
@@ -686,7 +686,7 @@ void Sampler::fadeOut (int slot)
         return;
     }
 
-    const juce::SpinLock::ScopedLockType sl (lock);
+    const juce::ScopedLock sl (lock);
 
     if (s.position >= 0.0 && s.fade == 0)
         s.fade = fadeLength();
@@ -719,12 +719,12 @@ void Sampler::startSound (int slot)
             return;
         }
 
-        const juce::SpinLock::ScopedLockType sl (lock);
+        const juce::ScopedLock sl (lock);
         streamDelay[(size_t) slot] = delay;      // o audio liga o som na batida
         return;
     }
 
-    const juce::SpinLock::ScopedLockType sl (lock);
+    const juce::ScopedLock sl (lock);
 
     // Toca a cada toque: o som que estava tocando vira uma "cauda" e continua ate o fim.
     if (modeOf (slot) == Mode::oneShot && s.position > 0.0 && s.startDelay == 0 && s.fade == 0)
@@ -789,7 +789,7 @@ void Sampler::refreshOptions()
     const auto loops = nameSet (Settings::samplerLoops());
     const auto syncs = nameSet (Settings::samplerSyncs());
     const auto chokes = nameSet (Settings::samplerChokes());
-    const juce::SpinLock::ScopedLockType sl (lock);
+    const juce::ScopedLock sl (lock);
 
     for (auto& s : sounds)
     {
@@ -846,7 +846,7 @@ void Sampler::updateSync (double masterBpm)
 
         // Estica numa thread separada (ate 10 segundos de som: um instante) e troca na hora certa.
         {
-            const juce::SpinLock::ScopedLockType sl (lock);
+            const juce::ScopedLock sl (lock);
             s.syncBusy = true;
         }
 
@@ -857,7 +857,7 @@ void Sampler::updateSync (double masterBpm)
         syncPool.addJob ([this, i, gen, source, rate, ratio, loop]
         {
             auto result = std::abs (ratio - 1.0) < 0.002 ? juce::AudioBuffer<float>() : stretch (*source, rate, ratio, loop);
-            const juce::SpinLock::ScopedLockType sl (lock);
+            const juce::ScopedLock sl (lock);
             auto& slot = sounds[(size_t) i];
 
             if (generation.load() != gen)
@@ -886,7 +886,7 @@ void Sampler::stop (int slot)
     if (s.stream != nullptr)
     {
         {
-            const juce::SpinLock::ScopedLockType sl (lock);
+            const juce::ScopedLock sl (lock);
             streamDelay[(size_t) slot] = -1;
         }
 
@@ -895,7 +895,7 @@ void Sampler::stop (int slot)
         return;
     }
 
-    const juce::SpinLock::ScopedLockType sl (lock);
+    const juce::ScopedLock sl (lock);
     s.position = -1.0;
     s.startDelay = 0;
     s.fade = 0;
@@ -984,7 +984,7 @@ juce::String Sampler::nudgeVolume (int direction)
 //==============================================================================
 void Sampler::prepareToPlay (int blockSize, double sampleRate)
 {
-    const juce::SpinLock::ScopedLockType sl (lock);
+    const juce::ScopedLock sl (lock);
     preparedBlock = juce::jmax (64, blockSize);
     preparedRate = sampleRate;
     streamBuffer.setSize (2, preparedBlock * 2);
@@ -1071,7 +1071,7 @@ bool Sampler::renderMemory (const juce::AudioBuffer<float>& audio, double rate, 
 
 void Sampler::mixInto (juce::AudioBuffer<float>& out, int start, int n, int channels, double deviceRate)
 {
-    const juce::SpinLock::ScopedTryLockType sl (lock);
+    const juce::ScopedTryLock sl (lock);
 
     if (! sl.isLocked() || deviceRate <= 0.0)
         return;

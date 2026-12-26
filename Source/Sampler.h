@@ -220,7 +220,13 @@ namespace cafdj
         juce::AudioFormatManager formats;
         juce::TimeSliceThread diskThread { "CAF-DJ sampler" };
         std::array<Slot, slots> sounds;
-        juce::SpinLock lock;
+        // 0.82-beta5 (voluntario da RMX 2, 24/12): era um SpinLock. Com todos os grupos em Stutter + Corte, o
+        // primeiro toque num pad travou a janela duas vezes, girando na espera desta trava (pilha: press ->
+        // startSound -> applyChoke -> fadeOut). Quem espera um SpinLock no Windows fica girando e cedendo so
+        // para threads de prioridade igual ou maior: num notebook de 2 nucleos, a thread que segurava a trava
+        // podia nao voltar a rodar. A CriticalSection dorme de verdade enquanto espera (e aceita a mesma
+        // thread de novo). O audio continua so tentando (ScopedTryLock): nunca espera.
+        juce::CriticalSection lock;
         juce::AudioBuffer<float> streamBuffer, mixBuffer;
         std::vector<float> interleaved;
 
